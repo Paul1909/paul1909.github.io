@@ -231,6 +231,14 @@ def g_chonky(k, a):
             f'<circle cx="276" cy="190" r="10" fill="{k}"/><circle cx="336" cy="190" r="10" fill="{k}"/>'
             f'<ellipse cx="248" cy="238" rx="16" ry="10" fill="{a}" fill-opacity=".35"/><ellipse cx="352" cy="238" rx="16" ry="10" fill="{a}" fill-opacity=".35"/>')
 
+def g_wortschatz(k, a):
+    # a speech bubble saying "Ä": German words, spoken
+    bubble = ('M176 108H336A60 60 0 0 1 396 168V292A60 60 0 0 1 336 352H226L162 414L176 352'
+              'A60 60 0 0 1 116 292V168A60 60 0 0 1 176 108Z')
+    return (f'<path d="{bubble}" {T(k,.28)} {S(k,22)}/>'
+            f'<path d="M204 320L256 196L308 320M224 276H288" fill="none" {S(k,26)}/>'
+            f'<circle cx="230" cy="158" r="15" fill="{k}"/><circle cx="282" cy="158" r="15" fill="{k}"/>')
+
 # slug, accent (same as the homepage card colour), glyph
 APPS = [
     ('matrix-message', '#00ff41', g_matrix), ('swatch', '#ff7a9c', g_swatch),
@@ -246,6 +254,7 @@ APPS = [
     ('neon-ice-hockey', '#3ef2ff', g_hockey), ('neon-pong-duo', '#ff4fd8', g_pong),
     ('dots-and-lines', '#b6ff4a', g_dots), ('word-scramble-fun', '#03a9f4', g_scramble),
     ('mandelbrot-explorer', '#1fd1b9', g_mandel), ('chonky-snake', '#5cc93a', g_chonky),
+    ('wortschatz', '#ff6b4a', g_wortschatz),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
