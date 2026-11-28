@@ -554,8 +554,13 @@ function refreshPlaces() {
   const off = S.d !== 2;
   for (const b of document.querySelectorAll('#placeList button[data-mandel]')) b.disabled = off;
   $('placesNote').classList.toggle('hidden', !off);
-  $('placesNoteF').innerHTML = formulaHtml(S.d);
 }
+// Shown above the greyed-out places while another exponent is on: back to z² + c, whole set in view.
+$('placesNote').addEventListener('click', () => {
+  S.d = 2; showExpo();
+  S.mode = 'm'; S.views.m = HOME.m(2); S.place = 'The whole set'; S.atHome = true;
+  closeSheets(); afterMove();
+});
 let expoRaf = 0;
 function setD(d, final) {
   if (d !== S.d && isWhole(d)) navigator.vibrate?.(8);
@@ -720,6 +725,99 @@ $('openWall').addEventListener('click', () => {
 });
 showSizes();
 
+// ---------------------------------------------------------------- go to coordinates
+// Accepts "-0.75 + 0.1i", "-0.75, 0.1", "(-0.75 0.1)", "x=-0.75 y=0.1", a lone real or imaginary number,
+// or a whole shared link. Digits are kept exactly (BigInt), so deep coordinates land where they should.
+const NUM = String.raw`[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?`;
+function cleanNum(t) {
+  t = t.replace(/^\+/, '');
+  if (/e/i.test(t)) { const n = Number(t); return Number.isFinite(n) ? String(n) : null; }
+  if (t.startsWith('.')) t = '0' + t; else if (t.startsWith('-.')) t = '-0' + t.slice(1);
+  return t.replace(/\.$/, '');
+}
+function parseCoords(raw) {
+  const t0 = String(raw || '').trim();
+  if (!t0) return { err: 'Type or paste a point first.' };
+  const h = t0.indexOf('#');
+  if (h >= 0 && /(^|[#&])x=/.test(t0.slice(h))) return { hash: t0.slice(h + 1) };
+  let t = t0.replace(/[−–—]/g, '-').replace(/[()[\]{}]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+  let m, x, y;
+  if ((m = t.match(new RegExp(`^(${NUM}) ?([+-]) ?(${NUM})? ?\\*? ?[ij]$`))) && m[3] !== undefined) { x = m[1]; y = m[2] + m[3]; }
+  else if ((m = t.match(new RegExp(`^(${NUM}) ?([+-]) ?[ij] ?\\*? ?(${NUM})$`)))) { x = m[1]; y = m[2] + m[3]; }
+  else if ((m = t.match(new RegExp(`^(${NUM}) ?([+-]) ?[ij]$`)))) { x = m[1]; y = m[2] + '1'; }
+  else if ((m = t.match(new RegExp(`^(?:x|re)\\s*[=:]\\s*(${NUM})[ ,;]*(?:y|im)\\s*[=:]\\s*(${NUM})$`)))) { x = m[1]; y = m[2]; }
+  else if ((m = t.match(new RegExp(`^(${NUM})(?: ?[,;] ?| )(${NUM})$`)))) { x = m[1]; y = m[2]; }
+  else if ((m = t.match(new RegExp(`^(${NUM}) ?\\*? ?[ij]$`)))) { x = '0'; y = m[1]; }
+  else if ((m = t.match(new RegExp(`^(${NUM})$`)))) { x = m[1]; y = '0'; }
+  else if ((m = t.match(/^([+-]?)[ij]$/))) { x = '0'; y = (m[1] || '+') + '1'; }
+  else return { err: 'Couldn’t read that. Try -0.75 + 0.1i or -0.75, 0.1.' };
+  y = y.replace(/^([+-])\+/, '$1').replace(/^--/, '').replace(/^\+-/, '-').replace(/^-\+/, '-');
+  x = cleanNum(x); y = cleanNum(y);
+  if (x === null || y === null) return { err: 'Those numbers are too big to use.' };
+  if (Math.abs(+x) > 4 || Math.abs(+y) > 4) return { err: 'That point is far outside the set (it fits within ±2).' };
+  return { x, y };
+}
+const SUPMAP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+' };
+function parseZoom(raw) {
+  let t = String(raw || '').trim().toLowerCase();
+  if (!t || t === 'keep') return { keep: true };
+  t = t.replace(/[⁰-⁹¹²³⁻⁺]/g, c => '^' + SUPMAP[c]).replace(/\^\^/g, '').replace(/(\^[-+]?\d)\^(\d)/g, '$1$2');
+  t = t.replace(/\^(?=\^)/g, '').replace(/[×x\s'’_]/g, '').replace(/,(?=\d{3}\b)/g, '').replace(',', '.');
+  let m, z;
+  if ((m = t.match(/^(\d*\.?\d*)?[·*.]?10(?:\^|\*\*)([-+]?\d+)$/)) && (m[1] === undefined || m[1] === '' || +m[1] > 0)) z = (m[1] ? +m[1] : 1) * 10 ** +m[2];
+  else if (/^\d*\.?\d+(e[-+]?\d+)?$/.test(t)) z = +t;
+  if (!(z > 0) || !Number.isFinite(z)) return { err: 'Zoom should be a number like 600, 1e14 or 10^14.' };
+  return { z };
+}
+function gotoPreview() {
+  const c = parseCoords($('gtC').value), z = parseZoom($('gtZ').value), msg = $('gtMsg');
+  if (c.err || z.err) { msg.className = 'err'; msg.textContent = c.err || z.err; return null; }
+  msg.className = 'ok';
+  msg.textContent = c.hash ? 'A shared link: it opens with the view, colours and exponent it was made with.'
+    : `→ ${c.x.replace('-', '−')} ${c.y.startsWith('-') ? '−' : '+'} ${c.y.replace('-', '')}i` + (z.keep ? '' : ` at ${fmtZoomPlain(Math.min(zMax('m'), Math.max(Z_MIN, z.z)))}`);
+  return { c, z };
+}
+function gotoGo() {
+  const r = gotoPreview(); if (!r) return;
+  document.activeElement?.blur?.();
+  if (r.c.hash) {
+    const old = location.hash;
+    try { history.replaceState(null, '', '#' + r.c.hash); } catch {}
+    if (!readHash()) { try { history.replaceState(null, '', old); } catch {} $('gtMsg').className = 'err'; $('gtMsg').textContent = 'That link has no coordinates in it.'; return; }
+    setPalette(S.palette); showExpo(); S.place = 'From a shared link';
+  } else {
+    const keepZ = S.views.m.z, z = r.z.keep ? keepZ : r.z.z;
+    S.mode = 'm';
+    S.views.m = makeView(r.c.x, r.c.y, Math.min(zMax('m'), Math.max(Z_MIN, z)));
+    S.place = 'Your coordinates';
+  }
+  S.atHome = false;
+  closeSheets(); afterMove();
+}
+$('openGoto').addEventListener('click', () => {
+  closeSheets(); $('moreBtn').setAttribute('aria-pressed', 'true');
+  $('sheet-goto').classList.remove('hidden');
+  $('gtC').value = coordCopyText(); $('gtZ').value = '';
+  $('gtZ').placeholder = `keep ${fmtZoomPlain(S.views.m.z)}`;
+  $('gtMsg').className = ''; $('gtMsg').textContent = 'Works with −0.75 + 0.1i, −0.75, 0.1 or a shared link. Zoom like 600, 1e14 or 10^14.';
+});
+$('gtC').addEventListener('input', gotoPreview);
+$('gtZ').addEventListener('input', gotoPreview);
+$('gtC').addEventListener('focus', () => $('gtC').select());
+for (const id of ['gtC', 'gtZ']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); gotoGo(); } });
+$('gtGo').addEventListener('click', gotoGo);
+$('gtCancel').addEventListener('click', closeSheets);
+$('gtPaste').addEventListener('click', async () => {
+  try {
+    const t = (await navigator.clipboard.readText()).trim();
+    if (!t) throw new Error('empty');
+    $('gtC').value = t; gotoPreview();
+  } catch {
+    $('gtMsg').className = ''; $('gtMsg').textContent = 'Couldn’t read the clipboard here. Long-press the box above and choose Paste.';
+    $('gtC').focus();
+  }
+});
+
 // ---------------------------------------------------------------- share
 // The recap picture is drawn once the render settles, so the share sheet opens straight away.
 const GAME_URL = new URL('./', location.href).href.replace(/[?#].*$/, '');
@@ -767,7 +865,8 @@ $('share').addEventListener('click', () => { closeSheets(); share(); });
 let resizeT = 0;
 addEventListener('resize', () => {
   clearTimeout(resizeT);
-  resizeT = setTimeout(() => { if (innerWidth === cssW && innerHeight === cssH) return; sizeCanvas(); recap = null; render(); }, 120);
+  resizeT = setTimeout(() => { if (innerWidth === cssW && innerHeight === cssH) return;
+    if (/^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName) && document.activeElement.type !== 'range') return; sizeCanvas(); recap = null; render(); }, 120);
 });
 addEventListener('hashchange', () => { if (location.hash.slice(1) !== hashOf() && readHash()) { setPalette(S.palette); afterMove(); } });
 readHash();
