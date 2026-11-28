@@ -44,9 +44,22 @@
   #hud { position: fixed; top: calc(var(--st) + 10px); left: calc(var(--sl) + 10px); right: calc(var(--sr) + 10px);
     display: flex; gap: 8px; align-items: flex-start; pointer-events: none; }
   #hud .glass { border-radius: 14px; padding: 8px 12px; pointer-events: auto; max-width: 100%; min-width: 0; }
-  #learn { margin-left: auto; flex: none; color: var(--text); text-decoration: none; font-size: 14px; font-weight: 600;
+  .hudR { margin-left: auto; flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  #learn, #wallBtn { flex: none; color: var(--text); text-decoration: none; font-size: 14px; font-weight: 600;
     min-height: 44px; display: inline-flex; align-items: center; }
-  #learn:active { background: rgba(31, 209, 185, .25); }
+  #learn:active, #wallBtn:active { background: rgba(31, 209, 185, .25); }
+  #wallBtn { border-radius: 14px; padding: 0 12px; pointer-events: auto; }
+  #wallBtn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  .sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sizes button { text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; min-height: 54px; }
+  .sizes button b { display: block; font-size: 15px; }
+  .sizes button span { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .sizes button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  .btn.primary { background: var(--accent); color: #05030c; border-color: var(--accent); font-weight: 600; }
+  .btn:disabled { opacity: .5; }
+  #wpBar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .1); overflow: hidden; margin-top: 12px; }
+  #wpBar div { height: 100%; width: 0; background: var(--accent); transition: width .15s linear; }
+  #wpImg { display: block; max-width: 100%; max-height: 30vh; margin: 12px auto 0; border-radius: 10px; border: 1px solid var(--line); }
   #zoom { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
   #zoom sup { font-size: .62em; }
   #where { font-size: 12px; color: var(--muted); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -133,7 +146,10 @@
       <div id="formula"></div>
       <div id="place"></div>
     </div>
-    <a id="learn" class="glass" href="learn.html" aria-label="The maths behind the set">∑ Maths</a>
+    <div class="hudR">
+      <a id="learn" class="glass" href="learn.html" aria-label="The maths behind the set">∑ Maths</a>
+      <button id="wallBtn" class="glass" data-sheet="wallpaper" aria-pressed="false" aria-label="Save as wallpaper">⤓ Wallpaper</button>
+    </div>
   </div>
 
   <div id="zoomBtns" class="ui glass">
@@ -152,6 +168,19 @@
     <div class="palettes" id="paletteList"></div>
     <div class="row"><label for="density">Colour bands</label><input id="density" type="range" min="-3" max="3" step="0.25"><output id="densityOut"></output></div>
     <div class="row"><span>Colour cycling</span><button class="switch" id="cycle" aria-pressed="false" aria-label="Colour cycling"></button></div>
+  </section>
+
+  <section class="sheet glass ui hidden" id="sheet-wallpaper">
+    <h2>Wallpaper</h2>
+    <div class="sizes" id="wpSizes"></div>
+    <p>Centred on what you see now, with the same zoom, colours and exponent. Bigger sizes and deep zooms take a little longer.</p>
+    <div class="row"><button class="btn primary" id="wpGo">Create wallpaper</button><button class="btn hidden" id="wpCancel">Cancel</button><span class="hint" id="wpStatus"></span></div>
+    <div id="wpBar" class="hidden"><div></div></div>
+    <div id="wpRes" class="hidden">
+      <img id="wpImg" alt="Wallpaper preview">
+      <div class="row"><button class="btn primary" id="wpSave">Save to photos</button><button class="btn" id="wpDl">Download</button></div>
+      <p id="wpTip"></p>
+    </div>
   </section>
 
   <section class="sheet glass ui hidden" id="sheet-settings">

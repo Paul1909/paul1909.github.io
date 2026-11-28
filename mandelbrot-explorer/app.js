@@ -568,6 +568,107 @@ $('surprise').addEventListener('click', () => {
   afterMove();
 });
 
+// ---------------------------------------------------------------- wallpaper
+// Renders the current view at wallpaper size with its own short-lived workers, so the screen keeps working.
+// The short side of the wallpaper spans the same width of the plane as the short side of the screen.
+function wpSizes() {
+  const d = devicePixelRatio || 1, land = innerWidth > innerHeight;
+  let a = Math.round(Math.max(screen.width, screen.height) * d), b = Math.round(Math.min(screen.width, screen.height) * d);
+  const k = Math.min(1, 3840 / a); a = Math.round(a * k); b = Math.round(b * k);
+  return [
+    { id: 'screen', name: 'This screen', w: land ? a : b, h: land ? b : a },
+    { id: 'phone', name: 'Phone', w: 1440, h: 3200 },
+    { id: 'qhd', name: 'Desktop', w: 2560, h: 1440 },
+    { id: '4k', name: 'Desktop 4K', w: 3840, h: 2160 },
+  ];
+}
+let wpSel = 'screen', WP = null, wpBlob = null, wpUrl = null;
+function showSizes() {
+  const box = $('wpSizes'); box.textContent = '';
+  for (const z of wpSizes()) {
+    const b = document.createElement('button');
+    b.innerHTML = `<b></b><span>${z.w} × ${z.h}</span>`; b.firstChild.textContent = z.name;
+    b.setAttribute('aria-pressed', z.id === wpSel);
+    b.addEventListener('click', () => { wpSel = z.id; showSizes(); });
+    box.appendChild(b);
+  }
+}
+function wpUi(state, msg = '') {
+  $('wpGo').disabled = state === 'busy';
+  $('wpCancel').classList.toggle('hidden', state !== 'busy');
+  $('wpBar').classList.toggle('hidden', state !== 'busy');
+  $('wpRes').classList.toggle('hidden', state !== 'done');
+  $('wpStatus').textContent = msg;
+}
+async function makeWallpaper() {
+  if (WP) return;
+  const size = wpSizes().find(z => z.id === wpSel), W = size.w, H = size.h, v = view();
+  const sc = 3 / (v.z * Math.min(W, H)), it = R && R.done ? R.it : autoIter(v.z);
+  const job = { type: 'rows', gen: -2, pass: 0, W, H, step: 1, gw: W, sc, cx: toNum(v.x, v.P), cy: toNum(v.y, v.P), it, d: S.d, kind: 'm' };
+  if (S.mode === 'j') { job.kind = 'j'; job.jr = S.jc[0]; job.ji = S.jc[1]; }
+  let ref = null;
+  if (S.mode !== 'j' && sc < PERT_BELOW && isWhole(S.d)) {
+    job.kind = 'p'; ref = refOrbitD(v.x, v.y, v.P, it, S.d);
+    job.ic = refInside(ref, it);
+    job.sa = S.d === 2 ? saCoeffs(ref.orbit, ref.len, Math.hypot(W / 2, H / 2) * sc, sc, it) : null;
+  }
+  const rows = Math.max(1, Math.floor(24000 / W)), jobs = [];
+  for (let y = 0; y < H; y += rows) jobs.push([y, Math.min(H, y + rows)]);
+  const buf = new Float32Array(W * H), pool = [];
+  WP = { pool, cancelled: false };
+  wpUi('busy', `${W} × ${H}…`); $('wpBar').firstChild.style.width = '0%';
+  try {
+    await new Promise((res, rej) => {
+      let next = 0, done = 0;
+      const feed = w => { if (!WP.cancelled && next < jobs.length) { const [y0, y1] = jobs[next++]; w.postMessage({ ...job, y0, y1 }); } };
+      for (let i = 0; i < NW; i++) {
+        const w = new Worker('worker.js'); pool.push(w);
+        if (ref) w.postMessage({ type: 'ref', gen: -2, orbit: ref.orbit, len: ref.len });
+        w.onmessage = e => {
+          const m = e.data; if (!m.out) return rej(new Error('render failed'));
+          buf.set(m.out, m.y0 * W); done++;
+          $('wpBar').firstChild.style.width = (100 * done / jobs.length).toFixed(1) + '%';
+          if (done === jobs.length) res(); else feed(w);
+        };
+        w.onerror = () => rej(new Error('render failed'));
+        feed(w);
+      }
+      WP.reject = rej;
+    });
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const img = new ImageData(W, H); colourInto(new Uint32Array(img.data.buffer), buf);
+    c.getContext('2d').putImageData(img, 0, 0);
+    wpBlob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95));
+    if (!wpBlob) throw new Error('out of memory');
+    if (wpUrl) URL.revokeObjectURL(wpUrl);
+    wpUrl = URL.createObjectURL(wpBlob); $('wpImg').src = wpUrl;
+    wpBlob.name = `mandelbrot-wallpaper-${W}x${H}.jpg`;
+    const canFile = !!navigator.canShare?.({ files: [new File([wpBlob], wpBlob.name, { type: 'image/jpeg' })] });
+    $('wpSave').classList.toggle('hidden', !canFile);
+    $('wpTip').textContent = canFile
+      ? 'Save to photos, then pick it as your wallpaper in your phone’s settings or photo app.'
+      : 'Download it, then set it as your desktop background in your computer’s settings.';
+    wpUi('done', `${W} × ${H} · ${(wpBlob.size / 1048576).toFixed(1)} MB`);
+  } catch (e) {
+    wpUi('idle', WP.cancelled ? 'Cancelled' : 'Could not make it at this size; try a smaller one');
+  } finally {
+    pool.forEach(w => w.terminate()); WP = null;
+  }
+}
+$('wpGo').addEventListener('click', makeWallpaper);
+$('wpCancel').addEventListener('click', () => { if (WP) { WP.cancelled = true; WP.reject?.(new Error('cancelled')); } });
+$('wpSave').addEventListener('click', async () => {
+  if (!wpBlob) return;
+  try { await navigator.share({ files: [new File([wpBlob], wpBlob.name, { type: 'image/jpeg' })] }); }
+  catch (e) { if (e?.name !== 'AbortError') $('wpDl').click(); }
+});
+$('wpDl').addEventListener('click', () => {
+  if (!wpBlob) return;
+  const a = document.createElement('a'); a.href = wpUrl; a.download = wpBlob.name; a.click();
+});
+$('wallBtn').addEventListener('click', () => { showSizes(); if (!WP) wpUi('idle'); }); // a fresh panel each time: the view may have moved
+showSizes();
+
 // ---------------------------------------------------------------- share
 // The recap picture is drawn once the render settles, so the share sheet opens straight away.
 const GAME_URL = new URL('./', location.href).href.replace(/[?#].*$/, '');
