@@ -267,16 +267,62 @@ function coordText(v, max = 14) {
   const x = toNum(v.x, v.P), y = toNum(v.y, v.P);
   return `${x < 0 ? '−' : ''}${Math.abs(x).toFixed(d)} ${y < 0 ? '−' : '+'} ${Math.abs(y).toFixed(d)}i`;
 }
+// Exact digits from the BigInt centre, as many as the zoom needs, padded to a fixed count so they don't jump.
+function coordParts(v) {
+  const d = Math.max(4, Math.ceil(Math.log10(v.z * Math.min(cssW || 400, cssH || 800))) + 1);
+  const fix = b => { const t = toDec(b < 0n ? -b : b, v.P, d), [i, f = ''] = t.split('.'); return i + '.' + f.padEnd(d, '0'); };
+  return { re: (v.x < 0n ? '-' : '') + fix(v.x), im: (v.y < 0n ? '-' : '+') + fix(v.y) };
+}
 function updateHud() {
   const v = view();
   $('zoom').innerHTML = fmtZoom(v.z);
-  $('where').textContent = (S.mode === 'j' ? `Julia of ${S.jc[0].toFixed(4)} ${S.jc[1] < 0 ? '−' : '+'} ${Math.abs(S.jc[1]).toFixed(4)}i` : coordText(v))
-    + ` · ${(R ? R.it : autoIter(v.z)).toLocaleString('en')} it`;
+  const w = $('where'); w.textContent = '';
+  if (S.mode === 'j') w.append(Object.assign(document.createElement('span'), { className: 'n', textContent: `Julia of ${S.jc[0].toFixed(6)} ${S.jc[1] < 0 ? '−' : '+'} ${Math.abs(S.jc[1]).toFixed(6)}i` }));
+  else {
+    const c = coordParts(v);
+    w.append(Object.assign(document.createElement('span'), { className: 'n', textContent: c.re.replace('-', '−') }), ' ',
+      Object.assign(document.createElement('span'), { className: 'n', textContent: c.im.replace('-', '− ').replace('+', '+ ') + 'i' }));
+  }
+  $('its').textContent = `${(R ? R.it : autoIter(v.z)).toLocaleString('en')} it`;
   $('place').textContent = S.place || '';
   $('formula').innerHTML = S.d === 2 ? '' : formulaHtml(S.d) + (S.mode === 'j' ? ' · Julia set' : ' · Multibrot');
   $('julia').setAttribute('aria-pressed', S.mode === 'j');
   $('cross').classList.toggle('hidden', S.mode === 'j');
   $('itersOut').textContent = autoIter(v.z).toLocaleString('en') + ' it';
+}
+// Hold the coordinates pane to copy the centre point (exact digits) to the clipboard.
+function coordCopyText() {
+  if (S.mode === 'j') return `${S.jc[0]} ${S.jc[1] < 0 ? '-' : '+'} ${Math.abs(S.jc[1])}i`;
+  const v = view(), dg = decDigits(v);
+  const x = toDec(v.x, v.P, dg), y = toDec(v.y < 0n ? -v.y : v.y, v.P, dg);
+  return `${x} ${v.y < 0n ? '-' : '+'} ${y}i`;
+}
+async function copyCoords() {
+  const text = coordCopyText();
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch {
+    try { const ta = Object.assign(document.createElement('textarea'), { value: text }); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch {}
+  }
+  toast(ok ? `Copied ${S.mode === 'j' ? 'c' : 'the coordinates'}: ${text.length > 60 ? text.slice(0, 57) + '…' : text}` : text, ok ? 2200 : 6000);
+  return ok;
+}
+{
+  const pane = $('pane'); let lp = null;
+  const stop = () => { if (lp) clearTimeout(lp.timer); lp = null; pane.classList.remove('held'); };
+  pane.addEventListener('pointerdown', e => {
+    stop();
+    lp = { x: e.clientX, y: e.clientY, ready: false, copied: false };
+    lp.timer = setTimeout(async () => {
+      if (!lp) return;
+      lp.ready = true; pane.classList.add('held'); navigator.vibrate?.(15);
+      lp.copied = await copyCoords().catch(() => false); // works in most browsers; otherwise on release
+    }, 450);
+  });
+  pane.addEventListener('pointermove', e => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) stop(); });
+  pane.addEventListener('pointerup', () => { if (lp && lp.ready && !lp.copied) copyCoords(); stop(); });
+  pane.addEventListener('pointercancel', stop);
+  pane.addEventListener('contextmenu', e => e.preventDefault());
 }
 let toastT = 0;
 function toast(msg, ms = 2200) {
@@ -418,7 +464,8 @@ $('zout').addEventListener('click', () => animateZoom(0.5, cssW / 2, cssH / 2));
 const sheetBtns = [...document.querySelectorAll('[data-sheet]')];
 const anySheetOpen = () => sheetBtns.some(b => b.getAttribute('aria-pressed') === 'true');
 function closeSheets() {
-  for (const b of sheetBtns) { b.setAttribute('aria-pressed', 'false'); $('sheet-' + b.dataset.sheet).classList.add('hidden'); }
+  for (const b of sheetBtns) b.setAttribute('aria-pressed', 'false');
+  for (const x of document.querySelectorAll('.sheet')) x.classList.add('hidden');
 }
 for (const b of sheetBtns) b.addEventListener('click', () => {
   const open = b.getAttribute('aria-pressed') !== 'true';
@@ -666,7 +713,11 @@ $('wpDl').addEventListener('click', () => {
   if (!wpBlob) return;
   const a = document.createElement('a'); a.href = wpUrl; a.download = wpBlob.name; a.click();
 });
-$('wallBtn').addEventListener('click', () => { showSizes(); if (!WP) wpUi('idle'); }); // a fresh panel each time: the view may have moved
+// Opened from the More menu; a fresh panel each time, since the view may have moved.
+$('openWall').addEventListener('click', () => {
+  closeSheets(); $('moreBtn').setAttribute('aria-pressed', 'true');
+  $('sheet-wallpaper').classList.remove('hidden'); showSizes(); if (!WP) wpUi('idle');
+});
 showSizes();
 
 // ---------------------------------------------------------------- share

@@ -44,12 +44,21 @@
   #hud { position: fixed; top: calc(var(--st) + 10px); left: calc(var(--sl) + 10px); right: calc(var(--sr) + 10px);
     display: flex; gap: 8px; align-items: flex-start; pointer-events: none; }
   #hud .glass { border-radius: 14px; padding: 8px 12px; pointer-events: auto; max-width: 100%; min-width: 0; }
-  .hudR { margin-left: auto; flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-  #learn, #wallBtn { flex: none; color: var(--text); text-decoration: none; font-size: 14px; font-weight: 600;
-    min-height: 44px; display: inline-flex; align-items: center; }
-  #learn:active, #wallBtn:active { background: rgba(31, 209, 185, .25); }
-  #wallBtn { border-radius: 14px; padding: 0 12px; pointer-events: auto; }
-  #wallBtn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  /* The coordinates pane: full width on phones, hold to copy */
+  #hud #pane { flex: 1; max-width: 560px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    touch-action: manipulation; transition: border-color .15s, box-shadow .15s; cursor: copy; }
+  #pane.held { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
+  .zrow { display: flex; align-items: baseline; gap: 10px; }
+  #its { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #where .n { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; }
+  .menu { display: grid; gap: 8px; }
+  .menu a, .menu button { display: flex; align-items: center; gap: 12px; text-align: left; text-decoration: none; color: var(--text);
+    border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 56px; font: inherit; }
+  .menu a:active, .menu button:active { background: rgba(31, 209, 185, .18); }
+  .menu .ic { width: 34px; height: 34px; flex: none; border-radius: 10px; display: grid; place-items: center; font-size: 18px;
+    background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+  .menu b { display: block; font-size: 15px; }
+  .menu span:not(.ic) { font-size: 12px; color: var(--muted); }
   .sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .sizes button { text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; min-height: 54px; }
   .sizes button b { display: block; font-size: 15px; }
@@ -63,7 +72,7 @@
   #zoom { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
   #zoom sup { font-size: .62em; }
   #where { font-size: 12px; color: var(--muted); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
+    margin-top: 3px; line-height: 1.45; word-spacing: -1px; }
   #place { font-size: 13px; color: var(--accent); font-weight: 600; margin-top: 3px; }
   #place:empty, #formula:empty { display: none; }
   #formula { font-size: 13px; color: #ffc94a; font-weight: 600; margin-top: 3px; font-family: "Times New Roman", Georgia, serif; }
@@ -84,7 +93,7 @@
   #zoomBtns button + button { border-top: 1px solid var(--line); }
 
   #tools { position: fixed; left: calc(var(--sl) + 8px); right: calc(var(--sr) + 8px); bottom: calc(var(--sb) + 10px);
-    display: grid; grid-template-columns: repeat(6, 1fr); border-radius: 18px; padding: 4px; max-width: 520px; margin: 0 auto; }
+    display: grid; grid-template-columns: repeat(7, 1fr); border-radius: 18px; padding: 4px; max-width: 520px; margin: 0 auto; }
   #tools button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0 6px;
     border-radius: 14px; font-size: 11px; color: var(--muted); min-height: 54px; }
   #tools button svg { width: 24px; height: 24px; stroke: var(--text); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -140,15 +149,11 @@
   <div id="cross" class="ui"></div>
 
   <div id="hud" class="ui">
-    <div class="glass">
-      <div id="zoom">×1</div>
+    <div class="glass" id="pane" title="Hold to copy the coordinates">
+      <div class="zrow"><span id="zoom">×1</span><span id="its"></span></div>
       <div id="where"></div>
       <div id="formula"></div>
       <div id="place"></div>
-    </div>
-    <div class="hudR">
-      <a id="learn" class="glass" href="learn.html" aria-label="The maths behind the set">∑ Maths</a>
-      <button id="wallBtn" class="glass" data-sheet="wallpaper" aria-pressed="false" aria-label="Save as wallpaper">⤓ Wallpaper</button>
     </div>
   </div>
 
@@ -168,6 +173,14 @@
     <div class="palettes" id="paletteList"></div>
     <div class="row"><label for="density">Colour bands</label><input id="density" type="range" min="-3" max="3" step="0.25"><output id="densityOut"></output></div>
     <div class="row"><span>Colour cycling</span><button class="switch" id="cycle" aria-pressed="false" aria-label="Colour cycling"></button></div>
+  </section>
+
+  <section class="sheet glass ui hidden" id="sheet-more">
+    <h2>More</h2>
+    <div class="menu">
+      <a href="learn.html"><span class="ic">∑</span><div><b>The maths</b><span>How z² + c works, with an orbit tool to play with</span></div></a>
+      <button id="openWall"><span class="ic">⤓</span><div><b>Wallpaper</b><span>Save this view in high resolution for your phone or desktop</span></div></button>
+    </div>
   </section>
 
   <section class="sheet glass ui hidden" id="sheet-wallpaper">
@@ -190,7 +203,7 @@
     <div class="row"><label for="iters">Detail</label><input id="iters" type="range" min="-2" max="2" step="0.25"><output id="itersOut"></output></div>
     <div class="row"><span>Resolution</span><span class="seg" id="quality" style="margin-left:auto"><button data-q="fast">Fast</button><button data-q="sharp">Sharp</button></span></div>
     <div class="row"><button class="btn" id="reset">Back to the whole set</button><a class="btn" href="learn.html" style="color:var(--accent);text-decoration:none;display:inline-flex;align-items:center">How does it work? ∑</a></div>
-    <p>Pinch or scroll to zoom, drag to move, double-tap to dive in. Tap once to hide the buttons.</p>
+    <p>Pinch or scroll to zoom, drag to move, double-tap to dive in. Tap once to hide the buttons. Hold the coordinates at the top to copy them.</p>
     <p>Exponent turns z² + c into z<sup>d</sup> + c: 2 is the Mandelbrot set, other values give its Multibrot cousins. It snaps to whole numbers.</p>
     <p>Julia shows the Julia set of the point under the cross. Detail sets how many iterations each pixel gets: raise it if the edges look blobby deep down.</p>
   </section>
@@ -202,6 +215,7 @@
     <button id="surprise"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg>Surprise</button>
     <button data-sheet="settings" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</button>
     <button id="share"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Share ↗</button>
+    <button data-sheet="more" id="moreBtn" aria-pressed="false" aria-label="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg>More</button>
   </nav>
 
   <div id="toast" class="glass"></div>
