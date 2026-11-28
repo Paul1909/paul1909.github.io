@@ -16,8 +16,9 @@ const showNet = () => { netBar.hidden = navigator.onLine; };
 addEventListener('online', showNet); addEventListener('offline', showNet); showNet();
 
 /* ---------------- data ---------------- */
-// [type, word, English, emoji, gender, plural], already sorted by frequency (rank 1 = most common)
-const ALL = window.WS_WORDS.map((x, i) => ({ r: i + 1, t: x[0], de: x[1], en: x[2], em: x[3], g: x[4] || '', pl: x[5] || '', id: x[0] + ':' + x[1] }));
+// [type, word, English, gender, plural, example, example in English], sorted by frequency (rank 1 = most common)
+const ALL = window.WS_WORDS.map((x, i) => ({ r: i + 1, t: x[0], de: x[1], en: x[2], g: x[3] || '', pl: x[4] || '',
+  ex: x[5] || '', exEn: x[6] || '', id: x[0] + ':' + x[1] }));
 const ART = { m: 'der', f: 'die', n: 'das', pl: 'die' };
 const GENDER = { m: 'masculine', f: 'feminine', n: 'neuter', pl: 'plural only' };
 const TYPES = ['n', 'v', 'a'];
@@ -40,6 +41,9 @@ function plHTML(w) {
 }
 // What the speaker button says: the word, and for nouns also the plural
 const sayText = w => w.t === 'n' && w.g !== 'pl' && w.pl ? `${deText(w)}. die ${w.pl}.` : deText(w);
+// Example sentence: the word's form is marked with *stars*, shown highlighted
+const exHTML = w => esc(w.ex).replace(/\*([^*]+)\*/g, '<mark>$1</mark>');
+const exText = w => w.ex.replace(/\*/g, '');
 
 // Learning record per word: [right, wrong, last answer right 1/0]
 const stats = store.get('stats', {});
@@ -79,11 +83,11 @@ function speak(text, rate = store.get('rate', 0.9)) {
     synth.speak(u);
   })), Promise.resolve());
 }
-async function sayWord(w, btn) {
+async function sayWord(w, btn, text = sayText(w)) {
   if (!synth) { toast('This browser has no text-to-speech'); return; }
   btn = btn || pane.querySelector('.speak');
   btn?.classList.add('on');
-  await speak(sayText(w));
+  await speak(text);
   btn?.classList.remove('on');
 }
 // iPhones only allow speech that starts from a tap: unlock it on the first one.
@@ -94,21 +98,24 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopS
 /* ---------------- screen pieces ---------------- */
 const pane = document.getElementById('pane');
 const foot = document.getElementById('foot');
-const pic = document.getElementById('pic');
 let mode = 'browse';               // browse | menu | quiz | end
-function showPic(em) {
-  pic.innerHTML = em ? `<span>${em}</span>` : '';
-  pic.classList.remove('pop'); void pic.offsetWidth; pic.classList.add('pop');
-}
+// The pane fills the screen; align = where its content sits (top, centre, or bottom near the thumb)
+function setPane(html, align = 'top') { pane.dataset.align = align; pane.innerHTML = html; pane.scrollTop = 0; }
 const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 010 6M18.2 6.5a7.5 7.5 0 010 11"/></svg>';
 function cardHTML(w, meta = '') {
   return `<div class="wrow"><div class="name">${deHTML(w)}</div>
       <button class="speak" aria-label="Pronounce">${SPEAKER}</button></div>
     ${w.t === 'n' ? `<div class="cap"><span>Plural</span>${plHTML(w)}</div>` : ''}
     <div class="cap"><span>English</span>${esc(w.en)}</div>
+    ${w.ex ? `<div class="ex"><div class="exrow"><p class="exde">${exHTML(w)}</p>
+      <button class="speak sm" aria-label="Read the example">${SPEAKER}</button></div><p class="exen">${esc(w.exEn)}</p></div>` : ''}
     <div class="meta">${meta ? meta + ' · ' : ''}#${w.r} · ${TL[w.t].toLowerCase()}${w.t === 'n' ? ' · ' + GENDER[w.g] : ''} · top ${topOf(w.r)}</div>`;
 }
-function wireCard(w) { const b = pane.querySelector('.speak'); if (b) b.onclick = () => { blip0(); sayWord(w, b); }; }
+function wireCard(w) {
+  const b = pane.querySelector('.speak:not(.sm)'), e = pane.querySelector('.speak.sm');
+  if (b) b.onclick = () => { blip0(); sayWord(w, b); };
+  if (e) e.onclick = () => { blip0(); sayWord(w, e, exText(w)); };
+}
 function footer(btns) {
   foot.innerHTML = '';
   btns.forEach(b => {
@@ -156,7 +163,7 @@ function showResults() {
   hits = search(v);
   if (!v.trim()) { resEl.hidden = true; resEl.innerHTML = ''; return; }
   resEl.innerHTML = hits.length ? hits.map((h, i) => `<li data-r="${h.w.r}"${i ? '' : ' class="on"'}>
-      <span class="em">${h.w.em}</span><div><b>${deHTML(h.w)}</b><small>${esc(h.w.en)}</small></div></li>`).join('')
+      <div><b>${deHTML(h.w)}</b><small>${esc(h.w.en)}</small></div></li>`).join('')
     : '<li class="none">No word found in the top 1000</li>';
   fitResults();
   resEl.hidden = false;
@@ -186,12 +193,12 @@ qIn.addEventListener('keydown', e => {
 });
 resEl.addEventListener('click', e => { const li = e.target.closest('li[data-r]'); if (li) goTo(ALL[li.dataset.r - 1]); });
 qClear.addEventListener('click', () => { qIn.value = ''; showResults(); qIn.focus(); });
-document.getElementById('stage').addEventListener('pointerdown', e => {
+document.addEventListener('pointerdown', e => {
   if (!searchEl.contains(e.target) && (!resEl.hidden || document.activeElement === qIn)) closeSearch(false);
 });
 function syncStage() {
   const b = mode === 'browse';
-  searchEl.hidden = document.getElementById('topctl').hidden = document.getElementById('navctl').hidden = !b;
+  document.getElementById('top').hidden = !b;
   if (!b) closeSearch(true);
 }
 
@@ -202,8 +209,7 @@ const WOTD = ALL[(DAY * 7919) % 500];
 let cur = WOTD;
 function renderBrowse() {
   syncStage();
-  showPic(cur.em);
-  pane.innerHTML = cardHTML(cur, cur === WOTD ? 'Word of the day' : '');
+  setPane(`<div class="in">${cardHTML(cur, cur === WOTD ? 'Word of the day' : '')}</div>`, 'center');
   wireCard(cur);
   footer([{ label: 'Start quiz', primary: true, on: openMenu }]);
 }
@@ -232,7 +238,7 @@ function openMenu() {
   }
   mode = 'menu'; stopSpeaking();
   document.body.classList.add('menuing');
-  syncStage(); showPic('');
+  syncStage();
   renderMenu();
 }
 function renderMenu() {
@@ -240,6 +246,7 @@ function renderMenu() {
   const chip = (attr, k, on, dis, text) =>
     `<button class="choice${on ? ' on' : ''}" data-${attr}="${k}"${dis ? ' disabled' : ''}>${text}</button>`;
   const dv = deVoices(), rate = store.get('rate', 0.9), voice = pickVoice();
+  pane.dataset.align = 'top';
   pane.innerHTML = `
     <div class="sec"><h3>Words</h3><div class="choices">${TOPS.map(t => chip('top', t, cfg.top === t, false, 'Top ' + t)).join('')}</div></div>
     <div class="sec"><h3>Word types</h3><div class="choices">${TYPES.map(t => chip('type', t, cfg.types.includes(t), false, TLS[t])).join('')}</div></div>
@@ -248,9 +255,9 @@ function renderMenu() {
     <div class="sec"><h3>Which words first</h3><div class="choices">${chip('order', 'random', cfg.order === 'random', false, 'Random')}${chip('order', 'weak', cfg.order === 'weak', false, 'My weak words')}</div></div>
     <div class="sec"><h3>Questions</h3><div class="choices">${LENS.map(l => chip('len', l, cfg.len === l, false, l === 'All' ? 'All ' + n : l)).join('')}</div></div>
     <div class="sec"><h3>Pronunciation</h3><div class="choices">
-      ${chip('auto', 1, cfg.auto, false, 'Say it after each answer')}${chip('auto', 0, !cfg.auto, false, 'Only when I tap 🔊')}</div></div>
+      ${chip('auto', 1, cfg.auto, false, 'Say it after each answer')}${chip('auto', 0, !cfg.auto, false, 'Only when I tap the speaker')}</div></div>
     <div class="sec"><h3>Voice speed</h3><div class="choices">${[[0.6, 'Slow'], [0.9, 'Normal'], [1.15, 'Fast']].map(([r, l]) => chip('rate', r, Math.abs(rate - r) < 0.01, false, l)).join('')}
-      <button class="choice" id="test">🔊 Test: Guten Tag!</button></div></div>
+      <button class="choice" id="test">Test voice: „Guten Tag!“</button></div></div>
     ${!synth ? '<div class="hint">This browser has no text-to-speech, so words can\'t be read aloud.</div>'
       : dv.length > 1 ? `<div class="sec"><h3>German voice</h3><select class="choice" id="voice">${dv.map(v =>
         `<option value="${esc(v.name)}"${voice && v.name === voice.name ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>`
@@ -306,7 +313,7 @@ function others(w) {
   const level = ALL.filter(x => x.t === w.t && x !== w && x.r <= Math.max(cfg.top, 200));
   for (const x of shuffle(level)) {
     if (out.length >= 3) break;
-    if (x.em === w.em || x.de === w.de || out.some(o => o.w.de === x.de)) continue;
+    if (x.de === w.de || out.some(o => o.w.de === x.de)) continue;
     out.push({ w: x, g: x.g });
   }
   return out;
@@ -320,15 +327,15 @@ function optHTML(o, i) {
 function ask() {
   const w = quiz.items[quiz.i];
   quiz.answered = false; stopSpeaking();
-  showPic(w.em);
   const n = quiz.items.length, typing = cfg.mode === 'type';
   const askPl = typing && cfg.plural && w.t === 'n' && w.g !== 'pl' && !!w.pl;
   document.body.classList.toggle('typing', typing);
   const q = typing ? (w.t === 'n' ? (askPl ? 'Write it in German with the article, and its plural' : 'Write it in German with the article')
     : 'Write it in German') : 'Which is the German word?';
   quiz.opts = typing ? [] : shuffle([{ w, g: w.g }, ...others(w)]);
-  pane.innerHTML = `
+  setPane(`
     <div class="bar"><i style="width:${(quiz.i / n) * 100}%"></i></div>
+    <div class="in">
     <div class="lbl">${TL[w.t]}</div>
     <div class="qbig">${esc(w.en)}</div>
     <p class="q">${q}</p>
@@ -339,8 +346,7 @@ function ask() {
         enterkeyhint="done" placeholder="Plural: die …" aria-label="Plural">` : ''}
       <div class="keys">${w.t === 'n' ? ['m', 'f', 'n'].map(g => `<button class="key art ${g}" data-art="${ART[g]}">${ART[g]}</button>`).join('') : ''}
         ${['ä', 'ö', 'ü', 'ß'].map(c => `<button class="key" data-ch="${c}">${c}</button>`).join('')}</div>`
-    : `<div class="opts">${quiz.opts.map(optHTML).join('')}</div>`}`;
-  pane.scrollTop = 0;
+    : `<div class="opts">${quiz.opts.map(optHTML).join('')}</div>`}</div>`, 'bottom');
   pane.querySelectorAll('.opt').forEach(b => b.onclick = () => answerPick(+b.dataset.i));
   if (typing) wireTyping(askPl);
   footer([{ label: 'Quit', on: () => history.back() },
@@ -452,12 +458,12 @@ function finish(ok, picked, note, delay) {
   setTimeout(() => {
     if (!quiz.answered || quiz.items[quiz.i] !== w || mode !== 'quiz') return;
     const n = quiz.items.length;
-    pane.innerHTML = `
+    setPane(`
       <div class="bar"><i style="width:${((quiz.i + 1) / n) * 100}%"></i></div>
+      <div class="in">
       <p class="verdict ${ok ? 'ok' : 'bad'}">${ok ? '✓ Correct' : '✗ Not quite'}${ok && !note ? '' : ` <small>${picked}</small>`}</p>
       ${note ? `<div class="note">${note}</div>` : ''}
-      ${cardHTML(w)}`;
-    pane.scrollTop = 0;
+      ${cardHTML(w)}</div>`, 'bottom');
     wireCard(w);
     if (cfg.auto) sayWord(w);
   }, delay);
@@ -473,25 +479,22 @@ addEventListener('keydown', e => {
   if (mode === 'quiz' && !quiz.answered && cfg.mode === 'pick' && /^[1-4]$/.test(e.key)) answerPick(+e.key - 1);
 });
 
-const trophy = pct => pct >= 90 ? '🏆' : pct >= 70 ? '🎉' : pct >= 40 ? '💪' : '📚';
 function results() {
   mode = 'end'; stopSpeaking(); document.body.classList.remove('typing');
   const n = quiz.items.length, pct = Math.round(100 * quiz.score / n);
   const bkey = `best:${cfg.top}:${cfg.types.join('')}:${modeLabel()}:${cfg.len}`;
   const best = Math.max(store.get(bkey, 0), pct); store.set(bkey, best);
-  showPic(trophy(pct));
-  pane.innerHTML = `
+  setPane(`
     <div class="lbl">Top ${cfg.top} · ${typesLabel()} · ${modeLabel()}</div>
     <p class="big">${quiz.score} / ${n}</p>
     <div class="hint">${pct}% correct · best ${best}%</div>
     <button class="btn sharebtn" id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg>Share result</button>
     ${quiz.missed.length ? `<div class="lbl" style="margin-top:12px">To review (tap to hear it)</div>
-    <ul class="missed">${quiz.missed.map(w => `<li data-r="${w.r}"><span class="em">${w.em}</span><div><b>${deHTML(w)}</b>${w.t === 'n' && w.pl ? `<small>die ${esc(w.pl)} · ${esc(w.en)}</small>` : `<small>${esc(w.en)}</small>`}</div></li>`).join('')}</ul>`
-    : '<div class="hint">Perfect round. Nothing to review.</div>'}`;
-  pane.scrollTop = 0;
+    <ul class="missed">${quiz.missed.map(w => `<li data-r="${w.r}"><div><b>${deHTML(w)}</b>${w.t === 'n' && w.pl ? `<small>die ${esc(w.pl)} · ${esc(w.en)}</small>` : `<small>${esc(w.en)}</small>`}</div></li>`).join('')}</ul>`
+    : '<div class="hint">Perfect round. Nothing to review.</div>'}`);
   pane.querySelectorAll('.missed li').forEach(li => li.onclick = () => {
     pane.querySelectorAll('.missed li').forEach(y => y.classList.toggle('on', y === li));
-    const w = ALL[li.dataset.r - 1]; showPic(w.em); speak(sayText(w));
+    speak(sayText(ALL[li.dataset.r - 1]));
   });
   // the picture is made straight away, so tapping Share opens the share sheet at once
   const shot = shareImage(quiz.score, n, pct);
@@ -512,7 +515,6 @@ async function shareImage(score, n, pct) {
   const g = c.getContext('2d');
   const icon = await loadImg('icon-192.png');
   const font = (w, px) => `${w} ${px}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-  const efont = px => `${px}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
   g.fillStyle = '#fff'; g.fillRect(0, 0, Wc, Hc);
   g.strokeStyle = '#f1f1f3'; g.lineWidth = 2;               // wire paper
   for (let x = 0; x <= Wc; x += 54) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, Hc); g.stroke(); }
@@ -529,21 +531,23 @@ async function shareImage(score, n, pct) {
   const box = { x: 64, y: 460, w: Wc - 128, h: 720 };
   roundRect(g, box.x, box.y, box.w, box.h, 28); g.fillStyle = '#f7f7f8'; g.fill();
   const words = quiz.items.slice(0, 20), more = quiz.items.length - words.length;
-  const cols = words.length <= 6 ? 3 : words.length <= 12 ? 4 : 5;
+  const cols = words.length <= 6 ? 2 : words.length <= 12 ? 3 : 4;
   const rows = Math.ceil(words.length / cols), gap = 16;
   const tw = (box.w - 40 - gap * (cols - 1)) / cols;
-  const th = Math.min(tw * 1.05, (box.h - 40 - (more ? 50 : 0) - gap * (rows - 1)) / rows);
+  const th = Math.min(tw * 0.62, (box.h - 40 - (more ? 50 : 0) - gap * (rows - 1)) / rows);
   const missed = new Set(quiz.missed);
   words.forEach((w, i) => {
-    const cx = box.x + 20 + (i % cols) * (tw + gap), cy = box.y + 20 + Math.floor(i / cols) * (th + gap);
+    const oy = box.y + Math.max(20, (box.h - rows * th - (rows - 1) * gap - (more ? 50 : 0)) / 2);   // grid centred in the box
+    const cx = box.x + 20 + (i % cols) * (tw + gap), cy = oy + Math.floor(i / cols) * (th + gap);
     roundRect(g, cx, cy, tw, th, 18);
     g.fillStyle = missed.has(w) ? '#fdecec' : '#e6f6ea'; g.fill();
     g.strokeStyle = missed.has(w) ? '#e0464c' : '#22a447'; g.lineWidth = 3; g.stroke();
     g.textAlign = 'center';
-    g.font = efont(Math.round(th * 0.42)); g.fillStyle = '#000';
-    g.fillText(w.em, cx + tw / 2, cy + th * 0.55);
-    g.font = font(600, Math.round(Math.min(30, th * 0.15))); g.fillStyle = missed.has(w) ? '#a3262b' : '#136b2d';
-    g.fillText(deText(w), cx + tw / 2, cy + th * 0.86, tw - 16);
+    const big = Math.round(Math.min(42, th * 0.3, tw / 7));
+    g.font = font(700, big); g.fillStyle = missed.has(w) ? '#a3262b' : '#136b2d';
+    g.fillText(deText(w), cx + tw / 2, cy + th * 0.5, tw - 20);
+    g.font = font(500, Math.round(big * 0.7)); g.fillStyle = '#6e6e72';
+    g.fillText(w.en, cx + tw / 2, cy + th * 0.5 + big * 1.2, tw - 20);
     g.textAlign = 'left';
   });
   if (more) { g.fillStyle = '#8a8a8e'; g.font = font(600, 32); g.textAlign = 'center'; g.fillText(`+ ${more} more`, Wc / 2, box.y + box.h - 26); g.textAlign = 'left'; }
@@ -597,7 +601,7 @@ const dotFor = w => { const s = stats[w.id]; return s ? `<i class="dot ${s[2] ? 
 function openDb() {
   if (mode !== 'browse' || !dbEl.hidden) return;
   closeSearch(true);
-  dbList.innerHTML = ALL.map(w => `<div class="dbrow" data-r="${w.r}" data-t="${w.t}"><span class="rk">${w.r}</span><span class="em">${w.em}</span>
+  dbList.innerHTML = ALL.map(w => `<div class="dbrow" data-r="${w.r}" data-t="${w.t}"><span class="rk">${w.r}</span>
     <b>${deHTML(w)}</b><span class="en">${esc(w.en)}</span>${dotFor(w)}</div>`).join('');
   renderDbFilter();
   setDbOpen(true);

@@ -1,7 +1,7 @@
 {
   "name": "Wortschatz",
   "short_name": "Wortschatz",
-  "description": "Learn the 1000 most common German words: nouns with article and plural, verbs and adjectives, with pictures and pronunciation.",
+  "description": "Learn the 1000 most common German words: nouns with article and plural, verbs and adjectives, with example sentences and pronunciation.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
