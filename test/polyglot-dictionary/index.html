@@ -7,8 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Wortschatz">
-<title>Wortschatz</title>
+<meta name="apple-mobile-web-app-title" content="Polyglot">
+<title>Polyglot Dictionary</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -43,7 +43,7 @@
     background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; max-width: 86vw; text-align: center; }
   .hint { color: var(--mut); font-size: 15px; line-height: 1.45; margin: 6px 0; }
   .hint b { color: var(--ink); font-weight: 600; }
-  /* word card: German (article coloured), plural, English */
+  /* word card: word (article coloured), plural, example sentence */
   .verdict { font-weight: 700; font-size: 17px; margin: 0 0 6px; }
   .verdict.ok { color: var(--ok); } .verdict.bad { color: var(--bad); }
   .verdict small { font-weight: 500; color: var(--mut); font-size: 14px; }
@@ -63,6 +63,20 @@
   .exde { flex: 1; margin: 0; font-size: 18px; line-height: 1.35; }
   .exde mark { background: #fff3b0; color: inherit; font-weight: 700; padding: 0 3px; border-radius: 3px; }
   .exen { margin: 4px 0 0; color: var(--mut); font-size: 14px; line-height: 1.35; }
+  /* one block per language on the word card: the language being learnt first and large */
+  .lb + .lb { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--bd); }
+  .lname { color: var(--mut); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin: 0 0 2px; }
+  .lb.sub .name { font-size: 21px; }
+  .lb.sub .speak:not(.sm) { width: 42px; height: 42px; }
+  .lb.sub .speak:not(.sm) svg { width: 21px; height: 21px; }
+  .lb.sub .ex { margin-top: 8px; padding: 8px 10px; }
+  .lb.sub .exde { font-size: 16px; }
+  .speak.off { opacity: .35; }
+  /* quiz prompt: the languages being shown */
+  .prow + .prow { margin-top: 6px; }
+  .prow .qbig { margin: 0; }
+  .prompt.multi .qbig { font-size: 26px; }
+  .prompt { margin-bottom: 14px; }
   .speak { flex: none; width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--y2); background: var(--y);
     display: grid; place-items: center; padding: 0; }
   .speak svg { width: 26px; height: 26px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -91,7 +105,7 @@
   .ans::placeholder { color: #c2c2c6; font-weight: 500; }
   .keys { display: flex; gap: 5px; flex-wrap: wrap; }
   .key { flex: 1 0 40px; max-width: 64px; height: 42px; border-radius: 10px; border: 1px solid var(--bd); background: #f7f7f8; font-size: 19px; font-weight: 600; padding: 0 6px; }
-  .key.art.m, .key.art.f, .key.art.n { font-size: 16px; background: #fff; }
+  .key.art { font-size: 16px; background: #fff; }
   /* search (start page only) */
   #search { position: relative; flex: 1; min-width: 0; }
   .sbox { display: flex; align-items: center; height: 44px; border: 1px solid var(--bd); border-radius: 22px;
@@ -116,7 +130,7 @@
   .dbtitle { flex: 1; font-size: 20px; font-weight: 700; }
   .dbtitle small { color: var(--mut); font-weight: 500; font-size: 14px; margin-left: 4px; }
   #dbclose { font-size: 26px; }
-  .dbrow { display: grid; grid-template-columns: 34px 1fr 1fr 10px; gap: 8px; align-items: center; padding: 0 16px; }
+  .dbrow { display: grid; grid-template-columns: 26px repeat(4, minmax(0, 1fr)) 8px; gap: 6px; padding: 0 10px; gap: 8px; align-items: center; padding: 0 16px; }
   .dbcols { color: var(--mut); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding-bottom: 6px; border-bottom: 1px solid var(--bd); }
   .dbfilter { padding: 0 16px 8px; }
   .dbfilter .choice { padding: 7px 12px; min-height: 36px; font-size: 14px; }
@@ -124,9 +138,10 @@
   #dblist { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   #dblist .dbrow { min-height: 48px; border-bottom: 1px solid #f0f0f2; cursor: pointer; font-size: 15px; }
   #dblist .dbrow:active, #dblist .dbrow.on { background: #fff8d6; }
-  #dblist .rk { color: var(--mut); font-size: 12px; text-align: right; }
-  #dblist b { font-weight: 600; }
-  #dblist .en { color: #555; font-size: 14px; }
+  #dblist .rk { color: var(--mut); font-size: 11px; text-align: right; }
+  #dblist .dbrow { font-size: 13px; line-height: 1.25; padding-top: 6px; padding-bottom: 6px; }
+  #dblist .dbrow span { overflow-wrap: anywhere; }
+  #dblist .en { color: #555; }
   .dot { width: 8px; height: 8px; border-radius: 50%; }
   .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
   @media (min-width: 760px) {
@@ -167,15 +182,15 @@
 <script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
-<div id="net" hidden>You're offline. The quiz still works, but the German voice may not.</div>
+<div id="net" hidden>You're offline. The quiz still works, but some voices may not.</div>
 <div id="boot" hidden>Couldn't load the app. Check your connection. <button class="btn primary" onclick="location.reload()">Retry</button></div>
 <div id="app">
   <header id="top">
     <div id="search">
       <div class="sbox">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
-        <input id="q" type="search" placeholder="Search German or English" autocomplete="off" autocorrect="off"
-          autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search German or English">
+        <input id="q" type="search" placeholder="Search in any language" autocomplete="off" autocorrect="off"
+          autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search in any language">
         <button id="qclear" aria-label="Clear" hidden>&times;</button>
       </div>
       <ul id="results" hidden></ul>
@@ -192,7 +207,7 @@
     <div class="dbtitle">Words <small id="dbcount"></small></div>
   </div>
   <div class="choices dbfilter" id="dbfilter"></div>
-  <div class="dbrow dbcols"><span>#</span><span>German</span><span>English</span><span></span></div>
+  <div class="dbrow dbcols"><span>#</span><span>English</span><span>German</span><span>Italian</span><span>Lithuanian</span><span></span></div>
   <div id="dblist"></div>
 </div>
 <script>setTimeout(() => { if (!window.appStarted) document.getElementById('boot').hidden = false; }, 8000);</script>

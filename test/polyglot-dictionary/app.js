@@ -4,21 +4,31 @@ if ('serviceWorker' in navigator) {
 }
 
 // All apps in the repo share one localStorage, so every key gets this app's prefix.
-const APP = 'wortschatz';
+const APP = 'polyglot-dictionary';
 const store = {
   get(k, d) { try { const v = localStorage.getItem(APP + ':' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(APP + ':' + k, JSON.stringify(v)); } catch {} },
 };
 
-// Connection banner: the quiz runs without signal, but some phones fetch the German voice online.
+// Connection banner: the quiz runs without signal, but some phones fetch voices online.
 const netBar = document.getElementById('net');
 const showNet = () => { netBar.hidden = navigator.onLine; };
 addEventListener('online', showNet); addEventListener('offline', showNet); showNet();
 
 /* ---------------- data ---------------- */
-// [type, word, English, gender, plural, example, example in English], sorted by frequency (rank 1 = most common)
-const ALL = window.WS_WORDS.map((x, i) => ({ r: i + 1, t: x[0], de: x[1], en: x[2], g: x[3] || '', pl: x[4] || '',
-  ex: x[5] || '', exEn: x[6] || '', id: x[0] + ':' + x[1] }));
+const LANGS = ['en', 'de', 'it', 'lt'];
+const LN = { en: 'English', de: 'German', it: 'Italian', lt: 'Lithuanian' };
+const BCP = { en: 'en-GB', de: 'de-DE', it: 'it-IT', lt: 'lt-LT' };
+// Row: [type, EN, exEN, DE g, DE, DE pl, exDE, IT g, IT, IT pl, exIT, LT g, LT, LT pl, exLT], ranked by German frequency
+const ALL = window.PD_WORDS.map((x, i) => ({
+  r: i + 1, t: x[0], id: x[0] + ':' + x[4],
+  L: {
+    en: { w: x[1], ex: x[2], g: '', pl: '' },
+    de: { g: x[3], w: x[4], pl: x[5], ex: x[6] },
+    it: { g: x[7], w: x[8], pl: x[9], ex: x[10] },
+    lt: { g: x[11], w: x[12], pl: x[13], ex: x[14] },
+  },
+}));
 const ART = { m: 'der', f: 'die', n: 'das', pl: 'die' };
 const GENDER = { m: 'masculine', f: 'feminine', n: 'neuter', pl: 'plural only' };
 const TYPES = ['n', 'v', 'a'];
@@ -28,66 +38,98 @@ const TOPS = [100, 200, 500, 1000];
 const LENS = [10, 20, 'All'];
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 const topOf = r => TOPS.find(t => r <= t);
+const IT_ART = /^(il|lo|la|i|gli|le)\s+|^(l')/i;
 
-// "der Hund" as HTML (article coloured by gender) and as plain text
-function deHTML(w, g = w.g) {
-  return w.t === 'n' ? `<span class="art ${g}">${ART[g]}</span> ${esc(w.de)}` : esc(w.de);
+// The word as shown in a language: German nouns get their article (g lets a quiz show a wrong one),
+// Italian is stored with its article already.
+function text(w, lang, g) {
+  const e = w.L[lang];
+  if (lang === 'de' && w.t === 'n') return ART[g || e.g] + ' ' + e.w;
+  return e.w;
 }
-const deText = (w, g = w.g) => w.t === 'n' ? ART[g] + ' ' + w.de : w.de;
-function plHTML(w) {
-  if (w.g === 'pl') return '<i>plural only</i>';
-  if (!w.pl) return '<i>no plural in normal use</i>';
-  return `<span class="art pl">die</span> ${esc(w.pl)}`;
+// Same as HTML, with the article coloured by gender (der/il blue, die/la pink, das orange)
+function html(w, lang, g) {
+  const e = w.L[lang];
+  if (lang === 'de' && w.t === 'n') { g = g || e.g; return `<span class="art ${g}">${ART[g]}</span> ${esc(e.w)}`; }
+  if (lang === 'it' && w.t === 'n') return itHTML(e.w, e.g);
+  return esc(e.w);
 }
-// What the speaker button says: the word, and for nouns also the plural
-const sayText = w => w.t === 'n' && w.g !== 'pl' && w.pl ? `${deText(w)}. die ${w.pl}.` : deText(w);
-// Example sentence: the word's form is marked with *stars*, shown highlighted
-const exHTML = w => esc(w.ex).replace(/\*([^*]+)\*/g, '<mark>$1</mark>');
-const exText = w => w.ex.replace(/\*/g, '');
+function itHTML(s, g) {
+  const m = s.match(IT_ART);
+  if (!m) return esc(s);
+  const a = m[1] || m[2];
+  const cls = g === 'pl' ? (/^(i|gli)$/i.test(a) ? 'm' : 'f') : g;
+  return `<span class="art ${cls}">${esc(a)}</span>${m[2] ? '' : ' '}${esc(s.slice(m[0].length))}`;
+}
+// Plural line for nouns
+function plText(w, lang) {
+  const e = w.L[lang];
+  if (!e.pl) return '';
+  return lang === 'de' ? 'die ' + e.pl : e.pl;
+}
+function plHTML(w, lang) {
+  const e = w.L[lang];
+  if (e.g === 'pl') return '<i>plural only</i>';
+  if (!e.pl) return '<i>no plural in normal use</i>';
+  if (lang === 'de') return `<span class="art pl">die</span> ${esc(e.pl)}`;
+  if (lang === 'it') return itHTML(e.pl, 'pl');
+  return esc(e.pl);
+}
+const hasNounInfo = (w, lang) => w.t === 'n' && lang !== 'en';
+const plain = s => s.replace(/\s*\([^)]*\)/g, '').trim();
+// What the speaker says: the word (and plural for nouns), without the hints in brackets
+function sayText(w, lang) {
+  const main = plain(text(w, lang));
+  const p = hasNounInfo(w, lang) && w.L[lang].g !== 'pl' ? plText(w, lang) : '';
+  return p ? `${main}. ${plain(p)}.` : main;
+}
+const exHTML = (w, lang) => esc(w.L[lang].ex).replace(/\*([^*]+)\*/g, '<mark>$1</mark>');
+const exText = (w, lang) => w.L[lang].ex.replace(/\*/g, '');
 
-// Learning record per word: [right, wrong, last answer right 1/0]
+// Learning record per word and asked language: [right, wrong, last answer right 1/0]
 const stats = store.get('stats', {});
-function record(w, ok) {
-  const s = stats[w.id] || [0, 0, 0];
+const skey = (w, lang) => lang + ':' + w.id;
+function record(w, lang, ok) {
+  const k = skey(w, lang), s = stats[k] || [0, 0, 0];
   s[ok ? 0 : 1]++; s[2] = ok ? 1 : 0;
-  stats[w.id] = s; store.set('stats', stats);
+  stats[k] = s; store.set('stats', stats);
 }
 
-/* ---------------- speech (the phone's own German voice) ---------------- */
+/* ---------------- speech (the phone's own voices) ---------------- */
 const synth = window.speechSynthesis;
 let voices = [], speechRun = 0;
 const loadVoices = () => { voices = synth?.getVoices() || []; };
 if (synth) {
   loadVoices();
-  synth.addEventListener?.('voiceschanged', () => { loadVoices(); if (mode === 'menu') renderMenu(); });
+  synth.addEventListener?.('voiceschanged', () => { loadVoices(); if (mode === 'menu') keepScroll(renderMenu); });
 }
-const deVoices = () => voices.filter(v => v.lang.toLowerCase().replace('_', '-').startsWith('de'));
-function pickVoice() {
-  const m = deVoices(), saved = store.get('voice', '');
-  // a saved choice first, then Germany's German, then any German voice on the device
-  return m.find(v => v.name === saved) || m.find(v => /de-de/i.test(v.lang.replace('_', '-')) && v.localService) ||
-    m.find(v => /de-de/i.test(v.lang.replace('_', '-'))) || m.find(v => v.localService) || m[0] || null;
+const langVoices = lang => voices.filter(v => v.lang.toLowerCase().replace('_', '-').startsWith(lang));
+function pickVoice(lang) {
+  const m = langVoices(lang), saved = store.get('voice:' + lang, ''), want = BCP[lang].toLowerCase();
+  return m.find(v => v.name === saved) || m.find(v => v.lang.toLowerCase().replace('_', '-') === want && v.localService) ||
+    m.find(v => v.lang.toLowerCase().replace('_', '-') === want) || m.find(v => v.localService) || m[0] || null;
 }
+// false only when the phone has listed its voices and none speaks this language
+const canSpeak = lang => !!synth && (!voices.length || !!pickVoice(lang));
 function stopSpeaking() { speechRun++; synth?.cancel(); document.querySelectorAll('.speak.on').forEach(b => b.classList.remove('on')); }
-// Resolves when finished (or stopped). Texts here are short, so no chunking is needed.
-function speak(text, rate = store.get('rate', 0.9)) {
+function speak(text, lang, rate = store.get('rate', 0.9)) {
   if (!synth) return Promise.resolve();
   stopSpeaking(); if (!voices.length) loadVoices();
-  const run = speechRun, voice = pickVoice();
+  const run = speechRun, voice = pickVoice(lang);
   const parts = text.split(/(?<=\.)\s+/).filter(Boolean);
   return parts.reduce((p, part) => p.then(() => run !== speechRun ? null : new Promise(done => {
     const u = new SpeechSynthesisUtterance(part);
-    u.lang = voice?.lang || 'de-DE'; if (voice) u.voice = voice; u.rate = rate;
+    u.lang = voice?.lang || BCP[lang]; if (voice) u.voice = voice; u.rate = rate;
     const t = setTimeout(done, 2000 + part.length * 120 / rate);   // onend doesn't always fire on Android
     u.onend = u.onerror = () => { clearTimeout(t); done(); };
     synth.speak(u);
   })), Promise.resolve());
 }
-async function sayWord(w, btn, text = sayText(w)) {
+async function say(text, lang, btn) {
   if (!synth) { toast('This browser has no text-to-speech'); return; }
-  btn = btn || pane.querySelector('.speak');
+  if (!canSpeak(lang)) { toast(`No ${LN[lang]} voice on this phone`); return; }
   btn?.classList.add('on');
-  await speak(text);
+  await speak(text, lang);
   btn?.classList.remove('on');
 }
 // iPhones only allow speech that starts from a tap: unlock it on the first one.
@@ -99,23 +141,32 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopS
 const pane = document.getElementById('pane');
 const foot = document.getElementById('foot');
 let mode = 'browse';               // browse | menu | quiz | end
-// The pane fills the screen; align = where its content sits (top, centre, or bottom near the thumb)
 function setPane(html, align = 'top') { pane.dataset.align = align; pane.innerHTML = html; pane.scrollTop = 0; }
 const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 010 6M18.2 6.5a7.5 7.5 0 010 11"/></svg>';
-function cardHTML(w, meta = '') {
-  return `<div class="wrow"><div class="name">${deHTML(w)}</div>
-      <button class="speak" aria-label="Pronounce">${SPEAKER}</button></div>
-    ${w.t === 'n' ? `<div class="cap"><span>Plural</span>${plHTML(w)}</div>` : ''}
-    <div class="cap"><span>English</span>${esc(w.en)}</div>
-    ${w.ex ? `<div class="ex"><div class="exrow"><p class="exde">${exHTML(w)}</p>
-      <button class="speak sm" aria-label="Read the example">${SPEAKER}</button></div><p class="exen">${esc(w.exEn)}</p></div>` : ''}
-    <div class="meta">${meta ? meta + ' · ' : ''}#${w.r} · ${TL[w.t].toLowerCase()}${w.t === 'n' ? ' · ' + GENDER[w.g] : ''} · top ${topOf(w.r)}</div>`;
+const spk = (lang, kind, cls = '') =>
+  `<button class="speak${cls}${canSpeak(lang) ? '' : ' off'}" data-lang="${lang}" data-say="${kind}" aria-label="Pronounce (${LN[lang]})">${SPEAKER}</button>`;
+// One block per language: word, plural, example sentence. `order` puts the language being learnt first.
+function cardHTML(w, order, meta = '') {
+  const blocks = order.map((lang, i) => {
+    const e = w.L[lang];
+    return `<div class="lb ${i ? 'sub' : 'main'}">
+      <p class="lname">${LN[lang]}</p>
+      <div class="wrow"><div class="name">${html(w, lang)}</div>${spk(lang, 'word')}</div>
+      ${hasNounInfo(w, lang) ? `<div class="cap"><span>Plural</span>${plHTML(w, lang)}</div>` : ''}
+      ${e.ex ? `<div class="ex"><div class="exrow"><p class="exde">${exHTML(w, lang)}</p>${spk(lang, 'ex', ' sm')}</div></div>` : ''}
+    </div>`;
+  }).join('');
+  return blocks + `<div class="meta">${meta ? meta + ' · ' : ''}#${w.r} · ${TL[w.t].toLowerCase()}${w.t === 'n' ? ' · German ' + GENDER[w.L.de.g] : ''} · top ${topOf(w.r)}</div>`;
 }
 function wireCard(w) {
-  const b = pane.querySelector('.speak:not(.sm)'), e = pane.querySelector('.speak.sm');
-  if (b) b.onclick = () => { blip0(); sayWord(w, b); };
-  if (e) e.onclick = () => { blip0(); sayWord(w, e, exText(w)); };
+  pane.querySelectorAll('.speak[data-lang]').forEach(b => b.onclick = () => {
+    blip0();
+    const lang = b.dataset.lang;
+    say(b.dataset.say === 'ex' ? exText(w, lang) : sayText(w, lang), lang, b);
+  });
 }
+// languages in the order the card shows them: `first`, then what the quiz shows, what it asks, the rest
+const cardOrder = (first = []) => [...new Set([...first, ...cfg.show, ...cfg.ask, ...LANGS])];
 function footer(btns) {
   foot.innerHTML = '';
   btns.forEach(b => {
@@ -133,22 +184,24 @@ function toast(msg) {
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 /* ---------------- search (start page) ---------------- */
-const fold = t => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
-const norm = t => fold(t.normalize('NFC')).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-const INDEX = ALL.map(w => ({ w, de: norm(w.de), full: norm(deText(w)), en: norm(w.en).replace(/\bto /g, ''), pl: norm(w.pl) }));
-function scoreText(t, q, base) {
+// Folding for search and lenient answers: no accents, ä→ae, ß→ss
+const fold = t => t.toLowerCase().normalize('NFC').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+  .normalize('NFD').replace(/[̀-ͯ]/g, '');
+const norm = t => fold(t).replace(/[^a-z0-9]+/g, ' ').trim();
+const INDEX = ALL.map(w => ({ w, keys: LANGS.flatMap(l => [norm(w.L[l].w), norm(text(w, l)), norm(w.L[l].pl)]).map(k => k.replace(/^to /, '')) }));
+function scoreText(t, q) {
   if (!t) return Infinity;
-  if (t === q) return base;
-  if (t.startsWith(q)) return base + 1;
-  if ((' ' + t).includes(' ' + q)) return base + 2;
-  if (q.length >= 3 && t.includes(q)) return base + 3;
+  if (t === q) return 0;
+  if (t.startsWith(q)) return 1;
+  if ((' ' + t).includes(' ' + q)) return 2;
+  if (q.length >= 3 && t.includes(q)) return 3;
   return Infinity;
 }
 function search(raw) {
   const q = norm(raw); if (!q) return [];
   const out = [];
   for (const e of INDEX) {
-    const best = Math.min(scoreText(e.de, q, 0), scoreText(e.full, q, 0), scoreText(e.en, q, 0.5), scoreText(e.pl, q, 1));
+    const best = Math.min(...e.keys.map(k => scoreText(k, q)));
     if (best < Infinity) out.push({ w: e.w, best });
   }
   out.sort((a, b) => a.best - b.best || a.w.r - b.w.r);
@@ -163,7 +216,7 @@ function showResults() {
   hits = search(v);
   if (!v.trim()) { resEl.hidden = true; resEl.innerHTML = ''; return; }
   resEl.innerHTML = hits.length ? hits.map((h, i) => `<li data-r="${h.w.r}"${i ? '' : ' class="on"'}>
-      <div><b>${deHTML(h.w)}</b><small>${esc(h.w.en)}</small></div></li>`).join('')
+      <div><b>${html(h.w, 'de')} · ${html(h.w, 'it')} · ${html(h.w, 'lt')}</b><small>${esc(h.w.L.en.w)}</small></div></li>`).join('')
     : '<li class="none">No word found in the top 1000</li>';
   fitResults();
   resEl.hidden = false;
@@ -179,11 +232,12 @@ function closeSearch(clear) {
   qClear.hidden = !qIn.value;
   resEl.hidden = true; qIn.blur();
 }
-function goTo(w, say = true) {
+function goTo(w, sayIt = true) {
   closeSearch(true);
   cur = w; renderBrowse();
   blip();
-  if (say && cfg.auto) sayWord(w);
+  const lang = cardOrder(cfg.ask)[0];
+  if (sayIt && cfg.auto && canSpeak(lang)) say(sayText(w, lang), lang, pane.querySelector('.lb.main .speak:not(.sm)'));
 }
 qIn.addEventListener('input', showResults);
 qIn.addEventListener('focus', () => { if (qIn.value) showResults(); });
@@ -209,7 +263,7 @@ const WOTD = ALL[(DAY * 7919) % 500];
 let cur = WOTD;
 function renderBrowse() {
   syncStage();
-  setPane(`<div class="in">${cardHTML(cur, cur === WOTD ? 'Word of the day' : '')}</div>`, 'center');
+  setPane(`<div class="in">${cardHTML(cur, cardOrder(cfg.ask), cur === WOTD ? 'Word of the day' : '')}</div>`, 'center');
   wireCard(cur);
   footer([{ label: 'Start quiz', primary: true, on: openMenu }]);
 }
@@ -219,16 +273,25 @@ document.getElementById('rnd').onclick = () => {
 };
 
 /* ---------------- quiz settings ---------------- */
-const cfg = Object.assign({ top: 100, types: ['n', 'v', 'a'], mode: 'pick', plural: false, order: 'random', len: 10, auto: true },
-  store.get('cfg', {}));
+// Like Wire Atlas: "Show me" up to three languages, "Ask me" any of the ones not shown;
+// each question asks one of the "Ask me" languages.
+const askable = show => LANGS.filter(l => !show.includes(l));
+const cfg = Object.assign({ top: 100, types: ['n', 'v', 'a'], show: ['en'], ask: ['de'], mode: 'pick', plural: false,
+  order: 'random', len: 10, auto: true }, store.get('cfg', {}));
 function fixCfg() {
   cfg.types = TYPES.filter(t => cfg.types.includes(t));
   if (!cfg.types.length) cfg.types = ['n'];
   if (!TOPS.includes(cfg.top)) cfg.top = 100;
+  cfg.show = LANGS.filter(l => cfg.show.includes(l));
+  if (!cfg.show.length || !askable(cfg.show).length) cfg.show = ['en'];
+  const can = askable(cfg.show);
+  cfg.ask = can.filter(l => cfg.ask.includes(l));
+  if (!cfg.ask.length) cfg.ask = [can.includes('de') ? 'de' : can[0]];
 }
 fixCfg();
 const poolFor = () => ALL.filter(w => w.r <= cfg.top && cfg.types.includes(w.t));
 const typesLabel = () => cfg.types.length === 3 ? 'All words' : cfg.types.map(t => TLS[t]).join(' + ');
+const langLabel = () => `${cfg.show.map(l => LN[l]).join(' + ')} → ${cfg.ask.map(l => LN[l]).join(' / ')}`;
 const modeLabel = () => cfg.mode === 'pick' ? 'Pick from 4' : cfg.plural && cfg.types.includes('n') ? 'Type it + plural' : 'Type it';
 
 function openMenu() {
@@ -245,28 +308,56 @@ function renderMenu() {
   const n = poolFor().length;
   const chip = (attr, k, on, dis, text) =>
     `<button class="choice${on ? ' on' : ''}" data-${attr}="${k}"${dis ? ' disabled' : ''}>${text}</button>`;
-  const dv = deVoices(), rate = store.get('rate', 0.9), voice = pickVoice();
+  const can = askable(cfg.show), rate = store.get('rate', 0.9);
+  const asksNouns = cfg.types.includes('n') && cfg.ask.some(l => l !== 'en');
+  const voiceRows = LANGS.map(l => {
+    if (!synth) return '';
+    const vs = langVoices(l);
+    if (!vs.length) return voices.length ? `<div class="hint">${LN[l]}: no voice installed on this phone.</div>` : '';
+    if (vs.length < 2) return '';
+    const v = pickVoice(l);
+    return `<div class="sec"><h3>${LN[l]} voice</h3><select class="choice" data-voice="${l}">${vs.map(x =>
+      `<option value="${esc(x.name)}"${v && x.name === v.name ? ' selected' : ''}>${esc(x.name)} (${esc(x.lang)})</option>`).join('')}</select></div>`;
+  }).join('');
   pane.dataset.align = 'top';
   pane.innerHTML = `
+    <div class="sec"><h3>Show me <small>(up to 3)</small></h3><div class="choices">${LANGS.map(l => {
+      const on = cfg.show.includes(l);
+      return chip('show', l, on, !on && !askable([...cfg.show, l]).length, LN[l]);   // something must be left to ask
+    }).join('')}</div></div>
+    <div class="sec"><h3>Ask me</h3><div class="choices">${LANGS.map(l =>
+      chip('ask', l, can.includes(l) && cfg.ask.includes(l), !can.includes(l), LN[l])).join('')}</div></div>
     <div class="sec"><h3>Words</h3><div class="choices">${TOPS.map(t => chip('top', t, cfg.top === t, false, 'Top ' + t)).join('')}</div></div>
     <div class="sec"><h3>Word types</h3><div class="choices">${TYPES.map(t => chip('type', t, cfg.types.includes(t), false, TLS[t])).join('')}</div></div>
     <div class="sec"><h3>Answer</h3><div class="choices">${chip('mode', 'pick', cfg.mode === 'pick', false, 'Pick from 4')}${chip('mode', 'type', cfg.mode === 'type', false, 'Type it')}</div></div>
-    ${cfg.mode === 'type' && cfg.types.includes('n') ? `<div class="sec"><h3>Nouns</h3><div class="choices">${chip('plural', 0, !cfg.plural, false, 'Article + word')}${chip('plural', 1, cfg.plural, false, 'Article + word + plural')}</div></div>` : ''}
+    ${cfg.mode === 'type' && asksNouns ? `<div class="sec"><h3>Nouns</h3><div class="choices">${chip('plural', 0, !cfg.plural, false, 'Article + word')}${chip('plural', 1, cfg.plural, false, 'Article + word + plural')}</div></div>` : ''}
     <div class="sec"><h3>Which words first</h3><div class="choices">${chip('order', 'random', cfg.order === 'random', false, 'Random')}${chip('order', 'weak', cfg.order === 'weak', false, 'My weak words')}</div></div>
     <div class="sec"><h3>Questions</h3><div class="choices">${LENS.map(l => chip('len', l, cfg.len === l, false, l === 'All' ? 'All ' + n : l)).join('')}</div></div>
     <div class="sec"><h3>Pronunciation</h3><div class="choices">
       ${chip('auto', 1, cfg.auto, false, 'Say it after each answer')}${chip('auto', 0, !cfg.auto, false, 'Only when I tap the speaker')}</div></div>
-    <div class="sec"><h3>Voice speed</h3><div class="choices">${[[0.6, 'Slow'], [0.9, 'Normal'], [1.15, 'Fast']].map(([r, l]) => chip('rate', r, Math.abs(rate - r) < 0.01, false, l)).join('')}
-      <button class="choice" id="test">Test voice: „Guten Tag!“</button></div></div>
-    ${!synth ? '<div class="hint">This browser has no text-to-speech, so words can\'t be read aloud.</div>'
-      : dv.length > 1 ? `<div class="sec"><h3>German voice</h3><select class="choice" id="voice">${dv.map(v =>
-        `<option value="${esc(v.name)}"${voice && v.name === voice.name ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>`
-      : !dv.length ? `<div class="hint"><b>No German voice found on this phone yet.</b> Android: Settings → search “Text-to-speech” → Google engine → install German.
-        iPhone: Settings → Accessibility → Spoken Content → Voices → German.</div>` : ''}`;
+    <div class="sec"><h3>Voice speed</h3><div class="choices">${[[0.6, 'Slow'], [0.9, 'Normal'], [1.15, 'Fast']].map(([r, l]) => chip('rate', r, Math.abs(rate - r) < 0.01, false, l)).join('')}</div></div>
+    ${!synth ? '<div class="hint">This browser has no text-to-speech, so words can\'t be read aloud.</div>' : voiceRows}
+    ${synth ? `<div class="hint">Missing a voice? Android: Settings → search “Text-to-speech” → Google engine → install the language.
+      iPhone: Settings → Accessibility → Spoken Content → Voices.</div>` : ''}`;
+  pane.querySelectorAll('[data-show]').forEach(b => b.onclick = () => {
+    const l = b.dataset.show, on = cfg.show.includes(l);
+    if (on && cfg.show.length === 1) return;          // keep at least one language to look at
+    const before = askable(cfg.show);
+    cfg.show = on ? cfg.show.filter(x => x !== l) : [...cfg.show, l];
+    // a language taken off "Show me" joins the questions (as in Wire Atlas)
+    askable(cfg.show).forEach(x => { if (!before.includes(x) && !cfg.ask.includes(x)) cfg.ask.push(x); });
+    saveCfg();
+  });
+  pane.querySelectorAll('[data-ask]').forEach(b => b.onclick = () => {
+    const l = b.dataset.ask, on = cfg.ask.includes(l);
+    if (on && cfg.ask.filter(x => askable(cfg.show).includes(x)).length === 1) return;   // keep at least one
+    cfg.ask = on ? cfg.ask.filter(x => x !== l) : [...cfg.ask, l];
+    saveCfg();
+  });
   pane.querySelectorAll('[data-top]').forEach(b => b.onclick = () => { cfg.top = +b.dataset.top; saveCfg(); });
   pane.querySelectorAll('[data-type]').forEach(b => b.onclick = () => {
     const t = b.dataset.type, on = cfg.types.includes(t);
-    if (on && cfg.types.length === 1) return;          // keep at least one
+    if (on && cfg.types.length === 1) return;
     cfg.types = on ? cfg.types.filter(x => x !== t) : [...cfg.types, t];
     saveCfg();
   });
@@ -275,22 +366,27 @@ function renderMenu() {
   pane.querySelectorAll('[data-order]').forEach(b => b.onclick = () => { cfg.order = b.dataset.order; saveCfg(); });
   pane.querySelectorAll('[data-len]').forEach(b => b.onclick = () => { cfg.len = b.dataset.len === 'All' ? 'All' : +b.dataset.len; saveCfg(); });
   pane.querySelectorAll('[data-auto]').forEach(b => b.onclick = () => { cfg.auto = b.dataset.auto === '1'; saveCfg(); });
-  pane.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => { store.set('rate', +b.dataset.rate); keepScroll(renderMenu); speak('Guten Tag!'); });
-  document.getElementById('test').onclick = () => speak('Guten Tag!');
-  const vs = document.getElementById('voice');
-  if (vs) vs.onchange = () => { store.set('voice', vs.value); speak('Guten Tag!'); };
+  pane.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => {
+    store.set('rate', +b.dataset.rate); keepScroll(renderMenu);
+    const l = cfg.ask.find(canSpeak); if (l) speak(sayText(cur, l), l);
+  });
+  pane.querySelectorAll('[data-voice]').forEach(s => s.onchange = () => {
+    const l = s.dataset.voice; store.set('voice:' + l, s.value); speak(sayText(cur, l), l);
+  });
   footer([{ label: 'Back', on: () => history.back() }, { label: 'Start', primary: true, on: startQuiz }]);
 }
 function keepScroll(fn) { const top = pane.scrollTop; fn(); pane.scrollTop = top; }
 function saveCfg() { fixCfg(); store.set('cfg', cfg); blip0(); keepScroll(renderMenu); }
 
 /* ---------------- quiz ---------------- */
-const quiz = { items: [], i: 0, score: 0, missed: [], right: [], answered: false, opts: [], sel: -1 };
+const quiz = { items: [], i: 0, score: 0, missed: [], answered: false, opts: [], sel: -1, lang: 'de', langs: [] };
 // Weak words first: last answer wrong, then never asked, then the ones you know least well
 function weakness(w) {
-  const s = stats[w.id];
-  if (!s) return 1;
-  return s[2] ? 2 + s[0] - s[1] : -s[1];
+  return Math.min(...cfg.ask.map(l => {
+    const s = stats[skey(w, l)];
+    if (!s) return 1;
+    return s[2] ? 2 + s[0] - s[1] : -s[1];
+  }));
 }
 function startQuiz() {
   history.replaceState({ s: 'quiz' }, '');
@@ -298,54 +394,72 @@ function startQuiz() {
   if (cfg.order === 'weak') pool = pool.map(w => [w, weakness(w) + Math.random() * 0.5]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
   quiz.items = cfg.len === 'All' ? pool : pool.slice(0, cfg.len);
   if (cfg.order === 'weak') shuffle(quiz.items);
-  quiz.i = 0; quiz.score = 0; quiz.missed = []; quiz.right = [];
+  // spread the asked languages evenly over the round
+  quiz.langs = quiz.items.map((_, i) => cfg.ask[i % cfg.ask.length]);
+  shuffle(quiz.langs);
+  quiz.i = 0; quiz.score = 0; quiz.missed = [];
   mode = 'quiz'; document.body.classList.add('quizzing'); document.body.classList.remove('menuing');
   ask();
 }
-// Three wrong answers of the same type, from the chosen level, never with the same picture.
-// For nouns, half the time one of them is the right word with a wrong article ("die Hund").
-function others(w) {
-  const out = [];
-  if (w.t === 'n' && w.g !== 'pl' && Math.random() < 0.5) {
-    const g = shuffle(['m', 'f', 'n'].filter(x => x !== w.g))[0];
-    out.push({ w, g });
+// Words that are an equally right answer: same text in every shown language (e.g. Italian "fare" for machen and tun)
+const showKey = w => cfg.show.map(l => plain(text(w, l)).toLowerCase()).join('|');
+const twins = w => { const k = showKey(w); return ALL.filter(x => x !== w && x.t === w.t && showKey(x) === k); };
+// Three wrong answers of the same type from the chosen level. They must look different from the right one
+// in the asked language, and must not be an equally right answer.
+// For German nouns, half the time one of them is the right word with a wrong article ("die Hund").
+function others(w, lang) {
+  const out = [], key = showKey(w), seen = new Set([text(w, lang).toLowerCase()]);
+  if (lang === 'de' && w.t === 'n' && w.L.de.g !== 'pl' && Math.random() < 0.5) {
+    const g = shuffle(['m', 'f', 'n'].filter(x => x !== w.L.de.g))[0];
+    out.push({ w, g }); seen.add(text(w, 'de', g).toLowerCase());
   }
   const level = ALL.filter(x => x.t === w.t && x !== w && x.r <= Math.max(cfg.top, 200));
   for (const x of shuffle(level)) {
     if (out.length >= 3) break;
-    if (x.de === w.de || out.some(o => o.w.de === x.de)) continue;
-    out.push({ w: x, g: x.g });
+    const tx = text(x, lang).toLowerCase();
+    if (seen.has(tx) || showKey(x) === key) continue;
+    seen.add(tx); out.push({ w: x, g: '' });
   }
   return out;
 }
-const isRight = (o, w) => o.w === w && o.g === w.g;
+const isRight = (o, w) => o.w === w && (!o.g || o.g === w.L.de.g);
 function optHTML(o, i) {
-  const w = o.w;
-  const sub = w.t === 'n' ? (w.g === 'pl' ? 'plural only' : w.pl ? 'die ' + esc(w.pl) : 'no plural') : '';
-  return `<button class="opt" data-i="${i}">${deHTML(w, o.g)}${sub ? `<small>${sub}</small>` : ''}</button>`;
+  const w = o.w, lang = quiz.lang;
+  let sub = '';
+  if (hasNounInfo(w, lang)) sub = w.L[lang].g === 'pl' ? 'plural only' : w.L[lang].pl ? esc(plText(w, lang)) : 'no plural';
+  return `<button class="opt" data-i="${i}">${html(w, lang, o.g)}${sub ? `<small>${sub}</small>` : ''}</button>`;
 }
+const KEYS = { de: ['ä', 'ö', 'ü', 'ß'], it: ['à', 'è', 'é', 'ì', 'ò', 'ù'], lt: ['ą', 'č', 'ę', 'ė', 'į', 'š', 'ų', 'ū', 'ž'], en: [] };
+const HOLDER = {
+  de: { n: 'der / die / das …', v: 'infinitive, e.g. gehen', a: 'e.g. groß' },
+  it: { n: 'il / la / l\' …', v: 'infinito, es. andare', a: 'es. grande' },
+  lt: { n: 'e.g. šuo', v: 'bendratis, pvz. eiti', a: 'pvz. didelis' },
+  en: { n: 'e.g. house', v: 'e.g. to go', a: 'e.g. big' },
+};
 function ask() {
-  const w = quiz.items[quiz.i];
+  const w = quiz.items[quiz.i], lang = quiz.lang = quiz.langs[quiz.i];
   quiz.answered = false; quiz.sel = -1; stopSpeaking();
   const n = quiz.items.length, typing = cfg.mode === 'type';
-  const askPl = typing && cfg.plural && w.t === 'n' && w.g !== 'pl' && !!w.pl;
+  const withArt = w.t === 'n' && (lang === 'de' || lang === 'it');
+  const askPl = typing && cfg.plural && hasNounInfo(w, lang) && w.L[lang].g !== 'pl' && !!w.L[lang].pl;
   document.body.classList.toggle('typing', typing);
-  const q = typing ? (w.t === 'n' ? (askPl ? 'Write it in German with the article, and its plural' : 'Write it in German with the article')
-    : 'Write it in German') : 'Which is the German word?';
-  quiz.opts = typing ? [] : shuffle([{ w, g: w.g }, ...others(w)]);
+  const q = typing ? `Write it in ${LN[lang]}${withArt ? ' with the article' : ''}${askPl ? ', and its plural' : ''}`
+    : `Which is the ${LN[lang]} word?`;
+  quiz.opts = typing ? [] : shuffle([{ w, g: '' }, ...others(w, lang)]);
+  const multi = cfg.show.length > 1;
   setPane(`
     <div class="bar"><i style="width:${(quiz.i / n) * 100}%"></i></div>
     <div class="in">
     <div class="lbl">${TL[w.t]}</div>
-    <div class="qbig">${esc(w.en)}</div>
+    <div class="prompt${multi ? ' multi' : ''}">${cfg.show.map(l => `<div class="prow">${multi ? `<div class="lbl">${LN[l]}</div>` : ''}<div class="qbig">${html(w, l)}</div></div>`).join('')}</div>
     <p class="q">${q}</p>
     ${typing ? `
-      <input class="ans" id="ans" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-        enterkeyhint="${askPl ? 'next' : 'done'}" placeholder="${w.t === 'n' ? 'der / die / das …' : w.t === 'v' ? 'infinitive, e.g. gehen' : 'e.g. groß'}" aria-label="Your answer">
-      ${askPl ? `<input class="ans" id="ansPl" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-        enterkeyhint="done" placeholder="Plural: die …" aria-label="Plural">` : ''}
-      <div class="keys">${w.t === 'n' ? ['m', 'f', 'n'].map(g => `<button class="key art ${g}" data-art="${ART[g]}">${ART[g]}</button>`).join('') : ''}
-        ${['ä', 'ö', 'ü', 'ß'].map(c => `<button class="key" data-ch="${c}">${c}</button>`).join('')}</div>`
+      <input class="ans" id="ans" type="text" lang="${lang}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+        enterkeyhint="${askPl ? 'next' : 'done'}" placeholder="${esc(HOLDER[lang][w.t])}" aria-label="Your answer">
+      ${askPl ? `<input class="ans" id="ansPl" type="text" lang="${lang}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+        enterkeyhint="done" placeholder="Plural${lang === 'de' ? ': die …' : ''}" aria-label="Plural">` : ''}
+      <div class="keys">${lang === 'de' && w.t === 'n' ? ['m', 'f', 'n'].map(g => `<button class="key art ${g}" data-art="${ART[g]}">${ART[g]}</button>`).join('') : ''}
+        ${KEYS[lang].map(c => `<button class="key" data-ch="${c}">${c}</button>`).join('')}</div>`
     : `<div class="opts">${quiz.opts.map(optHTML).join('')}</div>`}</div>`, 'center');
   pane.querySelectorAll('.opt').forEach(b => b.onclick = () => selectOpt(+b.dataset.i));
   if (typing) wireTyping(askPl);
@@ -360,7 +474,7 @@ function wireTyping(askPl) {
   [a, p].forEach(el => el && el.addEventListener('focus', () => { lastInput = el; }));
   a.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); askPl ? p.focus() : answerType(); } });
   p?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); answerType(); } });
-  // pointerdown + preventDefault keeps the phone keyboard open while tapping ä ö ü ß or an article
+  // pointerdown + preventDefault keeps the phone keyboard open while tapping a letter or an article
   pane.querySelectorAll('.key').forEach(k => {
     k.addEventListener('pointerdown', e => e.preventDefault());
     k.addEventListener('click', () => {
@@ -386,39 +500,53 @@ function dist(a, b) {
     d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
   return d[a.length][b.length];
 }
-const clean = s => s.normalize('NFC').trim().replace(/\s+/g, ' ');
-// Checks a typed answer. Returns { ok, note }. Small slips (ae for ä, a lower-case noun) still count, with a note.
-function checkTyped(w, raw, rawPl) {
-  const typed = clean(raw), low = typed.toLowerCase();
-  const notes = [];
+// lower case, single spaces, curly apostrophes straight, "l' acqua" → "l'acqua"
+const clean = s => s.normalize('NFC').toLowerCase().replace(/[’`´]/g, "'").replace(/'\s+/g, "'").trim().replace(/\s+/g, ' ');
+// Every accepted spelling of a text: "la tecnica, la tecnologia" → both; hints in brackets dropped; English "to " optional
+function alts(s, lang) {
+  const out = [];
+  for (let a of s.split(/,\s*/)) {
+    a = clean(plain(a)); if (!a) continue;
+    out.push(a);
+    if (lang === 'en' && a.startsWith('to ')) out.push(a.slice(3));
+  }
+  return out;
+}
+// Splits a leading article: de der/die/das, it il/lo/la/i/gli/le/l'
+function splitArt(s, lang) {
+  const m = lang === 'de' ? s.match(/^(der|die|das)\s+(.*)$/) : lang === 'it' ? s.match(/^(il|lo|la|i|gli|le)\s+(.*)$|^(l')(.*)$/) : null;
+  if (!m) return ['', s];
+  return m[1] ? [m[1], m[2]] : [m[3], m[4]];
+}
+// Checks a typed answer. Returns { ok, note }. Missing accents or ae/ss for ä/ß still count, with a note.
+function checkTyped(w, lang, raw, rawPl) {
+  const typed = clean(raw), notes = [];
   if (!typed) return { ok: false, note: '' };
+  const targets = [w, ...twins(w)].flatMap(x => alts(text(x, lang), lang));
   let ok = false;
-  if (w.t === 'n') {
-    const m = low.match(/^(der|die|das)\s+(.+)$/);
-    const art = m ? m[1] : '', word = m ? m[2] : low;
-    const target = w.de.toLowerCase();
-    const sameWord = word === target || fold(word) === fold(target);
-    if (sameWord && art === ART[w.g]) {
-      ok = true;
-      if (word !== target) notes.push(`Spelled with ${esc(w.de)} — use the ä, ö, ü and ß keys.`);
-    } else if (sameWord && !art) notes.push(`Right word, but don't forget the article: <b>${ART[w.g]}</b> ${esc(w.de)}.`);
-    else if (sameWord) notes.push(`Right word, wrong article: it's <b>${ART[w.g]}</b> ${esc(w.de)}.`);
-    else if (target.length >= 4 && dist(fold(word), fold(target)) <= 1) notes.push('Almost! Check the spelling.');
-    if (ok && rawPl !== undefined) {
-      const pt = clean(rawPl).toLowerCase().replace(/^die\s+/, ''), want = w.pl.toLowerCase();
-      if (pt === want || fold(pt) === fold(want)) { if (pt !== want) notes.push(`Plural spelled <b>die ${esc(w.pl)}</b>.`); }
-      else { ok = false; notes.push(pt ? `Right noun, but the plural is <b>die ${esc(w.pl)}</b>.` : `Right noun. Its plural is <b>die ${esc(w.pl)}</b>.`); }
+  const exact = targets.find(t => t === typed), loose = targets.find(t => fold(t) === fold(typed));
+  if (exact) ok = true;
+  else if (loose) { ok = true; notes.push(`Mind the letters: <b>${esc(loose)}</b>.`); }
+  else {
+    const [ta, tw] = splitArt(typed, lang);
+    for (const t of targets) {
+      const [a, word] = splitArt(t, lang);
+      if (!a || fold(word) !== fold(tw)) continue;
+      notes.push(ta ? `Right word, wrong article: it's <b>${esc(t)}</b>.` : `Right word, but don't forget the article: <b>${esc(t)}</b>.`);
+      break;
     }
-  } else {
-    const target = w.de.toLowerCase(), word = low.replace(/^(zu|to)\s+/, '');
-    if (word === target || fold(word) === fold(target)) {
-      ok = true;
-      if (word !== target) notes.push(`Spelled ${esc(w.de)} — use the ä, ö, ü and ß keys.`);
-    } else if (target.length >= 4 && dist(fold(word), fold(target)) <= 1) notes.push('Almost! Check the spelling.');
-    else {
-      const other = ALL.find(x => x.t === w.t && x.de.toLowerCase() === word);
-      if (other) notes.push(`${esc(other.de)} means “${esc(other.en)}”.`);
+    if (!notes.length && targets.some(t => t.length >= 4 && dist(fold(t), fold(typed)) <= 1)) notes.push('Almost! Check the spelling.');
+    if (!notes.length) {
+      const other = ALL.find(x => x.t === w.t && alts(text(x, lang), lang).includes(typed));
+      if (other) notes.push(`${esc(text(other, lang))} means “${esc(other.L.en.w)}”.`);
     }
+  }
+  if (ok && rawPl !== undefined) {
+    let pt = clean(rawPl);
+    const want = clean(plText(w, lang));
+    const strip = s => lang === 'de' ? s.replace(/^die\s+/, '') : lang === 'it' ? splitArt(s, 'it')[1] : s;
+    if (fold(strip(pt)) === fold(strip(want))) { if (strip(pt) !== strip(want)) notes.push(`Plural spelled <b>${esc(plText(w, lang))}</b>.`); }
+    else { ok = false; notes.push(pt ? `Right word, but the plural is <b>${esc(plText(w, lang))}</b>.` : `Right word. Its plural is <b>${esc(plText(w, lang))}</b>.`); }
   }
   return { ok, note: notes.join(' ') };
 }
@@ -432,55 +560,47 @@ function selectOpt(i) {
 }
 function answerPick(i) {
   if (quiz.answered) return;
-  const w = quiz.items[quiz.i], o = quiz.opts[i], ok = isRight(o, w);
-  pane.querySelectorAll('.opt').forEach((b, j) => {
-    b.disabled = true;
-    if (isRight(quiz.opts[j], w)) b.classList.add('ok');
-    else if (j === i) b.classList.add('bad');
-  });
+  const w = quiz.items[quiz.i], o = quiz.opts[i], ok = isRight(o, w), lang = quiz.lang;
   let note = '';
-  if (!ok && o.w === w) note = `Right word, wrong article: it's <b>${ART[w.g]}</b> ${esc(w.de)}.`;
-  else if (!ok) note = `${esc(deText(o.w, o.g))} means “${esc(o.w.en)}”.`;
-  finish(ok, `you picked ${esc(deText(o.w, o.g))}`, note, 0);
+  if (!ok && o.w === w) note = `Right word, wrong article: it's <b>${esc(text(w, 'de'))}</b>.`;
+  else if (!ok) note = `${esc(text(o.w, lang, o.g))} means “${esc(o.w.L.en.w)}”.`;
+  finish(ok, `you picked ${esc(text(o.w, lang, o.g))}`, note);
 }
 function answerType() {
   if (quiz.answered) return;
   const w = quiz.items[quiz.i];
   const a = document.getElementById('ans'), p = document.getElementById('ansPl');
-  const res = checkTyped(w, a.value, p ? p.value : undefined);
-  const typed = clean(a.value) + (p && clean(p.value) ? ', ' + clean(p.value) : '');
+  const res = checkTyped(w, quiz.lang, a.value, p ? p.value : undefined);
+  const typed = a.value.trim() + (p && p.value.trim() ? ', ' + p.value.trim() : '');
   a.blur(); p?.blur();
   document.body.classList.remove('typing');
-  finish(res.ok, typed ? `you wrote ${esc(typed)}` : 'no answer', res.note, 0);
+  finish(res.ok, typed ? `you wrote ${esc(typed)}` : 'no answer', res.note);
 }
-function finish(ok, picked, note, delay) {
+function finish(ok, picked, note) {
   quiz.answered = true;
-  const w = quiz.items[quiz.i];
-  record(w, ok);
-  if (ok) { quiz.score++; quiz.right.push(w); } else quiz.missed.push(w);
+  const w = quiz.items[quiz.i], lang = quiz.lang;
+  record(w, lang, ok);
+  if (ok) quiz.score++; else quiz.missed.push(w);
   ok ? good() : wrong();
   const nb = document.getElementById('next');
   nb.disabled = false;
   nb.textContent = quiz.i + 1 >= quiz.items.length ? 'See results' : 'Next';
-  setTimeout(() => {
-    if (!quiz.answered || quiz.items[quiz.i] !== w || mode !== 'quiz') return;
-    const n = quiz.items.length;
-    setPane(`
-      <div class="bar"><i style="width:${((quiz.i + 1) / n) * 100}%"></i></div>
-      <div class="in">
-      <p class="verdict ${ok ? 'ok' : 'bad'}">${ok ? '✓ Correct' : '✗ Not quite'}${ok && !note ? '' : ` <small>${picked}</small>`}</p>
-      ${note ? `<div class="note">${note}</div>` : ''}
-      ${cardHTML(w)}</div>`, 'center');
-    wireCard(w);
-    if (cfg.auto) sayWord(w);
-  }, delay);
+  const n = quiz.items.length;
+  setPane(`
+    <div class="bar"><i style="width:${((quiz.i + 1) / n) * 100}%"></i></div>
+    <div class="in">
+    <p class="verdict ${ok ? 'ok' : 'bad'}">${ok ? '✓ Correct' : '✗ Not quite'}${ok && !note ? '' : ` <small>${picked}</small>`}</p>
+    ${note ? `<div class="note">${note}</div>` : ''}
+    ${cardHTML(w, cardOrder([lang]))}</div>`, 'center');
+  wireCard(w);
+  if (cfg.auto && canSpeak(lang)) say(sayText(w, lang), lang, pane.querySelector('.lb.main .speak:not(.sm)'));
 }
 function next() {
   if (!quiz.answered) return;
   quiz.i++;
   if (quiz.i < quiz.items.length) ask(); else results();
 }
-// Enter (or space) on a keyboard moves on after an answer
+// Keyboard: 1-4 select, Enter confirms, Enter again moves on
 addEventListener('keydown', e => {
   if (mode !== 'quiz' || e.repeat) return;
   if (e.key === 'Enter' && !/^(BUTTON|INPUT)$/.test(e.target.tagName)) {
@@ -493,19 +613,24 @@ addEventListener('keydown', e => {
 function results() {
   mode = 'end'; stopSpeaking(); document.body.classList.remove('typing');
   const n = quiz.items.length, pct = Math.round(100 * quiz.score / n);
-  const bkey = `best:${cfg.top}:${cfg.types.join('')}:${modeLabel()}:${cfg.len}`;
+  const bkey = `best:${cfg.show.join('+')}>${cfg.ask.join('+')}:${cfg.top}:${cfg.types.join('')}:${modeLabel()}:${cfg.len}`;
   const best = Math.max(store.get(bkey, 0), pct); store.set(bkey, best);
+  const missedLangs = quiz.items.map((w, i) => quiz.langs[i]);
   setPane(`
-    <div class="lbl">Top ${cfg.top} · ${typesLabel()} · ${modeLabel()}</div>
+    <div class="lbl">${langLabel()} · Top ${cfg.top} · ${typesLabel()} · ${modeLabel()}</div>
     <p class="big">${quiz.score} / ${n}</p>
     <div class="hint">${pct}% correct · best ${best}%</div>
     <button class="btn sharebtn" id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg>Share result</button>
     ${quiz.missed.length ? `<div class="lbl" style="margin-top:12px">To review (tap to hear it)</div>
-    <ul class="missed">${quiz.missed.map(w => `<li data-r="${w.r}"><div><b>${deHTML(w)}</b>${w.t === 'n' && w.pl ? `<small>die ${esc(w.pl)} · ${esc(w.en)}</small>` : `<small>${esc(w.en)}</small>`}</div></li>`).join('')}</ul>`
+    <ul class="missed">${quiz.missed.map(w => {
+      const l = missedLangs[quiz.items.indexOf(w)];
+      const p = hasNounInfo(w, l) && w.L[l].pl ? esc(plText(w, l)) + ' · ' : '';
+      return `<li data-r="${w.r}" data-lang="${l}"><div><b>${html(w, l)}</b><small>${p}${cfg.show.map(s => esc(text(w, s))).join(' · ')}</small></div></li>`;
+    }).join('')}</ul>`
     : '<div class="hint">Perfect round. Nothing to review.</div>'}`);
   pane.querySelectorAll('.missed li').forEach(li => li.onclick = () => {
     pane.querySelectorAll('.missed li').forEach(y => y.classList.toggle('on', y === li));
-    speak(sayText(ALL[li.dataset.r - 1]));
+    const l = li.dataset.lang; say(sayText(ALL[li.dataset.r - 1], l), l);
   });
   // the picture is made straight away, so tapping Share opens the share sheet at once
   const shot = shareImage(quiz.score, n, pct);
@@ -533,32 +658,32 @@ async function shareImage(score, n, pct) {
   g.fillStyle = '#1d1d1f';
   let x = 64;
   if (icon) { g.drawImage(icon, x, 62, 64, 64); x += 82; }
-  g.font = font(800, 54); g.fillText('Wortschatz', x, 112);
-  g.font = font(700, 40); g.fillText(`Top ${cfg.top} German words`, 64, 188);
+  g.font = font(800, 54); g.fillText('Polyglot Dictionary', x, 112, Wc - x - 64);
+  g.font = font(700, 40); g.fillText(langLabel(), 64, 188, Wc - 128);
   g.font = font(800, 150); g.fillText(`${score} / ${n}`, 60, 360);
   g.fillStyle = '#8a8a8e'; g.font = font(500, 36);
-  g.fillText(`${pct}% · ${typesLabel()} · ${modeLabel()}`, 64, 418, Wc - 128);
-  // word tiles
+  g.fillText(`${pct}% · Top ${cfg.top} · ${typesLabel()} · ${modeLabel()}`, 64, 418, Wc - 128);
   const box = { x: 64, y: 460, w: Wc - 128, h: 720 };
   roundRect(g, box.x, box.y, box.w, box.h, 28); g.fillStyle = '#f7f7f8'; g.fill();
-  const words = quiz.items.slice(0, 20), more = quiz.items.length - words.length;
-  const cols = words.length <= 6 ? 2 : words.length <= 12 ? 3 : 4;
-  const rows = Math.ceil(words.length / cols), gap = 16;
+  const idx = quiz.items.slice(0, 20).map((w, i) => i), more = quiz.items.length - idx.length;
+  const cols = idx.length <= 6 ? 2 : idx.length <= 12 ? 3 : 4;
+  const rows = Math.ceil(idx.length / cols), gap = 16;
   const tw = (box.w - 40 - gap * (cols - 1)) / cols;
   const th = Math.min(tw * 0.62, (box.h - 40 - (more ? 50 : 0) - gap * (rows - 1)) / rows);
   const missed = new Set(quiz.missed);
-  words.forEach((w, i) => {
+  idx.forEach(i => {
+    const w = quiz.items[i], l = quiz.langs[i];
     const oy = box.y + Math.max(20, (box.h - rows * th - (rows - 1) * gap - (more ? 50 : 0)) / 2);   // grid centred in the box
     const cx = box.x + 20 + (i % cols) * (tw + gap), cy = oy + Math.floor(i / cols) * (th + gap);
     roundRect(g, cx, cy, tw, th, 18);
     g.fillStyle = missed.has(w) ? '#fdecec' : '#e6f6ea'; g.fill();
     g.strokeStyle = missed.has(w) ? '#e0464c' : '#22a447'; g.lineWidth = 3; g.stroke();
     g.textAlign = 'center';
-    const big = Math.round(Math.min(42, th * 0.3, tw / 7));
+    const big = Math.round(Math.min(40, th * 0.28, tw / 7));
     g.font = font(700, big); g.fillStyle = missed.has(w) ? '#a3262b' : '#136b2d';
-    g.fillText(deText(w), cx + tw / 2, cy + th * 0.5, tw - 20);
+    g.fillText(plain(text(w, l)), cx + tw / 2, cy + th * 0.5, tw - 20);
     g.font = font(500, Math.round(big * 0.7)); g.fillStyle = '#6e6e72';
-    g.fillText(w.en, cx + tw / 2, cy + th * 0.5 + big * 1.2, tw - 20);
+    g.fillText(plain(text(w, cfg.show[0])), cx + tw / 2, cy + th * 0.5 + big * 1.2, tw - 20);
     g.textAlign = 'left';
   });
   if (more) { g.fillStyle = '#8a8a8e'; g.font = font(600, 32); g.textAlign = 'center'; g.fillText(`+ ${more} more`, Wc / 2, box.y + box.h - 26); g.textAlign = 'left'; }
@@ -574,12 +699,12 @@ async function shareImage(score, n, pct) {
 }
 async function shareResult(shot, score, n) {
   blip();
-  const text = `I knew ${score}/${n} of the top ${cfg.top} German words in Wortschatz. Wie viele kennst du? ${GAME_URL}`;
+  const text = `I knew ${score}/${n} words (${langLabel()}) in Polyglot Dictionary. Your turn: ${GAME_URL}`;
   const blob = await shot.catch(() => null);
-  const file = blob && new File([blob], `wortschatz-${score}-of-${n}.png`, { type: 'image/png' });
+  const file = blob && new File([blob], `polyglot-${score}-of-${n}.png`, { type: 'image/png' });
   try {
-    if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], title: 'Wortschatz', text });
-    if (navigator.share) return await navigator.share({ title: 'Wortschatz', text, url: GAME_URL });
+    if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], title: 'Polyglot Dictionary', text });
+    if (navigator.share) return await navigator.share({ title: 'Polyglot Dictionary', text, url: GAME_URL });
   } catch (e) { if (e && e.name === 'AbortError') return; }
   if (file) { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
   try { await navigator.clipboard.writeText(text); toast('Picture saved, text and link copied'); }
@@ -608,12 +733,17 @@ function markDbRow(w) {
   const row = w && dbList.querySelector(`.dbrow[data-r="${w.r}"]`);
   if (row) { row.classList.add('on'); if (!row.hidden) row.scrollIntoView({ block: 'nearest' }); }
 }
-const dotFor = w => { const s = stats[w.id]; return s ? `<i class="dot ${s[2] ? 'ok' : 'bad'}"></i>` : '<i></i>'; };
+// dot: how the last answer went in any language (green right, red wrong)
+function dotFor(w) {
+  const s = LANGS.map(l => stats[skey(w, l)]).filter(Boolean);
+  if (!s.length) return '<i></i>';
+  return `<i class="dot ${s.every(x => x[2]) ? 'ok' : 'bad'}"></i>`;
+}
 function openDb() {
   if (mode !== 'browse' || !dbEl.hidden) return;
   closeSearch(true);
   dbList.innerHTML = ALL.map(w => `<div class="dbrow" data-r="${w.r}" data-t="${w.t}"><span class="rk">${w.r}</span>
-    <b>${deHTML(w)}</b><span class="en">${esc(w.en)}</span>${dotFor(w)}</div>`).join('');
+    <span class="en">${esc(w.L.en.w)}</span><span><b>${html(w, 'de')}</b></span><span>${html(w, 'it')}</span><span>${esc(w.L.lt.w)}</span>${dotFor(w)}</div>`).join('');
   renderDbFilter();
   setDbOpen(true);
   history.pushState({ s: 'db' }, '');

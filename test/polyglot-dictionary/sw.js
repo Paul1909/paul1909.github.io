@@ -1,7 +1,7 @@
-// App shell cached for fast opens and offline use. Speech is the phone's own and never goes through here.
+// App shell cached for fast opens and offline use. Speech uses the phone's own voices and never goes through here.
 // Change VERSION whenever any file changes, so installed copies update.
-const APP = 'wortschatz';
-const VERSION = APP + '-v3';
+const APP = 'polyglot-dictionary';
+const VERSION = APP + '-v1';
 const FILES = [
   './',
   './index.html',

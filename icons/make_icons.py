@@ -231,13 +231,16 @@ def g_chonky(k, a):
             f'<circle cx="276" cy="190" r="10" fill="{k}"/><circle cx="336" cy="190" r="10" fill="{k}"/>'
             f'<ellipse cx="248" cy="238" rx="16" ry="10" fill="{a}" fill-opacity=".35"/><ellipse cx="352" cy="238" rx="16" ry="10" fill="{a}" fill-opacity=".35"/>')
 
-def g_wortschatz(k, a):
-    # a speech bubble saying "Ä": German words, spoken
-    bubble = ('M176 108H336A60 60 0 0 1 396 168V292A60 60 0 0 1 336 352H226L162 414L176 352'
-              'A60 60 0 0 1 116 292V168A60 60 0 0 1 176 108Z')
-    return (f'<path d="{bubble}" {T(k,.28)} {S(k,22)}/>'
-            f'<path d="M204 320L256 196L308 320M224 276H288" fill="none" {S(k,26)}/>'
-            f'<circle cx="230" cy="158" r="15" fill="{k}"/><circle cx="282" cy="158" r="15" fill="{k}"/>')
+def g_polyglot(k, a):
+    # two speech bubbles in two alphabets: "A" in front, "Ž" behind
+    back = ('M280 112H352A44 44 0 0 1 396 156V218A44 44 0 0 1 352 262H340L372 304L304 262H280'
+            'A44 44 0 0 1 236 218V156A44 44 0 0 1 280 112Z')
+    front = ('M166 196H266A50 50 0 0 1 316 246V326A50 50 0 0 1 266 376H210L150 418L162 376'
+             'A50 50 0 0 1 116 326V246A50 50 0 0 1 166 196Z')
+    return (f'<path d="{back}" {T(k,.28)} {S(k,20)}/>'
+            f'<path d="M302 146H350L302 182H350M312 124L326 135L340 124" fill="none" {S(k,14)}/>'
+            f'<path d="{front}" fill="{a}"/><path d="{front}" {T(k,.28)} {S(k,22)}/>'
+            f'<path d="M174 346L216 232L258 346M188 308H244" fill="none" {S(k,24)}/>')
 
 # slug, accent (same as the homepage card colour), glyph
 APPS = [
@@ -254,7 +257,7 @@ APPS = [
     ('neon-ice-hockey', '#3ef2ff', g_hockey), ('neon-pong-duo', '#ff4fd8', g_pong),
     ('dots-and-lines', '#b6ff4a', g_dots), ('word-scramble-fun', '#03a9f4', g_scramble),
     ('mandelbrot-explorer', '#1fd1b9', g_mandel), ('chonky-snake', '#5cc93a', g_chonky),
-    ('wortschatz', '#ff6b4a', g_wortschatz),
+    ('polyglot-dictionary', '#ff6b4a', g_polyglot),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
