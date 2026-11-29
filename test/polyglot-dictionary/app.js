@@ -592,7 +592,8 @@ function finish(ok, picked, note) {
     <div class="in">
     <p class="verdict ${ok ? 'ok' : 'bad'}">${ok ? '✓ Correct' : '✗ Not quite'}${ok && !note ? '' : ` <small>${picked}</small>`}</p>
     ${note ? `<div class="note">${note}</div>` : ''}
-    ${cardHTML(w, cardOrder([lang]))}</div>`, 'center');
+    ${''/* only the languages picked in "Show me" and "Ask me": the asked one first, then the shown ones */}
+    ${cardHTML(w, cardOrder([lang]).filter(l => cfg.show.includes(l) || cfg.ask.includes(l)))}</div>`, 'center');
   wireCard(w);
   if (cfg.auto && canSpeak(lang)) say(sayText(w, lang), lang, pane.querySelector('.lb.main .speak:not(.sm)'));
 }
