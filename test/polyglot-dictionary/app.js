@@ -21,7 +21,7 @@ const LN = { en: 'English', de: 'German', it: 'Italian', lt: 'Lithuanian' };
 const BCP = { en: 'en-GB', de: 'de-DE', it: 'it-IT', lt: 'lt-LT' };
 // Row: [type, EN, exEN, DE g, DE, DE pl, exDE, IT g, IT, IT pl, exIT, LT g, LT, LT pl, exLT], ranked by German frequency
 const ALL = window.PD_WORDS.map((x, i) => ({
-  r: i + 1, t: x[0], id: x[0] + ':' + x[4],
+  r: i + 1, t: x[0], id: x[0] + ':' + x[4], topic: x[15],
   L: {
     en: { w: x[1], ex: x[2], g: '', pl: '' },
     de: { g: x[3], w: x[4], pl: x[5], ex: x[6] },
@@ -29,6 +29,8 @@ const ALL = window.PD_WORDS.map((x, i) => ({
     lt: { g: x[11], w: x[12], pl: x[13], ex: x[14] },
   },
 }));
+const TOPICS = window.PD_TOPICS;                       // [key, label], in map order
+const TOPIC = Object.fromEntries(TOPICS);
 const ART = { m: 'der', f: 'die', n: 'das', pl: 'die' };
 const GENDER = { m: 'masculine', f: 'feminine', n: 'neuter', pl: 'plural only' };
 const TYPES = ['n', 'v', 'a'];
@@ -159,8 +161,8 @@ function cardHTML(w, order, meta = '', equal = false) {
   }).join('');
   return blocks + `<div class="meta">${meta ? meta + ' · ' : ''}#${w.r} · ${TL[w.t].toLowerCase()}${w.t === 'n' ? ' · German ' + GENDER[w.L.de.g] : ''} · top ${topOf(w.r)}</div>`;
 }
-function wireCard(w) {
-  pane.querySelectorAll('.speak[data-lang]').forEach(b => b.onclick = () => {
+function wireCard(w, root = pane) {
+  root.querySelectorAll('.speak[data-lang]').forEach(b => b.onclick = () => {
     blip0();
     const lang = b.dataset.lang;
     say(b.dataset.say === 'ex' ? exText(w, lang) : sayText(w, lang), lang, b);
@@ -235,10 +237,7 @@ function closeSearch(clear) {
 }
 function goTo(w, sayIt = true) {
   closeSearch(true);
-  cur = w; renderBrowse();
-  blip();
-  const lang = cardOrder(cfg.ask)[0];
-  if (sayIt && cfg.auto && canSpeak(lang)) say(sayText(w, lang), lang, pane.querySelector('.lb .speak:not(.sm)'));
+  openWord(w, sayIt);
 }
 qIn.addEventListener('input', showResults);
 qIn.addEventListener('focus', () => { if (qIn.value) showResults(); });
@@ -257,32 +256,103 @@ function syncStage() {
   if (!b) closeSearch(true);
 }
 
-/* ---------------- browse ---------------- */
+/* ---------------- browse: the word map ---------------- */
 // Word of the day: the same word for everyone on a given day, from the 500 most common
 const DAY = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
 const WOTD = ALL[(DAY * 7919) % 500];
 let cur = WOTD;
-function renderBrowse() {
+// The start page is an atlas of all 1000 words. "Map": tiles by frequency (top 100 in the first block).
+// "Topics": the words as chips, grouped into regions. Colours = how the last answer in the chosen language went.
+const view = Object.assign({ mode: 'map', lang: '' }, store.get('view', {}));
+if (!LANGS.includes(view.lang)) view.lang = 'de';
+const BANDS = [[1, 100, 10, 'Top 100'], [101, 200, 10, '101–200'], [201, 500, 15, '201–500'], [501, 1000, 15, '501–1000']];
+const status = (w, lang) => { const s = stats[skey(w, lang)]; return !s ? 'new' : s[2] ? 'ok' : 'bad'; };
+const countOf = (ws, lang) => {
+  const c = { ok: 0, bad: 0, new: 0 };
+  ws.forEach(w => c[status(w, lang)]++);
+  return c;
+};
+const short = (w, lang) => plain(text(w, lang).split(/,\s*/)[0]);
+function mapHTML() {
+  const L = view.lang, all = countOf(ALL, L);
+  const tools = `<div class="maptools">
+      <div class="seg">${[['map', 'Map'], ['topics', 'Topics']].map(([k, t]) =>
+        `<button class="${view.mode === k ? 'on' : ''}" data-view="${k}">${t}</button>`).join('')}</div>
+      <div class="seg langs">${LANGS.map(l => `<button class="${l === L ? 'on' : ''}" data-mlang="${l}" aria-label="${LN[l]}">${l.toUpperCase()}</button>`).join('')}</div>
+    </div>
+    <div class="legend"><span><i class="s-ok"></i>Known ${all.ok}</span><span><i class="s-bad"></i>To review ${all.bad}</span><span><i class="s-new"></i>New ${all.new}</span><span class="lgl">${LN[L]}</span></div>
+    <button class="wotdrow" data-r="${WOTD.r}"><span class="lbl">Word of the day</span>
+      <b>${html(WOTD, L)}</b><small>${LANGS.filter(l => l !== L).map(l => esc(short(WOTD, l))).join(' · ')}</small></button>`;
+  let body;
+  if (view.mode === 'map') {
+    body = BANDS.map(([a, b, cols, name]) => {
+      const ws = ALL.slice(a - 1, b), c = countOf(ws, L);
+      return `<section class="band"><h3>${name} <small>${c.ok} known${c.bad ? ` · ${c.bad} to review` : ''}</small></h3>
+        <div class="tiles" style="--cols:${cols}">${ws.map(w =>
+          `<button class="tile s-${status(w, L)}${w === WOTD ? ' wotd' : ''}" data-r="${w.r}" aria-label="${esc(short(w, L))}"></button>`).join('')}</div></section>`;
+    }).join('');
+  } else {
+    body = TOPICS.map(([k, name]) => {
+      const ws = ALL.filter(w => w.topic === k), c = countOf(ws, L);
+      return `<section class="region"><div class="rhead"><div><b>${esc(name)}</b><small>${c.ok} / ${ws.length} known</small></div>
+          <button class="choice rquiz" data-topic="${k}">Quiz</button></div>
+        <div class="bar"><i style="width:${100 * c.ok / ws.length}%"></i></div>
+        <div class="chips">${ws.map(w => `<button class="wchip s-${status(w, L)}${w === WOTD ? ' wotd' : ''}" data-r="${w.r}">${esc(short(w, L))}</button>`).join('')}</div></section>`;
+    }).join('');
+  }
+  return tools + `<div class="mapbody">${body}</div>`;
+}
+function renderBrowse(keep) {
   syncStage();
-  setPane(`<div class="in">${cardHTML(cur, cardOrder(cfg.ask), cur === WOTD ? 'Word of the day' : '', true)}</div>`, 'center');
-  wireCard(cur);
+  const top = pane.scrollTop;
+  setPane(mapHTML(), 'top');
+  if (keep) pane.scrollTop = top;
   footer([{ label: 'Start quiz', primary: true, on: openMenu }]);
 }
+pane.addEventListener('click', e => {
+  if (mode !== 'browse') return;
+  const v = e.target.closest('[data-view]'), ml = e.target.closest('[data-mlang]');
+  const q = e.target.closest('[data-topic]'), t = e.target.closest('[data-r]');
+  if (v) { view.mode = v.dataset.view; store.set('view', view); blip0(); renderBrowse(); }
+  else if (ml) { view.lang = ml.dataset.mlang; store.set('view', view); blip0(); renderBrowse(true); }
+  else if (q) { cfg.topics = [q.dataset.topic]; cfg.top = 1000; fixCfg(); store.set('cfg', cfg); blip(); openMenu(); }
+  else if (t) openWord(ALL[t.dataset.r - 1]);
+});
 document.getElementById('rnd').onclick = () => {
-  const pool = ALL.filter(w => w.r <= cfg.top && cfg.types.includes(w.t) && w !== cur);
+  const pool = ALL.filter(w => w !== cur);
   goTo(pool[Math.floor(Math.random() * pool.length)]);
 };
+
+/* ---------------- one word, in a sheet over the map ---------------- */
+const sheet = document.getElementById('sheet'), sheetBody = document.getElementById('sheetbody');
+function openWord(w, sayIt = true) {
+  cur = w;
+  const order = [...new Set([view.lang, ...LANGS])];
+  sheetBody.innerHTML = cardHTML(w, order, `${w === WOTD ? 'Word of the day · ' : ''}${esc(TOPIC[w.topic])}`, true);
+  document.getElementById('sheetmeta').textContent = '#' + w.r;
+  wireCard(w, sheetBody);
+  sheetBody.scrollTop = 0;
+  if (sheet.hidden) { sheet.hidden = false; history.pushState({ s: 'word' }, ''); }
+  blip();
+  const L = view.lang;
+  if (sayIt && cfg.auto && canSpeak(L)) say(sayText(w, L), L, sheetBody.querySelector('.lb .speak:not(.sm)'));
+}
+function closeWord() { if (!sheet.hidden) history.back(); }
+document.getElementById('sheetclose').onclick = closeWord;
+document.getElementById('sheetbg').onclick = closeWord;
 
 /* ---------------- quiz settings ---------------- */
 // Like Wire Atlas: "Show me" up to three languages, "Ask me" any of the ones not shown;
 // each question asks one of the "Ask me" languages.
 const askable = show => LANGS.filter(l => !show.includes(l));
 const cfg = Object.assign({ top: 100, types: ['n', 'v', 'a'], show: ['en'], ask: ['de'], mode: 'pick', plural: false,
-  order: 'random', len: 10, auto: true }, store.get('cfg', {}));
+  order: 'random', len: 10, auto: true, topics: [] }, store.get('cfg', {}));
 function fixCfg() {
   cfg.types = TYPES.filter(t => cfg.types.includes(t));
   if (!cfg.types.length) cfg.types = ['n'];
   if (!TOPS.includes(cfg.top)) cfg.top = 100;
+  cfg.topics = TOPICS.map(t => t[0]).filter(k => (cfg.topics || []).includes(k));
+  if (cfg.topics.length === TOPICS.length) cfg.topics = [];          // all topics = no filter
   cfg.show = LANGS.filter(l => cfg.show.includes(l));
   if (!cfg.show.length || !askable(cfg.show).length) cfg.show = ['en'];
   const can = askable(cfg.show);
@@ -290,7 +360,8 @@ function fixCfg() {
   if (!cfg.ask.length) cfg.ask = [can.includes('de') ? 'de' : can[0]];
 }
 fixCfg();
-const poolFor = () => ALL.filter(w => w.r <= cfg.top && cfg.types.includes(w.t));
+const poolFor = () => ALL.filter(w => w.r <= cfg.top && cfg.types.includes(w.t) && (!cfg.topics.length || cfg.topics.includes(w.topic)));
+const topicsLabel = () => cfg.topics.length ? cfg.topics.map(k => TOPIC[k]).join(', ') : '';
 const typesLabel = () => cfg.types.length === 3 ? 'All words' : cfg.types.map(t => TLS[t]).join(' + ');
 const langLabel = () => `${cfg.show.map(l => LN[l]).join(' + ')} → ${cfg.ask.map(l => LN[l]).join(' / ')}`;
 const modeLabel = () => cfg.mode === 'pick' ? 'Pick from 4' : cfg.plural && cfg.types.includes('n') ? 'Type it + plural' : 'Type it';
@@ -329,6 +400,8 @@ function renderMenu() {
     <div class="sec"><h3>Ask me</h3><div class="choices">${LANGS.map(l =>
       chip('ask', l, can.includes(l) && cfg.ask.includes(l), !can.includes(l), LN[l])).join('')}</div></div>
     <div class="sec"><h3>Words</h3><div class="choices">${TOPS.map(t => chip('top', t, cfg.top === t, false, 'Top ' + t)).join('')}</div></div>
+    <div class="sec"><h3>Topics</h3><div class="choices">${chip('topic', 'all', !cfg.topics.length, false, 'All topics')}${TOPICS.map(([k, name]) =>
+      chip('topic', k, cfg.topics.includes(k), false, esc(name))).join('')}</div></div>
     <div class="sec"><h3>Word types</h3><div class="choices">${TYPES.map(t => chip('type', t, cfg.types.includes(t), false, TLS[t])).join('')}</div></div>
     <div class="sec"><h3>Answer</h3><div class="choices">${chip('mode', 'pick', cfg.mode === 'pick', false, 'Pick from 4')}${chip('mode', 'type', cfg.mode === 'type', false, 'Type it')}</div></div>
     ${cfg.mode === 'type' && asksNouns ? `<div class="sec"><h3>Nouns</h3><div class="choices">${chip('plural', 0, !cfg.plural, false, 'Article + word')}${chip('plural', 1, cfg.plural, false, 'Article + word + plural')}</div></div>` : ''}
@@ -356,6 +429,11 @@ function renderMenu() {
     saveCfg();
   });
   pane.querySelectorAll('[data-top]').forEach(b => b.onclick = () => { cfg.top = +b.dataset.top; saveCfg(); });
+  pane.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => {
+    const k = b.dataset.topic;
+    cfg.topics = k === 'all' ? [] : cfg.topics.includes(k) ? cfg.topics.filter(x => x !== k) : [...cfg.topics, k];
+    saveCfg();
+  });
   pane.querySelectorAll('[data-type]').forEach(b => b.onclick = () => {
     const t = b.dataset.type, on = cfg.types.includes(t);
     if (on && cfg.types.length === 1) return;
@@ -390,6 +468,7 @@ function weakness(w) {
   }));
 }
 function startQuiz() {
+  if (!poolFor().length) { toast('No words match these settings'); return; }
   history.replaceState({ s: 'quiz' }, '');
   let pool = shuffle(poolFor().slice());
   if (cfg.order === 'weak') pool = pool.map(w => [w, weakness(w) + Math.random() * 0.5]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
@@ -619,7 +698,7 @@ function results() {
   const best = Math.max(store.get(bkey, 0), pct); store.set(bkey, best);
   const missedLangs = quiz.items.map((w, i) => quiz.langs[i]);
   setPane(`
-    <div class="lbl">${langLabel()} · Top ${cfg.top} · ${typesLabel()} · ${modeLabel()}</div>
+    <div class="lbl">${langLabel()} · ${topicsLabel() ? topicsLabel() + ' · ' : ''}Top ${cfg.top} · ${typesLabel()} · ${modeLabel()}</div>
     <p class="big">${quiz.score} / ${n}</p>
     <div class="hint">${pct}% correct · best ${best}%</div>
     <button class="btn sharebtn" id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg>Share result</button>
@@ -664,7 +743,7 @@ async function shareImage(score, n, pct) {
   g.font = font(700, 40); g.fillText(langLabel(), 64, 188, Wc - 128);
   g.font = font(800, 150); g.fillText(`${score} / ${n}`, 60, 360);
   g.fillStyle = '#8a8a8e'; g.font = font(500, 36);
-  g.fillText(`${pct}% · Top ${cfg.top} · ${typesLabel()} · ${modeLabel()}`, 64, 418, Wc - 128);
+  g.fillText(`${pct}% · ${topicsLabel() ? topicsLabel() + ' · ' : ''}Top ${cfg.top} · ${typesLabel()} · ${modeLabel()}`, 64, 418, Wc - 128);
   const box = { x: 64, y: 460, w: Wc - 128, h: 720 };
   roundRect(g, box.x, box.y, box.w, box.h, 28); g.fillStyle = '#f7f7f8'; g.fill();
   const idx = quiz.items.slice(0, 20).map((w, i) => i), more = quiz.items.length - idx.length;
@@ -783,6 +862,7 @@ dbList.addEventListener('click', e => {
   dbGo = w; history.back();
 });
 window.addEventListener('popstate', () => {
+  if (!sheet.hidden) { sheet.hidden = true; stopSpeaking(); return; }
   if (!dbEl.hidden) {
     setDbOpen(false);
     if (dbGo) { const w = dbGo; dbGo = null; goTo(w); }
