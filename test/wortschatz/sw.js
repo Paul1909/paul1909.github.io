@@ -1,7 +1,7 @@
 // App shell cached for fast opens and offline use. Speech is the phone's own and never goes through here.
 // Change VERSION whenever any file changes, so installed copies update.
 const APP = 'wortschatz';
-const VERSION = APP + '-v2';
+const VERSION = APP + '-v3';
 const FILES = [
   './',
   './index.html',

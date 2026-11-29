@@ -285,7 +285,7 @@ function keepScroll(fn) { const top = pane.scrollTop; fn(); pane.scrollTop = top
 function saveCfg() { fixCfg(); store.set('cfg', cfg); blip0(); keepScroll(renderMenu); }
 
 /* ---------------- quiz ---------------- */
-const quiz = { items: [], i: 0, score: 0, missed: [], right: [], answered: false, opts: [] };
+const quiz = { items: [], i: 0, score: 0, missed: [], right: [], answered: false, opts: [], sel: -1 };
 // Weak words first: last answer wrong, then never asked, then the ones you know least well
 function weakness(w) {
   const s = stats[w.id];
@@ -326,7 +326,7 @@ function optHTML(o, i) {
 }
 function ask() {
   const w = quiz.items[quiz.i];
-  quiz.answered = false; stopSpeaking();
+  quiz.answered = false; quiz.sel = -1; stopSpeaking();
   const n = quiz.items.length, typing = cfg.mode === 'type';
   const askPl = typing && cfg.plural && w.t === 'n' && w.g !== 'pl' && !!w.pl;
   document.body.classList.toggle('typing', typing);
@@ -346,12 +346,12 @@ function ask() {
         enterkeyhint="done" placeholder="Plural: die …" aria-label="Plural">` : ''}
       <div class="keys">${w.t === 'n' ? ['m', 'f', 'n'].map(g => `<button class="key art ${g}" data-art="${ART[g]}">${ART[g]}</button>`).join('') : ''}
         ${['ä', 'ö', 'ü', 'ß'].map(c => `<button class="key" data-ch="${c}">${c}</button>`).join('')}</div>`
-    : `<div class="opts">${quiz.opts.map(optHTML).join('')}</div>`}</div>`, 'bottom');
-  pane.querySelectorAll('.opt').forEach(b => b.onclick = () => answerPick(+b.dataset.i));
+    : `<div class="opts">${quiz.opts.map(optHTML).join('')}</div>`}</div>`, 'center');
+  pane.querySelectorAll('.opt').forEach(b => b.onclick = () => selectOpt(+b.dataset.i));
   if (typing) wireTyping(askPl);
   footer([{ label: 'Quit', on: () => history.back() },
     typing ? { label: 'Check', primary: true, id: 'next', on: () => quiz.answered ? next() : answerType() }
-      : { label: 'Next', primary: true, disabled: true, id: 'next', on: () => quiz.answered && next() }]);
+      : { label: 'Next', primary: true, disabled: true, id: 'next', on: () => quiz.answered ? next() : quiz.sel >= 0 && answerPick(quiz.sel) }]);
 }
 let lastInput = null;
 function wireTyping(askPl) {
@@ -423,6 +423,13 @@ function checkTyped(w, raw, rawPl) {
   return { ok, note: notes.join(' ') };
 }
 
+// Tapping an option only selects it (tap another to change your mind); Next confirms it.
+function selectOpt(i) {
+  if (quiz.answered || !quiz.opts[i]) return;
+  quiz.sel = i; blip0();
+  pane.querySelectorAll('.opt').forEach((b, j) => b.classList.toggle('sel', j === i));
+  document.getElementById('next').disabled = false;
+}
 function answerPick(i) {
   if (quiz.answered) return;
   const w = quiz.items[quiz.i], o = quiz.opts[i], ok = isRight(o, w);
@@ -434,7 +441,7 @@ function answerPick(i) {
   let note = '';
   if (!ok && o.w === w) note = `Right word, wrong article: it's <b>${ART[w.g]}</b> ${esc(w.de)}.`;
   else if (!ok) note = `${esc(deText(o.w, o.g))} means “${esc(o.w.en)}”.`;
-  finish(ok, `you picked ${esc(deText(o.w, o.g))}`, note, 750);
+  finish(ok, `you picked ${esc(deText(o.w, o.g))}`, note, 0);
 }
 function answerType() {
   if (quiz.answered) return;
@@ -463,7 +470,7 @@ function finish(ok, picked, note, delay) {
       <div class="in">
       <p class="verdict ${ok ? 'ok' : 'bad'}">${ok ? '✓ Correct' : '✗ Not quite'}${ok && !note ? '' : ` <small>${picked}</small>`}</p>
       ${note ? `<div class="note">${note}</div>` : ''}
-      ${cardHTML(w)}</div>`, 'bottom');
+      ${cardHTML(w)}</div>`, 'center');
     wireCard(w);
     if (cfg.auto) sayWord(w);
   }, delay);
@@ -475,8 +482,12 @@ function next() {
 }
 // Enter (or space) on a keyboard moves on after an answer
 addEventListener('keydown', e => {
-  if (mode === 'quiz' && quiz.answered && e.key === 'Enter' && !e.repeat && !/^(BUTTON|INPUT)$/.test(e.target.tagName)) { e.preventDefault(); next(); }
-  if (mode === 'quiz' && !quiz.answered && cfg.mode === 'pick' && /^[1-4]$/.test(e.key)) answerPick(+e.key - 1);
+  if (mode !== 'quiz' || e.repeat) return;
+  if (e.key === 'Enter' && !/^(BUTTON|INPUT)$/.test(e.target.tagName)) {
+    if (quiz.answered) { e.preventDefault(); next(); }
+    else if (cfg.mode === 'pick' && quiz.sel >= 0) { e.preventDefault(); answerPick(quiz.sel); }
+  }
+  if (!quiz.answered && cfg.mode === 'pick' && /^[1-4]$/.test(e.key)) selectOpt(+e.key - 1);
 });
 
 function results() {
