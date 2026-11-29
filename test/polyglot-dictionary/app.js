@@ -261,11 +261,10 @@ function syncStage() {
 const DAY = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
 const WOTD = ALL[(DAY * 7919) % 500];
 let cur = WOTD;
-// The start page is an atlas of all 1000 words. "Map": tiles by frequency (top 100 in the first block).
-// "Topics": the words as chips, grouped into regions. Colours = how the last answer in the chosen language went.
-const view = Object.assign({ mode: 'map', lang: '' }, store.get('view', {}));
+// The start page is an atlas of all 1000 words: chips grouped into topic regions, in the chosen language,
+// coloured by how the last answer in that language went.
+const view = Object.assign({ lang: '' }, store.get('view', {}));
 if (!LANGS.includes(view.lang)) view.lang = 'de';
-const BANDS = [[1, 100, 10, 'Top 100'], [101, 200, 10, '101–200'], [201, 500, 15, '201–500'], [501, 1000, 15, '501–1000']];
 const status = (w, lang) => { const s = stats[skey(w, lang)]; return !s ? 'new' : s[2] ? 'ok' : 'bad'; };
 const countOf = (ws, lang) => {
   const c = { ok: 0, bad: 0, new: 0 };
@@ -276,30 +275,19 @@ const short = (w, lang) => plain(text(w, lang).split(/,\s*/)[0]);
 function mapHTML() {
   const L = view.lang, all = countOf(ALL, L);
   const tools = `<div class="maptools">
-      <div class="seg">${[['map', 'Map'], ['topics', 'Topics']].map(([k, t]) =>
-        `<button class="${view.mode === k ? 'on' : ''}" data-view="${k}">${t}</button>`).join('')}</div>
+      <span class="lbl">Words in</span>
       <div class="seg langs">${LANGS.map(l => `<button class="${l === L ? 'on' : ''}" data-mlang="${l}" aria-label="${LN[l]}">${l.toUpperCase()}</button>`).join('')}</div>
     </div>
-    <div class="legend"><span><i class="s-ok"></i>Known ${all.ok}</span><span><i class="s-bad"></i>To review ${all.bad}</span><span><i class="s-new"></i>New ${all.new}</span><span class="lgl">${LN[L]}</span></div>
+    <div class="legend"><span><i class="s-ok"></i>Known ${all.ok}</span><span><i class="s-bad"></i>To review ${all.bad}</span><span><i class="s-new"></i>New ${all.new}</span></div>
     <button class="wotdrow" data-r="${WOTD.r}"><span class="lbl">Word of the day</span>
       <b>${html(WOTD, L)}</b><small>${LANGS.filter(l => l !== L).map(l => esc(short(WOTD, l))).join(' · ')}</small></button>`;
-  let body;
-  if (view.mode === 'map') {
-    body = BANDS.map(([a, b, cols, name]) => {
-      const ws = ALL.slice(a - 1, b), c = countOf(ws, L);
-      return `<section class="band"><h3>${name} <small>${c.ok} known${c.bad ? ` · ${c.bad} to review` : ''}</small></h3>
-        <div class="tiles" style="--cols:${cols}">${ws.map(w =>
-          `<button class="tile s-${status(w, L)}${w === WOTD ? ' wotd' : ''}" data-r="${w.r}" aria-label="${esc(short(w, L))}"></button>`).join('')}</div></section>`;
-    }).join('');
-  } else {
-    body = TOPICS.map(([k, name]) => {
+  const body = TOPICS.map(([k, name]) => {
       const ws = ALL.filter(w => w.topic === k), c = countOf(ws, L);
       return `<section class="region"><div class="rhead"><div><b>${esc(name)}</b><small>${c.ok} / ${ws.length} known</small></div>
           <button class="choice rquiz" data-topic="${k}">Quiz</button></div>
         <div class="bar"><i style="width:${100 * c.ok / ws.length}%"></i></div>
         <div class="chips">${ws.map(w => `<button class="wchip s-${status(w, L)}${w === WOTD ? ' wotd' : ''}" data-r="${w.r}">${esc(short(w, L))}</button>`).join('')}</div></section>`;
     }).join('');
-  }
   return tools + `<div class="mapbody">${body}</div>`;
 }
 function renderBrowse(keep) {
@@ -311,10 +299,9 @@ function renderBrowse(keep) {
 }
 pane.addEventListener('click', e => {
   if (mode !== 'browse') return;
-  const v = e.target.closest('[data-view]'), ml = e.target.closest('[data-mlang]');
+  const ml = e.target.closest('[data-mlang]');
   const q = e.target.closest('[data-topic]'), t = e.target.closest('[data-r]');
-  if (v) { view.mode = v.dataset.view; store.set('view', view); blip0(); renderBrowse(); }
-  else if (ml) { view.lang = ml.dataset.mlang; store.set('view', view); blip0(); renderBrowse(true); }
+  if (ml) { view.lang = ml.dataset.mlang; store.set('view', view); blip0(); renderBrowse(true); }
   else if (q) { cfg.topics = [q.dataset.topic]; cfg.top = 1000; fixCfg(); store.set('cfg', cfg); blip(); openMenu(); }
   else if (t) openWord(ALL[t.dataset.r - 1]);
 });

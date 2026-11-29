@@ -2,9 +2,7 @@
 
 The 1000 most common words in **English, German, Italian and Lithuanian**: nouns with gender, article and plural, verbs and adjectives, each with an example sentence in all four languages and the phone's own voices. Text only.
 
-- **Start page: the word map.** All 1000 words, coloured by your last answer in the language you pick (EN / DE / IT / LT): green known, red to review, grey new.
-  - *Map*: tiles by frequency in blocks (top 100, 101–200, 201–500, 501–1000).
-  - *Topics*: the words as chips in 16 regions (Food & drink, Animals, Town & travel, …), each with "x / y known" and a **Quiz** button for that topic.
+- **Start page: the word atlas.** All 1000 words as chips in 16 topic regions (Food & drink, Animals, Town & travel, …), shown in the language you pick (EN / DE / IT / LT) and coloured by your last answer in it: green known, red to review, grey new. Each topic shows "x / y known" and has a **Quiz** button for that topic.
   - Tap any tile or word for its card (all four languages, plural, example sentences, speakers). Word of the day on top; search, shuffle and the full word list in the header.
 - **Quiz menu** (works like Wire Atlas):
   - *Show me*: up to 3 languages shown as the question.
