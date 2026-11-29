@@ -63,14 +63,27 @@
   .exde { flex: 1; margin: 0; font-size: 18px; line-height: 1.35; }
   .exde mark { background: #fff3b0; color: inherit; font-weight: 700; padding: 0 3px; border-radius: 3px; }
   .exen { margin: 4px 0 0; color: var(--mut); font-size: 14px; line-height: 1.35; }
-  /* one block per language on the word card: the language being learnt first and large */
-  .lb + .lb { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--bd); }
-  .lname { color: var(--mut); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin: 0 0 2px; }
-  .lb.sub .name { font-size: 21px; }
-  .lb.sub .speak:not(.sm) { width: 42px; height: 42px; }
-  .lb.sub .speak:not(.sm) svg { width: 21px; height: 21px; }
-  .lb.sub .ex { margin-top: 8px; padding: 8px 10px; }
-  .lb.sub .exde { font-size: 16px; }
+  /* one block per language on the word card, compact so all four fit on a phone screen:
+     the first language a bit larger, the sentence as a plain line with a small speaker */
+  .lb + .lb { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--bd); }
+  .lname { color: var(--mut); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin: 0; line-height: 1.3; }
+  .lb .wrow { gap: 8px; }
+  .lb .name { font-size: 26px; line-height: 1.15; }
+  .lb.sub .name { font-size: 20px; }
+  .lb .speak:not(.sm) { width: 42px; height: 42px; }
+  .lb .speak:not(.sm) svg { width: 21px; height: 21px; }
+  .lb.sub .speak:not(.sm) { width: 34px; height: 34px; }
+  .lb.sub .speak:not(.sm) svg { width: 17px; height: 17px; }
+  .lb .cap { font-size: 14px; margin: 1px 0 0; }
+  .lb .ex { margin: 4px 0 0; padding: 0 0 0 9px; background: none; border-radius: 0; border-left-width: 3px; }
+  .lb .exrow { gap: 8px; }
+  .lb .exde { font-size: 14.5px; line-height: 1.28; }
+  .lb.main .exde { font-size: 16px; }
+  .lb .speak.sm { width: 28px; height: 28px; }
+  .lb .speak.sm svg { width: 15px; height: 15px; }
+  .lb + .meta, .in > .meta { margin-top: 6px; font-size: 12px; }
+  body.quizzing .verdict { margin-bottom: 2px; }
+  body.quizzing .note { margin-bottom: 6px; }
   .speak.off { opacity: .35; }
   /* quiz prompt: the languages being shown */
   .prow + .prow { margin-top: 6px; }
