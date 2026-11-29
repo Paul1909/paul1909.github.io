@@ -145,11 +145,12 @@ function setPane(html, align = 'top') { pane.dataset.align = align; pane.innerHT
 const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 010 6M18.2 6.5a7.5 7.5 0 010 11"/></svg>';
 const spk = (lang, kind, cls = '') =>
   `<button class="speak${cls}${canSpeak(lang) ? '' : ' off'}" data-lang="${lang}" data-say="${kind}" aria-label="Pronounce (${LN[lang]})">${SPEAKER}</button>`;
-// One block per language: word, plural, example sentence. `order` puts the language being learnt first.
-function cardHTML(w, order, meta = '') {
+// One block per language: word, plural, example sentence. `order` puts the language being learnt first,
+// shown larger after an answer; with `equal` (start page) all languages look the same.
+function cardHTML(w, order, meta = '', equal = false) {
   const blocks = order.map((lang, i) => {
     const e = w.L[lang];
-    return `<div class="lb ${i ? 'sub' : 'main'}">
+    return `<div class="lb ${i || equal ? 'sub' : 'main'}">
       <p class="lname">${LN[lang]}</p>
       <div class="wrow"><div class="name">${html(w, lang)}</div>${spk(lang, 'word')}</div>
       ${hasNounInfo(w, lang) ? `<div class="cap"><span>Plural</span>${plHTML(w, lang)}</div>` : ''}
@@ -237,7 +238,7 @@ function goTo(w, sayIt = true) {
   cur = w; renderBrowse();
   blip();
   const lang = cardOrder(cfg.ask)[0];
-  if (sayIt && cfg.auto && canSpeak(lang)) say(sayText(w, lang), lang, pane.querySelector('.lb.main .speak:not(.sm)'));
+  if (sayIt && cfg.auto && canSpeak(lang)) say(sayText(w, lang), lang, pane.querySelector('.lb .speak:not(.sm)'));
 }
 qIn.addEventListener('input', showResults);
 qIn.addEventListener('focus', () => { if (qIn.value) showResults(); });
@@ -263,7 +264,7 @@ const WOTD = ALL[(DAY * 7919) % 500];
 let cur = WOTD;
 function renderBrowse() {
   syncStage();
-  setPane(`<div class="in">${cardHTML(cur, cardOrder(cfg.ask), cur === WOTD ? 'Word of the day' : '')}</div>`, 'center');
+  setPane(`<div class="in">${cardHTML(cur, cardOrder(cfg.ask), cur === WOTD ? 'Word of the day' : '', true)}</div>`, 'center');
   wireCard(cur);
   footer([{ label: 'Start quiz', primary: true, on: openMenu }]);
 }
@@ -743,7 +744,7 @@ function openDb() {
   if (mode !== 'browse' || !dbEl.hidden) return;
   closeSearch(true);
   dbList.innerHTML = ALL.map(w => `<div class="dbrow" data-r="${w.r}" data-t="${w.t}"><span class="rk">${w.r}</span>
-    <span class="en">${esc(w.L.en.w)}</span><span><b>${html(w, 'de')}</b></span><span>${html(w, 'it')}</span><span>${esc(w.L.lt.w)}</span>${dotFor(w)}</div>`).join('');
+    <span>${esc(w.L.en.w)}</span><span>${html(w, 'de')}</span><span>${html(w, 'it')}</span><span>${esc(w.L.lt.w)}</span>${dotFor(w)}</div>`).join('');
   renderDbFilter();
   setDbOpen(true);
   history.pushState({ s: 'db' }, '');
