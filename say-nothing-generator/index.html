@@ -37,8 +37,7 @@
     display: flex; align-items: center; gap: 10px;
   }
   header .brand { flex: 1; min-width: 0; }
-  header .min { font: 600 10px/1.2 var(--mono); letter-spacing: .16em; text-transform: uppercase; opacity: .7; }
-  header h1 { margin: 2px 0 0; font: 700 clamp(17px, 5vw, 22px)/1.15 var(--serif); }
+  header h1 { margin: 0; font: 700 clamp(17px, 5vw, 22px)/1.15 var(--serif); }
   .seg { display: flex; border: 1px solid rgba(243,238,226,.45); border-radius: 9px; overflow: hidden; }
   .seg button { background: none; border: 0; color: #f3eee2; min-width: 44px; min-height: 40px; font-weight: 700; font-size: 13px; letter-spacing: .06em; }
   .seg button[aria-pressed="true"] { background: #f3eee2; color: var(--navy); }
@@ -125,7 +124,6 @@
 <body>
 <header>
   <div class="brand">
-    <div class="min" data-t="ministry">Ministero del Dir Niente</div>
     <h1 data-t="title">Il generatore del dir niente</h1>
   </div>
   <div class="seg" role="group" aria-label="Lingua / Language">

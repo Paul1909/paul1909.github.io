@@ -16,7 +16,6 @@ const K = 10;                        // 10 pieces each -> 10^7 sentences
 
 const T = {
   it: {
-    ministry: 'Ministero del Dir Niente',
     title: 'Il generatore del dir niente',
     prot: 'Prot. n.',
     of: '/ 10.000.000',
@@ -42,11 +41,9 @@ const T = {
     pieceLabel: (col, txt) => `${col}: ${txt}. Tocca per cambiare`,
     shareText: (s, url) => `«${s}»\n\nAltre dieci milioni di frasi che non dicono niente: ${url}`,
     imgTitle: 'Il generatore del dir niente',
-    imgSub: 'Ministero del Dir Niente',
     soundOn: 'Suono attivo', soundOff: 'Suono spento',
   },
   en: {
-    ministry: 'Ministry of Saying Nothing',
     title: 'The Say-Nothing Generator',
     prot: 'Ref. no.',
     of: '/ 10,000,000',
@@ -72,7 +69,6 @@ const T = {
     pieceLabel: (col, txt) => `${col}: ${txt}. Tap to swap`,
     shareText: (s, url) => `"${s}"\n\nTen million more sentences that say nothing: ${url}`,
     imgTitle: 'The Say-Nothing Generator',
-    imgSub: 'Ministry of Saying Nothing',
     soundOn: 'Sound on', soundOff: 'Sound off',
   },
 };
@@ -262,8 +258,7 @@ function buildRecap() {
       const serif = 'Georgia, "Times New Roman", serif', mono = 'Menlo, Consolas, "Courier New", monospace';
       x.fillStyle = '#f3eee2'; x.fillRect(0, 0, W, H);
       x.fillStyle = '#1f2a6b'; x.fillRect(0, 0, W, 190);
-      x.fillStyle = 'rgba(243,238,226,.7)'; x.font = `600 26px ${mono}`; x.fillText(t.imgSub.toUpperCase(), 70, 82);
-      x.fillStyle = '#f3eee2'; x.font = `bold 52px ${serif}`; x.fillText(t.imgTitle, 70, 145);
+      x.fillStyle = '#f3eee2'; x.font = `bold 56px ${serif}`; x.fillText(t.imgTitle, 70, 115);
       // paper sheet
       x.fillStyle = '#fbf8f1'; x.strokeStyle = '#d9d1bf'; x.lineWidth = 2;
       x.beginPath(); x.roundRect ? x.roundRect(50, 240, W - 100, 900, 12) : x.rect(50, 240, W - 100, 900); x.fill(); x.stroke();
