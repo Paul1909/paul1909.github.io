@@ -73,16 +73,6 @@
   .sign div { text-align: center; font: 11px/1.3 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
   .sign svg { display: block; width: 120px; height: 38px; margin: 0 auto -4px; }
 
-  .stamp {
-    position: absolute; left: 14px; bottom: 12px; pointer-events: none;
-    font: 800 15px/1 var(--mono); letter-spacing: .14em; color: var(--stamp);
-    border: 3px double var(--stamp); border-radius: 8px; padding: 8px 10px 7px;
-    transform: rotate(-11deg); opacity: .78; mix-blend-mode: multiply; text-align: center; text-transform: uppercase;
-  }
-  .stamp small { display: block; font-size: 9px; letter-spacing: .12em; margin-top: 3px; }
-  .stamp.hit { animation: stamp .32s cubic-bezier(.2, .8, .3, 1.2); }
-  .stamp.off { opacity: 0; }
-  @keyframes stamp { from { transform: rotate(-11deg) scale(2.2); opacity: 0; } to { transform: rotate(-11deg) scale(1); opacity: .78; } }
 
   .tr { margin: 12px 4px 0; font: italic 15px/1.45 var(--serif); color: var(--muted); }
   .tr b { font: 600 11px/1 var(--mono); font-style: normal; letter-spacing: .12em; text-transform: uppercase; margin-right: 6px; }
@@ -129,7 +119,6 @@
     opacity: 0; transition: .25s; pointer-events: none; max-width: 90vw; text-align: center;
   }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
-  @media (prefers-reduced-motion: reduce) { .stamp.hit { animation: none; } }
 </style>
 <script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
@@ -155,7 +144,6 @@
       <svg viewBox="0 0 120 38" aria-hidden="true"><path d="M4 28c10-20 16-22 14-6s10-14 16-12-6 18 2 14 10-16 16-14-4 14 4 12 12-10 18-9 0 8 8 6 16-6 30-8" fill="none" stroke="#23232f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span data-t="director">Il Dirigente</span>
     </div></div>
-    <div class="stamp off" id="stamp" aria-hidden="true"><span data-t="approved">Approvato</span><small data-t="stampSub">Visto, si procede</small></div>
   </article>
 
   <p class="tr" id="tr"><b id="tr-lbl">English</b><span id="tr-text"></span></p>

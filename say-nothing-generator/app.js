@@ -22,8 +22,6 @@ const T = {
     of: '/ 10.000.000',
     re: 'Oggetto: comunicazione di servizio',
     director: 'Il Dirigente',
-    approved: 'Approvato',
-    stampSub: 'Visto, si procede',
     hint: 'Tocca un pezzo della frase per cambiare solo quello.',
     go: 'Genera una frase',
     copy: 'Copia',
@@ -54,8 +52,6 @@ const T = {
     of: '/ 10,000,000',
     re: 'Re: official communication',
     director: 'The Director',
-    approved: 'Approved',
-    stampSub: 'Seen, proceed',
     hint: 'Tap any piece of the sentence to swap just that one.',
     go: 'Generate a sentence',
     copy: 'Copy',
@@ -83,7 +79,7 @@ const T = {
 
 const $ = id => document.getElementById(id);
 const els = { sentence: $('sentence'), code: $('code'), of: $('of'), tr: $('tr'), trText: $('tr-text'), trLbl: $('tr-lbl'),
-  stamp: $('stamp'), doc: $('doc'), table: $('table'), toast: $('toast') };
+ doc: $('doc'), table: $('table'), toast: $('toast') };
 
 let lang = store.get('lang', /^it\b/i.test(navigator.language || '') ? 'it' : 'en');
 if (!T[lang]) lang = 'en';
@@ -200,7 +196,6 @@ function lockHeight(on) {
 }
 function spin(cols, target, onDone) {
   // cols: columns to spin; target: final row per column
-  els.stamp.classList.remove('hit'); els.stamp.classList.add('off');
   if (reduced) { cols.forEach(c => { pick[c] = shown[c] = target[c]; }); paint(); finish(); return; }
   lockHeight(true);
   cols.forEach(c => spinning.add(c));
@@ -223,7 +218,6 @@ function spin(cols, target, onDone) {
   function finish() {
     paint(); paintTable();
     history.replaceState(null, '', '#' + codeOf(pick));
-    els.stamp.classList.remove('off'); void els.stamp.offsetWidth; els.stamp.classList.add('hit');
     thump(); buzz(25);
     recap = buildRecap();
     onDone?.();
@@ -282,13 +276,6 @@ function buildRecap() {
       for (; size >= 34; size -= 2) { x.font = `${size}px ${serif}`; lines = wrap(x, s, W - 180); if (lines.length * size * 1.42 <= 600) break; }
       x.fillStyle = '#23232f';
       lines.forEach((ln, i) => x.fillText(ln, 90, 420 + i * size * 1.42));
-      // stamp
-      x.save(); x.translate(250, 1045); x.rotate(-0.19);
-      x.strokeStyle = '#2f45c9'; x.fillStyle = '#2f45c9'; x.globalAlpha = .8;
-      x.lineWidth = 5; x.strokeRect(-150, -52, 300, 104); x.lineWidth = 2; x.strokeRect(-140, -42, 280, 84);
-      x.textAlign = 'center'; x.font = `bold 40px ${mono}`; x.fillText(t.approved.toUpperCase(), 0, 8);
-      x.font = `18px ${mono}`; x.fillText(t.stampSub.toUpperCase(), 0, 32);
-      x.restore();
       // signature
       x.save(); x.translate(760, 1000); x.scale(2, 2); x.strokeStyle = '#23232f'; x.lineWidth = 2; x.lineCap = 'round';
       x.stroke(new Path2D('M4 28c10-20 16-22 14-6s10-14 16-12-6 18 2 14 10-16 16-14-4 14 4 12 12-10 18-9 0 8 8 6 16-6 30-8')); x.restore();
