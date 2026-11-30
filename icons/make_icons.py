@@ -242,6 +242,14 @@ def g_polyglot(k, a):
             f'<path d="{front}" fill="{a}"/><path d="{front}" {T(k,.28)} {S(k,22)}/>'
             f'<path d="M174 346L216 232L258 346M188 308H244" fill="none" {S(k,24)}/>')
 
+def g_saynothing(k, a):
+    # a solid speech bubble with an empty-set sign cut out: lots of talk, nothing said
+    bubble = ('M150 120H362A56 56 0 0 1 418 176V300A56 56 0 0 1 362 356H236L162 410L176 356H150'
+              'A56 56 0 0 1 94 300V176A56 56 0 0 1 150 120Z')
+    return (f'<path d="{bubble}" fill="{k}"/>'
+            f'<circle cx="256" cy="238" r="62" fill="none" {S(a,24)}/>'
+            f'<path d="M208 316L304 160" fill="none" {S(a,24)}/>')
+
 # slug, accent (same as the homepage card colour), glyph
 APPS = [
     ('matrix-message', '#00ff41', g_matrix), ('swatch', '#ff7a9c', g_swatch),
@@ -257,7 +265,7 @@ APPS = [
     ('neon-ice-hockey', '#3ef2ff', g_hockey), ('neon-pong-duo', '#ff4fd8', g_pong),
     ('dots-and-lines', '#b6ff4a', g_dots), ('word-scramble-fun', '#03a9f4', g_scramble),
     ('mandelbrot-explorer', '#1fd1b9', g_mandel), ('chonky-snake', '#5cc93a', g_chonky),
-    ('polyglot-dictionary', '#ff6b4a', g_polyglot),
+    ('polyglot-dictionary', '#ff6b4a', g_polyglot), ('say-nothing-generator', '#3b4cca', g_saynothing),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
