@@ -250,6 +250,15 @@ def g_saynothing(k, a):
             f'<circle cx="256" cy="238" r="62" fill="none" {S(a,24)}/>'
             f'<path d="M208 316L304 160" fill="none" {S(a,24)}/>')
 
+def g_battisti(k, a):
+    # a record under the sun ("La canzone del sole")
+    sx, sy = 338, 172
+    rays = ''.join(f'<line x1="{sx+60*math.cos(math.radians(t)):.0f}" y1="{sy+60*math.sin(math.radians(t)):.0f}" '
+                   f'x2="{sx+80*math.cos(math.radians(t)):.0f}" y2="{sy+80*math.sin(math.radians(t)):.0f}" {S(k,16)}/>' for t in range(-180, 91, 45))
+    rec = record(k, a, 296, 118).replace('cx="256"', 'cx="226"')
+    return (rays + f'<circle cx="{sx}" cy="{sy}" r="44" {T(k,.3)} {S(k,18)}/>'
+            f'<circle cx="226" cy="296" r="130" fill="{a}"/>' + rec)
+
 # slug, accent (same as the homepage card colour), glyph
 APPS = [
     ('matrix-message', '#00ff41', g_matrix), ('swatch', '#ff7a9c', g_swatch),
@@ -266,6 +275,7 @@ APPS = [
     ('dots-and-lines', '#b6ff4a', g_dots), ('word-scramble-fun', '#03a9f4', g_scramble),
     ('mandelbrot-explorer', '#1fd1b9', g_mandel), ('chonky-snake', '#5cc93a', g_chonky),
     ('polyglot-dictionary', '#ff6b4a', g_polyglot), ('say-nothing-generator', '#3b4cca', g_saynothing),
+    ('lucio-battisti-name-that-tune', '#e8692a', g_battisti),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
