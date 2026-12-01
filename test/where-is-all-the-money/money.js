@@ -6,37 +6,37 @@ export const SNAPSHOT_DATE = '1 Dec 2026';
 // The big piles. They overlap (a house is in "real estate" and in "wealth"), so never add them up.
 // live: the app refreshes this value from the internet when it can.
 export const POOLS = [
-  { id: 'wealth', name: 'Everything people own', short: 'All wealth', value: 517.7e12, color: '#3ddc84', icon: '🌍',
+  { id: 'wealth', name: 'Everything people own', short: 'All wealth', value: 517.7e12, color: '#0f7a3f', icon: 'globe',
     what: 'Net personal wealth of every adult on Earth: homes, land, shares, pensions, savings and cash, minus mortgages and other debts.',
     src: 'UBS Global Wealth Report 2026, end of 2025' },
-  { id: 'realestate', name: 'All real estate', short: 'Real estate', value: 393.3e12, color: '#c9a26b', icon: '🏠',
+  { id: 'realestate', name: 'All real estate', short: 'Real estate', value: 393.3e12, color: '#a9d8b8', icon: 'home',
     what: 'Every home, office, shop, factory and farm field on the planet. The biggest store of wealth there is.',
     src: 'Savills World Research, end of 2024' },
-  { id: 'debt', name: 'All debt', short: 'Debt', value: 365e12, color: '#ff6b5b', icon: '📉',
+  { id: 'debt', name: 'All debt', short: 'Debt', value: 365e12, color: '#e5483a', icon: 'down',
     what: 'Everything owed by governments, companies, banks and households. Every debt is also someone else\'s asset.',
     src: 'Institute of International Finance (IIF) Global Debt Monitor, mid-2026' },
-  { id: 'stocks', name: 'All the world\'s stock markets', short: 'Stocks', value: 166e12, color: '#5aa9ff', icon: '📈',
+  { id: 'stocks', name: 'All the world\'s stock markets', short: 'Stocks', value: 166e12, color: '#3a7fc4', icon: 'up',
     what: 'The market value of every company listed on a stock exchange.',
     src: 'Bloomberg data as reported in July 2026 (record high)' },
-  { id: 'bonds', name: 'All bonds', short: 'Bonds', value: 160.7e12, color: '#8f8cff', icon: '📜',
+  { id: 'bonds', name: 'All bonds', short: 'Bonds', value: 160.7e12, color: '#7b6fd0', icon: 'doc',
     what: 'IOUs sold by governments and companies to investors (part of the debt above).',
     src: 'SIFMA Capital Markets Fact Book 2026, end of 2025' },
-  { id: 'money', name: 'All the actual money', short: 'Money (M2)', value: 150e12, color: '#2fbf71', icon: '💵',
+  { id: 'money', name: 'All the actual money', short: 'Money (M2)', value: 150e12, color: '#22a35a', icon: 'note',
     what: '"Broad money": cash plus everything sitting in bank accounts and savings deposits. This is what economists call money.',
     src: 'Global broad money supply, June 2026 (CryptoBriefing / central bank data)' },
-  { id: 'gdp', name: 'Everything the world earns in a year', short: 'World GDP', value: 118.35e12, color: '#ffd166', icon: '🏭', perYear: true,
+  { id: 'gdp', name: 'Everything the world earns in a year', short: 'World GDP', value: 118.35e12, color: '#e9c46a', icon: 'factory', perYear: true,
     what: 'World GDP: the value of all goods and services produced in one year. A yearly flow, not a pile.',
     src: 'World Bank, 2025' },
-  { id: 'gold', name: 'All the gold ever mined', short: 'Gold', value: null, color: '#f5c542', icon: '🥇', live: 'gold',
+  { id: 'gold', name: 'All the gold ever mined', short: 'Gold', value: null, color: '#d9a521', icon: 'gold', live: 'gold',
     what: '224,200 tonnes: every ring, bar and coin ever made. It would fit in a cube 22.6 m on each side.',
     src: 'World Gold Council (stock, Q3 2026) × live gold price' },
-  { id: 'billionaires', name: 'All billionaires together', short: 'Billionaires', value: 20.12e12, color: '#ff9f43', icon: '🤑',
+  { id: 'billionaires', name: 'All billionaires together', short: 'Billionaires', value: 20.12e12, color: '#ef8a3c', icon: 'diamond',
     what: '3,348 people, each worth over a billion dollars.',
     src: 'Forbes Real-Time Billionaires, 30 Nov 2026' },
-  { id: 'cash', name: 'All the physical cash', short: 'Cash', value: 9e12, color: '#9be7b4', icon: '💶',
+  { id: 'cash', name: 'All the physical cash', short: 'Cash', value: 9e12, color: '#7fd3a0', icon: 'cash',
     what: 'Every banknote and coin in wallets, tills and vaults. A rough estimate: the BIS counted $8.3 trillion in 2021.',
     src: 'Estimate based on Bank for International Settlements data' },
-  { id: 'crypto', name: 'All cryptocurrencies', short: 'Crypto', value: null, color: '#b98cff', icon: '🪙', live: 'crypto',
+  { id: 'crypto', name: 'All cryptocurrencies', short: 'Crypto', value: null, color: '#9a7ae0', icon: 'crypto', live: 'crypto',
     what: 'Bitcoin, Ethereum and every other coin and token, at today\'s prices.',
     src: 'CoinGecko, live' },
 ];
@@ -57,10 +57,10 @@ export const BILLIONAIRE_COUNT = 3348;
 
 // Global debt by who owes it, end of 2025 (IIF). Total then: $348T; financial sector = remainder.
 export const DEBT_SECTORS = [
-  { name: 'Governments', value: 106.7e12, color: '#ff6b5b' },
-  { name: 'Companies', value: 100.6e12, color: '#ff9f43' },
-  { name: 'Banks & finance', value: 76.1e12, color: '#c86bfa' },
-  { name: 'Households', value: 64.6e12, color: '#ffd166' },
+  { name: 'Governments', value: 106.7e12, color: '#e5483a' },
+  { name: 'Companies', value: 100.6e12, color: '#ef8a3c' },
+  { name: 'Banks & finance', value: 76.1e12, color: '#9a7ae0' },
+  { name: 'Households', value: 64.6e12, color: '#e9c46a' },
 ];
 export const DEBT_GROWTH_PER_YEAR = 20e12;   // IIF: +$10T+ in the first half of 2026
 

@@ -60,7 +60,35 @@ const money = (usd, short = false) => SYM[cur] + fmtRaw(conv(usd), short);
 const plain = (n, short = false) => fmtRaw(n, short);
 const pct = (x, d = 1) => (x * 100).toLocaleString('en-US', { maximumFractionDigits: d }) + '%';
 const digits = usd => SYM[cur] + Math.round(conv(usd)).toLocaleString('en-US');
-const flag = iso2 => iso2 && iso2.length === 2 ? String.fromCodePoint(...[...iso2.toUpperCase()].map(c => 0x1F1A5 + c.charCodeAt(0))) : '🏳️';
+const flag = iso2 => iso2 ? `<span class="cc">${iso2}</span>` : '';
+// Line icons (24×24, stroke = currentColor)
+const IC = {
+  coins: '<circle cx="9" cy="9" r="6"/><path d="M15.9 10.4a6 6 0 1 1-5.5 5.5"/><path d="M9 6.5v5M7.5 8h3"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  building: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2M10 21v-3h4v3"/>',
+  down: '<path d="M3 6l7 7 4-4 7 7"/><path d="M15 16h6v-6"/>',
+  up: '<path d="M3 18l7-7 4 4 7-7"/><path d="M15 8h6v6"/>',
+  scale: '<path d="M12 3v18M7 21h10M4 7h16"/><path d="M4 7l-2.5 6a2.5 2.5 0 0 0 5 0zM20 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/>',
+  share: '<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
+  home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+  doc: '<path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  note: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
+  factory: '<path d="M3 21V10l6 4v-4l6 4V5h5v16z"/><path d="M7 17h2M12 17h2"/>',
+  gold: '<path d="M2.5 20l2-5.5h6l2 5.5zM11.5 20l2-5.5h6l2 5.5zM7 14.5l2-5.5h6l2 5.5z"/>',
+  diamond: '<path d="M6 3h12l3 6-9 12L3 9z"/><path d="M3 9h18M12 21L8 9l2-6M12 21l4-12-2-6"/>',
+  cash: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v4c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 10v4c0 1.7 3.1 3 7 3s7-1.3 7-3v-4M5 14v4c0 1.7 3.1 3 7 3s7-1.3 7-3v-4"/>',
+  crypto: '<path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M9.5 8h4a2 2 0 0 1 0 4h-4zm0 4h4.5a2 2 0 0 1 0 4H9.5zM11 6.5V8M11 16v1.5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  bag: '<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  stack: '<rect x="4" y="15" width="16" height="5" rx="1"/><rect x="4" y="9.5" width="16" height="5" rx="1"/><rect x="4" y="4" width="16" height="5" rx="1"/>',
+  pie: '<path d="M12 3v9h9a9 9 0 1 1-9-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+  swap: '<path d="M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7"/>',
+  check: '<path d="M5 12l5 5 9-10"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+};
+const icon = (k, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k] || ''}</svg>`;
 
 // ---------- data ----------
 const COUNTRIES = COUNTRY_DATA.countries.map(([iso3, iso2, name, gdpM, year, pop, debtPct]) => {
@@ -109,11 +137,11 @@ const liveAge = t => t ? new Date(t).toLocaleString('en-GB', { day: 'numeric', m
 // ---------- entities (anything you can compare) ----------
 function entity(id) {
   const [k, v] = id.split(':');
-  if (k === 'g') { const p = M.POOLS.find(p => p.id === v); return p && { id, name: p.name, sub: p.short, icon: p.icon, value: poolValue(p), perYear: p.perYear, kind: 'Global pile' }; }
+  if (k === 'g') { const p = M.POOLS.find(p => p.id === v); return p && { id, name: p.name, sub: p.short, icon: icon(p.icon), value: poolValue(p), perYear: p.perYear, kind: 'Global pile' }; }
   if (k === 'c') { const c = BY_ISO[v]; return c && { id, name: c.name, sub: `GDP, ${c.year} (per year)`, icon: flag(c.iso2), value: c.gdp, perYear: true, kind: 'Country' }; }
   if (k === 'd') { const c = BY_ISO[v]; return c?.debt && { id, name: c.name + ' government debt', sub: `${c.debtPct}% of GDP`, icon: flag(c.iso2), value: c.debt, kind: 'Debt' }; }
-  if (k === 'p') { const p = PEOPLE[+v]; return p && { id, name: p.name, sub: `#${p.rank} richest · ${p.src}`, icon: flag(p.iso2), value: p.value, kind: 'Person' }; }
-  if (k === 'k') { const c = COMPANIES[+v]; return c && { id, name: c.name, sub: `#${c.rank} company · market value`, icon: flag(c.iso2), value: c.value, kind: 'Company' }; }
+  if (k === 'p') { const p = PEOPLE[+v]; return p && { id, name: p.name, sub: `#${p.rank} richest · ${p.src}`, icon: icon('user'), value: p.value, kind: 'Person' }; }
+  if (k === 'k') { const c = COMPANIES[+v]; return c && { id, name: c.name, sub: `#${c.rank} company · market value`, icon: icon('building'), value: c.value, kind: 'Company' }; }
   return null;
 }
 function allEntities() {
@@ -160,6 +188,8 @@ function show(t, { scroll = true } = {}) {
   if (scroll) $('#main').scrollTop = 0;
   rainActive(t === 'total');
 }
+const TAB_ICONS = { total: 'coins', map: 'globe', people: 'user', companies: 'building', debt: 'down', compare: 'scale' };
+document.querySelectorAll('#tabs [data-tab]').forEach(b => { b.querySelector('b').innerHTML = icon(TAB_ICONS[b.dataset.tab]); });
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.tab); });
 
 // ---------- sheet (bottom panel) ----------
@@ -219,8 +249,8 @@ function renderTotal() {
     <h2>Show me the money<small>Each square's area is its value. They overlap (your home is in "real estate" and in "everything people own"), so don't add them up. Tap one.</small></h2>
     <div class="card" style="padding:10px">
       <div class="squares" id="squares">${squaresSVG(ps)}</div>
-      <div class="legend">${ps.map(p => `<button class="leg" data-open="pool:${p.id}" data-id="${p.id}"><i style="background:${p.color}"></i>
-        <span>${p.icon} ${esc(p.name)}${p.live ? ` <small><span class="live-dot ${(p.live === 'gold' ? live.goldT : live.cryptoT) ? '' : 'off'}"></span>${(p.live === 'gold' ? live.goldT : live.cryptoT) ? 'live price' : 'last known price'}</small>` : `<small>${esc(p.src)}</small>`}</span>
+      <div class="legend">${ps.map(p => `<button class="leg" data-open="pool:${p.id}" data-id="${p.id}"><i style="background:${p.color};color:${inkOn(p.color)}">${icon(p.icon)}</i>
+        <span>${esc(p.name)}${p.live ? ` <small><span class="live-dot ${(p.live === 'gold' ? live.goldT : live.cryptoT) ? '' : 'off'}"></span>${(p.live === 'gold' ? live.goldT : live.cryptoT) ? 'live price' : 'last known price'}</small>` : `<small>${esc(p.src)}</small>`}</span>
         <em>${money(p.value, true)}${p.perYear ? '/yr' : ''}</em></button>`).join('')}</div>
     </div>
 
@@ -228,15 +258,15 @@ function renderTotal() {
     <div class="card">
       ${pyramidHTML()}
       <p class="note" style="margin-top:12px">At the very top, <b>${M.BILLIONAIRE_COUNT.toLocaleString('en-US')} billionaires</b> own <b>${money(billions)}</b> between them: ${pct(billions / WEALTH)} of everything, held by about 1 in ${plain(ADULTS / M.BILLIONAIRE_COUNT)} adults.</p>
-      <button class="btn small" onclick="document.querySelector('[data-tab=people]').click()">See the richest people →</button>
+      <button class="btn small" onclick="document.querySelector('[data-tab=people]').click()">See the richest people ${icon('arrow')}</button>
     </div>
 
     <h2>Where is it?</h2>
     <div class="list">
-      ${[['🌍', 'Countries', 'GDP, wealth per adult and debt on a world map', 'map'], ['🤑', 'People', 'The 30 richest people alive', 'people'],
-         ['🏢', 'Companies', 'The 40 most valuable companies', 'companies'], ['📉', 'Debt', `${money(M.POOLS.find(p => p.id === 'debt').value)} owed, and by whom`, 'debt'],
-         ['⚖️', 'Compare', 'Elon Musk vs Switzerland? Apple vs Germany? Try it', 'compare']]
-        .map(([i, t, d, k]) => `<button class="item" onclick="document.querySelector('[data-tab=${k}]').click()"><span class="rk" style="font-size:22px">${i}</span><span class="nm">${t}<small>${d}</small></span><span class="val">→</span></button>`).join('')}
+      ${[['globe', 'Countries', 'GDP, wealth per adult and debt on a world map', 'map'], ['user', 'People', 'The 30 richest people alive', 'people'],
+         ['building', 'Companies', 'The 40 most valuable companies', 'companies'], ['down', 'Debt', `${money(M.POOLS.find(p => p.id === 'debt').value)} owed, and by whom`, 'debt'],
+         ['scale', 'Compare', 'Elon Musk vs Switzerland? Apple vs Germany? Try it', 'compare']]
+        .map(([i, t, d, k]) => `<button class="item" onclick="document.querySelector('[data-tab=${k}]').click()"><span class="rk ico">${icon(i)}</span><span class="nm">${t}<small>${d}</small></span><span class="val">${icon('arrow')}</span></button>`).join('')}
     </div>
     <footer>
       <p class="note">Snapshot of ${M.SNAPSHOT_DATE}. Gold, crypto and exchange rates update live.</p>
@@ -247,30 +277,31 @@ function renderTotal() {
   startRain();
 }
 
+function inkOn(hex) { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255); return (.2126 * r + .7152 * g + .0722 * b) > .55 ? '#0b2e1b' : '#fff'; }
 function squaresSVG(ps) {
   const S = 1000, max = ps[0].value;
   const sides = ps.map(p => S * Math.sqrt(p.value / max));
   let out = `<svg viewBox="0 0 ${S} ${S}" role="img" aria-label="Squares sized by value">
     <defs><pattern id="bill" width="64" height="30" patternUnits="userSpaceOnUse">
-      <rect x="3" y="3" width="58" height="24" rx="3" fill="none" stroke="#000" stroke-opacity=".16" stroke-width="2"/>
-      <ellipse cx="32" cy="15" rx="7" ry="8" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="2"/></pattern></defs>`;
+      <rect x="3" y="3" width="58" height="24" rx="3" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2"/>
+      <ellipse cx="32" cy="15" rx="7" ry="8" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2"/></pattern></defs>`;
   ps.forEach((p, i) => {
     const s = sides[i], y = S - s, next = sides[i + 1] ?? 0;
-    out += `<rect class="sq" data-id="${p.id}" x="0" y="${y.toFixed(1)}" width="${s.toFixed(1)}" height="${s.toFixed(1)}" fill="${p.color}" stroke="#07130e" stroke-width="3"/>
+    out += `<rect class="sq" data-id="${p.id}" x="0" y="${y.toFixed(1)}" width="${s.toFixed(1)}" height="${s.toFixed(1)}" fill="${p.color}" stroke="#fff" stroke-width="4"/>
       <rect data-id="${p.id}" x="0" y="${y.toFixed(1)}" width="${s.toFixed(1)}" height="${s.toFixed(1)}" fill="url(#bill)" pointer-events="none"/>`;
     if (s - next > 46) {
       const fs = Math.min(40, Math.max(24, (s - next) * 0.4));
-      out += `<text x="${(s - 14).toFixed(1)}" y="${(y + fs + 8).toFixed(1)}" text-anchor="end" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="${fs.toFixed(0)}" fill="#07130e" pointer-events="none">${esc(p.short)} ${money(p.value, true)}</text>`;
+      out += `<text x="${(s - 14).toFixed(1)}" y="${(y + fs + 8).toFixed(1)}" text-anchor="end" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="${fs.toFixed(0)}" fill="${inkOn(p.color)}" pointer-events="none">${esc(p.short)} ${money(p.value, true)}</text>`;
     }
   });
   return out + '</svg>';
 }
 
 function pyramidHTML() {
-  const cols = ['#f2c94c', '#3ddc84', '#2a9d8f', '#4d6b5c'];
+  const cols = ['#0a5530', '#1f9d55', '#7fd3a0', '#d6efdf'], inks = ['#fff', '#fff', '#0b2e1b', '#0b2e1b'];
   const side = (key, total, fmtv) => M.PYRAMID.map((b, i) => {
     const share = b[key] / total;
-    return `<div style="flex:${Math.max(share, .006)} 0 0;background:${cols[i]}">${share > .06 ? `${pct(share, 0)}<br><small>${fmtv(b[key])}</small>` : ''}</div>`;
+    return `<div style="flex:${Math.max(share, .006)} 0 0;background:${cols[i]};color:${inks[i]}">${share > .06 ? `${pct(share, 0)}<br><small>${fmtv(b[key])}</small>` : ''}</div>`;
   }).join('');
   return `<div class="pyr">
       <div><h4>People</h4><div class="stack">${side('adults', ADULTS, v => plain(v, true))}</div></div>
@@ -303,8 +334,8 @@ function rainActive(on) {
       b.y += b.v * dt; b.a += dt * 1.3;
       if (b.y > H + 20) { b.y = -20; b.x = Math.random() * cv.clientWidth; }
       ctx.save(); ctx.translate(b.x + Math.sin(b.a) * 8, b.y); ctx.rotate(Math.sin(b.a * .8) * .5); ctx.scale(b.s, b.s * (.6 + .4 * Math.abs(Math.cos(b.a))));
-      ctx.fillStyle = 'rgba(61,220,132,.35)'; ctx.fillRect(-16, -8, 32, 16);
-      ctx.strokeStyle = 'rgba(242,201,76,.5)'; ctx.lineWidth = 1; ctx.strokeRect(-13, -5.5, 26, 11);
+      ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(-16, -8, 32, 16);
+      ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1; ctx.strokeRect(-13, -5.5, 26, 11);
       ctx.restore();
     }
     // tickers piggyback on the same frame loop
@@ -326,18 +357,18 @@ function openPool(id) {
   const b = billFacts(p.value);
   const liveT = p.live === 'gold' ? live.goldT : p.live === 'crypto' ? live.cryptoT : 0;
   openSheet(`
-    <p class="sheet-title">${p.icon} ${esc(p.name)}</p>
+    <p class="sheet-title">${icon(p.icon)} ${esc(p.name)}</p>
     <div class="sheet-big">${money(p.value)}${p.perYear ? ' <small style="font-size:16px">per year</small>' : ''}</div>
     <div class="note mono">${digits(p.value)}</div>
     <p>${esc(p.what)}</p>
     ${p.live === 'gold' ? `<p class="note">${M.GOLD_TONNES.toLocaleString('en-US')} tonnes × ${money(goldPrice())} per troy ounce${live.goldT ? ` (live, ${liveAge(live.goldT)})` : ' (last known price)'}.</p>` : ''}
     <div class="facts">
-      <div class="fact"><span>👤</span><span>${money(b.perPerson)} for every person on Earth</span></div>
-      <div class="fact"><span>🌍</span><span>${pct(p.value / WEALTH)} the size of everything people own</span></div>
-      <div class="fact"><span>💵</span><span>In US $100 bills: ${b.notes} notes weighing ${b.weight}, a stack ${b.height} high${b.likeH ? ` (${b.likeH})` : ''}</span></div>
+      <div class="fact">${icon('user')}<span>${money(b.perPerson)} for every person on Earth</span></div>
+      <div class="fact">${icon('globe')}<span>${pct(p.value / WEALTH)} the size of everything people own</span></div>
+      <div class="fact">${icon('stack')}<span>In US $100 bills: ${b.notes} notes weighing ${b.weight}, a stack ${b.height} high${b.likeH ? ` (${b.likeH})` : ''}</span></div>
     </div>
     <p class="note">Source: ${esc(p.src)}${liveT ? `, updated ${liveAge(liveT)}` : ''}</p>
-    <div class="row"><button class="btn gold" data-cmp="g:${p.id}">⚖️ Compare</button><button class="btn" data-close>Close</button></div>`);
+    <div class="row"><button class="btn gold" data-cmp="g:${p.id}">${icon('scale')} Compare</button><button class="btn" data-close>Close</button></div>`);
 }
 
 function openSources() {
@@ -357,7 +388,7 @@ function openSources() {
 function openCurrency() {
   if (!fx) { toast(navigator.onLine ? 'Loading exchange rates…' : 'Exchange rates need an internet connection'); refreshLive(); return; }
   openSheet(`<p class="sheet-title">Show amounts in</p>
-    <div class="list" style="margin:12px 0">${CURS.map(c => `<button class="item" data-cur="${c}"><span class="rk">${c === cur ? '✓' : ''}</span><span class="nm">${c}<small>${c === 'USD' ? 'US dollar' : `1 USD = ${fx.rates[c]} ${c}`}</small></span><span class="val">${SYM[c].trim()}</span></button>`).join('')}</div>
+    <div class="list" style="margin:12px 0">${CURS.map(c => `<button class="item" data-cur="${c}"><span class="rk">${c === cur ? icon('check') : ''}</span><span class="nm">${c}<small>${c === 'USD' ? 'US dollar' : `1 USD = ${fx.rates[c]} ${c}`}</small></span><span class="val">${SYM[c].trim()}</span></button>`).join('')}</div>
     <p class="note">European Central Bank reference rates of ${esc(fx.date)}, via Frankfurter. The "$100 bill" facts always use US dollar bills.</p>`,
     el => el.addEventListener('click', e => {
       const b = e.target.closest('[data-cur]'); if (!b) return;
@@ -376,12 +407,12 @@ const METRICS = {
   debt: { label: 'Government debt', get: c => c.debt, money: true, scheme: 'r', desc: 'What each government owes (IMF ratio × GDP, 2025)' },
   debtpct: { label: 'Debt % of GDP', get: c => c.debtPct, pct: true, lin: true, scheme: 'r', desc: 'Government debt compared with one year of output (IMF, 2025)' },
 };
-const SCHEMES = { g: ['#123a28', '#1f7a4c', '#3ddc84', '#f2c94c'], r: ['#3a1d18', '#8e2c22', '#ff6b5b', '#ffd166'] };
+const SCHEMES = { g: ['#dcf3e4', '#8fd9ab', '#22a35a', '#0a5530'], r: ['#fde4e0', '#f7a097', '#e5483a', '#8a1e15'] };
 let metric = store.get('metric', 'gdp'); if (!METRICS[metric]) metric = 'gdp';
 let selIso = null, showAll = false, query = '';
 const mix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((x, i) => Math.round(x + (B[i] - x) * t).toString(16).padStart(2, '0')).join(''); };
 function colorFor(v, lo, hi, m) {
-  if (v == null || !(v > 0)) return '#1c2b24';
+  if (v == null || !(v > 0)) return '#e4ebe6';
   let t = m.lin ? (Math.min(v, hi) - lo) / (hi - lo) : (Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo));
   t = Math.max(0, Math.min(1, t)) * 3;
   const s = SCHEMES[m.scheme], i = Math.min(2, Math.floor(t));
@@ -402,7 +433,7 @@ function renderMap() {
     <div class="scrollx" id="metrics">${Object.entries(METRICS).map(([k, x]) => `<button class="chip${k === metric ? ' on' : ''}" data-m="${k}">${x.label}</button>`).join('')}</div>
     <div class="mapbox" id="mapbox">
       <svg viewBox="0 0 ${MAP_W} ${MAP_H}" id="mapsvg"><g id="mapg">
-        <path d="${SPHERE}" fill="#0c2419"/><path d="${GRATICULE}" fill="none" stroke="#163a29" stroke-width=".6" vector-effect="non-scaling-stroke"/>
+        <path d="${SPHERE}" fill="#f1f7f3"/><path d="${GRATICULE}" fill="none" stroke="#dbe9df" stroke-width=".6" vector-effect="non-scaling-stroke"/>
         ${paths}${dots}</g></svg>
       <div class="zoom"><button data-z="1.6" aria-label="Zoom in">+</button><button data-z="0.625" aria-label="Zoom out">−</button><button data-z="0" aria-label="Reset">⟲</button></div>
     </div>
@@ -508,12 +539,12 @@ function openCountry(iso) {
       <span>Government debt per person</span><span>${c.pop ? money(c.debt / c.pop) : '—'}</span>` : ''}
     </div>
     <div class="facts">
-      <div class="fact"><span>⏱️</span><span>Produces about ${money(perSec)} every second</span></div>
-      ${richerPeople.length ? `<div class="fact"><span>🤑</span><span>${richerPeople.length === 1 ? esc(richerPeople[0].name) + ' alone owns' : `${richerPeople.length} people each own`} more than ${esc(c.name)} produces in a year${richerPeople.length > 1 ? `, starting with ${esc(richerPeople[0].name)}` : ''}</span></div>`
-      : `<div class="fact"><span>🤑</span><span>${esc(PEOPLE[0].name)}'s fortune equals ${pct(PEOPLE[0].value / c.gdp, 0)} of a year of ${esc(c.name)}'s output</span></div>`}
-      ${WMED[iso] && WAVG[iso] ? `<div class="fact"><span>📊</span><span>The average adult has ${num(WAVG[iso] / WMED[iso])}× what the typical (median) adult has: wealth is concentrated at the top</span></div>` : ''}
+      <div class="fact">${icon('clock')}<span>Produces about ${money(perSec)} every second</span></div>
+      ${richerPeople.length ? `<div class="fact">${icon('diamond')}<span>${richerPeople.length === 1 ? esc(richerPeople[0].name) + ' alone owns' : `${richerPeople.length} people each own`} more than ${esc(c.name)} produces in a year${richerPeople.length > 1 ? `, starting with ${esc(richerPeople[0].name)}` : ''}</span></div>`
+      : `<div class="fact">${icon('diamond')}<span>${esc(PEOPLE[0].name)}'s fortune equals ${pct(PEOPLE[0].value / c.gdp, 0)} of a year of ${esc(c.name)}'s output</span></div>`}
+      ${WMED[iso] && WAVG[iso] ? `<div class="fact">${icon('pie')}<span>The average adult has ${num(WAVG[iso] / WMED[iso])}× what the typical (median) adult has: wealth is concentrated at the top</span></div>` : ''}
     </div>
-    <div class="row" style="flex-wrap:wrap"><button class="btn gold" data-cmp="c:${iso}">⚖️ Compare GDP</button>${c.debt ? `<button class="btn" data-cmp="d:${iso}">⚖️ Compare debt</button>` : ''}<button class="btn" data-close>Close</button></div>
+    <div class="row" style="flex-wrap:wrap"><button class="btn gold" data-cmp="c:${iso}">${icon('scale')} Compare GDP</button>${c.debt ? `<button class="btn" data-cmp="d:${iso}">${icon('scale')} Compare debt</button>` : ''}<button class="btn" data-close>Close</button></div>
     <p class="note">GDP and population: World Bank${iso === 'TWN' ? ' (Taiwan: DGBAS)' : ''}. Debt: IMF, 2025.</p>`);
   if (tab === 'map') selectCountry(iso, false);
 }
@@ -546,11 +577,11 @@ function richerThanNext() {
 function fortuneFacts(v, name) {
   const b = billFacts(v), below = biggestBelow(v), n = smallerCountries(v);
   return `<div class="facts">
-    <div class="fact"><span>🌍</span><span>More than the yearly GDP of ${n} of ${COUNTRIES.length} countries${below ? `, including ${flag(below.iso2)} ${esc(below.name)} (${money(below.gdp, true)})` : ''}</span></div>
-    <div class="fact"><span>🛍️</span><span>Spending ${SYM[cur].trim()} 1 million every single day, it would last ${b.spend}</span></div>
-    <div class="fact"><span>💵</span><span>In US $100 bills: ${b.weight}, a stack ${b.height} high${b.likeH ? ` (${b.likeH})` : ''}</span></div>
-    <div class="fact"><span>👤</span><span>Shared with everyone on Earth: ${money(b.perPerson)} each</span></div>
-    <div class="fact"><span>📊</span><span>${pct(v / WEALTH, 2)} of all the wealth on Earth</span></div>
+    <div class="fact">${icon('globe')}<span>More than the yearly GDP of ${n} of ${COUNTRIES.length} countries${below ? `, including ${flag(below.iso2)} ${esc(below.name)} (${money(below.gdp, true)})` : ''}</span></div>
+    <div class="fact">${icon('bag')}<span>Spending ${SYM[cur].trim()} 1 million every single day, it would last ${b.spend}</span></div>
+    <div class="fact">${icon('stack')}<span>In US $100 bills: ${b.weight}, a stack ${b.height} high${b.likeH ? ` (${b.likeH})` : ''}</span></div>
+    <div class="fact">${icon('user')}<span>Shared with everyone on Earth: ${money(b.perPerson)} each</span></div>
+    <div class="fact">${icon('pie')}<span>${pct(v / WEALTH, 2)} of all the wealth on Earth</span></div>
   </div>`;
 }
 function openPerson(i) {
@@ -559,7 +590,7 @@ function openPerson(i) {
     <div class="note">#${p.rank} richest · ${flag(p.iso2)} ${esc(countryName(p.iso2))} · ${esc(p.src)}</div>
     <div class="sheet-big">${money(p.value)}</div><div class="note mono">${digits(p.value)}</div>
     ${fortuneFacts(p.value, p.name)}
-    <div class="row"><button class="btn gold" data-cmp="p:${i}">⚖️ Compare</button><button class="btn" data-close>Close</button></div>
+    <div class="row"><button class="btn gold" data-cmp="p:${i}">${icon('scale')} Compare</button><button class="btn" data-close>Close</button></div>
     <p class="note">Net worth: ${esc(M.PEOPLE_SRC)}. Fortunes move with share prices every day.</p>`);
 }
 
@@ -589,7 +620,7 @@ function openCompany(i) {
     <div class="note">#${c.rank} most valuable company · ${flag(c.iso2)} ${esc(countryName(c.iso2))}</div>
     <div class="sheet-big">${money(c.value)}</div><div class="note mono">${digits(c.value)}</div>
     ${fortuneFacts(c.value, c.name)}
-    <div class="row"><button class="btn gold" data-cmp="k:${i}">⚖️ Compare</button><button class="btn" data-close>Close</button></div>
+    <div class="row"><button class="btn gold" data-cmp="k:${i}">${icon('scale')} Compare</button><button class="btn" data-close>Close</button></div>
     <p class="note">${esc(M.COMPANIES_SRC)}.</p>`);
 }
 
@@ -600,10 +631,10 @@ function renderDebt() {
   const secSum = M.DEBT_SECTORS.reduce((s, x) => s + x.value, 0);
   const govTotal = COUNTRIES.reduce((s, c) => s + (c.debt || 0), 0);
   $('#v-debt').innerHTML = `
-    <div class="hero" style="background:radial-gradient(120% 90% at 50% 0%,#5a1f1a 0%,#2a120f 55%,#160b09 100%);border-color:#6a2b25">
-      <div class="label" style="color:#ff9a8f">All the debt on Earth</div>
-      <div class="big" style="text-shadow:0 2px 24px rgba(255,107,91,.35)">${money(D)}</div>
-      <div class="digits" style="color:#ff9a8f">${digits(D)}</div>
+    <div class="hero red">
+      <div class="label">All the debt on Earth</div>
+      <div class="big">${money(D)}</div>
+      <div class="digits">${digits(D)}</div>
       <p>Everything owed by governments, companies, banks and households (IIF, mid-2026). That's ${num(D / WORLD_GDP)}× everything the world produces in a year.</p>
       <div class="tick red">New debt since you opened this app: <b id="tickD">${SYM[cur]}0</b></div>
     </div>
@@ -659,7 +690,7 @@ function renderCompare() {
     <h2 style="margin-top:4px">Compare anything<small>People, companies, countries and the world's big piles of money.</small></h2>
     <div class="pick">
       <button class="pickbtn a" data-pick="a"><small>${esc(A.kind)}</small><b>${A.icon} ${esc(A.name)}</b><span>${money(A.value, true)}${A.perYear ? '/yr' : ''}</span></button>
-      <button class="swap" id="swap" aria-label="Swap">⇄</button>
+      <button class="swap" id="swap" aria-label="Swap">${icon('swap')}</button>
       <button class="pickbtn b" data-pick="b"><small>${esc(B.kind)}</small><b>${B.icon} ${esc(B.name)}</b><span>${money(B.value, true)}${B.perYear ? '/yr' : ''}</span></button>
     </div>
     <div class="verdict">${v.html}</div>
@@ -667,12 +698,12 @@ function renderCompare() {
       <div class="A" style="width:${side(A) * .42}%;aspect-ratio:1"></div>
       <div class="B" style="width:${side(B) * .42}%;aspect-ratio:1"></div>
     </div>
-    <div class="duo-lbl"><span style="color:var(--green)">■ ${esc(A.name)}</span><span style="color:var(--blue)">■ ${esc(B.name)}</span></div>
+    <div class="duo-lbl"><span class="la"><i></i>${esc(A.name)}</span><span class="lb"><i></i>${esc(B.name)}</span></div>
     <p class="note" style="text-align:center">Areas are to scale. Difference: ${money(Math.abs(A.value - B.value))}.</p>
     ${mixed ? `<p class="note card">Heads-up: GDP is earned <b>every year</b>, while fortunes and market values are piles that already exist. It's like comparing a salary with savings.</p>` : ''}
     <div class="card">
       <div class="bills">
-        <span class="h"></span><span class="h" style="color:var(--green)">${esc(A.name.slice(0, 18))}</span><span class="h" style="color:var(--blue)">${esc(B.name.slice(0, 18))}</span>
+        <span class="h"></span><span class="h a">${esc(A.name.slice(0, 18))}</span><span class="h b">${esc(B.name.slice(0, 18))}</span>
         <span>Value</span><span class="a">${money(A.value, true)}</span><span class="b">${money(B.value, true)}</span>
         <span>$100 bills</span><span class="a">${fa.notes}</span><span class="b">${fb.notes}</span>
         <span>Weight</span><span class="a">${fa.weight}</span><span class="b">${fb.weight}</span>
@@ -681,9 +712,9 @@ function renderCompare() {
         <span>Spending ${SYM[cur].trim()}1M a day lasts</span><span class="a">${fa.spend}</span><span class="b">${fb.spend}</span>
       </div>
     </div>
-    <div class="row" style="justify-content:center;margin:12px 0"><button class="btn gold" id="shareCmp">Share this comparison ↗</button></div>
+    <div class="row" style="justify-content:center;margin:12px 0"><button class="btn gold" id="shareCmp">${icon('share')} Share this comparison</button></div>
     <div class="group-h">Try these</div>
-    <div class="presets">${PRESETS.map(([a, b]) => { const x = entity(a), y = entity(b); return x && y ? `<button class="chip" data-pre="${a}|${b}">${x.icon} ${esc(short(x))} vs ${y.icon} ${esc(short(y))}</button>` : ''; }).join('')}</div>`;
+    <div class="presets">${PRESETS.map(([a, b]) => { const x = entity(a), y = entity(b); return x && y ? `<button class="chip" data-pre="${a}|${b}">${esc(short(x))} vs ${esc(short(y))}</button>` : ''; }).join('')}</div>`;
   const root = $('#v-compare');
   root.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => openPicker(b.dataset.pick)));
   $('#swap').addEventListener('click', () => { [cmp.a, cmp.b] = [cmp.b, cmp.a]; store.set('cmp', cmp); renderCompare(); });
@@ -701,7 +732,7 @@ function openPicker(slot) {
     q = q.trim().toLowerCase();
     return groups.map(g => {
       const xs = items.filter(x => x.kind === g && (!q || x.name.toLowerCase().includes(q) || x.sub.toLowerCase().includes(q)));
-      return xs.length ? `<div class="group-h">${titles[g]}</div>` + xs.map(x => `<button class="item" data-id="${x.id}"><span class="rk" style="font-size:18px">${x.icon}</span>
+      return xs.length ? `<div class="group-h">${titles[g]}</div>` + xs.map(x => `<button class="item" data-id="${x.id}"><span class="rk ico">${x.icon}</span>
         <span class="nm">${esc(x.name)}<small>${esc(x.sub)}</small></span><span class="val">${money(x.value, true)}</span></button>`).join('') : '';
     }).join('') || '<p class="note">Nothing matches.</p>';
   };
@@ -721,11 +752,11 @@ async function fontsReady() { try { await Promise.all([document.fonts.load('800 
 function recapCanvas() {
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
   const x = c.getContext('2d');
-  const g = x.createRadialGradient(540, 0, 50, 540, 300, 1300); g.addColorStop(0, '#1c5a3a'); g.addColorStop(.6, '#0d2118'); g.addColorStop(1, '#07130e');
-  x.fillStyle = g; x.fillRect(0, 0, 1080, 1350);
-  x.strokeStyle = 'rgba(242,201,76,.45)'; x.setLineDash([10, 8]); x.lineWidth = 3; x.strokeRect(30, 30, 1020, 1290); x.setLineDash([]);
-  x.textAlign = 'center'; x.fillStyle = '#f2c94c'; x.font = '700 30px "JetBrains Mono", monospace'; x.fillText('WHERE IS ALL THE MONEY?', 540, 110);
-  x.fillStyle = '#93b59f'; x.font = '500 30px "JetBrains Mono", monospace'; x.fillText(GAME_URL.replace(/^https?:\/\//, ''), 540, 1280);
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, 1080, 1350);
+  x.fillStyle = '#0f7a3f'; x.fillRect(0, 0, 1080, 160);
+  x.strokeStyle = '#1f9d55'; x.lineWidth = 6; x.strokeRect(3, 3, 1074, 1344);
+  x.textAlign = 'center'; x.fillStyle = '#ffffff'; x.font = '700 34px "JetBrains Mono", monospace'; x.fillText('WHERE IS ALL THE MONEY?', 540, 95);
+  x.fillStyle = '#5b7a66'; x.font = '500 30px "JetBrains Mono", monospace'; x.fillText(GAME_URL.replace(/^https?:\/\//, ''), 540, 1280);
   return [c, x];
 }
 function wrap(x, text, cx, y, maxW, lh) {
@@ -736,31 +767,31 @@ function wrap(x, text, cx, y, maxW, lh) {
 function buildCompareRecap(A, B, v) {
   return fontsReady().then(() => new Promise(res => {
     const [c, x] = recapCanvas();
-    x.fillStyle = '#eef7ef'; x.font = '800 62px Fraunces, Georgia, serif';
-    let y = wrap(x, v.text, 540, 220, 940, 74);
+    x.fillStyle = '#0b2e1b'; x.font = '800 62px Fraunces, Georgia, serif';
+    let y = wrap(x, v.text, 540, 260, 940, 74);
     const big = Math.max(A.value, B.value), base = 1000, maxS = 470;
     const sA = Math.max(6, Math.sqrt(A.value / big) * maxS), sB = Math.max(6, Math.sqrt(B.value / big) * maxS);
     const gap = 40, total = sA + sB + gap, x0 = 540 - total / 2;
-    const drawSq = (sx, s, col) => { x.fillStyle = col; x.fillRect(sx, base - s, s, s); x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 2;
+    const drawSq = (sx, s, col) => { x.fillStyle = col; x.fillRect(sx, base - s, s, s); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2;
       for (let yy = base - s + 6; yy < base - 14; yy += 22) for (let xx = sx + 6; xx < sx + s - 40; xx += 52) x.strokeRect(xx, yy, 44, 16); };
-    drawSq(x0, sA, '#3ddc84'); drawSq(x0 + sA + gap, sB, '#5aa9ff');
+    drawSq(x0, sA, '#1f9d55'); drawSq(x0 + sA + gap, sB, '#0a3d22');
     x.font = '700 34px "JetBrains Mono", monospace';
-    x.fillStyle = '#3ddc84'; x.fillText(money(A.value, true), x0 + sA / 2, base + 50);
-    x.fillStyle = '#5aa9ff'; x.fillText(money(B.value, true), x0 + sA + gap + sB / 2, base + 50);
-    x.font = '600 34px system-ui, sans-serif'; x.fillStyle = '#eef7ef';
-    x.fillText(`${A.icon} ${short(A)}`.slice(0, 40), 540, base + 120);
-    x.fillStyle = '#93b59f'; x.fillText('vs', 540, base + 165);
-    x.fillStyle = '#eef7ef'; x.fillText(`${B.icon} ${short(B)}`.slice(0, 40), 540, base + 210);
+    x.fillStyle = '#1f9d55'; x.fillText(money(A.value, true), x0 + sA / 2, base + 50);
+    x.fillStyle = '#0a3d22'; x.fillText(money(B.value, true), x0 + sA + gap + sB / 2, base + 50);
+    x.font = '600 34px system-ui, sans-serif'; x.fillStyle = '#0b2e1b';
+    x.fillText(short(A).slice(0, 40), 540, base + 120);
+    x.fillStyle = '#5b7a66'; x.fillText('vs', 540, base + 165);
+    x.fillStyle = '#0b2e1b'; x.fillText(short(B).slice(0, 40), 540, base + 210);
     c.toBlob(b => res(b), 'image/png');
   }));
 }
-function buildTotalRecap(label, value, line, color = '#3ddc84') {
+function buildTotalRecap(label, value, line, color = '#1f9d55') {
   return fontsReady().then(() => new Promise(res => {
     const [c, x] = recapCanvas();
     x.fillStyle = color; x.font = '700 34px "JetBrains Mono", monospace'; x.fillText(label.toUpperCase(), 540, 420);
-    x.fillStyle = '#eef7ef'; x.font = '800 150px Fraunces, Georgia, serif'; x.fillText(money(value, true), 540, 600);
-    x.fillStyle = '#f2c94c'; x.font = '700 30px "JetBrains Mono", monospace'; x.fillText(digits(value), 540, 670);
-    x.fillStyle = '#cfe6d6'; x.font = '500 40px system-ui, sans-serif'; wrap(x, line, 540, 800, 900, 56);
+    x.fillStyle = '#0b2e1b'; x.font = '800 150px Fraunces, Georgia, serif'; x.fillText(money(value, true), 540, 600);
+    x.fillStyle = '#1f9d55'; x.font = '700 30px "JetBrains Mono", monospace'; x.fillText(digits(value), 540, 670);
+    x.fillStyle = '#3d5a48'; x.font = '500 40px system-ui, sans-serif'; wrap(x, line, 540, 800, 900, 56);
     c.toBlob(b => res(b), 'image/png');
   }));
 }
@@ -771,7 +802,7 @@ function shareContent() {
     return { text: `${v.text} (${money(A.value, true)} vs ${money(B.value, true)}). Compare anything here: ${url}`, url, blob: recap || buildCompareRecap(A, B, v) };
   }
   if (tab === 'debt') { const D = M.POOLS.find(p => p.id === 'debt').value;
-    return { text: `The world owes ${money(D)}. That's ${money(D / WORLD_POP)} per person. Where is all the money? ${GAME_URL}`, url: GAME_URL, blob: buildTotalRecap('All the debt on Earth', D, `That's ${money(D / WORLD_POP)} for every person alive.`, '#ff6b5b') }; }
+    return { text: `The world owes ${money(D)}. That's ${money(D / WORLD_POP)} per person. Where is all the money? ${GAME_URL}`, url: GAME_URL, blob: buildTotalRecap('All the debt on Earth', D, `That's ${money(D / WORLD_POP)} for every person alive.`, '#d63a2c') }; }
   if (tab === 'people') return { text: `${PEOPLE[0].name} alone has ${money(PEOPLE[0].value)}. See who owns all the money: ${GAME_URL}`, url: GAME_URL,
     blob: buildTotalRecap(PEOPLE[0].name, PEOPLE[0].value, `More than the yearly GDP of ${smallerCountries(PEOPLE[0].value)} of ${COUNTRIES.length} countries.`) };
   return { text: `All the money on Earth: people own ${money(WEALTH)} in total. Where is it? ${GAME_URL}`, url: GAME_URL,
