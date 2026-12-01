@@ -7,6 +7,7 @@ https://paul1909.github.io/jukebox/
 |---|---|---|
 | A1 | Name That Tune: Queen Edition | `queen/` |
 | A2 | Name That Tune: Backstreet Boys Edition | `backstreet-boys/` |
+| A3 | Name That Tune: Aerosmith Edition | `aerosmith/` |
 | B1 | Indovina la canzone: Lucio Battisti | `lucio-battisti/` |
 
 The games moved here from the repo root in Dec 2026. Their old addresses

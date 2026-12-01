@@ -2,7 +2,7 @@
 // Each game in a subfolder (queen/, backstreet-boys/, ...) has its own service worker,
 // so this one leaves their requests alone.
 const APP = 'jukebox';
-const VERSION = APP + '-hub-v1';
+const VERSION = APP + '-hub-v2';
 const FILES = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const FILES = [
   './apple-touch-icon.png',
   './queen/icon-192.png',
   './backstreet-boys/icon-192.png',
+  './aerosmith/icon-192.png',
   './lucio-battisti/icon-192.png',
 ];
 const BASE = new URL('./', self.location).pathname;   // "/jukebox/"

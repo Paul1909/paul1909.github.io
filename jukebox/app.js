@@ -27,6 +27,12 @@ const RECORDS = [
     levels: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
   },
   {
+    code: 'A3', folder: 'aerosmith', title: 'Aerosmith', color: '#ff3b47',
+    sub: 'From Dream On and Walk This Way to the 70s deep cuts only true Blue Army fans know.',
+    lang: 'English', store: 'aerosmith-name-that-tune',
+    levels: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
+  },
+  {
     code: 'B1', folder: 'lucio-battisti', title: 'Lucio Battisti', color: '#e8692a',
     sub: 'Indovina la canzone! From the songs you sing in the car to the white Panella albums.',
     lang: 'Italiano', store: 'lucio-battisti-name-that-tune', old: '/lucio-battisti-name-that-tune/',

@@ -290,7 +290,7 @@ const GAMES = [
   {
     title: "Paolo's Jukebox",
     emoji: "📻",
-    desc: "All my name-that-tune games in one jukebox. Pick a record, hear a 15-second clip and name the song before time runs out: Queen, Backstreet Boys and Lucio Battisti (in Italian), each with three levels. 10 rounds, faster answers score more. Song previews courtesy of Apple Music, so it needs internet to play.",
+    desc: "All my name-that-tune games in one jukebox. Pick a record, hear a 15-second clip and name the song before time runs out: Queen, Backstreet Boys, Aerosmith and Lucio Battisti (in Italian), each with three levels. 10 rounds, faster answers score more. Song previews courtesy of Apple Music, so it needs internet to play.",
     url: "./jukebox/",
     added: "2026-12-01",
     tags: ["1 player", "music quiz", "online"],
@@ -300,7 +300,8 @@ const GAMES = [
     inside: [
       { title: "Name That Tune: Queen", emoji: "👑", url: "./jukebox/queen/", added: "2026-11-12", was: "queen-name-that-tune" },
       { title: "Name That Tune: Backstreet Boys", emoji: "🎤", url: "./jukebox/backstreet-boys/", added: "2026-11-14", was: "backstreet-boys-name-that-tune" },
-      { title: "Name That Tune: Lucio Battisti", emoji: "☀️", url: "./jukebox/lucio-battisti/", added: "2026-11-30", was: "lucio-battisti-name-that-tune" }
+      { title: "Name That Tune: Lucio Battisti", emoji: "☀️", url: "./jukebox/lucio-battisti/", added: "2026-11-30", was: "lucio-battisti-name-that-tune" },
+      { title: "Name That Tune: Aerosmith", emoji: "⚡", url: "./jukebox/aerosmith/", added: "2026-12-01" }
     ]
   },
   {
@@ -801,8 +802,10 @@ else loadViews().then(() => render(sortKind)).catch(() => {});
 const logLine = g => g.split
   ? g.split.map(h => `${iconImg(h, "mini")} <b>${esc(h.title)}</b>`).join(" and ") + " joined the arcade"
   : g.inside
-    ? `${iconImg(g, "mini")} <b>${esc(g.title)}</b> opened, with ${g.inside.length} games inside`
-    : `${iconImg(g, "mini")} <b>${esc(g.title)}</b> joined the arcade`;
+    ? `${iconImg(g, "mini")} <b>${esc(g.title)}</b> opened`
+    : g._in && g.added >= g._in.added
+      ? `${iconImg(g, "mini")} <b>${esc(g.title)}</b> joined ${esc(g._in.title)}`
+      : `${iconImg(g, "mini")} <b>${esc(g.title)}</b> joined the arcade`;
 const logItems = live.flatMap(g => [g, ...(g.inside || []).map(h => ({ ...h, _in: g }))])
   .sort((a, b) => b.added.localeCompare(a.added));
 document.getElementById("log").innerHTML = logItems.map(g => `

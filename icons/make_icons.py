@@ -283,6 +283,12 @@ def g_jukebox(k, a):
             f'<circle cx="256" cy="226" r="18" fill="{a}"/><circle cx="256" cy="226" r="6" fill="{k}"/>'
             + grille + f'<path d="M136 404H376" {S(k,22)}/>')
 
+def g_aerosmith(k, a):
+    # a record struck by a lightning bolt: hard rock
+    bolt = 'M300 92L214 206H262L226 300L320 172H270L302 92Z'
+    return (record(k, a, 300, 104) +
+            f'<path d="{bolt}" fill="{k}" stroke="{a}" stroke-width="14" stroke-linejoin="round" paint-order="stroke"/>')
+
 # slug, accent (same as the homepage card colour), glyph
 APPS = [
     ('matrix-message', '#00ff41', g_matrix), ('swatch', '#ff7a9c', g_swatch),
@@ -300,7 +306,7 @@ APPS = [
     ('mandelbrot-explorer', '#1fd1b9', g_mandel), ('chonky-snake', '#5cc93a', g_chonky),
     ('polyglot-dictionary', '#ff6b4a', g_polyglot), ('say-nothing-generator', '#3b4cca', g_saynothing),
     ('jukebox/lucio-battisti', '#e8692a', g_battisti), ('where-is-all-the-money', '#1f9d5c', g_money),
-    ('jukebox', '#d7263d', g_jukebox),
+    ('jukebox', '#d7263d', g_jukebox), ('jukebox/aerosmith', '#5d6f8c', g_aerosmith),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
