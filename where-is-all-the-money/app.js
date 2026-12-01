@@ -256,7 +256,7 @@ function renderTotal() {
         <em>${money(p.value, true)}${p.perYear ? '/yr' : ''}</em></button>`).join('')}</div>
     </div>
 
-    <h2>Who owns it?<small>The world's ${plain(ADULTS)} adults, sorted by how much they own (UBS Global Wealth Report 2026).</small></h2>
+    <h2>Who owns it?<small>The world's ${plain(ADULTS)} adults split into four groups by how much they own (UBS Global Wealth Report 2026).</small></h2>
     <div class="card">
       ${pyramidHTML()}
       <p class="note" style="margin-top:12px">At the very top, <b>${M.BILLIONAIRE_COUNT.toLocaleString('en-US')} billionaires</b> own <b>${money(billions)}</b> between them: ${pct(billions / WEALTH)} of everything, held by about 1 in ${plain(ADULTS / M.BILLIONAIRE_COUNT)} adults.</p>
@@ -300,17 +300,18 @@ function squaresSVG(ps) {
 }
 
 function pyramidHTML() {
-  const cols = ['#0a5530', '#1f9d55', '#7fd3a0', '#d6efdf'], inks = ['#fff', '#fff', '#0b2e1b', '#0b2e1b'];
-  const side = (key, total, fmtv) => M.PYRAMID.map((b, i) => {
-    const share = b[key] / total;
-    return `<div style="flex:${Math.max(share, .006)} 0 0;background:${cols[i]};color:${inks[i]}">${share > .06 ? `${pct(share, 0)}<br><small>${fmtv(b[key])}</small>` : ''}</div>`;
-  }).join('');
-  return `<div class="pyr">
-      <div><h4>People</h4><div class="stack">${side('adults', ADULTS, v => plain(v, true))}</div></div>
-      <div><h4>Their wealth</h4><div class="stack">${side('wealth', WEALTH, v => money(v, true))}</div></div>
-    </div>
-    <div class="pyr-key">${M.PYRAMID.map((b, i) => `<div><i style="background:${cols[i]}"></i><span><b>${b.band} (US$):</b>
-      ${plain(b.adults)} adults (${pct(b.adults / ADULTS)}) own ${money(b.wealth)} (${pct(b.wealth / WEALTH)})</span></div>`).join('')}</div>`;
+  // "If the world were 100 adults sharing $100": one row per wealth group, people bar vs money bar on the same 0-100 scale
+  const names = ['Millionaires', 'Comfortable', 'Getting by', 'Almost nothing'];
+  const bands = ['own over $1 million each', 'own $100,000 to $1 million each', 'own $10,000 to $100,000 each', 'own under $10,000 each'];
+  return `<p class="own-intro">Imagine the world as <b>100 adults</b> sharing <b>$100</b>:</p>` + M.PYRAMID.map((b, i) => {
+    const ppl = b.adults / ADULTS * 100, cash = b.wealth / WEALTH * 100;
+    const p1 = ppl < 10 ? ppl.toFixed(1).replace('.0', '') : Math.round(ppl);
+    return `<div class="own">
+      <div class="own-h"><b>${names[i]}</b><span>${bands[i]}</span></div>
+      <div class="own-row"><span class="own-bar ppl"><i style="width:${Math.max(ppl, .8).toFixed(1)}%"></i></span><span class="own-t">${p1} of the 100 adults</span></div>
+      <div class="own-row"><span class="own-bar cash"><i style="width:${Math.max(cash, .8).toFixed(1)}%"></i></span><span class="own-t"><b>own $${cash.toFixed(cash < 1 ? 2 : 0)}</b> of the $100</span></div>
+    </div>`;
+  }).join('') + `<p class="note">Real numbers: ${M.PYRAMID.map((b, i) => `${names[i].toLowerCase()}, ${plain(b.adults)} adults with ${money(b.wealth, true)}`).join('; ')}. Amounts are US$ (UBS, end of 2025).</p>`;
 }
 
 // money rain behind the hero
