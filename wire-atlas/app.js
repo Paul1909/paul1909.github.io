@@ -59,7 +59,28 @@ D.countries.forEach(c => {         // countries missing from the 1:50m map (Tuva
   }
 });
 const IDS = Object.keys(F);
-const TINY = IDS.filter(id => F[id].a < 0.03);
+const RAD0 = Math.PI / 180;
+// Every island-sized polygon (under ~600 km across), for tap-near-an-island and for dots.
+// c = centre (lon/lat), v = centre as a 3D unit vector, r = angular radius, dot = drawn as a dot when tiny
+const SMALL_AREA = 0.0015;          // ~60,000 km2: small countries and island nations get dots on every island
+const POLYS = [];
+IDS.forEach(id => {
+  const it = F[id], g = it.f.geometry, polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+  for (const pc of polys) {
+    const c = d3.geoCentroid({ type: 'Polygon', coordinates: pc });
+    let r = 0; pc[0].forEach(v => { const d = d3.geoDistance(c, v); if (d > r) r = d; });
+    if (r > 0.05) continue;
+    const a = c[0] * RAD0, b = c[1] * RAD0, cb = Math.cos(b);
+    POLYS.push({ id, coords: pc, c, v: [cb * Math.cos(a), cb * Math.sin(a), Math.sin(b)], r: Math.max(r, 0.0005), dot: it.area < SMALL_AREA });
+  }
+});
+const DOTS = POLYS.filter(q => q.dot);
+// front-facing test for a 3D unit vector (same rotation as the globe)
+function facing(v) {
+  const l = view.lam * RAD0, f = view.phi * RAD0;
+  const xa = v[0] * Math.cos(l) - v[1] * Math.sin(l);
+  return xa * Math.cos(f) - v[2] * Math.sin(f) > 0.01;
+}
 
 /* ---------------- globe ---------------- */
 const cv = document.getElementById('globe');
@@ -191,12 +212,11 @@ function draw() {
   }
   ctx.strokeStyle = '#8e8e92'; ctx.lineWidth = 0.8; ctx.stroke(meshF);
   ctx.beginPath(); ctx.arc(W / 2, H / 2, R, 0, 2 * Math.PI); ctx.strokeStyle = '#c2c2c6'; ctx.lineWidth = 1.2; ctx.stroke();
-  // tiny countries become dots so they can be seen and tapped
+  // islands of small countries and island nations become dots when too small to see, so they can be found and tapped
   ctx.beginPath();
-  for (const id of TINY) {
-    const it = F[id];
-    if (it.a * R > 2.5 || !visible(it.centroid)) continue;
-    const p = proj(it.centroid); if (!p) continue;
+  for (const q of DOTS) {
+    if (q.r * R > 2.5 || !facing(q.v)) continue;
+    const p = proj(q.c); if (!p) continue;
     ctx.moveTo(p[0] + 2, p[1]); ctx.arc(p[0], p[1], 2, 0, 2 * Math.PI);
   }
   ctx.strokeStyle = '#8e8e92'; ctx.lineWidth = 0.9; ctx.stroke();
@@ -300,6 +320,7 @@ cv.addEventListener('wheel', e => {
 document.getElementById('zin').onclick = () => zoomBy(1.7);
 document.getElementById('zout').onclick = () => zoomBy(1 / 1.7);
 
+let lastPickPoly = null;            // the island polygon a near-miss tap was matched to
 function pick(x, y) {
   const R = setView();
   const ll = proj.invert([x, y]);
@@ -309,15 +330,20 @@ function pick(x, y) {
     const it = F[id];
     if (d3.geoContains(it.f, ll) && (!hit || it.area < hit.area)) hit = it;
   }
-  // dots for tiny countries: nearest one within reach
+  // small islands: the nearest one within a fingertip (distance to its edge, not its country's centre)
   let near = null, nd = 1e9;
-  for (const id of TINY) {
-    const it = F[id];
-    if (it.a * R > 9 || !visible(it.centroid)) continue;
-    const p = proj(it.centroid), d = Math.hypot(p[0] - x, p[1] - y);
-    if (d < nd) { nd = d; near = it; }
+  for (const q of POLYS) {
+    const px = q.r * R;
+    if (px > 14 || !facing(q.v)) continue;
+    const p = proj(q.c); if (!p) continue;
+    const d = Math.max(0, Math.hypot(p[0] - x, p[1] - y) - px);
+    if (d < nd) { nd = d; near = q; }
   }
-  if (near && (!hit && nd < 22 || nd < 9 && view.zoom >= 3)) return near.id;
+  lastPickPoly = null;
+  // tap in the sea near an island; or, zoomed in, right next to an enclave like San Marino or Vatican City
+  if (near && (!hit && nd < 24 || hit && near.id !== hit.id && nd < 6 && near.r * R < 4 && view.zoom >= 3 && F[near.id].area < hit.area)) {
+    lastPickPoly = near.coords; return near.id;
+  }
   return hit ? hit.id : null;
 }
 
@@ -328,7 +354,7 @@ function onTap(x, y) {
   tappedPart = null;
   if (id && !quizPick) {           // tapped a far-away part (Réunion, Hawaii...)? name it in the card
     const ll = proj.invert([x, y]);
-    const part = ll && F[id].over.find(o => o.polys.some(pg => d3.geoContains(pg, ll)));
+    const part = F[id].over.find(o => o.polys.some(pg => pg.coordinates === lastPickPoly || (ll && d3.geoContains(pg, ll))));
     if (part) tappedPart = part.n;
   }
   if (quizPick) {
