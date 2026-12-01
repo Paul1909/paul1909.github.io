@@ -259,6 +259,18 @@ def g_battisti(k, a):
     return (rays + f'<circle cx="{sx}" cy="{sy}" r="44" {T(k,.3)} {S(k,18)}/>'
             f'<circle cx="226" cy="296" r="130" fill="{a}"/>' + rec)
 
+def g_money(k, a):
+    # a fat money bag with a dollar sign cut out: where all the money is
+    top = 'M204 108Q256 128 308 108L284 156H228Z'
+    body = ('M234 168C146 206 112 296 128 350C144 400 196 416 256 416C316 416 368 400 384 350'
+            'C400 296 366 206 278 168Z')
+    dollar = ('M300 264C292 246 276 238 256 238C232 238 214 250 214 272C214 294 236 300 256 304'
+              'C278 308 300 316 300 340C300 360 280 372 256 372C232 372 214 362 208 344')
+    return (f'<path d="{top}" fill="{k}"/><rect x="222" y="150" width="68" height="24" rx="10" fill="{k}"/>'
+            f'<path d="{body}" fill="{k}"/>'
+            f'<path d="{dollar}" fill="none" {S(a,24)} stroke-linecap="round"/>'
+            f'<path d="M256 214V396" fill="none" {S(a,18)} stroke-linecap="round"/>')
+
 # slug, accent (same as the homepage card colour), glyph
 APPS = [
     ('matrix-message', '#00ff41', g_matrix), ('swatch', '#ff7a9c', g_swatch),
@@ -275,7 +287,7 @@ APPS = [
     ('dots-and-lines', '#b6ff4a', g_dots), ('word-scramble-fun', '#03a9f4', g_scramble),
     ('mandelbrot-explorer', '#1fd1b9', g_mandel), ('chonky-snake', '#5cc93a', g_chonky),
     ('polyglot-dictionary', '#ff6b4a', g_polyglot), ('say-nothing-generator', '#3b4cca', g_saynothing),
-    ('lucio-battisti-name-that-tune', '#e8692a', g_battisti),
+    ('lucio-battisti-name-that-tune', '#e8692a', g_battisti), ('where-is-all-the-money', '#1f9d5c', g_money),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):

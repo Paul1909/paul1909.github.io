@@ -1,0 +1,803 @@
+import { COUNTRY_DATA } from './countries.js';
+import { MAP_W, MAP_H, SPHERE, GRATICULE, SHAPES, DOTS } from './world.js';
+import * as M from './money.js';
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
+// All apps in the repo share one localStorage, so every key gets this app's prefix.
+const APP = 'where-is-all-the-money';
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(APP + ':' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(APP + ':' + k, JSON.stringify(v)); } catch {} },
+};
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const GAME_URL = new URL('./', location.href).href.replace(/[?#].*$/, '');
+
+// ---------- connection ----------
+const netBar = $('#net');
+const showNet = () => { netBar.hidden = navigator.onLine; };
+addEventListener('online', () => { showNet(); refreshLive(); });
+addEventListener('offline', showNet); showNet();
+
+async function getJSON(url, { ttl = 10 * 60e3, timeout = 10e3, keep = true } = {}) {
+  const key = 'cache:' + url, hit = store.get(key);
+  if (hit && Date.now() - hit.t < ttl) return hit.d;
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(timeout) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const d = await res.json();
+    if (keep) store.set(key, { t: Date.now(), d });
+    return d;
+  } catch (e) {
+    if (hit) return hit.d;
+    throw e;
+  }
+}
+
+// ---------- currency ----------
+const CURS = ['USD', 'EUR', 'CHF', 'GBP', 'JPY'];
+const SYM = { USD: '$', EUR: '€', CHF: 'CHF ', GBP: '£', JPY: '¥' };
+let fx = store.get('fx', null);                 // { date, rates: { EUR: 0.9, ... } } per 1 USD
+let cur = store.get('cur', 'USD');
+if (cur !== 'USD' && !fx?.rates?.[cur]) cur = 'USD';
+const conv = usd => cur === 'USD' ? usd : usd * fx.rates[cur];
+
+// ---------- number formatting ----------
+const UNITS = [[1e15, 'quadrillion', 'Q'], [1e12, 'trillion', 'T'], [1e9, 'billion', 'B'], [1e6, 'million', 'M']];
+function num(n) {
+  const a = Math.abs(n);
+  const dec = a < 10 ? 2 : a < 1000 ? 1 : 0;
+  return n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: dec });
+}
+function fmtRaw(v, short) {   // v already in display currency
+  for (const [u, w, s] of UNITS) if (Math.abs(v) >= u) return num(v / u) + (short ? s : ' ' + w);
+  return Math.round(v).toLocaleString('en-US');
+}
+const money = (usd, short = false) => SYM[cur] + fmtRaw(conv(usd), short);
+const plain = (n, short = false) => fmtRaw(n, short);
+const pct = (x, d = 1) => (x * 100).toLocaleString('en-US', { maximumFractionDigits: d }) + '%';
+const digits = usd => SYM[cur] + Math.round(conv(usd)).toLocaleString('en-US');
+const flag = iso2 => iso2 && iso2.length === 2 ? String.fromCodePoint(...[...iso2.toUpperCase()].map(c => 0x1F1A5 + c.charCodeAt(0))) : '🏳️';
+
+// ---------- data ----------
+const COUNTRIES = COUNTRY_DATA.countries.map(([iso3, iso2, name, gdpM, year, pop, debtPct]) => {
+  const gdp = gdpM * 1e6;
+  return { iso3, iso2, name, gdp, year, pop, debtPct, debt: debtPct == null ? null : gdp * debtPct / 100 };
+});
+const BY_ISO = Object.fromEntries(COUNTRIES.map(c => [c.iso3, c]));
+const WORLD_GDP = COUNTRY_DATA.world.gdp, WORLD_POP = COUNTRY_DATA.world.pop;
+const WAVG = Object.fromEntries(M.WEALTH_AVG), WMED = Object.fromEntries(M.WEALTH_MEDIAN);
+const PEOPLE = M.PEOPLE.map(([name, bn, src, iso2], i) => ({ name, value: bn * 1e9, src, iso2, rank: i + 1 }));
+const COMPANIES = M.COMPANIES.map(([name, bn, iso2], i) => ({ name, value: bn * 1e9, iso2, rank: i + 1 }));
+const countryName = iso2 => COUNTRIES.find(c => c.iso2 === iso2)?.name || iso2;
+const ADULTS = M.PYRAMID.reduce((s, b) => s + b.adults, 0);
+const WEALTH = M.POOLS[0].value;
+
+// ---------- live values (gold price, crypto market cap, exchange rates) ----------
+const OZ_PER_TONNE = 32150.7466;
+let live = store.get('live', { gold: null, crypto: null, goldT: 0, cryptoT: 0 });
+const goldPrice = () => live.gold || M.GOLD_PRICE_FALLBACK;
+function poolValue(p) {
+  if (p.live === 'gold') return M.GOLD_TONNES * OZ_PER_TONNE * goldPrice();
+  if (p.live === 'crypto') return live.crypto || M.CRYPTO_FALLBACK;
+  return p.value;
+}
+const pools = () => M.POOLS.map(p => ({ ...p, value: poolValue(p) })).sort((a, b) => b.value - a.value);
+
+async function refreshLive() {
+  const jobs = [
+    getJSON('https://api.gold-api.com/price/XAU').then(d => {
+      const p = +d?.price; if (p > 300 && p < 50000) { live.gold = p; live.goldT = Date.now(); }
+    }),
+    getJSON('https://api.coingecko.com/api/v3/global').then(d => {
+      const c = +d?.data?.total_market_cap?.usd; if (c > 1e11 && c < 1e14) { live.crypto = c; live.cryptoT = Date.now(); }
+    }),
+    getJSON('https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,CHF,GBP,JPY', { ttl: 6 * 3600e3 }).then(d => {
+      if (d?.rates?.EUR) { fx = { date: d.date, rates: d.rates }; store.set('fx', fx); }
+    }),
+  ];
+  const before = JSON.stringify([live, fx]);
+  await Promise.allSettled(jobs);
+  store.set('live', live);
+  if (JSON.stringify([live, fx]) !== before) { dirtyAll(); render(tab); }
+}
+const liveAge = t => t ? new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never';
+
+// ---------- entities (anything you can compare) ----------
+function entity(id) {
+  const [k, v] = id.split(':');
+  if (k === 'g') { const p = M.POOLS.find(p => p.id === v); return p && { id, name: p.name, sub: p.short, icon: p.icon, value: poolValue(p), perYear: p.perYear, kind: 'Global pile' }; }
+  if (k === 'c') { const c = BY_ISO[v]; return c && { id, name: c.name, sub: `GDP, ${c.year} (per year)`, icon: flag(c.iso2), value: c.gdp, perYear: true, kind: 'Country' }; }
+  if (k === 'd') { const c = BY_ISO[v]; return c?.debt && { id, name: c.name + ' government debt', sub: `${c.debtPct}% of GDP`, icon: flag(c.iso2), value: c.debt, kind: 'Debt' }; }
+  if (k === 'p') { const p = PEOPLE[+v]; return p && { id, name: p.name, sub: `#${p.rank} richest · ${p.src}`, icon: flag(p.iso2), value: p.value, kind: 'Person' }; }
+  if (k === 'k') { const c = COMPANIES[+v]; return c && { id, name: c.name, sub: `#${c.rank} company · market value`, icon: flag(c.iso2), value: c.value, kind: 'Company' }; }
+  return null;
+}
+function allEntities() {
+  return [
+    ...M.POOLS.map(p => entity('g:' + p.id)),
+    ...PEOPLE.map((_, i) => entity('p:' + i)),
+    ...COMPANIES.map((_, i) => entity('k:' + i)),
+    ...COUNTRIES.map(c => entity('c:' + c.iso3)),
+    ...COUNTRIES.filter(c => c.debt).map(c => entity('d:' + c.iso3)),
+  ].filter(Boolean);
+}
+// "Bigger than the GDP of N countries" helpers
+const smallerCountries = v => COUNTRIES.filter(c => c.gdp < v).length;
+const biggestBelow = v => COUNTRIES.filter(c => c.gdp < v).sort((a, b) => b.gdp - a.gdp)[0];
+
+// $100-bill physics: 1 g and 0.11 mm per note
+function billFacts(usd) {
+  const notes = usd / 100, grams = notes, mm = notes * 0.11;
+  const weight = grams >= 1e6 ? plain(grams / 1e6) + ' tonnes' : grams >= 1000 ? plain(grams / 1000) + ' kg' : Math.round(grams) + ' g';
+  const km = mm / 1e6;
+  const height = km >= 1 ? plain(km) + ' km' : plain(mm / 1000) + ' m';
+  let likeH = '';
+  if (km > 384400 * 0.5) likeH = `${num(km / 384400)}× the way to the Moon`;
+  else if (km > 20000) likeH = `${num(km / 40075)}× around the Earth`;
+  else if (km > 408) likeH = `${num(km / 408)}× as high as the Space Station flies`;
+  else if (km > 8.849) likeH = `${num(km / 8.849)}× Mount Everest`;
+  else if (mm / 1000 > 330) likeH = `${num(mm / 1000 / 330)}× the Eiffel Tower`;
+  const days = conv(usd) / 1e6, years = days / 365.25;
+  const spend = years >= 1 ? plain(years) + ' years' : Math.round(days) + ' days';
+  return { notes: plain(notes), weight, height, likeH, spend, perPerson: usd / WORLD_POP };
+}
+
+// ---------- tabs ----------
+const VIEWS = { total: renderTotal, map: renderMap, people: renderPeople, companies: renderCompanies, debt: renderDebt, compare: renderCompare };
+const dirty = new Set(Object.keys(VIEWS));
+const dirtyAll = () => Object.keys(VIEWS).forEach(k => dirty.add(k));
+let tab = store.get('tab', 'total'); if (!VIEWS[tab]) tab = 'total';
+function render(t) { if (dirty.has(t)) { VIEWS[t](); dirty.delete(t); } }
+function show(t, { scroll = true } = {}) {
+  tab = t; store.set('tab', t);
+  for (const k of Object.keys(VIEWS)) $('#v-' + k).hidden = k !== t;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  render(t);
+  if (scroll) $('#main').scrollTop = 0;
+  rainActive(t === 'total');
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.tab); });
+
+// ---------- sheet (bottom panel) ----------
+const sheet = $('#sheet'), sheetBody = $('#sheetBody');
+function openSheet(html, onMount) {
+  sheetBody.innerHTML = html; sheet.hidden = false;
+  sheet.querySelector('.in').scrollTop = 0;
+  if (!history.state?.sheet) history.pushState({ sheet: 1 }, '');
+  onMount?.(sheetBody);
+}
+function closeSheet(fromPop) {
+  if (sheet.hidden) return;
+  sheet.hidden = true; sheetBody.innerHTML = '';
+  if (!fromPop && history.state?.sheet) history.back();
+}
+sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('[data-close]')) closeSheet(); });
+addEventListener('popstate', () => closeSheet(true));
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2200);
+}
+
+// Generic click wiring: any element with data-open="country:CHE" etc.
+document.addEventListener('click', e => {
+  const o = e.target.closest('[data-open]'); if (o) { const [k, v] = o.dataset.open.split(':'); OPEN[k]?.(v); return; }
+  const c = e.target.closest('[data-cmp]'); if (c) { toCompare(c.dataset.cmp); return; }
+});
+const OPEN = {
+  country: iso => openCountry(iso), person: i => openPerson(+i), company: i => openCompany(+i), pool: id => openPool(id),
+  sources: () => openSources(), currency: () => openCurrency(),
+};
+
+// ================= TOTAL =================
+let openedAt = performance.now();
+const WEALTH_GROWTH = WEALTH - WEALTH / 1.108;   // $ added in 2025 (+10.8%)
+const YEAR_S = 365.25 * 24 * 3600;
+function renderTotal() {
+  const ps = pools(), billions = M.POOLS.find(p => p.id === 'billionaires').value;
+  const top = M.PYRAMID[0], bottom = M.PYRAMID[3];
+  $('#v-total').innerHTML = `
+    <div class="hero">
+      <canvas id="rain"></canvas>
+      <div class="label">All the money on Earth</div>
+      <div class="big">${money(WEALTH)}</div>
+      <div class="digits">${digits(WEALTH)}</div>
+      <p>Everything every person owns: homes, land, shares, pensions, savings and cash, minus what they owe. Only <b>${money(M.POOLS.find(p => p.id === 'money').value)}</b> of it is actual money in cash and bank accounts.</p>
+      <div class="tick">Since you opened this app the world got <b id="tickW">${SYM[cur]}0</b> richer</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>${money(WEALTH / WORLD_POP)}</b><span>for every person on Earth, if it were shared equally</span></div>
+      <div class="stat"><b>${pct(top.wealth / WEALTH, 0)}</b><span>of it is owned by the ${pct(top.adults / ADULTS)} of adults who are millionaires</span></div>
+      <div class="stat"><b>${pct(bottom.adults / ADULTS, 0)}</b><span>of adults own less than ${SYM[cur]}${fmtRaw(conv(10000))} each</span></div>
+      <div class="stat"><b>${pct(M.US_SHARE, 0)}</b><span>of all personal wealth is in the United States</span></div>
+    </div>
+
+    <h2>Show me the money<small>Each square's area is its value. They overlap (your home is in "real estate" and in "everything people own"), so don't add them up. Tap one.</small></h2>
+    <div class="card" style="padding:10px">
+      <div class="squares" id="squares">${squaresSVG(ps)}</div>
+      <div class="legend">${ps.map(p => `<button class="leg" data-open="pool:${p.id}" data-id="${p.id}"><i style="background:${p.color}"></i>
+        <span>${p.icon} ${esc(p.name)}${p.live ? ` <small><span class="live-dot ${(p.live === 'gold' ? live.goldT : live.cryptoT) ? '' : 'off'}"></span>${(p.live === 'gold' ? live.goldT : live.cryptoT) ? 'live price' : 'last known price'}</small>` : `<small>${esc(p.src)}</small>`}</span>
+        <em>${money(p.value, true)}${p.perYear ? '/yr' : ''}</em></button>`).join('')}</div>
+    </div>
+
+    <h2>Who owns it?<small>The world's ${plain(ADULTS)} adults, sorted by how much they own (UBS Global Wealth Report 2026).</small></h2>
+    <div class="card">
+      ${pyramidHTML()}
+      <p class="note" style="margin-top:12px">At the very top, <b>${M.BILLIONAIRE_COUNT.toLocaleString('en-US')} billionaires</b> own <b>${money(billions)}</b> between them: ${pct(billions / WEALTH)} of everything, held by about 1 in ${plain(ADULTS / M.BILLIONAIRE_COUNT)} adults.</p>
+      <button class="btn small" onclick="document.querySelector('[data-tab=people]').click()">See the richest people →</button>
+    </div>
+
+    <h2>Where is it?</h2>
+    <div class="list">
+      ${[['🌍', 'Countries', 'GDP, wealth per adult and debt on a world map', 'map'], ['🤑', 'People', 'The 30 richest people alive', 'people'],
+         ['🏢', 'Companies', 'The 40 most valuable companies', 'companies'], ['📉', 'Debt', `${money(M.POOLS.find(p => p.id === 'debt').value)} owed, and by whom`, 'debt'],
+         ['⚖️', 'Compare', 'Elon Musk vs Switzerland? Apple vs Germany? Try it', 'compare']]
+        .map(([i, t, d, k]) => `<button class="item" onclick="document.querySelector('[data-tab=${k}]').click()"><span class="rk" style="font-size:22px">${i}</span><span class="nm">${t}<small>${d}</small></span><span class="val">→</span></button>`).join('')}
+    </div>
+    <footer>
+      <p class="note">Snapshot of ${M.SNAPSHOT_DATE}. Gold, crypto and exchange rates update live.</p>
+      <button class="btn small" data-open="sources:">ⓘ Sources &amp; notes</button>
+    </footer>`;
+  const sq = $('#squares');
+  sq.addEventListener('click', e => { const r = e.target.closest('[data-id]'); if (r) openPool(r.dataset.id); });
+  startRain();
+}
+
+function squaresSVG(ps) {
+  const S = 1000, max = ps[0].value;
+  const sides = ps.map(p => S * Math.sqrt(p.value / max));
+  let out = `<svg viewBox="0 0 ${S} ${S}" role="img" aria-label="Squares sized by value">
+    <defs><pattern id="bill" width="64" height="30" patternUnits="userSpaceOnUse">
+      <rect x="3" y="3" width="58" height="24" rx="3" fill="none" stroke="#000" stroke-opacity=".16" stroke-width="2"/>
+      <ellipse cx="32" cy="15" rx="7" ry="8" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="2"/></pattern></defs>`;
+  ps.forEach((p, i) => {
+    const s = sides[i], y = S - s, next = sides[i + 1] ?? 0;
+    out += `<rect class="sq" data-id="${p.id}" x="0" y="${y.toFixed(1)}" width="${s.toFixed(1)}" height="${s.toFixed(1)}" fill="${p.color}" stroke="#07130e" stroke-width="3"/>
+      <rect data-id="${p.id}" x="0" y="${y.toFixed(1)}" width="${s.toFixed(1)}" height="${s.toFixed(1)}" fill="url(#bill)" pointer-events="none"/>`;
+    if (s - next > 46) {
+      const fs = Math.min(40, Math.max(24, (s - next) * 0.4));
+      out += `<text x="${(s - 14).toFixed(1)}" y="${(y + fs + 8).toFixed(1)}" text-anchor="end" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="${fs.toFixed(0)}" fill="#07130e" pointer-events="none">${esc(p.short)} ${money(p.value, true)}</text>`;
+    }
+  });
+  return out + '</svg>';
+}
+
+function pyramidHTML() {
+  const cols = ['#f2c94c', '#3ddc84', '#2a9d8f', '#4d6b5c'];
+  const side = (key, total, fmtv) => M.PYRAMID.map((b, i) => {
+    const share = b[key] / total;
+    return `<div style="flex:${Math.max(share, .006)} 0 0;background:${cols[i]}">${share > .06 ? `${pct(share, 0)}<br><small>${fmtv(b[key])}</small>` : ''}</div>`;
+  }).join('');
+  return `<div class="pyr">
+      <div><h4>People</h4><div class="stack">${side('adults', ADULTS, v => plain(v, true))}</div></div>
+      <div><h4>Their wealth</h4><div class="stack">${side('wealth', WEALTH, v => money(v, true))}</div></div>
+    </div>
+    <div class="pyr-key">${M.PYRAMID.map((b, i) => `<div><i style="background:${cols[i]}"></i><span><b>${b.band} (US$):</b>
+      ${plain(b.adults)} adults (${pct(b.adults / ADULTS)}) own ${money(b.wealth)} (${pct(b.wealth / WEALTH)})</span></div>`).join('')}</div>`;
+}
+
+// money rain behind the hero
+let rainOn = false, rainRAF = 0, bills = [];
+function startRain() {
+  const cv = $('#rain'); if (!cv || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = r.width * dpr; cv.height = r.height * dpr;
+  bills = Array.from({ length: 16 }, () => ({ x: Math.random() * r.width, y: Math.random() * r.height - r.height, v: 18 + Math.random() * 30, a: Math.random() * 6, s: .6 + Math.random() * .6 }));
+  rainActive(tab === 'total');
+}
+function rainActive(on) {
+  rainOn = on && !document.hidden;
+  cancelAnimationFrame(rainRAF);
+  if (!rainOn) return;
+  let last = performance.now();
+  const step = now => {
+    const cv = $('#rain'); if (!cv || !rainOn) return;
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    const ctx = cv.getContext('2d'), dpr = cv.width / (cv.clientWidth || 1), H = cv.clientHeight;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cv.clientWidth, H);
+    for (const b of bills) {
+      b.y += b.v * dt; b.a += dt * 1.3;
+      if (b.y > H + 20) { b.y = -20; b.x = Math.random() * cv.clientWidth; }
+      ctx.save(); ctx.translate(b.x + Math.sin(b.a) * 8, b.y); ctx.rotate(Math.sin(b.a * .8) * .5); ctx.scale(b.s, b.s * (.6 + .4 * Math.abs(Math.cos(b.a))));
+      ctx.fillStyle = 'rgba(61,220,132,.35)'; ctx.fillRect(-16, -8, 32, 16);
+      ctx.strokeStyle = 'rgba(242,201,76,.5)'; ctx.lineWidth = 1; ctx.strokeRect(-13, -5.5, 26, 11);
+      ctx.restore();
+    }
+    // tickers piggyback on the same frame loop
+    tickers();
+    rainRAF = requestAnimationFrame(step);
+  };
+  rainRAF = requestAnimationFrame(step);
+}
+function tickers() {
+  const s = (performance.now() - openedAt) / 1000;
+  const w = $('#tickW'); if (w) w.textContent = digits(WEALTH_GROWTH / YEAR_S * s);
+  const d = $('#tickD'); if (d) d.textContent = digits(M.DEBT_GROWTH_PER_YEAR / YEAR_S * s);
+}
+setInterval(() => { if (!rainOn && !document.hidden) tickers(); }, 200);
+document.addEventListener('visibilitychange', () => rainActive(tab === 'total'));
+
+function openPool(id) {
+  const p = pools().find(p => p.id === id); if (!p) return;
+  const b = billFacts(p.value);
+  const liveT = p.live === 'gold' ? live.goldT : p.live === 'crypto' ? live.cryptoT : 0;
+  openSheet(`
+    <p class="sheet-title">${p.icon} ${esc(p.name)}</p>
+    <div class="sheet-big">${money(p.value)}${p.perYear ? ' <small style="font-size:16px">per year</small>' : ''}</div>
+    <div class="note mono">${digits(p.value)}</div>
+    <p>${esc(p.what)}</p>
+    ${p.live === 'gold' ? `<p class="note">${M.GOLD_TONNES.toLocaleString('en-US')} tonnes × ${money(goldPrice())} per troy ounce${live.goldT ? ` (live, ${liveAge(live.goldT)})` : ' (last known price)'}.</p>` : ''}
+    <div class="facts">
+      <div class="fact"><span>👤</span><span>${money(b.perPerson)} for every person on Earth</span></div>
+      <div class="fact"><span>🌍</span><span>${pct(p.value / WEALTH)} the size of everything people own</span></div>
+      <div class="fact"><span>💵</span><span>In US $100 bills: ${b.notes} notes weighing ${b.weight}, a stack ${b.height} high${b.likeH ? ` (${b.likeH})` : ''}</span></div>
+    </div>
+    <p class="note">Source: ${esc(p.src)}${liveT ? `, updated ${liveAge(liveT)}` : ''}</p>
+    <div class="row"><button class="btn gold" data-cmp="g:${p.id}">⚖️ Compare</button><button class="btn" data-close>Close</button></div>`);
+}
+
+function openSources() {
+  openSheet(`<p class="sheet-title">Sources &amp; notes</p>
+    <p class="note">Snapshot collected ${M.SNAPSHOT_DATE}. Fortunes and market values move every day, so treat these as close estimates.</p>
+    <div class="kv">
+      <span><span class="live-dot ${live.goldT ? '' : 'off'}"></span>Gold price</span><span>${money(goldPrice())}/oz · ${liveAge(live.goldT)}</span>
+      <span><span class="live-dot ${live.cryptoT ? '' : 'off'}"></span>Crypto market</span><span>${money(live.crypto || M.CRYPTO_FALLBACK, true)} · ${liveAge(live.cryptoT)}</span>
+      <span><span class="live-dot ${fx ? '' : 'off'}"></span>Exchange rates</span><span>${fx ? 'ECB ' + esc(fx.date) : 'not loaded'}</span>
+    </div>
+    <ul class="note" style="padding-left:18px">${M.SOURCES.map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul>
+    <p class="note">Notes: country GDP is in current US dollars at market exchange rates. Government debt = IMF debt-to-GDP ratio × World Bank GDP, both for 2025. Wealth per adult covers the 30 richest markets in the UBS report. Billionaire fortunes: Forbes real-time list. The big piles overlap and use different years, so they are not meant to be added up.</p>
+    <p class="note">Map: Natural Earth via world-atlas (public domain). Data licences: World Bank CC BY 4.0.</p>
+    <button class="btn" data-close>Close</button>`);
+}
+
+function openCurrency() {
+  if (!fx) { toast(navigator.onLine ? 'Loading exchange rates…' : 'Exchange rates need an internet connection'); refreshLive(); return; }
+  openSheet(`<p class="sheet-title">Show amounts in</p>
+    <div class="list" style="margin:12px 0">${CURS.map(c => `<button class="item" data-cur="${c}"><span class="rk">${c === cur ? '✓' : ''}</span><span class="nm">${c}<small>${c === 'USD' ? 'US dollar' : `1 USD = ${fx.rates[c]} ${c}`}</small></span><span class="val">${SYM[c].trim()}</span></button>`).join('')}</div>
+    <p class="note">European Central Bank reference rates of ${esc(fx.date)}, via Frankfurter. The "$100 bill" facts always use US dollar bills.</p>`,
+    el => el.addEventListener('click', e => {
+      const b = e.target.closest('[data-cur]'); if (!b) return;
+      cur = b.dataset.cur; store.set('cur', cur); $('#cur').textContent = cur; closeSheet(); dirtyAll(); render(tab);
+    }));
+}
+$('#cur').textContent = cur;
+$('#cur').addEventListener('click', openCurrency);
+
+// ================= COUNTRIES / MAP =================
+const METRICS = {
+  gdp: { label: 'GDP', get: c => c.gdp, money: true, scheme: 'g', desc: 'What each country produces in a year (2025)' },
+  gdppc: { label: 'GDP per person', get: c => c.pop ? c.gdp / c.pop : null, money: true, scheme: 'g', desc: 'Yearly output divided by population (2025)' },
+  wavg: { label: 'Wealth per adult', get: c => WAVG[c.iso3], money: true, scheme: 'g', desc: 'Average net wealth per adult, top 30 markets (UBS, end of 2025)' },
+  wmed: { label: 'Typical (median) wealth', get: c => WMED[c.iso3], money: true, scheme: 'g', desc: 'Half of adults own more, half less. Top 30 markets (UBS, end of 2025)' },
+  debt: { label: 'Government debt', get: c => c.debt, money: true, scheme: 'r', desc: 'What each government owes (IMF ratio × GDP, 2025)' },
+  debtpct: { label: 'Debt % of GDP', get: c => c.debtPct, pct: true, lin: true, scheme: 'r', desc: 'Government debt compared with one year of output (IMF, 2025)' },
+};
+const SCHEMES = { g: ['#123a28', '#1f7a4c', '#3ddc84', '#f2c94c'], r: ['#3a1d18', '#8e2c22', '#ff6b5b', '#ffd166'] };
+let metric = store.get('metric', 'gdp'); if (!METRICS[metric]) metric = 'gdp';
+let selIso = null, showAll = false, query = '';
+const mix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((x, i) => Math.round(x + (B[i] - x) * t).toString(16).padStart(2, '0')).join(''); };
+function colorFor(v, lo, hi, m) {
+  if (v == null || !(v > 0)) return '#1c2b24';
+  let t = m.lin ? (Math.min(v, hi) - lo) / (hi - lo) : (Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo));
+  t = Math.max(0, Math.min(1, t)) * 3;
+  const s = SCHEMES[m.scheme], i = Math.min(2, Math.floor(t));
+  return mix(s[i], s[i + 1], t - i);
+}
+const metricVal = (m, v) => v == null ? '—' : m.pct ? v.toFixed(0) + '%' : money(v, true);
+function metricRange(m) {
+  const vals = COUNTRIES.map(m.get).filter(v => v > 0).sort((a, b) => a - b);
+  if (m.lin) return [0, 200];
+  return [vals[Math.floor(vals.length * .02)] || vals[0], vals[vals.length - 1]];
+}
+
+function renderMap() {
+  const m = METRICS[metric], [lo, hi] = metricRange(m);
+  const paths = Object.entries(SHAPES).map(([iso, d]) => `<path class="c${iso === selIso ? ' sel' : ''}" data-iso="${iso}" d="${d}" fill="${colorFor(BY_ISO[iso] && m.get(BY_ISO[iso]), lo, hi, m)}"/>`).join('');
+  const dots = Object.entries(DOTS).filter(([iso]) => BY_ISO[iso]).map(([iso, [x, y]]) => `<circle class="d${iso === selIso ? ' sel' : ''}" data-iso="${iso}" cx="${x}" cy="${y}" r="3.4" fill="${colorFor(m.get(BY_ISO[iso]), lo, hi, m)}"/>`).join('');
+  $('#v-map').innerHTML = `
+    <div class="scrollx" id="metrics">${Object.entries(METRICS).map(([k, x]) => `<button class="chip${k === metric ? ' on' : ''}" data-m="${k}">${x.label}</button>`).join('')}</div>
+    <div class="mapbox" id="mapbox">
+      <svg viewBox="0 0 ${MAP_W} ${MAP_H}" id="mapsvg"><g id="mapg">
+        <path d="${SPHERE}" fill="#0c2419"/><path d="${GRATICULE}" fill="none" stroke="#163a29" stroke-width=".6" vector-effect="non-scaling-stroke"/>
+        ${paths}${dots}</g></svg>
+      <div class="zoom"><button data-z="1.6" aria-label="Zoom in">+</button><button data-z="0.625" aria-label="Zoom out">−</button><button data-z="0" aria-label="Reset">⟲</button></div>
+    </div>
+    <div class="scale"><span>${metricVal(m, lo)}</span><i style="background:linear-gradient(90deg,${SCHEMES[m.scheme].join(',')})"></i><span>${metricVal(m, hi)}${m.lin ? '+' : ''}</span></div>
+    <p class="note">${esc(m.desc)}. Tap a country, pinch to zoom.${metric.startsWith('w') ? ' Grey: not in the UBS top 30.' : ''}</p>
+    <h2>${esc(m.label)} ranking</h2>
+    <input class="search" id="q" placeholder="Search a country…" value="${esc(query)}" autocomplete="off">
+    <div class="list" id="rank" style="margin-top:8px"></div>`;
+  $('#metrics').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; metric = b.dataset.m; store.set('metric', metric); showAll = false; renderMap(); });
+  $('#q').addEventListener('input', e => { query = e.target.value; renderRank(); });
+  setupMapGestures();
+  renderRank();
+}
+function renderRank() {
+  const m = METRICS[metric];
+  let rows = COUNTRIES.filter(c => m.get(c) != null).sort((a, b) => m.get(b) - m.get(a)).map((c, i) => ({ c, i }));
+  const max = rows[0] ? m.get(rows[0].c) : 1;
+  const q = query.trim().toLowerCase();
+  if (q) rows = rows.filter(r => r.c.name.toLowerCase().includes(q));
+  const shown = q || showAll ? rows : rows.slice(0, 20);
+  const red = m.scheme === 'r';
+  $('#rank').innerHTML = shown.map(({ c, i }) => `<button class="item${red ? ' debt' : ''}" data-open="country:${c.iso3}">
+      <span class="rk">${i + 1}</span><span class="nm">${flag(c.iso2)} ${esc(c.name)}</span><span class="val">${metricVal(m, m.get(c))}</span>
+      <span class="bar"><i style="width:${Math.max(.5, m.get(c) / max * 100).toFixed(1)}%"></i></span></button>`).join('')
+    + (!q && !showAll && rows.length > 20 ? `<button class="btn" id="more">Show all ${rows.length}</button>` : '')
+    + (!rows.length ? '<p class="note">No country matches.</p>' : '');
+  $('#more')?.addEventListener('click', () => { showAll = true; renderRank(); });
+}
+
+// pan + pinch zoom on the map, tap to select
+let view = { k: 1, x: 0, y: 0 };
+function applyView() {
+  view.k = Math.max(1, Math.min(14, view.k));
+  view.x = Math.min(0, Math.max(MAP_W * (1 - view.k), view.x));
+  view.y = Math.min(0, Math.max(MAP_H * (1 - view.k), view.y));
+  $('#mapg')?.setAttribute('transform', `translate(${view.x.toFixed(1)} ${view.y.toFixed(1)}) scale(${view.k.toFixed(3)})`);
+  const box = $('#mapbox'); if (box) box.style.touchAction = view.k > 1.01 ? 'none' : 'pan-y';   // let the page scroll until you zoom in
+}
+function zoomAt(f, cx, cy) { const k = Math.max(1, Math.min(14, view.k * f)); f = k / view.k; view.x = cx - (cx - view.x) * f; view.y = cy - (cy - view.y) * f; view.k = k; applyView(); }
+function setupMapGestures() {
+  const svg = $('#mapsvg'), box = $('#mapbox'); applyView();
+  const toSvg = (x, y) => { const r = svg.getBoundingClientRect(); return [(x - r.left) * MAP_W / r.width, (y - r.top) * MAP_H / r.height]; };
+  const pts = new Map(); let start = null, moved = 0, pinch = null;
+  box.querySelector('.zoom').addEventListener('click', e => {
+    const b = e.target.closest('[data-z]'); if (!b) return;
+    if (b.dataset.z === '0') { view = { k: 1, x: 0, y: 0 }; applyView(); } else zoomAt(+b.dataset.z, MAP_W / 2, MAP_H / 2);
+  });
+  svg.addEventListener('pointerdown', e => {
+    svg.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 1) { start = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, t: performance.now(), target: e.target }; moved = 0; }
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), k: view.k, vx: view.x, vy: view.y, mid: toSvg((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }; moved = 99; }
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    const r = svg.getBoundingClientRect(), s = MAP_W / r.width;
+    if (pts.size === 2 && pinch) {
+      const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      const k = Math.max(1, Math.min(14, pinch.k * d / pinch.d)), f = k / pinch.k;
+      view.k = k; view.x = pinch.mid[0] - (pinch.mid[0] - pinch.vx) * f; view.y = pinch.mid[1] - (pinch.mid[1] - pinch.vy) * f; applyView();
+    } else if (pts.size === 1 && start) {
+      const dx = e.clientX - start.x, dy = e.clientY - start.y; moved = Math.max(moved, Math.hypot(dx, dy));
+      if (moved > 6 && view.k > 1) { view.x = start.vx + dx * s; view.y = start.vy + dy * s; applyView(); }
+    }
+  });
+  const end = e => {
+    pts.delete(e.pointerId);
+    if (pts.size < 2) pinch = null;
+    if (pts.size === 0 && start) {
+      if (moved < 8) { const iso = start.target?.dataset?.iso || document.elementFromPoint(e.clientX, e.clientY)?.dataset?.iso; if (iso && BY_ISO[iso]) selectCountry(iso, true); }
+      start = null;
+    }
+  };
+  svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+  svg.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = toSvg(e.clientX, e.clientY); zoomAt(e.deltaY < 0 ? 1.25 : .8, x, y); }, { passive: false });
+  svg.addEventListener('dblclick', e => { const [x, y] = toSvg(e.clientX, e.clientY); zoomAt(2, x, y); });
+}
+function selectCountry(iso, open) {
+  selIso = iso;
+  document.querySelectorAll('#mapg .sel').forEach(n => n.classList.remove('sel'));
+  const el = document.querySelector(`#mapg [data-iso="${iso}"]`);
+  if (el) { el.classList.add('sel'); el.parentNode.appendChild(el); }
+  if (open) openCountry(iso);
+}
+
+function openCountry(iso) {
+  const c = BY_ISO[iso]; if (!c) return;
+  const gdpRank = COUNTRIES.indexOf(c) + 1;
+  const pc = c.pop ? c.gdp / c.pop : null;
+  const pcRank = pc ? COUNTRIES.filter(x => x.pop && x.gdp / x.pop > pc).length + 1 : null;
+  const richerPeople = PEOPLE.filter(p => p.value > c.gdp);
+  const perSec = c.gdp / YEAR_S;
+  openSheet(`
+    <p class="sheet-title">${flag(c.iso2)} ${esc(c.name)}</p>
+    <div class="sheet-big">${money(c.gdp)} <small style="font-size:15px;color:var(--dim)">GDP ${c.year}</small></div>
+    <div class="kv">
+      <span>Rank by GDP</span><span>#${gdpRank} of ${COUNTRIES.length}</span>
+      <span>Share of world GDP</span><span>${pct(c.gdp / WORLD_GDP, 2)}</span>
+      ${pc ? `<span>GDP per person</span><span>${money(pc)} (#${pcRank})</span>` : ''}
+      ${c.pop ? `<span>Population</span><span>${plain(c.pop)}</span>` : ''}
+      ${WAVG[iso] ? `<span>Wealth per adult (average)</span><span>${money(WAVG[iso])}</span>` : ''}
+      ${WMED[iso] ? `<span>Wealth per adult (median)</span><span>${money(WMED[iso])}</span>` : ''}
+      ${c.debt ? `<span>Government debt</span><span>${money(c.debt)}</span><span>Debt % of GDP</span><span>${c.debtPct}%</span>
+      <span>Government debt per person</span><span>${c.pop ? money(c.debt / c.pop) : '—'}</span>` : ''}
+    </div>
+    <div class="facts">
+      <div class="fact"><span>⏱️</span><span>Produces about ${money(perSec)} every second</span></div>
+      ${richerPeople.length ? `<div class="fact"><span>🤑</span><span>${richerPeople.length === 1 ? esc(richerPeople[0].name) + ' alone owns' : `${richerPeople.length} people each own`} more than ${esc(c.name)} produces in a year${richerPeople.length > 1 ? `, starting with ${esc(richerPeople[0].name)}` : ''}</span></div>`
+      : `<div class="fact"><span>🤑</span><span>${esc(PEOPLE[0].name)}'s fortune equals ${pct(PEOPLE[0].value / c.gdp, 0)} of a year of ${esc(c.name)}'s output</span></div>`}
+      ${WMED[iso] && WAVG[iso] ? `<div class="fact"><span>📊</span><span>The average adult has ${num(WAVG[iso] / WMED[iso])}× what the typical (median) adult has: wealth is concentrated at the top</span></div>` : ''}
+    </div>
+    <div class="row" style="flex-wrap:wrap"><button class="btn gold" data-cmp="c:${iso}">⚖️ Compare GDP</button>${c.debt ? `<button class="btn" data-cmp="d:${iso}">⚖️ Compare debt</button>` : ''}<button class="btn" data-close>Close</button></div>
+    <p class="note">GDP and population: World Bank${iso === 'TWN' ? ' (Taiwan: DGBAS)' : ''}. Debt: IMF, 2025.</p>`);
+  if (tab === 'map') selectCountry(iso, false);
+}
+
+// ================= PEOPLE =================
+function renderPeople() {
+  const all = M.POOLS.find(p => p.id === 'billionaires').value;
+  const top30 = PEOPLE.reduce((s, p) => s + p.value, 0), max = PEOPLE[0].value;
+  const byCountry = {}; PEOPLE.forEach(p => { byCountry[p.iso2] = (byCountry[p.iso2] || 0) + 1; });
+  $('#v-people').innerHTML = `
+    <div class="hero" style="padding:18px 14px">
+      <div class="label">The richest people on Earth</div>
+      <div class="big" style="font-size:clamp(34px,11vw,52px)">${money(all)}</div>
+      <p>owned by ${M.BILLIONAIRE_COUNT.toLocaleString('en-US')} billionaires. The 30 below hold ${money(top30)} of it (${pct(top30 / all, 0)}).</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>${money(PEOPLE[0].value, true)}</b><span>${esc(PEOPLE[0].name)} has more than the next ${richerThanNext()} people on this list combined</span></div>
+      <div class="stat"><b>${byCountry.US}/30</b><span>live in the United States</span></div>
+    </div>
+    <h2>Top 30<small>${esc(M.PEOPLE_SRC)}. Tap a name.</small></h2>
+    <div class="list">${PEOPLE.map((p, i) => `<button class="item" data-open="person:${i}"><span class="rk">${p.rank}</span>
+      <span class="nm">${esc(p.name)}<small>${flag(p.iso2)} ${esc(p.src)}</small></span><span class="val">${money(p.value, true)}</span>
+      <span class="bar"><i style="width:${(p.value / max * 100).toFixed(1)}%"></i></span></button>`).join('')}</div>`;
+}
+function richerThanNext() {
+  let sum = 0, n = 0;
+  for (const p of PEOPLE.slice(1)) { if (sum + p.value >= PEOPLE[0].value) break; sum += p.value; n++; }
+  return n;
+}
+function fortuneFacts(v, name) {
+  const b = billFacts(v), below = biggestBelow(v), n = smallerCountries(v);
+  return `<div class="facts">
+    <div class="fact"><span>🌍</span><span>More than the yearly GDP of ${n} of ${COUNTRIES.length} countries${below ? `, including ${flag(below.iso2)} ${esc(below.name)} (${money(below.gdp, true)})` : ''}</span></div>
+    <div class="fact"><span>🛍️</span><span>Spending ${SYM[cur].trim()} 1 million every single day, it would last ${b.spend}</span></div>
+    <div class="fact"><span>💵</span><span>In US $100 bills: ${b.weight}, a stack ${b.height} high${b.likeH ? ` (${b.likeH})` : ''}</span></div>
+    <div class="fact"><span>👤</span><span>Shared with everyone on Earth: ${money(b.perPerson)} each</span></div>
+    <div class="fact"><span>📊</span><span>${pct(v / WEALTH, 2)} of all the wealth on Earth</span></div>
+  </div>`;
+}
+function openPerson(i) {
+  const p = PEOPLE[i]; if (!p) return;
+  openSheet(`<p class="sheet-title">${esc(p.name)}</p>
+    <div class="note">#${p.rank} richest · ${flag(p.iso2)} ${esc(countryName(p.iso2))} · ${esc(p.src)}</div>
+    <div class="sheet-big">${money(p.value)}</div><div class="note mono">${digits(p.value)}</div>
+    ${fortuneFacts(p.value, p.name)}
+    <div class="row"><button class="btn gold" data-cmp="p:${i}">⚖️ Compare</button><button class="btn" data-close>Close</button></div>
+    <p class="note">Net worth: ${esc(M.PEOPLE_SRC)}. Fortunes move with share prices every day.</p>`);
+}
+
+// ================= COMPANIES =================
+function renderCompanies() {
+  const sum = COMPANIES.reduce((s, c) => s + c.value, 0), max = COMPANIES[0].value;
+  const stocks = M.POOLS.find(p => p.id === 'stocks').value;
+  const us = COMPANIES.filter(c => c.iso2 === 'US').length;
+  $('#v-companies').innerHTML = `
+    <div class="hero" style="padding:18px 14px">
+      <div class="label">The most valuable companies</div>
+      <div class="big" style="font-size:clamp(34px,11vw,52px)">${money(sum)}</div>
+      <p>is what the 40 biggest companies are worth together: ${pct(sum / stocks, 0)} of every stock market on Earth (${money(stocks, true)}).</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>${money(max, true)}</b><span>${esc(COMPANIES[0].name)}, the most valuable company, is worth more than ${flag(biggestBelow(max)?.iso2)} ${esc(biggestBelow(max)?.name || '')}'s yearly GDP</span></div>
+      <div class="stat"><b>${us}/40</b><span>are American</span></div>
+    </div>
+    <h2>Top 40 by market value<small>${esc(M.COMPANIES_SRC)}. Market value = share price × number of shares.</small></h2>
+    <div class="list">${COMPANIES.map((c, i) => `<button class="item" data-open="company:${i}"><span class="rk">${c.rank}</span>
+      <span class="nm">${esc(c.name)}<small>${flag(c.iso2)} ${esc(countryName(c.iso2))}</small></span><span class="val">${money(c.value, true)}</span>
+      <span class="bar"><i style="width:${(c.value / max * 100).toFixed(1)}%"></i></span></button>`).join('')}</div>`;
+}
+function openCompany(i) {
+  const c = COMPANIES[i]; if (!c) return;
+  openSheet(`<p class="sheet-title">${esc(c.name)}</p>
+    <div class="note">#${c.rank} most valuable company · ${flag(c.iso2)} ${esc(countryName(c.iso2))}</div>
+    <div class="sheet-big">${money(c.value)}</div><div class="note mono">${digits(c.value)}</div>
+    ${fortuneFacts(c.value, c.name)}
+    <div class="row"><button class="btn gold" data-cmp="k:${i}">⚖️ Compare</button><button class="btn" data-close>Close</button></div>
+    <p class="note">${esc(M.COMPANIES_SRC)}.</p>`);
+}
+
+// ================= DEBT =================
+let debtSort = store.get('debtSort', 'total');
+function renderDebt() {
+  const D = M.POOLS.find(p => p.id === 'debt').value;
+  const secSum = M.DEBT_SECTORS.reduce((s, x) => s + x.value, 0);
+  const govTotal = COUNTRIES.reduce((s, c) => s + (c.debt || 0), 0);
+  $('#v-debt').innerHTML = `
+    <div class="hero" style="background:radial-gradient(120% 90% at 50% 0%,#5a1f1a 0%,#2a120f 55%,#160b09 100%);border-color:#6a2b25">
+      <div class="label" style="color:#ff9a8f">All the debt on Earth</div>
+      <div class="big" style="text-shadow:0 2px 24px rgba(255,107,91,.35)">${money(D)}</div>
+      <div class="digits" style="color:#ff9a8f">${digits(D)}</div>
+      <p>Everything owed by governments, companies, banks and households (IIF, mid-2026). That's ${num(D / WORLD_GDP)}× everything the world produces in a year.</p>
+      <div class="tick red">New debt since you opened this app: <b id="tickD">${SYM[cur]}0</b></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>${money(D / WORLD_POP)}</b><span>owed per person on Earth</span></div>
+      <div class="stat"><b>${money(M.DEBT_GROWTH_PER_YEAR / YEAR_S)}</b><span>of new debt every second (2026 pace)</span></div>
+    </div>
+    <h2>Who owes it?<small>Split at the end of 2025, when the total was ${money(secSum, true)} (IIF).</small></h2>
+    <div class="card">
+      <div class="sectors">${M.DEBT_SECTORS.map(s => `<div style="flex:${s.value};background:${s.color}"></div>`).join('')}</div>
+      <div class="seckey">${M.DEBT_SECTORS.map(s => `<div><i style="background:${s.color}"></i><span>${s.name} <b class="mono">${money(s.value, true)}</b></span></div>`).join('')}</div>
+      <p class="note">Who is it owed to? Mostly to all of us: every loan is someone's savings, pension fund or bank deposit. Debt is the other side of a lot of the world's wealth.</p>
+    </div>
+    <h2>Government debt by country<small>All governments together owe about ${money(govTotal, true)} (IMF ratios × GDP, 2025).</small></h2>
+    <div class="scrollx" id="dsort">${[['total', 'Biggest'], ['pct', '% of GDP'], ['pp', 'Per person']].map(([k, l]) => `<button class="chip${k === debtSort ? ' on' : ''}" data-s="${k}">${l}</button>`).join('')}</div>
+    <div class="list" id="dlist"></div>`;
+  $('#dsort').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; debtSort = b.dataset.s; store.set('debtSort', debtSort); renderDebt(); });
+  const get = { total: c => c.debt, pct: c => c.debtPct, pp: c => c.pop ? c.debt / c.pop : null }[debtSort];
+  const show = { total: c => money(c.debt, true), pct: c => c.debtPct + '%', pp: c => money(c.debt / c.pop) }[debtSort];
+  const rows = COUNTRIES.filter(c => c.debt && get(c) != null).sort((a, b) => get(b) - get(a)).slice(0, 25), max = get(rows[0]);
+  $('#dlist').innerHTML = rows.map((c, i) => `<button class="item debt" data-open="country:${c.iso3}"><span class="rk">${i + 1}</span>
+    <span class="nm">${flag(c.iso2)} ${esc(c.name)}<small>${debtSort === 'total' ? c.debtPct + '% of GDP' : money(c.debt, true) + ' in total'}</small></span><span class="val">${show(c)}</span>
+    <span class="bar"><i style="width:${(get(c) / max * 100).toFixed(1)}%"></i></span></button>`).join('');
+  tickers();
+}
+
+// ================= COMPARE =================
+const PRESETS = [['p:0', 'c:CHE'], ['k:0', 'c:DEU'], ['g:debt', 'g:wealth'], ['g:gold', 'k:0'], ['p:0', 'g:cash'], ['d:USA', 'c:CHN'], ['g:crypto', 'k:2'], ['g:billionaires', 'c:USA']];
+let cmp = store.get('cmp', { a: 'p:0', b: 'c:CHE', next: 'a' });
+const hashCmp = location.hash.match(/cmp=([^,&]+),([^&]+)/);
+if (hashCmp && entity(decodeURIComponent(hashCmp[1])) && entity(decodeURIComponent(hashCmp[2]))) { cmp = { a: decodeURIComponent(hashCmp[1]), b: decodeURIComponent(hashCmp[2]), next: 'a' }; tab = 'compare'; }
+if (!entity(cmp.a)) cmp.a = 'p:0'; if (!entity(cmp.b)) cmp.b = 'c:CHE';
+function toCompare(id) {
+  if (!entity(id)) return;
+  if (cmp.a !== id && cmp.b !== id) { cmp[cmp.next] = id; cmp.next = cmp.next === 'a' ? 'b' : 'a'; }
+  store.set('cmp', cmp); closeSheet(); dirty.add('compare'); show('compare');
+}
+function verdict(A, B) {
+  const r = A.value / B.value;
+  if (r > .95 && r < 1.05) return { html: `<em>${esc(A.name)}</em> and <em>${esc(B.name)}</em> are about the same`, text: `${A.name} and ${B.name} are about the same`, r };
+  const [big, small, x] = r >= 1 ? [A, B, r] : [B, A, 1 / r];
+  const xs = x >= 100 ? Math.round(x).toLocaleString('en-US') : num(x);
+  return { html: `<em>${esc(big.name)}</em> is <em>${xs}×</em> ${esc(small.name)}`, text: `${big.name} is ${xs}× ${small.name}`, r };
+}
+let recap = null;
+function renderCompare() {
+  const A = entity(cmp.a), B = entity(cmp.b), v = verdict(A, B);
+  const big = Math.max(A.value, B.value);
+  const side = x => Math.max(3, Math.sqrt(x.value / big) * 100);
+  const fa = billFacts(A.value), fb = billFacts(B.value);
+  const mixed = !!A.perYear !== !!B.perYear;
+  $('#v-compare').innerHTML = `
+    <h2 style="margin-top:4px">Compare anything<small>People, companies, countries and the world's big piles of money.</small></h2>
+    <div class="pick">
+      <button class="pickbtn a" data-pick="a"><small>${esc(A.kind)}</small><b>${A.icon} ${esc(A.name)}</b><span>${money(A.value, true)}${A.perYear ? '/yr' : ''}</span></button>
+      <button class="swap" id="swap" aria-label="Swap">⇄</button>
+      <button class="pickbtn b" data-pick="b"><small>${esc(B.kind)}</small><b>${B.icon} ${esc(B.name)}</b><span>${money(B.value, true)}${B.perYear ? '/yr' : ''}</span></button>
+    </div>
+    <div class="verdict">${v.html}</div>
+    <div class="duo" id="duo">
+      <div class="A" style="width:${side(A) * .42}%;aspect-ratio:1"></div>
+      <div class="B" style="width:${side(B) * .42}%;aspect-ratio:1"></div>
+    </div>
+    <div class="duo-lbl"><span style="color:var(--green)">■ ${esc(A.name)}</span><span style="color:var(--blue)">■ ${esc(B.name)}</span></div>
+    <p class="note" style="text-align:center">Areas are to scale. Difference: ${money(Math.abs(A.value - B.value))}.</p>
+    ${mixed ? `<p class="note card">Heads-up: GDP is earned <b>every year</b>, while fortunes and market values are piles that already exist. It's like comparing a salary with savings.</p>` : ''}
+    <div class="card">
+      <div class="bills">
+        <span class="h"></span><span class="h" style="color:var(--green)">${esc(A.name.slice(0, 18))}</span><span class="h" style="color:var(--blue)">${esc(B.name.slice(0, 18))}</span>
+        <span>Value</span><span class="a">${money(A.value, true)}</span><span class="b">${money(B.value, true)}</span>
+        <span>$100 bills</span><span class="a">${fa.notes}</span><span class="b">${fb.notes}</span>
+        <span>Weight</span><span class="a">${fa.weight}</span><span class="b">${fb.weight}</span>
+        <span>Stack height</span><span class="a">${fa.height}</span><span class="b">${fb.height}</span>
+        <span>Per person on Earth</span><span class="a">${money(fa.perPerson)}</span><span class="b">${money(fb.perPerson)}</span>
+        <span>Spending ${SYM[cur].trim()}1M a day lasts</span><span class="a">${fa.spend}</span><span class="b">${fb.spend}</span>
+      </div>
+    </div>
+    <div class="row" style="justify-content:center;margin:12px 0"><button class="btn gold" id="shareCmp">Share this comparison ↗</button></div>
+    <div class="group-h">Try these</div>
+    <div class="presets">${PRESETS.map(([a, b]) => { const x = entity(a), y = entity(b); return x && y ? `<button class="chip" data-pre="${a}|${b}">${x.icon} ${esc(short(x))} vs ${y.icon} ${esc(short(y))}</button>` : ''; }).join('')}</div>`;
+  const root = $('#v-compare');
+  root.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => openPicker(b.dataset.pick)));
+  $('#swap').addEventListener('click', () => { [cmp.a, cmp.b] = [cmp.b, cmp.a]; store.set('cmp', cmp); renderCompare(); });
+  $('#shareCmp').addEventListener('click', share);
+  root.querySelector('.presets').addEventListener('click', e => { const b = e.target.closest('[data-pre]'); if (!b) return; [cmp.a, cmp.b] = b.dataset.pre.split('|'); store.set('cmp', cmp); renderCompare(); $('#main').scrollTop = 0; });
+  recap = buildCompareRecap(A, B, v);
+}
+const short = e => e.kind === 'Global pile' ? e.sub : e.name.replace(' government debt', ' debt').replace(' & family', '').replace(/ \(.*\)/, '');
+
+function openPicker(slot) {
+  const items = allEntities();
+  const groups = ['Global pile', 'Person', 'Company', 'Country', 'Debt'];
+  const titles = { 'Global pile': 'The big piles', Person: 'Richest people', Company: 'Companies', Country: 'Countries (GDP per year)', Debt: 'Government debts' };
+  const list = q => {
+    q = q.trim().toLowerCase();
+    return groups.map(g => {
+      const xs = items.filter(x => x.kind === g && (!q || x.name.toLowerCase().includes(q) || x.sub.toLowerCase().includes(q)));
+      return xs.length ? `<div class="group-h">${titles[g]}</div>` + xs.map(x => `<button class="item" data-id="${x.id}"><span class="rk" style="font-size:18px">${x.icon}</span>
+        <span class="nm">${esc(x.name)}<small>${esc(x.sub)}</small></span><span class="val">${money(x.value, true)}</span></button>`).join('') : '';
+    }).join('') || '<p class="note">Nothing matches.</p>';
+  };
+  openSheet(`<p class="sheet-title">Pick ${slot === 'a' ? 'the first' : 'the second'} thing</p>
+    <input class="search" id="pq" placeholder="Search people, companies, countries…" autocomplete="off" style="margin:10px 0">
+    <div class="list" id="plist">${list('')}</div>`, el => {
+    const q = $('#pq', el); q.addEventListener('input', () => { $('#plist', el).innerHTML = list(q.value); });
+    $('#plist', el).addEventListener('click', e => {
+      const b = e.target.closest('[data-id]'); if (!b) return;
+      cmp[slot] = b.dataset.id; cmp.next = slot === 'a' ? 'b' : 'a'; store.set('cmp', cmp); closeSheet(); renderCompare();
+    });
+  });
+}
+
+// ================= SHARE =================
+async function fontsReady() { try { await Promise.all([document.fonts.load('800 60px Fraunces'), document.fonts.load('700 30px "JetBrains Mono"')]); } catch {} }
+function recapCanvas() {
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(540, 0, 50, 540, 300, 1300); g.addColorStop(0, '#1c5a3a'); g.addColorStop(.6, '#0d2118'); g.addColorStop(1, '#07130e');
+  x.fillStyle = g; x.fillRect(0, 0, 1080, 1350);
+  x.strokeStyle = 'rgba(242,201,76,.45)'; x.setLineDash([10, 8]); x.lineWidth = 3; x.strokeRect(30, 30, 1020, 1290); x.setLineDash([]);
+  x.textAlign = 'center'; x.fillStyle = '#f2c94c'; x.font = '700 30px "JetBrains Mono", monospace'; x.fillText('WHERE IS ALL THE MONEY?', 540, 110);
+  x.fillStyle = '#93b59f'; x.font = '500 30px "JetBrains Mono", monospace'; x.fillText(GAME_URL.replace(/^https?:\/\//, ''), 540, 1280);
+  return [c, x];
+}
+function wrap(x, text, cx, y, maxW, lh) {
+  const words = text.split(' '); let line = '';
+  for (const w of words) { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line) { x.fillText(line, cx, y); y += lh; line = w; } else line = t; }
+  if (line) x.fillText(line, cx, y); return y + lh;
+}
+function buildCompareRecap(A, B, v) {
+  return fontsReady().then(() => new Promise(res => {
+    const [c, x] = recapCanvas();
+    x.fillStyle = '#eef7ef'; x.font = '800 62px Fraunces, Georgia, serif';
+    let y = wrap(x, v.text, 540, 220, 940, 74);
+    const big = Math.max(A.value, B.value), base = 1000, maxS = 470;
+    const sA = Math.max(6, Math.sqrt(A.value / big) * maxS), sB = Math.max(6, Math.sqrt(B.value / big) * maxS);
+    const gap = 40, total = sA + sB + gap, x0 = 540 - total / 2;
+    const drawSq = (sx, s, col) => { x.fillStyle = col; x.fillRect(sx, base - s, s, s); x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 2;
+      for (let yy = base - s + 6; yy < base - 14; yy += 22) for (let xx = sx + 6; xx < sx + s - 40; xx += 52) x.strokeRect(xx, yy, 44, 16); };
+    drawSq(x0, sA, '#3ddc84'); drawSq(x0 + sA + gap, sB, '#5aa9ff');
+    x.font = '700 34px "JetBrains Mono", monospace';
+    x.fillStyle = '#3ddc84'; x.fillText(money(A.value, true), x0 + sA / 2, base + 50);
+    x.fillStyle = '#5aa9ff'; x.fillText(money(B.value, true), x0 + sA + gap + sB / 2, base + 50);
+    x.font = '600 34px system-ui, sans-serif'; x.fillStyle = '#eef7ef';
+    x.fillText(`${A.icon} ${short(A)}`.slice(0, 40), 540, base + 120);
+    x.fillStyle = '#93b59f'; x.fillText('vs', 540, base + 165);
+    x.fillStyle = '#eef7ef'; x.fillText(`${B.icon} ${short(B)}`.slice(0, 40), 540, base + 210);
+    c.toBlob(b => res(b), 'image/png');
+  }));
+}
+function buildTotalRecap(label, value, line, color = '#3ddc84') {
+  return fontsReady().then(() => new Promise(res => {
+    const [c, x] = recapCanvas();
+    x.fillStyle = color; x.font = '700 34px "JetBrains Mono", monospace'; x.fillText(label.toUpperCase(), 540, 420);
+    x.fillStyle = '#eef7ef'; x.font = '800 150px Fraunces, Georgia, serif'; x.fillText(money(value, true), 540, 600);
+    x.fillStyle = '#f2c94c'; x.font = '700 30px "JetBrains Mono", monospace'; x.fillText(digits(value), 540, 670);
+    x.fillStyle = '#cfe6d6'; x.font = '500 40px system-ui, sans-serif'; wrap(x, line, 540, 800, 900, 56);
+    c.toBlob(b => res(b), 'image/png');
+  }));
+}
+function shareContent() {
+  if (tab === 'compare') {
+    const A = entity(cmp.a), B = entity(cmp.b), v = verdict(A, B);
+    const url = GAME_URL + '#cmp=' + encodeURIComponent(cmp.a) + ',' + encodeURIComponent(cmp.b);
+    return { text: `${v.text} (${money(A.value, true)} vs ${money(B.value, true)}). Compare anything here: ${url}`, url, blob: recap || buildCompareRecap(A, B, v) };
+  }
+  if (tab === 'debt') { const D = M.POOLS.find(p => p.id === 'debt').value;
+    return { text: `The world owes ${money(D)}. That's ${money(D / WORLD_POP)} per person. Where is all the money? ${GAME_URL}`, url: GAME_URL, blob: buildTotalRecap('All the debt on Earth', D, `That's ${money(D / WORLD_POP)} for every person alive.`, '#ff6b5b') }; }
+  if (tab === 'people') return { text: `${PEOPLE[0].name} alone has ${money(PEOPLE[0].value)}. See who owns all the money: ${GAME_URL}`, url: GAME_URL,
+    blob: buildTotalRecap(PEOPLE[0].name, PEOPLE[0].value, `More than the yearly GDP of ${smallerCountries(PEOPLE[0].value)} of ${COUNTRIES.length} countries.`) };
+  return { text: `All the money on Earth: people own ${money(WEALTH)} in total. Where is it? ${GAME_URL}`, url: GAME_URL,
+    blob: buildTotalRecap('All the money on Earth', WEALTH, `${money(WEALTH / WORLD_POP)} for every person, if it were shared equally. It isn't.`) };
+}
+async function share() {
+  const { text, url, blob: bp } = shareContent();
+  const blob = bp ? await bp.catch(() => null) : null;
+  const file = blob && new File([blob], APP + '.png', { type: 'image/png' });
+  try {
+    if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text });
+    if (navigator.share) return await navigator.share({ title: 'Where is all the money?', text, url });
+  } catch (e) { if (e?.name === 'AbortError') return; }
+  if (blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = APP + '.png'; a.click(); }
+  try { await navigator.clipboard.writeText(text); toast('Link copied'); } catch { toast(url); }
+}
+$('#shareBtn').addEventListener('click', share);
+
+addEventListener('hashchange', () => {
+  const m = location.hash.match(/cmp=([^,&]+),([^&]+)/); if (!m) return;
+  const a = decodeURIComponent(m[1]), b = decodeURIComponent(m[2]);
+  if (entity(a) && entity(b)) { cmp = { a, b, next: 'a' }; store.set('cmp', cmp); dirty.add('compare'); show('compare'); }
+});
+
+// ---------- start ----------
+show(tab, { scroll: false });
+if (hashCmp) history.replaceState(null, '', location.pathname);
+refreshLive();
+window.appStarted = true;   // tells the boot watchdog in index.html that the code loaded
