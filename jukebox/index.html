@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14080c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jukebox">
+<meta name="description" content="Paolo's Jukebox: name-that-tune music quizzes. Hear a 15-second clip, pick the title before time runs out.">
+<meta property="og:title" content="Paolo's Jukebox">
+<meta property="og:description" content="Pick a record, name the tune: Queen, Backstreet Boys and Lucio Battisti music quizzes.">
+<meta property="og:image" content="https://paul1909.github.io/jukebox/icon-512.png">
+<title>Paolo's Jukebox</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root {
+    --bg: #14080c; --panel: #22101a; --panel2: #2c1421; --line: #4a2333;
+    --text: #ffeedd; --muted: #c9a99a; --amber: #ffb347; --red: #e63946; --teal: #3ad6c5; --chrome: #f3e3d3;
+    --serif: Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(900px 520px at 50% -120px, rgba(230, 57, 70, .32), transparent 70%),
+      radial-gradient(600px 400px at 100% 100%, rgba(58, 214, 197, .10), transparent 70%),
+      var(--bg);
+    background-attachment: fixed;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap { max-width: 620px; margin: 0 auto; padding: 14px 16px 40px; }
+
+  /* ---------- top bar ---------- */
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .top a, .top button {
+    font: 600 14px/1 system-ui, sans-serif; color: var(--muted); text-decoration: none;
+    background: rgba(255, 255, 255, .05); border: 1px solid var(--line); border-radius: 999px;
+    padding: 10px 14px; min-height: 40px; display: inline-flex; align-items: center; cursor: pointer;
+  }
+  .top button { color: var(--text); }
+  .top a:hover, .top button:hover { border-color: var(--amber); color: var(--text); }
+
+  /* ---------- the jukebox ---------- */
+  .box { position: relative; margin: 22px auto 8px; width: min(320px, 82vw); aspect-ratio: 1 / 1.02; }
+  .arch {
+    position: absolute; inset: 0; border-radius: 50% 50% 18px 18px / 46% 46% 18px 18px;
+    padding: 14px;
+    background: linear-gradient(90deg, #ff4d5e, #ffb347, #ffe36e, #3ad6c5, #6d8bff, #c86bff, #ff4d5e);
+    background-size: 300% 100%;
+    animation: bubbles 9s linear infinite;
+    box-shadow: 0 0 40px rgba(255, 140, 80, .35), 0 20px 50px rgba(0, 0, 0, .5);
+  }
+  @keyframes bubbles { to { background-position: 300% 0; } }
+  .inner {
+    position: relative; height: 100%; border-radius: inherit; overflow: hidden;
+    background: linear-gradient(180deg, #3a1420 0%, #1c0a10 62%, #2b1018 100%);
+    box-shadow: inset 0 0 0 3px rgba(255, 238, 221, .55), inset 0 0 30px rgba(0, 0, 0, .6);
+    display: grid; grid-template-rows: 1fr auto auto; justify-items: center; padding: 18px 18px 14px;
+  }
+  .dome {
+    width: 66%; aspect-ratio: 1; margin-top: 4px; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, .14), rgba(255, 255, 255, .02) 60%);
+    box-shadow: inset 0 0 0 2px rgba(255, 238, 221, .25);
+  }
+  .disc {
+    width: 82%; aspect-ratio: 1; border-radius: 50%;
+    background:
+      radial-gradient(circle, var(--label, var(--red)) 0 17%, #111 17.5% 19%, transparent 19.5%),
+      repeating-radial-gradient(circle, #121212 0 2px, #1e1e1e 2px 4px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .55), inset 0 0 0 2px #000;
+    position: relative; animation: spin 3.2s linear infinite;
+  }
+  .disc::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(from 20deg, transparent 0 18%, rgba(255, 255, 255, .13) 24%, transparent 30% 68%, rgba(255, 255, 255, .09) 74%, transparent 80%); }
+  .disc::after { content: ""; position: absolute; left: 50%; top: 50%; width: 5%; height: 5%; margin: -2.5% 0 0 -2.5%; border-radius: 50%; background: #f3e3d3; }
+  .disc.fast { animation-duration: .45s; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  h1 {
+    margin: 10px 0 0; font: italic 800 clamp(26px, 8vw, 36px)/1 var(--serif); letter-spacing: .5px; text-align: center;
+    color: var(--chrome); text-shadow: 0 0 18px rgba(255, 179, 71, .55), 0 2px 0 #7a1d2a;
+  }
+  .grille { margin-top: 12px; width: 62%; height: 26px; border-radius: 6px;
+    background: repeating-linear-gradient(90deg, rgba(243, 227, 211, .7) 0 4px, transparent 4px 11px); opacity: .55; }
+  .tag { text-align: center; color: var(--muted); margin: 18px 0 6px; font-size: 15px; }
+
+  /* ---------- the records ---------- */
+  h2 { font: 700 13px/1 system-ui, sans-serif; letter-spacing: 2px; text-transform: uppercase; color: var(--amber); margin: 26px 2px 12px; }
+  .records { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .rec {
+    position: relative; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center;
+    padding: 14px 14px 14px 12px; border-radius: 16px; text-decoration: none; color: inherit;
+    background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border: 1px solid var(--line); border-left: 6px solid var(--c);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .3);
+    transition: transform .15s, border-color .15s, box-shadow .15s;
+  }
+  .rec:hover, .rec:focus-visible { transform: translateY(-2px); border-color: var(--c); box-shadow: 0 10px 28px rgba(0, 0, 0, .4), 0 0 0 1px var(--c); outline: none; }
+  .rec:active { transform: scale(.985); }
+  .rec img { width: 64px; height: 64px; border-radius: 15px; grid-row: span 2; box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
+  .rec .head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .code { font: 800 12px/1 ui-monospace, Menlo, Consolas, monospace; color: #1b0d12; background: var(--chrome); border-radius: 5px; padding: 4px 6px; flex: none; }
+  .rec h3 { margin: 0; font: 700 19px/1.15 var(--serif); overflow: hidden; text-overflow: ellipsis; }
+  .rec .sub { color: var(--muted); font-size: 13.5px; line-height: 1.35; }
+  .rec .meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+  .pill { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; }
+  .pill.best { color: var(--text); border-color: color-mix(in srgb, var(--c) 60%, transparent); }
+  .pill.plays { display: inline-flex; gap: 4px; align-items: center; }
+  .go { margin-left: auto; font: 800 14px/1 system-ui, sans-serif; color: #1b0d12; background: var(--c); border-radius: 999px; padding: 9px 14px; }
+  .rec.soon { opacity: .55; pointer-events: none; border-left-color: var(--line); }
+  .rec.soon .vinyl { width: 64px; height: 64px; border-radius: 50%; grid-row: span 2;
+    background: radial-gradient(circle, #4a2333 0 18%, #111 19%), repeating-radial-gradient(circle, #121212 0 2px, #1e1e1e 2px 4px); }
+
+  footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+  footer a { color: var(--muted); }
+  .offline { margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(255, 179, 71, .12); border: 1px solid rgba(255, 179, 71, .35); font-size: 13.5px; text-align: center; }
+  .hidden { display: none !important; }
+  .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0;
+    background: var(--chrome); color: #1b0d12; font-weight: 700; padding: 10px 16px; border-radius: 999px; transition: .25s; pointer-events: none; z-index: 9; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) { .arch, .disc { animation: none; } .rec { transition: none; } }
+</style>
+<script>window.goatcounter = { referrer: r => /^#shared\b/.test(location.hash) ? "shared-link" : r };</script>
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a href="../">‹ Paolo's Arcade</a>
+    <button type="button" id="shareBtn" aria-label="Share Paolo's Jukebox">Share ↗</button>
+  </div>
+
+  <div class="box" aria-hidden="true">
+    <div class="arch">
+      <div class="inner">
+        <div class="dome"><div class="disc" id="disc"></div></div>
+        <h1>Paolo's Jukebox</h1>
+        <div class="grille"></div>
+      </div>
+    </div>
+  </div>
+  <p class="tag">Pick a record. Hear 15 seconds. Name the tune before time runs out.</p>
+  <p class="offline hidden" id="offline">You're offline. The jukebox opens, but the song clips need internet.</p>
+
+  <h2>Selections</h2>
+  <ul class="records" id="records"></ul>
+
+  <footer>
+    10 rounds a game · faster answers score more · your best scores stay on this phone<br>
+    Song previews courtesy of Apple Music, streamed while you play.<br>
+    <a href="../">More games on Paolo's Arcade</a>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

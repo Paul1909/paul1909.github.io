@@ -22,6 +22,22 @@ const audio = $('audio');
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/* ---------------- visitor stats (GoatCounter events) ----------------
+   Each event shows up in the GoatCounter dashboard as a path starting with
+   "jukebox-backstreet-boys-" (type that in the dashboard's filter box). no_session counts every
+   game, not just the first one per visitor. Nothing is sent offline or on localhost. */
+const GC_NAME = 'Backstreet Boys';
+function track(what, title) {
+  const send = () => { try { window.goatcounter.count({ path: 'jukebox-backstreet-boys-' + what, title: GC_NAME + ': ' + title, event: true, no_session: true }); } catch {} };
+  if (window.goatcounter && window.goatcounter.count) return send();
+  let n = 0;   // the counter script loads async; wait for it a few seconds
+  const t = setInterval(() => { if (window.goatcounter && window.goatcounter.count) { clearInterval(t); send(); } else if (++n > 20) clearInterval(t); }, 500);
+}
+if (matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true) track('launch-installed', 'opened from the home-screen icon');
+window.addEventListener('appinstalled', () => track('installed', 'added to a home screen'));
+// Taps on "Listen on Apple Music" links (round reveal and results list).
+document.addEventListener('click', e => { if (e.target.closest('a[href*="music.apple.com"], a[href*="itunes.apple.com"]')) track('apple-music', 'opened a song on Apple Music'); });
+
 /* ---------------- settings ---------------- */
 let muted = store.get('muted', false);
 let vibeOn = store.get('vibe', true);
@@ -199,9 +215,11 @@ async function startGame(level) {
       ? "Couldn't reach Apple Music. Check your connection and try again."
       : 'Not enough song previews were found right now. Try again in a minute.';
     $('loadRetry').classList.remove('hidden'); $('loadHome').classList.remove('hidden');
+    track(failures ? 'error-apple-unreachable' : 'error-few-previews', failures ? "couldn't reach Apple Music" : 'not enough previews found');
     return;
   }
   game = { level, rounds: [], spares, i: 0, score: 0 };
+  track('start-' + level, 'started a game (' + L.name + ')');
   game.rounds = picked.map(makeRound);
   $('levelName').textContent = L.name;
   history.pushState({ qntt: 1 }, '');
@@ -264,6 +282,7 @@ function clipFailed() {
   const r = game.rounds[game.i];
   if (r.picked !== null || timer) return;
   forget(r.song);
+  track('clip-failed', 'a song clip did not play');
   if (game.spares.length) {
     // Swap in a spare song and let the player tap again.
     game.rounds[game.i] = makeRound(game.spares.shift());
@@ -375,6 +394,8 @@ function finish() {
       ${r.song.link ? `<a href="${esc(r.song.link)}" target="_blank" rel="noopener" aria-label="Listen on Apple Music">↗</a>` : ''}
     </li>`).join('');
   fx('end');
+  track('finish-' + game.level, 'finished a game (' + LEVELS[game.level].name + ')');
+  track('score-' + right + 'of' + ROUNDS, right + '/' + ROUNDS + ' songs right');
   show('results');
 }
 
@@ -382,7 +403,7 @@ function finish() {
 function shareText() {
   const right = game.rounds.filter(r => r.points > 0).length;
   const grid = game.rounds.map(r => r.points ? (r.song.live ? '🎤' : '🟩') : '🟥').join('');
-  const url = new URL('./', location.href).href;
+  const url = new URL('./', location.href).href.replace(/[?#].*$/, '') + '#shared';   // GoatCounter lists visits from it as referrer "shared-link"
   return {
     text: `🎤 Name That Tune: Backstreet Boys Edition (${LEVELS[game.level].name})\n` +
           `I scored ${game.score} points and named ${right}/${ROUNDS} songs!\n${grid}\nCan you beat me?`,
@@ -396,6 +417,7 @@ function toast(msg) {
 async function share() {
   if (!game) return;
   fx('tap');
+  track('share', 'shared a score');
   const { text, url } = shareText();
   if (navigator.share) {
     try { await navigator.share({ title: 'Name That Tune: Backstreet Boys Edition', text, ...(url ? { url } : {}) }); return; }
@@ -417,6 +439,7 @@ function stopAudio() {
 }
 
 function quit() {
+  if (game && game.i < ROUNDS) track('quit', 'left a game halfway');
   stopAudio(); stopTimer(); wake(false);
   game = null; loadToken++;
   paintHome(); show('home');
@@ -460,7 +483,7 @@ $('loadRetry').onclick = () => startGame(lastLevel);
 $('loadHome').onclick = quit;
 $('nextBtn').onclick = next;
 $('shareBtn').onclick = share;
-$('againBtn').onclick = () => startGame(game ? game.level : lastLevel);
+$('againBtn').onclick = () => { track('play-again', 'played again'); startGame(game ? game.level : lastLevel); };
 $('levelBtn').onclick = () => { game = null; paintHome(); show('home'); };
 $('quitBtn').onclick = () => { if (history.state && history.state.qntt) history.back(); else quit(); };
 

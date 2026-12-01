@@ -271,6 +271,18 @@ def g_money(k, a):
             f'<path d="{dollar}" fill="none" {S(a,24)} stroke-linecap="round"/>'
             f'<path d="M256 214V396" fill="none" {S(a,18)} stroke-linecap="round"/>')
 
+def g_jukebox(k, a):
+    # a classic arched jukebox: glass cabinet, bubble-tube arch, record in the dome, speaker grille
+    body = 'M142 404V240C142 150 194 96 256 96C318 96 370 150 370 240V404Z'
+    tube = 'M178 404V244C178 172 212 134 256 134C300 134 334 172 334 244V404'
+    grille = ''.join(f'<line x1="{x}" y1="318" x2="{x}" y2="378" {S(k,14)}/>' for x in (222, 256, 290))
+    return (f'<path d="{body}" {T(k,.2)} {S(k,22)}/>'
+            f'<path d="{tube}" fill="none" {S(k,14)}/>'
+            f'<circle cx="256" cy="226" r="56" fill="{k}"/>'
+            f'<circle cx="256" cy="226" r="38" fill="none" stroke="{a}" stroke-opacity=".5" stroke-width="5"/>'
+            f'<circle cx="256" cy="226" r="18" fill="{a}"/><circle cx="256" cy="226" r="6" fill="{k}"/>'
+            + grille + f'<path d="M136 404H376" {S(k,22)}/>')
+
 # slug, accent (same as the homepage card colour), glyph
 APPS = [
     ('matrix-message', '#00ff41', g_matrix), ('swatch', '#ff7a9c', g_swatch),
@@ -278,8 +290,8 @@ APPS = [
     ('number-suika', '#ffb74d', g_suika), ('fruit-2048', '#8fdc8f', g_fruit),
     ('personality-monsters', '#b06bff', g_monster), ('squishtris', '#ff5aa5', g_squish),
     ('accurate-horoscope', '#e2b866', g_ball), ('rally-havoc', '#ff7a00', g_rally),
-    ('apollo-agc', '#6dff8e', g_dsky), ('backstreet-boys-name-that-tune', '#4f8bff', g_bsb),
-    ('queen-name-that-tune', '#ffd23f', g_queen), ('call-of-bess', '#7bd88f', g_bess),
+    ('apollo-agc', '#6dff8e', g_dsky), ('jukebox/backstreet-boys', '#4f8bff', g_bsb),
+    ('jukebox/queen', '#ffd23f', g_queen), ('call-of-bess', '#7bd88f', g_bess),
     ('piano-chords', '#a8322d', g_piano), ('whisker-rush', '#ff8a3d', g_cat),
     ('d2r-leveling-guide', '#c8a85a', g_d2r), ('bridge-school', '#d6ae58', g_bridge),
     ('atomic-chess', '#ffb347', g_atomic), ('finger-twist', '#ffe14a', g_twist),
@@ -287,7 +299,8 @@ APPS = [
     ('dots-and-lines', '#b6ff4a', g_dots), ('word-scramble-fun', '#03a9f4', g_scramble),
     ('mandelbrot-explorer', '#1fd1b9', g_mandel), ('chonky-snake', '#5cc93a', g_chonky),
     ('polyglot-dictionary', '#ff6b4a', g_polyglot), ('say-nothing-generator', '#3b4cca', g_saynothing),
-    ('lucio-battisti-name-that-tune', '#e8692a', g_battisti), ('where-is-all-the-money', '#1f9d5c', g_money),
+    ('jukebox/lucio-battisti', '#e8692a', g_battisti), ('where-is-all-the-money', '#1f9d5c', g_money),
+    ('jukebox', '#d7263d', g_jukebox),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
@@ -312,7 +325,8 @@ NO_PWA = {'call-of-bess'}   # desktop-only, no manifest: gets icon.svg + apple-t
 def make(slug, accent, glyph, out_root=ROOT):
     app = os.path.join(out_root, slug); os.makedirs(app, exist_ok=True)
     tiles = os.path.join(out_root, 'icons'); os.makedirs(tiles, exist_ok=True)
-    tmp = os.path.join(tiles, f'.{slug}-tmp.svg')
+    tmp = os.path.join(tiles, f".{slug.replace('/', '-')}-tmp.svg")
+    os.makedirs(os.path.dirname(os.path.join(tiles, f'{slug}.svg')), exist_ok=True)   # nested slugs, e.g. jukebox/queen
     icon = os.path.join(app, 'icon.svg')
     open(icon, 'w').write(build_svg(accent, glyph))                                  # favicon + "any" icons
     png(icon, 192, os.path.join(app, 'icon-192.png')); png(icon, 512, os.path.join(app, 'icon-512.png'))
@@ -361,7 +375,7 @@ def build_guide(path=os.path.join(ROOT, 'icons', 'style-guide.png')):
         x, y = 60 + (i % 12) * 126, 1000 + (i // 12) * 230
         tile = strip(build_svg(accent, glyph)).replace('id="', f'id="t{i}').replace('url(#', f'url(#t{i}')
         out.append(f'<g transform="translate({x} {y}) scale(0.207)">{tile}</g>')
-        out.append(lab(x + 53, y + 132, slug.replace('-name-that-tune', '').replace('-leveling-guide', '')[:14], 13, c='#9a92c4', anchor='middle'))
+        out.append(lab(x + 53, y + 132, slug.replace('jukebox/', '').replace('-leveling-guide', '')[:14], 13, c='#9a92c4', anchor='middle'))
     out.append('</svg>')
     tmp = path + '.svg'; open(tmp, 'w').write(''.join(out)); png_any(tmp, path); os.remove(tmp)
 

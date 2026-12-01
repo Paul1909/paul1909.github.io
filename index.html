@@ -143,6 +143,8 @@
     box-shadow: 0 8px 18px -8px var(--accent, var(--cyan)); }
   .icon.tile img { width: 100%; height: 100%; display: block; }
   .mini { width: 20px; height: 20px; border-radius: 22%; vertical-align: -4px; margin-right: 2px; }
+  .inside { position: relative; z-index: 2; display: flex; gap: 8px; margin: -4px 0 14px; }
+  .inside .mini { width: 34px; height: 34px; margin: 0; display: block; box-shadow: 0 3px 8px rgba(0,0,0,.3); }
   .half h4 { font-size: 17px; margin-bottom: 4px; }
   .half p { color: var(--muted); font-size: 14px; flex: 1; margin-bottom: 12px; }
   .btn {
@@ -281,8 +283,26 @@
    - soon:  true = shows as "coming soon", not clickable
    - split: [gameA, gameB] = two games in one card, each half
             with its own title, emoji, desc, url, colour + button
+   - inside: [games] = a collection page (like the Jukebox) whose
+            games' visits, likes and growth-log lines go to this card
    =========================================================== */
 const GAMES = [
+  {
+    title: "Paolo's Jukebox",
+    emoji: "📻",
+    desc: "All my name-that-tune games in one jukebox. Pick a record, hear a 15-second clip and name the song before time runs out: Queen, Backstreet Boys and Lucio Battisti (in Italian), each with three levels. 10 rounds, faster answers score more. Song previews courtesy of Apple Music, so it needs internet to play.",
+    url: "./jukebox/",
+    added: "2026-12-01",
+    tags: ["1 player", "music quiz", "online"],
+    color: "#d7263d",
+    // The records inside (they moved here from the root on 1 Dec 2026). "was" = old folder:
+    // its old visits and likes still count for this card, and they keep their growth-log line.
+    inside: [
+      { title: "Name That Tune: Queen", emoji: "👑", url: "./jukebox/queen/", added: "2026-11-12", was: "queen-name-that-tune" },
+      { title: "Name That Tune: Backstreet Boys", emoji: "🎤", url: "./jukebox/backstreet-boys/", added: "2026-11-14", was: "backstreet-boys-name-that-tune" },
+      { title: "Name That Tune: Lucio Battisti", emoji: "☀️", url: "./jukebox/lucio-battisti/", added: "2026-11-30", was: "lucio-battisti-name-that-tune" }
+    ]
+  },
   {
     title: "Where is all the money?",
     emoji: "💰",
@@ -291,15 +311,6 @@ const GAMES = [
     added: "2026-12-01",
     tags: ["tool", "learn", "online"],
     color: "#1f9d5c"
-  },
-  {
-    title: "Name That Tune: Lucio Battisti",
-    emoji: "☀️",
-    desc: "Indovina la canzone! Hear a 15-second clip of a Lucio Battisti song and pick the right title before time runs out. Three levels, from the songs you sing in the car to the deep cuts of the white Panella albums. 10 rounds, faster answers score more. In Italian. Song previews courtesy of Apple Music, so it needs internet to play.",
-    url: "./lucio-battisti-name-that-tune/",
-    added: "2026-11-30",
-    tags: ["1 player", "music quiz", "online"],
-    color: "#e8692a"
   },
   {
     title: "The Say-Nothing Generator",
@@ -442,24 +453,6 @@ const GAMES = [
     color: "#6dff8e"
   },
   {
-    title: "Name That Tune: Backstreet Boys",
-    emoji: "🎤",
-    desc: "Hear a 15-second clip of a Backstreet Boys song and pick the right title before time runs out. Three levels, from the 90s mega-hits to deep cuts for the number one fan. 10 rounds, faster answers score more. Song previews courtesy of Apple Music, so it needs internet to play.",
-    url: "./backstreet-boys-name-that-tune/",
-    added: "2026-11-14",
-    tags: ["1 player", "music quiz", "online"],
-    color: "#4f8bff"
-  },
-  {
-    title: "Name That Tune: Queen",
-    emoji: "👑",
-    desc: "Hear a 15-second clip of a Queen song and pick the right title before time runs out. Three levels, from the big hits to deep cuts and live recordings for the number one fan. 10 rounds, faster answers score more. Song previews courtesy of Apple Music, so it needs internet to play.",
-    url: "./queen-name-that-tune/",
-    added: "2026-11-12",
-    tags: ["1 player", "music quiz", "online"],
-    color: "#ffd23f"
-  },
-  {
     title: "Call of BESS",
     emoji: "🔋",
     desc: "BESS as Battery Energy Storage system. Critical grid infrastructure. But this time drones are swarming in and the security robot dogs have gone rogue. Too bad you are on duty. Made with Fable 5.2, forked from Saltline. Best on a desktop with mouse and keyboard.",
@@ -568,7 +561,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 
 const games = [...GAMES].sort((a, b) => b.added.localeCompare(a.added));
 const live = games.filter(g => !g.soon);
-const slugOf = g => (String(g.url || "").match(/^\.?\/?([\w-]+)\/?$/) || [])[1];
+const slugOf = g => (String(g.url || "").match(/^\.?\/?([\w-]+(?:\/[\w-]+)*)\/?$/) || [])[1];
 const iconImg = (g, cls) => { const s = slugOf(g); return s
   ? `<img src="./icons/${esc(s)}.svg" alt="" ${cls ? `class="${cls}" ` : ""}onerror="this.parentNode.classList.remove('tile');this.replaceWith(document.createTextNode(this.dataset.e))" data-e="${esc(g.emoji || "🎮")}">`
   : esc(g.emoji || "🎮"); };
@@ -614,11 +607,14 @@ shapeBtn.addEventListener("click", () => {
    app's folder). GoatCounter refreshes the numbers every few hours. */
 const GC_COUNTER = "https://paolosarcade.goatcounter.com/counter/";
 const idOf = g => g.split ? g.split.map(slugOf).join("_") : slugOf(g);
-const pagesOf = g => (g.split || [g]).map(slugOf).filter(Boolean).map(s => `/${s}/`);
+const pagesOf = g => g.inside
+  ? g.inside.flatMap(h => [slugOf(h), h.was]).filter(Boolean).map(s => `/${s}/`)   // the games, not the collection page
+  : (g.split || [g]).map(slugOf).filter(Boolean).map(s => `/${s}/`);
+const likeIdsOf = g => [idOf(g), ...(g.inside || []).map(h => h.was).filter(Boolean)];
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8v14.4L19 12z"/></svg>';
 const plays = gs => {
   if (!stats.views) return "";
-  const n = gs.reduce((t, g) => t + (stats.views[`/${slugOf(g)}/`] || 0), 0);
+  const n = gs.reduce((t, g) => t + pagesOf(g).reduce((u, p) => u + (stats.views[p] || 0), 0), 0);
   // The "k" is a joke: every count shows as thousands (40 → "40k").
   return `<span class="plays" title="${n.toLocaleString("en-US")}k views">${PLAY}${n.toLocaleString("en-US")}k<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"> views</span></span>`;
 };
@@ -693,6 +689,7 @@ const card = g => g.split ? splitCard(g) : `
     ${iconBox(g)}
     <div class="card-head"><h3>${g.soon ? esc(g.title) : `<a class="stretch" href="${esc(g.url)}">${esc(g.title)}</a>`}</h3>${g.soon ? "" : plays([g])}</div>
     <p>${esc(g.desc)}</p>
+    ${g.inside ? `<div class="inside">${g.inside.map(h => `<a href="${esc(h.url)}" title="${esc(h.title)}">${iconImg(h, "mini")}</a>`).join("")}</div>` : ""}
     <div class="meta">
       ${tagsHtml(g)}
       <div class="side">${voteBox(g)}<span class="play">${g.soon ? "Coming soon" : "Play ▶"}</span></div>
@@ -736,7 +733,7 @@ async function pool(items, fn, n = 6) {
   if (!ok && fail) throw new Error("counter unavailable");
   return out;
 }
-const STATS_KEY = "arcade:stats2", STATS_TTL = 15 * 60e3;
+const STATS_KEY = "arcade:stats3", STATS_TTL = 15 * 60e3;
 let stats = {};
 try { const s = JSON.parse(sessionStorage.getItem(STATS_KEY)); if (s && Date.now() - s.t < STATS_TTL) stats = s; } catch (e) {}
 const saveStats = () => { try { sessionStorage.setItem(STATS_KEY, JSON.stringify({ ...stats, t: Date.now() })); } catch (e) {} };
@@ -753,11 +750,13 @@ async function loadStats(kind) {
   if (stats[kind]) return stats[kind];
   const res = {};
   {
-    const ids = live.map(idOf);
+    const ids = live.flatMap(likeIdsOf);
     const ups = await pool(ids, id => gcCount("like-" + id));
     const upIds = ids.filter((_, k) => ups[k] > 0);  // only ask for take-backs where there were likes
     const un = Object.fromEntries((await pool(upIds, id => gcCount("unlike-" + id))).map((n, k) => [upIds[k], n]));
     ids.forEach((id, k) => res[id] = Math.max(0, ups[k] - (un[id] || 0)));
+    // A collection card also gets the likes its games had before they moved inside it.
+    live.filter(g => g.inside).forEach(g => res[idOf(g)] = likeIdsOf(g).reduce((t, id) => t + (res[id] || 0), 0));
   }
   stats[kind] = res; saveStats();
   return res;
@@ -799,8 +798,15 @@ render("latest");
 if (stats.views) render(sortKind);
 else loadViews().then(() => render(sortKind)).catch(() => {});
 
-document.getElementById("log").innerHTML = live.map(g => `
-  <li><time datetime="${esc(g.added)}">${fmt(g.added)}</time><span>${g.split ? g.split.map(h => `${iconImg(h, "mini")} <b>${esc(h.title)}</b>`).join(" and ") + " joined" : `${iconImg(g, "mini")} <b>${esc(g.title)}</b> joined`} the arcade</span></li>`).join("");
+const logLine = g => g.split
+  ? g.split.map(h => `${iconImg(h, "mini")} <b>${esc(h.title)}</b>`).join(" and ") + " joined the arcade"
+  : g.inside
+    ? `${iconImg(g, "mini")} <b>${esc(g.title)}</b> opened, with ${g.inside.length} games inside`
+    : `${iconImg(g, "mini")} <b>${esc(g.title)}</b> joined the arcade`;
+const logItems = live.flatMap(g => [g, ...(g.inside || []).map(h => ({ ...h, _in: g }))])
+  .sort((a, b) => b.added.localeCompare(a.added));
+document.getElementById("log").innerHTML = logItems.map(g => `
+  <li><time datetime="${esc(g.added)}">${fmt(g.added)}</time><span>${logLine(g)}</span></li>`).join("");
 </script>
 </body>
 </html>

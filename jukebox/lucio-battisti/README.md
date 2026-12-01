@@ -2,7 +2,7 @@
 
 Ascolta 15 secondi di una canzone di Lucio Battisti e scegli il titolo giusto fra 4 prima che scada il tempo.
 10 round a partita, fino a 200 punti a round (50 per la risposta giusta + 10 per ogni secondo rimasto).
-Variante del Name That Tune Queen / Backstreet Boys (`../queen-name-that-tune/`), stesso motore, interfaccia in italiano e skin anni '70.
+Variante del Name That Tune Queen / Backstreet Boys (`../queen/`), stesso motore, interfaccia in italiano e skin anni '70.
 
 Livelli: Facile (i grandi successi), Medio (singoli meno noti e brani degli album), Difficile (chicche e gli album "bianchi" con Panella).
 
