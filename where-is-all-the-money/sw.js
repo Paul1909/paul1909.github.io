@@ -1,7 +1,7 @@
 // App shell cached for fast opens and offline use. Live prices (gold, crypto, exchange rates) always go to the network.
 // Change VERSION whenever any file changes, so installed copies update.
 const APP = 'where-is-all-the-money';
-const VERSION = APP + '-v2';
+const VERSION = APP + '-v3';
 const FILES = [
   './',
   './index.html',
@@ -15,6 +15,15 @@ const FILES = [
   './icon-512.png',
   './icon-maskable-512.png',
   './apple-touch-icon.png',
+  './flags/us.svg',
+  './flags/es.png',
+  './flags/mx.png',
+  './flags/fr.svg',
+  './flags/ca.svg',
+  './flags/in.svg',
+  './flags/it.svg',
+  './flags/cn.svg',
+  './flags/jp.svg',
 ];
 // Hosts that serve files which never change at a given URL (fonts).
 const STATIC_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];

@@ -19,7 +19,7 @@ Everything else is built in (`money.js`, `countries.js`, `world.js`), so the app
 - Countries: World Bank GDP and population 2025 (via DataHub), Taiwan from DGBAS; government debt % of GDP from the IMF WEO (April 2026, 2025 values).
 - Wealth and who owns it: UBS Global Wealth Report 2026. Billionaires: Forbes Real-Time, 30 Nov 2026. Companies: CompaniesMarketCap, end of Nov 2026.
 - Debt: IIF Global Debt Monitor. Real estate: Savills. Gold stock: World Gold Council. Bonds: SIFMA.
-- Map: Natural Earth via world-atlas 2.0.2 (public domain).
+- Map: Natural Earth via world-atlas 2.0.2 (public domain). Flags: flag-icons 7.6.0 (MIT), bundled in `flags/`.
 
 ## Updating
 

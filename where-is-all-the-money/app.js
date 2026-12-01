@@ -61,6 +61,8 @@ const plain = (n, short = false) => fmtRaw(n, short);
 const pct = (x, d = 1) => (x * 100).toLocaleString('en-US', { maximumFractionDigits: d }) + '%';
 const digits = usd => SYM[cur] + Math.round(conv(usd)).toLocaleString('en-US');
 const flag = iso2 => iso2 ? `<span class="cc">${iso2}</span>` : '';
+// Real flag images for the richest people (flag-icons, MIT), bundled so they work offline
+const pflag = (iso2, cls = 'flag') => `<img class="${cls}" src="flags/${iso2.toLowerCase()}.${['ES', 'MX'].includes(iso2) ? 'png' : 'svg'}" alt="" width="22" height="16">`;
 // Line icons (24×24, stroke = currentColor)
 const IC = {
   coins: '<circle cx="9" cy="9" r="6"/><path d="M15.9 10.4a6 6 0 1 1-5.5 5.5"/><path d="M9 6.5v5M7.5 8h3"/>',
@@ -140,7 +142,7 @@ function entity(id) {
   if (k === 'g') { const p = M.POOLS.find(p => p.id === v); return p && { id, name: p.name, sub: p.short, icon: icon(p.icon), value: poolValue(p), perYear: p.perYear, kind: 'Global pile' }; }
   if (k === 'c') { const c = BY_ISO[v]; return c && { id, name: c.name, sub: `GDP, ${c.year} (per year)`, icon: flag(c.iso2), value: c.gdp, perYear: true, kind: 'Country' }; }
   if (k === 'd') { const c = BY_ISO[v]; return c?.debt && { id, name: c.name + ' government debt', sub: `${c.debtPct}% of GDP`, icon: flag(c.iso2), value: c.debt, kind: 'Debt' }; }
-  if (k === 'p') { const p = PEOPLE[+v]; return p && { id, name: p.name, sub: `#${p.rank} richest · ${p.src}`, icon: icon('user'), value: p.value, kind: 'Person' }; }
+  if (k === 'p') { const p = PEOPLE[+v]; return p && { id, name: p.name, sub: `#${p.rank} richest · ${p.src}`, icon: pflag(p.iso2), value: p.value, kind: 'Person' }; }
   if (k === 'k') { const c = COMPANIES[+v]; return c && { id, name: c.name, sub: `#${c.rank} company · market value`, icon: icon('building'), value: c.value, kind: 'Company' }; }
   return null;
 }
@@ -381,7 +383,7 @@ function openSources() {
     </div>
     <ul class="note" style="padding-left:18px">${M.SOURCES.map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul>
     <p class="note">Notes: country GDP is in current US dollars at market exchange rates. Government debt = IMF debt-to-GDP ratio × World Bank GDP, both for 2025. Wealth per adult covers the 30 richest markets in the UBS report. Billionaire fortunes: Forbes real-time list. The big piles overlap and use different years, so they are not meant to be added up.</p>
-    <p class="note">Map: Natural Earth via world-atlas (public domain). Data licences: World Bank CC BY 4.0.</p>
+    <p class="note">Map: Natural Earth via world-atlas (public domain). Flags: flag-icons (MIT). Data licences: World Bank CC BY 4.0.</p>
     <button class="btn" data-close>Close</button>`);
 }
 
@@ -566,7 +568,7 @@ function renderPeople() {
     </div>
     <h2>Top 30<small>${esc(M.PEOPLE_SRC)}. Tap a name.</small></h2>
     <div class="list">${PEOPLE.map((p, i) => `<button class="item" data-open="person:${i}"><span class="rk">${p.rank}</span>
-      <span class="nm">${esc(p.name)}<small>${flag(p.iso2)} ${esc(p.src)}</small></span><span class="val">${money(p.value, true)}</span>
+      <span class="nm">${pflag(p.iso2)} ${esc(p.name)}<small>${esc(countryName(p.iso2))} · ${esc(p.src)}</small></span><span class="val">${money(p.value, true)}</span>
       <span class="bar"><i style="width:${(p.value / max * 100).toFixed(1)}%"></i></span></button>`).join('')}</div>`;
 }
 function richerThanNext() {
@@ -586,8 +588,8 @@ function fortuneFacts(v, name) {
 }
 function openPerson(i) {
   const p = PEOPLE[i]; if (!p) return;
-  openSheet(`<p class="sheet-title">${esc(p.name)}</p>
-    <div class="note">#${p.rank} richest · ${flag(p.iso2)} ${esc(countryName(p.iso2))} · ${esc(p.src)}</div>
+  openSheet(`<p class="sheet-title">${pflag(p.iso2, 'flag big')}${esc(p.name)}</p>
+    <div class="note">#${p.rank} richest · ${esc(countryName(p.iso2))} · ${esc(p.src)}</div>
     <div class="sheet-big">${money(p.value)}</div><div class="note mono">${digits(p.value)}</div>
     ${fortuneFacts(p.value, p.name)}
     <div class="row"><button class="btn gold" data-cmp="p:${i}">${icon('scale')} Compare</button><button class="btn" data-close>Close</button></div>
