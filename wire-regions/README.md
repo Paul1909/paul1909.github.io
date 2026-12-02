@@ -1,11 +1,11 @@
 # Wire Regions
 
-Wire Atlas for the inside of a country: Swiss cantons, Italian regions, Dutch provinces, Lithuanian counties and US states.
+Wire Atlas for the inside of a country: Swiss cantons, Italian regions, Dutch provinces, Lithuanian counties, US states and Argentine provinces.
 
 - The first page asks for a country. The game then stays inside it (the flag button on the map goes back).
 - Flat grey-line map, same colours as Wire Atlas. Drag, pinch or +/- to zoom, tap a region: it turns yellow and the card shows name, capital, flag and shape.
 - **Start quiz**: pick what to show and what to ask among the five (name, capital, flag, location, shape), in the country's own words
-  (e.g. Italy: nome, capoluogo, bandiera, posizione, forma). Italy and the US can be narrowed to an area.
+  (e.g. Italy: nome, capoluogo, bandiera, posizione, forma). Italy, the US and Argentina can be narrowed to an area.
 
 ## Files
 - `index.html`, `app.js` – the app

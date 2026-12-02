@@ -1,7 +1,7 @@
 {
   "name": "Wire Regions",
   "short_name": "Wire Regions",
-  "description": "Learn the cantons, regions, provinces, counties and states of five countries: name, capital, flag, location and shape.",
+  "description": "Learn the cantons, regions, provinces, counties and states of six countries: name, capital, flag, location and shape.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
