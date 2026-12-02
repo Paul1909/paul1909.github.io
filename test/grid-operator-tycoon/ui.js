@@ -240,6 +240,27 @@ function initDrawer() {
       U.tier = k; U.pend = null; refreshDrawer(); sfx('tick');
     }
   });
+  // Mouse users: the wheel scrolls the card row sideways, and the row can be dragged.
+  const db = $('drawerBody');
+  db.addEventListener('wheel', e => {
+    const row = e.target.closest('.cards');
+    if (!row || row.scrollWidth <= row.clientWidth) return;
+    e.preventDefault();
+    row.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  }, { passive: false });
+  let drag = null;
+  db.addEventListener('pointerdown', e => {
+    const row = e.target.closest('.cards');
+    if (row && e.pointerType === 'mouse' && row.scrollWidth > row.clientWidth) drag = { row, x: e.clientX, left: row.scrollLeft, moved: false };
+  });
+  addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    if (Math.abs(dx) > 5) { drag.moved = true; drag.row.classList.add('dragging'); }
+    if (drag.moved) drag.row.scrollLeft = drag.left - dx;
+  });
+  addEventListener('pointerup', () => { if (drag) { drag.row.classList.remove('dragging'); if (drag.moved) U.dragClick = performance.now(); drag = null; } });
+  db.addEventListener('click', e => { if (U.dragClick && performance.now() - U.dragClick < 80) { e.stopImmediatePropagation(); U.dragClick = 0; } }, true);
   $('drawerX').onclick = () => setTool(null);
   document.querySelectorAll('#toolbar [data-tool]').forEach(b => b.onclick = () => { setTool(b.dataset.tool); sfx('tick'); });
   document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { openPanel(b.dataset.p); sfx('tick'); });
