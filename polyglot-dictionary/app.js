@@ -88,6 +88,45 @@ function sayText(w, lang) {
 const exHTML = (w, lang) => esc(w.L[lang].ex).replace(/\*([^*]+)\*/g, '<mark>$1</mark>');
 const exText = (w, lang) => w.L[lang].ex.replace(/\*/g, '');
 
+/* ---------------- conjugation tables (verbs, every language) ---------------- */
+const CONJ = window.PD_CONJ || {};
+// [name shown on the tab, what it is used for]
+const TENSES = {
+  en: [['Present', 'present simple'], ['Past', 'past simple'], ['Perfect', 'present perfect'], ['Future', 'future with “will”']],
+  de: [['Präsens', 'present'], ['Präteritum', 'simple past, mostly written'], ['Perfekt', 'past, as people speak it'], ['Futur I', 'future']],
+  it: [['Presente', 'present'], ['Passato prossimo', 'past, a finished action'], ['Imperfetto', 'past, ongoing or a habit'], ['Futuro', 'future']],
+  lt: [['Esamasis', 'present'], ['Būtasis kartinis', 'past, one time'], ['Būtasis dažninis', 'past, used to'], ['Būsimasis', 'future']],
+};
+const PRON = { en: ['I', 'you', 'he/she/it', 'we', 'you', 'they'], de: ['ich', 'du', 'er/sie/es', 'wir', 'ihr', 'sie/Sie'],
+  it: ['io', 'tu', 'lui/lei', 'noi', 'voi', 'loro'], lt: ['aš', 'tu', 'jis/ji', 'mes', 'jūs', 'jie/jos'] };
+const IMPERS = { en: 'it', de: 'es', it: '', lt: '' };       // verbs used only in the 3rd person ("es regnet", "piove")
+const conjOf = (w, lang) => w.t === 'v' ? (CONJ[w.id] || {})[lang] || null : null;
+// which tables are open and which tense is picked, per language, remembered between words
+const conjUI = Object.assign({ open: {}, tense: {} }, store.get('conj', {}));
+const saveConjUI = () => store.set('conj', conjUI);
+function conjRows(c, lang) {
+  const f = c.t[conjUI.tense[lang] || 0].split('|');
+  return c.x ? [[IMPERS[lang], f[2]]] : f.map((x, i) => [PRON[lang][i], x]);
+}
+// what the speaker reads: "ich gehe. du gehst. …" (first pronoun of "er/sie/es")
+const conjSay = (c, lang) => conjRows(c, lang).map(([p, f]) => (p ? p.split('/')[0] + ' ' : '') + f).join('. ') + '.';
+function conjBody(c, lang) {
+  const ti = conjUI.tense[lang] || 0, [name, use] = TENSES[lang][ti], rows = conjRows(c, lang);
+  // singular on the left, plural on the right: 1st, 2nd, 3rd person top to bottom
+  const cells = c.x ? rows : [0, 3, 1, 4, 2, 5].map(i => rows[i]);
+  return `<div class="tenses">${TENSES[lang].map(([n], i) => `<button class="${i === ti ? 'on' : ''}" data-tense="${i}">${esc(n)}</button>`).join('')}</div>
+    <div class="ctrow"><p class="cuse"><b>${esc(name)}</b> · ${esc(use)}${c.x ? ' · only used as “' + esc((rows[0][0] ? rows[0][0] + ' ' : '') + rows[0][1]) + '”' : ''}</p>${spk(lang, 'conj', ' sm')}</div>
+    <div class="cgrid${c.x ? ' one' : ''}">${cells.map(([p, f]) => `<div>${p ? `<span>${esc(p)}</span> ` : ''}<b>${esc(f)}</b></div>`).join('')}</div>`;
+}
+function conjHTML(w, lang) {
+  const c = conjOf(w, lang);
+  if (!c) return '';
+  // name the infinitive only when it isn't simply the word above (sich freuen, farcela, keltis…)
+  const same = c.i === plain(w.L[lang].w.split(/,\s*/)[0]).replace(/^to /, '');
+  return `<details class="conj" data-lang="${lang}"${conjUI.open[lang] ? ' open' : ''}><summary>Conjugation${same ? '' : ` <small>${esc(c.i)}</small>`}</summary>
+    <div class="cbody">${conjBody(c, lang)}</div></details>`;
+}
+
 // Learning record per word and asked language: [right, wrong, last answer right 1/0]
 const stats = store.get('stats', {});
 const skey = (w, lang) => lang + ':' + w.id;
@@ -157,15 +196,33 @@ function cardHTML(w, order, meta = '', equal = false) {
       <div class="wrow"><div class="name">${html(w, lang)}</div>${spk(lang, 'word')}</div>
       ${hasNounInfo(w, lang) ? `<div class="cap"><span>Plural</span>${plHTML(w, lang)}</div>` : ''}
       ${e.ex ? `<div class="ex"><div class="exrow"><p class="exde">${exHTML(w, lang)}</p>${spk(lang, 'ex', ' sm')}</div></div>` : ''}
+      ${conjHTML(w, lang)}
     </div>`;
   }).join('');
   return blocks + `<div class="meta">${meta ? meta + ' · ' : ''}#${w.r} · ${TL[w.t].toLowerCase()}${w.t === 'n' ? ' · German ' + GENDER[w.L.de.g] : ''} · top ${topOf(w.r)}</div>`;
 }
-function wireCard(w, root = pane) {
-  root.querySelectorAll('.speak[data-lang]').forEach(b => b.onclick = () => {
+function bindSpeak(b, w) {
+  b.onclick = () => {
     blip0();
-    const lang = b.dataset.lang;
-    say(b.dataset.say === 'ex' ? exText(w, lang) : sayText(w, lang), lang, b);
+    const lang = b.dataset.lang, k = b.dataset.say;
+    say(k === 'ex' ? exText(w, lang) : k === 'conj' ? conjSay(conjOf(w, lang), lang) : sayText(w, lang), lang, b);
+  };
+}
+function wireCard(w, root = pane) {
+  root.querySelectorAll('.speak[data-lang]').forEach(b => bindSpeak(b, w));
+  root.querySelectorAll('details.conj').forEach(d => {
+    const lang = d.dataset.lang, body = d.querySelector('.cbody');
+    d.addEventListener('toggle', () => {
+      if (conjUI.open[lang] === d.open) return;
+      conjUI.open[lang] = d.open; saveConjUI(); blip0();
+      if (d.open) setTimeout(() => d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30);
+    });
+    body.addEventListener('click', e => {
+      const t = e.target.closest('[data-tense]'); if (!t) return;
+      conjUI.tense[lang] = +t.dataset.tense; saveConjUI(); blip0(); stopSpeaking();
+      body.innerHTML = conjBody(conjOf(w, lang), lang);
+      bindSpeak(body.querySelector('.speak'), w);
+    });
   });
 }
 // languages in the order the card shows them: `first`, then what the quiz shows, what it asks, the rest
@@ -192,6 +249,16 @@ const fold = t => t.toLowerCase().normalize('NFC').replace(/ä/g, 'ae').replace(
   .normalize('NFD').replace(/[̀-ͯ]/g, '');
 const norm = t => fold(t).replace(/[^a-z0-9]+/g, ' ').trim();
 const INDEX = ALL.map(w => ({ w, keys: LANGS.flatMap(l => [norm(w.L[l].w), norm(text(w, l)), norm(w.L[l].pl)]).map(k => k.replace(/^to /, '')) }));
+// every conjugated form → its verb; parts shared by several verbs (habe, will, sono, …) are left out
+const FORMS = (() => {
+  const m = new Map(), add = (k, w, f) => { if (k.length < 2) return; if (!m.has(k)) m.set(k, new Map()); m.get(k).set(w, f); };
+  for (const w of ALL) for (const l of LANGS) {
+    const c = conjOf(w, l); if (!c) continue;
+    for (const t of c.t) for (const f of t.split('|')) { const k = norm(f); add(k, w, f); k.split(' ').forEach(p => add(p, w, f)); }
+  }
+  for (const [k, v] of m) if (v.size > 2) m.delete(k);
+  return m;
+})();
 function scoreText(t, q) {
   if (!t) return Infinity;
   if (t === q) return 0;
@@ -207,6 +274,8 @@ function search(raw) {
     const best = Math.min(...e.keys.map(k => scoreText(k, q)));
     if (best < Infinity) out.push({ w: e.w, best });
   }
+  const seen = new Set(out.map(o => o.w));
+  for (const [w, f] of FORMS.get(q) || []) if (!seen.has(w)) { out.push({ w, best: 1.5, form: f }); seen.add(w); }
   out.sort((a, b) => a.best - b.best || a.w.r - b.w.r);
   return out.slice(0, 8);
 }
@@ -219,7 +288,7 @@ function showResults() {
   hits = search(v);
   if (!v.trim()) { resEl.hidden = true; resEl.innerHTML = ''; return; }
   resEl.innerHTML = hits.length ? hits.map((h, i) => `<li data-r="${h.w.r}"${i ? '' : ' class="on"'}>
-      <div><b>${html(h.w, 'de')} · ${html(h.w, 'it')} · ${html(h.w, 'lt')}</b><small>${esc(h.w.L.en.w)}</small></div></li>`).join('')
+      <div><b>${html(h.w, 'de')} · ${html(h.w, 'it')} · ${html(h.w, 'lt')}</b><small>${h.form ? `“${esc(h.form)}” is a form of · ` : ''}${esc(h.w.L.en.w)}</small></div></li>`).join('')
     : '<li class="none">No word found in the top 1000</li>';
   fitResults();
   resEl.hidden = false;
@@ -671,7 +740,7 @@ function next() {
 // Keyboard: 1-4 select, Enter confirms, Enter again moves on
 addEventListener('keydown', e => {
   if (mode !== 'quiz' || e.repeat) return;
-  if (e.key === 'Enter' && !/^(BUTTON|INPUT)$/.test(e.target.tagName)) {
+  if (e.key === 'Enter' && !/^(BUTTON|INPUT|SUMMARY)$/.test(e.target.tagName)) {
     if (quiz.answered) { e.preventDefault(); next(); }
     else if (cfg.mode === 'pick' && quiz.sel >= 0) { e.preventDefault(); answerPick(quiz.sel); }
   }
