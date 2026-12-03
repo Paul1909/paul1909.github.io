@@ -289,6 +289,15 @@ def g_aerosmith(k, a):
     return (record(k, a, 300, 104) +
             f'<path d="{bolt}" fill="{k}" stroke="{a}" stroke-width="14" stroke-linejoin="round" paint-order="stroke"/>')
 
+def g_trader(k, a):
+    # three rising candlesticks with a trend arrow: a trading screen at a glance
+    def candle(x, w1, w2, b1, b2, solid):
+        wick = f'<path d="M{x} {w1}V{b1}M{x} {b2}V{w2}" {S(k,18)} stroke-linecap="round"/>'
+        body = (f'<rect x="{x-34}" y="{b1}" width="68" height="{b2-b1}" rx="10" fill="{k}"/>' if solid else
+                f'<rect x="{x-34}" y="{b1+9}" width="68" height="{b2-b1-18}" rx="8" {T(k,.25)} {S(k,18)}/>')
+        return wick + body
+    return (candle(162, 250, 402, 290, 372, False) + candle(256, 184, 352, 220, 318, True) + candle(350, 112, 286, 146, 250, True))
+
 # slug, accent (same as the homepage card colour), glyph
 APPS = [
     ('matrix-message', '#00ff41', g_matrix), ('swatch', '#ff7a9c', g_swatch),
@@ -307,6 +316,7 @@ APPS = [
     ('polyglot-dictionary', '#ff6b4a', g_polyglot), ('say-nothing-generator', '#3b4cca', g_saynothing),
     ('jukebox/lucio-battisti', '#e8692a', g_battisti), ('where-is-all-the-money', '#1f9d5c', g_money),
     ('jukebox', '#d7263d', g_jukebox), ('jukebox/aerosmith', '#5d6f8c', g_aerosmith),
+    ('stock-trader-screensaver', '#13a86a', g_trader),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
