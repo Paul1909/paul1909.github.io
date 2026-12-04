@@ -12,7 +12,7 @@ const store = {
 
 /* ---------------- data ---------------- */
 const META = window.WR_META, GEO = window.WR_GEO, FX = window.WR_FLAGEXT || {};
-const ORDER = ['CH', 'IT', 'NL', 'LT', 'US', 'AR'];
+const ORDER = ['CH', 'IT', 'NL', 'LT', 'US', 'AR', 'ES'];
 const WATER = '#d4ebfa', Y = '#ffd400', NEIGH = '#f0f0f2';
 
 // Path2D from rings of integer coordinates (x10)
