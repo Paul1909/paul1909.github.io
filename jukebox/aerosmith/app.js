@@ -50,6 +50,10 @@ $('vibeBtn').onclick = () => { vibeOn = !vibeOn; store.set('vibe', vibeOn); pain
 paintToggles();
 const buzz = ms => { if (vibeOn) navigator.vibrate?.(ms); };
 
+// iPhone: Web Audio would put the page in 'ambient' mode, where the ring/silent switch mutes
+// the song clips too. 'playback' makes it behave like a music app (Safari 16.4+).
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+
 /* ---------------- sound effects (Web Audio, no files) ---------------- */
 let ac;
 function fx(kind) {
