@@ -835,6 +835,19 @@ function renderProgress() {
   const G = showAllGains ? gains : gains.slice(0, 8);
   el.innerHTML = `
     <header class="top"><h1>Progress</h1><button class="btn small" data-act="share">${I.share}Share</button></header>
+    <div class="card">
+      <h2>Training days</h2>
+      <div class="chips" style="margin:10px 0 4px">${years.map(y => `<button class="chip" data-year="${y}" aria-pressed="${y === progYear}">${y}</button>`).join('')}</div>
+      <p class="sub"><b style="color:var(--text)">${yearKeys.length}</b> trainings in ${progYear}${yearKeys.length ? ` · ${fmtTonnes(yearKeys.reduce((a, k) => a + dayVol(db.days[k]), 0))} lifted` : ''}</p>
+      <div class="chart" id="heat"></div>
+      <div class="legend heat-legend">Less <span><i style="background:var(--heat0)"></i><i style="background:var(--heat1)"></i><i style="background:var(--heat2)"></i><i style="background:var(--heat3)"></i><i style="background:var(--heat4)"></i></span> More volume · tap a day to open it</div>
+    </div>
+
+    <div class="card">
+      <h2>Volume per month</h2><p class="sub">Everything you lifted: sets × reps × kg.</p>
+      <div class="chart" id="vchart"></div>
+    </div>
+
     <div class="stats">
       <div class="stat"><b>${keys.length}</b><span>trainings</span></div>
       <div class="stat"><b>${keys.filter(k => k.startsWith(thisYear)).length}</b><span>in ${thisYear}</span></div>
@@ -856,20 +869,7 @@ function renderProgress() {
         <button class="gain" data-ex="${esc(g.id)}"><div class="top"><span class="nm">${esc(g.n)}</span><span class="v">${fmtN(g.first.max)} → <b>${fmtN(g.last.max)} kg</b> · ${p >= 0 ? '+' : ''}${p}%</span></div>
         <div class="track"><div class="base"></div><div class="span" style="left:${Math.min(a, b)}%;width:${Math.abs(b - a)}%"></div><div class="a" style="left:${a}%"></div><div class="b" style="left:${b}%"></div></div></button>`; }).join('')}</div>
       ${gains.length > 8 ? `<button class="btn small ghost block" data-act="allgains" style="margin-top:6px">${showAllGains ? 'Show fewer' : `Show all ${gains.length}`}</button>` : ''}
-    </div>` : ''}
-
-    <div class="card">
-      <h2>Training days</h2>
-      <div class="chips" style="margin:10px 0 4px">${years.map(y => `<button class="chip" data-year="${y}" aria-pressed="${y === progYear}">${y}</button>`).join('')}</div>
-      <p class="sub"><b style="color:var(--text)">${yearKeys.length}</b> trainings in ${progYear}${yearKeys.length ? ` · ${fmtTonnes(yearKeys.reduce((a, k) => a + dayVol(db.days[k]), 0))} lifted` : ''}</p>
-      <div class="chart" id="heat"></div>
-      <div class="legend heat-legend">Less <span><i style="background:var(--heat0)"></i><i style="background:var(--heat1)"></i><i style="background:var(--heat2)"></i><i style="background:var(--heat3)"></i><i style="background:var(--heat4)"></i></span> More volume · tap a day to open it</div>
-    </div>
-
-    <div class="card">
-      <h2>Volume per month</h2><p class="sub">Everything you lifted: sets × reps × kg.</p>
-      <div class="chart" id="vchart"></div>
-    </div>`;
+    </div>` : ''}`;
 
   const pts = hist.map(s => ({ t: +parseKey(s.d), y: progMode === 'max' ? s.max : s.vol, d: s.d, sub: summary(s.sets) }));
   lineChart($('#pchart', el), pts, progMode === 'max' ? {} : { fmt: v => fmtThousands(v) + ' kg' });
@@ -889,7 +889,7 @@ function renderProgress() {
     const b = e.target.closest('[data-mode],[data-year],[data-act],[data-ex],[data-hday]'); if (!b) return;
     if (b.dataset.mode) { progMode = b.dataset.mode; renderProgress(); }
     else if (b.dataset.year) { progYear = +b.dataset.year; renderProgress(); }
-    else if (b.dataset.ex) { progEx = b.dataset.ex; renderProgress(); $('#tabs').scrollTo({ top: 0, behavior: 'smooth' }); }
+    else if (b.dataset.ex) { progEx = b.dataset.ex; renderProgress(); const c = $('#pex'); if (c) $('#tabs').scrollTo({ top: c.closest('.card').offsetTop - 12, behavior: 'smooth' }); }
     else if (b.dataset.hday) { selDay = b.dataset.hday; const d = parseKey(selDay); calMonth = new Date(d.getFullYear(), d.getMonth(), 1); go('cal'); }
     else if (b.dataset.act === 'allgains') { showAllGains = !showAllGains; renderProgress(); }
     else if (b.dataset.act === 'share') shareRecap();
@@ -900,7 +900,7 @@ function heatmap(el, year) {
   const vols = doneKeys().map(k => dayVol(db.days[k])).filter(v => v > 0).sort((a, b) => a - b);
   const q = p => vols.length ? vols[Math.min(vols.length - 1, Math.floor(p * vols.length))] : 0;
   const t1 = q(.25), t2 = q(.5), t3 = q(.75);
-  const lvl = v => v <= t1 ? 1 : v <= t2 ? 2 : v <= t3 ? 3 : 4;
+  const lvl = v => t3 <= t1 ? 3 : v <= t1 ? 1 : v <= t2 ? 2 : v <= t3 ? 3 : 4; // all equal: one solid colour
   const cols = W >= 520 ? 6 : 4, gx = 12, mw = (W - gx * (cols - 1)) / cols, cs = Math.floor((mw - 6) / 7), step = cs + 1;
   const mh = 16 + step * 6 + 10, rows = Math.ceil(12 / cols), H = rows * mh;
   let s = '', hits = [];
