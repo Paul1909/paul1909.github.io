@@ -1058,21 +1058,61 @@ function buildRecap(keys, gains) {
   x.fillStyle = '#9aa1ad'; x.font = F(600, 32); x.fillText(GAME_URL.replace(/^https?:\/\//, ''), 80, 1280, 920);
   return toBlob(c);
 }
-async function shareFiles(blob, fname, text, title) {
+// msg never contains the link: it is added once, in the way each share target handles best
+async function shareFiles(blob, fname, msg, title) {
   const file = blob && new File([blob], fname, { type: blob.type || 'image/png' });
   try {
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], text });
-    if (navigator.share) return await navigator.share({ title, text, url: GAME_URL });
+    // with a picture, the link goes inside the text (WhatsApp and others drop the url field next to files)
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], text: `${msg}\n${GAME_URL}` });
+    if (navigator.share) return await navigator.share({ title, text: msg, url: GAME_URL });
   } catch (e) { if (e && e.name === 'AbortError') return; }
   if (blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; a.click(); }
-  try { await navigator.clipboard.writeText(text); toast('Link copied'); } catch { toast(GAME_URL); }
+  try { await navigator.clipboard.writeText(`${msg} ${GAME_URL}`); toast('Link copied'); } catch { toast(GAME_URL); }
 }
 async function shareRecap() {
   const blob = recap ? await recap : null;
-  const k = doneKeys();
-  shareFiles(blob, 'iron-log-progress.png', `${k.length} trainings logged in Iron Log. Track yours: ${GAME_URL}`, 'Iron Log');
+  shareFiles(blob, 'iron-log-progress.png', `💪 ${doneKeys().length} trainings logged in Iron Log. Track yours:`, 'Iron Log');
 }
-const shareApp = () => shareFiles(null, '', `Iron Log: a simple gym logbook that works offline. ${GAME_URL}`, 'Iron Log');
+// colourful promo card for "Share app", drawn ahead of time so the share sheet opens instantly
+let promo = null;
+function buildPromo() {
+  return new Promise(res => {
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
+    const x = c.getContext('2d'), F = (w, z) => `${w} ${z}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+    const draw = icon => {
+      // sunset sky
+      const g = x.createLinearGradient(0, 0, 0, 1350);
+      g.addColorStop(0, '#2b0b4a'); g.addColorStop(.42, '#ff3d8b'); g.addColorStop(.7, '#ff8f3d'); g.addColorStop(1, '#ffc66b');
+      x.fillStyle = g; x.fillRect(0, 0, 1080, 1350);
+      // big sun with retro stripes
+      x.save(); x.beginPath(); x.arc(540, 430, 330, 0, 7); x.clip();
+      const sg = x.createLinearGradient(0, 100, 0, 760); sg.addColorStop(0, '#ffe08a'); sg.addColorStop(1, '#ff5f8f');
+      x.fillStyle = sg; x.fillRect(200, 90, 680, 680);
+      x.fillStyle = 'rgba(255,61,139,.55)'; for (let i = 0; i < 7; i++) x.fillRect(200, 520 + i * 36, 680, 6 + i * 3);
+      x.restore();
+      // icon
+      if (icon) { x.save(); x.shadowColor = 'rgba(40,0,60,.45)'; x.shadowBlur = 40; x.shadowOffsetY = 16;
+        const s = 260, ix = 540 - s / 2, iy = 300 - s / 2, r = 60;
+        x.beginPath(); x.moveTo(ix + r, iy); x.arcTo(ix + s, iy, ix + s, iy + s, r); x.arcTo(ix + s, iy + s, ix, iy + s, r); x.arcTo(ix, iy + s, ix, iy, r); x.arcTo(ix, iy, ix + s, iy, r); x.closePath();
+        x.clip(); x.drawImage(icon, ix, iy, s, s); x.restore(); }
+      x.textAlign = 'center';
+      x.fillStyle = '#ffffff'; x.font = F(900, 150); x.shadowColor = 'rgba(60,0,60,.35)'; x.shadowBlur = 24; x.fillText('IRON LOG', 540, 600); x.shadowBlur = 0;
+      x.font = F(700, 50); x.fillText('The gym log that gets out of your way', 540, 675, 980);
+      // feature card
+      const cx = 90, cy = 740, cw = 900, ch = 400;
+      x.fillStyle = 'rgba(30,6,48,.62)'; x.beginPath(); x.roundRect ? x.roundRect(cx, cy, cw, ch, 44) : x.rect(cx, cy, cw, ch); x.fill();
+      x.textAlign = 'left'; x.font = F(700, 46); x.fillStyle = '#fff2f8';
+      [['📅', 'One tap logs your usual training'], ['📈', 'Watch every weight go up'], ['🏋️', '870+ exercises with photos'], ['📴', 'Free · offline · no account']]
+        .forEach(([e, t], i) => { const y = cy + 92 + i * 88; x.font = F(400, 54); x.fillText(e, cx + 50, y); x.font = F(700, 46); x.fillText(t, cx + 140, y, cw - 180); });
+      // call to action
+      x.textAlign = 'center'; x.fillStyle = '#2b0b4a'; x.font = F(800, 44); x.fillText('Try it free ↓', 540, 1215);
+      x.font = F(700, 38); x.fillText(GAME_URL.replace(/^https?:\/\//, '').replace(/\/$/, ''), 540, 1275, 980);
+      c.toBlob(res, 'image/png');
+    };
+    const img = new Image(); img.onload = () => draw(img); img.onerror = () => draw(null); img.src = 'icon-512.png';
+  });
+}
+const shareApp = async () => { const blob = await (promo ||= buildPromo()); shareFiles(blob, 'iron-log.png', '💪 I log my gym sessions with Iron Log: one tap per training, charts of every weight going up, 870+ exercises with photos. Free and works offline. Try it:', 'Iron Log'); };
 
 /* ---------------- me tab ---------------- */
 function bmiInfo() {
@@ -1083,6 +1123,7 @@ function bmiInfo() {
   return { b, cat, lo: 18.5 * h * h, hi: 24.9 * h * h };
 }
 function renderMe() {
+  promo ||= buildPromo();
   const el = $('#tab-me'), p = db.profile, bmi = bmiInfo(), photo = store.get('photo', '');
   const pos = bmi ? Math.min(100, Math.max(0, (bmi.b - 15) / 25 * 100)) : 0;
   const bw = [...db.bw].sort((a, b) => a.d < b.d ? -1 : 1);
