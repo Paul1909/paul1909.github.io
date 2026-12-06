@@ -1111,7 +1111,7 @@ function toKey(s) {
   return null;
 }
 async function importFile() {
-  const file = await pickFile('.json,.csv,.txt,application/json,text/csv'); if (!file) return;
+  const file = await pickFile(''); if (!file) return; // no filter: some Android pickers grey out .json files
   const text = await file.text();
   if (/^\s*\{/.test(text)) return importBackup(text);
   importCsv(text);
