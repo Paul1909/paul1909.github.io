@@ -224,7 +224,7 @@ function go(t) {
   renderTab();
   $('#tabs').scrollTop = 0;
 }
-function renderTab() { ({ cal: renderCal, routines: renderRoutines, progress: renderProgress, me: renderMe })[tab](); }
+function renderTab() { ({ cal: renderCal, day: renderDay, routines: renderRoutines, progress: renderProgress, me: renderMe })[tab](); }
 
 function pushPage(render, onClose) {
   const el = document.createElement('div');
@@ -339,23 +339,61 @@ function renderCal() {
       ${calGrid(m, k => k === selDay ? 'sel' : '')}
       <div class="month-stats"><span><b class="num">${inMonth}</b> trainings in ${MONTH[m.getMonth()]}</span><span><b class="num">${inYear}</b> in ${m.getFullYear()}</span></div>
     </div>
-    <div class="card" id="daycard">${dayCard(selDay)}</div>
-    ${!Object.keys(db.days).length ? `<p class="empty">Tap a day, then add exercises or log one of your routines.<br>Coming from another app? Import a spreadsheet under <b>Me → Your data</b>.</p>` : ''}`;
+    ${!Object.keys(db.days).length ? `<p class="empty">Tap a day to open it, then add exercises or log one of your routines.<br>Coming from another app? Import a spreadsheet under <b>Me → Your data</b>.</p>` : ''}`;
   swipeMonths($('#calcard', el), dir => { calMonth = new Date(m.getFullYear(), m.getMonth() + dir, 1); renderCal(); });
   el.onclick = e => {
     const b = e.target.closest('[data-day],[data-act]'); if (!b) return;
-    if (b.dataset.day) { selDay = b.dataset.day; const d = parseKey(selDay); if (d.getMonth() !== m.getMonth()) calMonth = new Date(d.getFullYear(), d.getMonth(), 1); renderCal(); return; }
+    if (b.dataset.day) { selDay = b.dataset.day; const d = parseKey(selDay); calMonth = new Date(d.getFullYear(), d.getMonth(), 1); go('day'); return; }
     const a = b.dataset.act;
     if (a === 'prev' || a === 'next') { calMonth = new Date(m.getFullYear(), m.getMonth() + (a === 'next' ? 1 : -1), 1); renderCal(); }
     else if (a === 'today') { selDay = todayKey(); calMonth = new Date(); calMonth.setDate(1); renderCal(); }
     else if (a === 'jump') jumpSheet();
     else if (a === 'me') go('me');
+  };
+}
+
+/* ---------------- today tab: one day's training, focused ---------------- */
+const shiftDay = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return keyOf(d); };
+let lpSuppress = false;
+function renderDay() {
+  const el = $('#tab-day'), k = selDay, t = todayKey(), d = parseKey(k);
+  const big = k === t ? 'Today' : relDate(k) === 'Yesterday' ? 'Yesterday' : `${DAYNAME[d.getDay()].slice(0, 3)} ${d.getDate()} ${MON[d.getMonth()]}`;
+  el.innerHTML = `
+    <header class="top"><div class="grow"><h1>${esc(big)}</h1><div class="sub">${esc(longDate(k))}${d.getFullYear() !== new Date().getFullYear() ? '' : ' ' + d.getFullYear()}</div></div>
+      ${k !== t ? '<button class="btn small" data-act="today">Today</button>' : ''}
+      <button class="iconbtn" data-act="prevday" aria-label="Previous day">${I.back}</button>
+      <button class="iconbtn" data-act="nextday" aria-label="Next day">${I.next}</button></header>
+    <div class="card" id="daycard">${dayCard(k)}</div>`;
+  swipeMonths($('#daycard', el), dir => { selDay = shiftDay(selDay, dir); renderDay(); });
+  el.onclick = e => {
+    if (lpSuppress) { lpSuppress = false; return; }
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const a = b.dataset.act;
+    if (a === 'today') { selDay = todayKey(); renderDay(); }
+    else if (a === 'prevday' || a === 'nextday') { selDay = shiftDay(selDay, a === 'nextday' ? 1 : -1); renderDay(); }
     else dayAction(a, b, selDay);
   };
+  // long-press an exercise: mark done / not done
+  let lp = null;
+  const cancel = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
+  el.onpointerdown = e => {
+    const row = e.target.closest('.ex-item[data-act="edit"]'); if (!row) return;
+    cancel();
+    lp = { x: e.clientX, y: e.clientY, t: setTimeout(() => {
+      lp = null; lpSuppress = true; setTimeout(() => { lpSuppress = false; }, 700);
+      const it = getDay(selDay) && getDay(selDay).items[+row.dataset.i]; if (!it) return;
+      it.done = !it.done; save(); navigator.vibrate?.(35);
+      const all = getDay(selDay).items.every(i => i.done);
+      renderDay(); toast(it.done ? (all ? 'All exercises done ✅' : 'Done ✅') : 'Marked as not done');
+    }, 480) };
+  };
+  el.onpointermove = e => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) cancel(); };
+  el.onpointerup = el.onpointercancel = el.onpointerleave = cancel;
+  el.oncontextmenu = e => { if (e.target.closest('.ex-item')) e.preventDefault(); };
 }
 function dayCard(k) {
   const day = getDay(k), items = day ? day.items : [];
-  const head = `<div class="day-head"><div class="grow"><h2>${esc(relDate(k))}</h2><div class="sub">${items.length ? esc(day.title || 'Training') + ' · ' + items.length + ' exercise' + (items.length > 1 ? 's' : '') : (k > todayKey() ? 'Nothing planned' : 'Nothing logged')}</div></div>${items.length ? `<button class="iconbtn" data-act="daymenu" aria-label="Training options">${I.more}</button>` : ''}</div>`;
+  const head = `<div class="day-head"><div class="grow"><h2>${items.length ? esc(day.title || 'Training') : (k > todayKey() ? 'Nothing planned' : 'Nothing logged')}</h2><div class="sub">${items.length ? items.length + ' exercise' + (items.length > 1 ? 's' : '') : 'Log a routine or add exercises'}</div></div>${items.length ? `<button class="iconbtn" data-act="daymenu" aria-label="Training options">${I.more}</button>` : ''}</div>`;
   if (!items.length) {
     return head + (db.routines.length ? `<div class="label" style="margin-top:16px">Log a routine</div><div class="routine-chips">${db.routines.map(r => `<button class="rchip" data-act="apply" data-id="${r.id}">${esc(r.name)}</button>`).join('')}</div>` : '') +
       `<div class="actions"><button class="btn pri" data-act="add">${I.plus}Add exercise</button>${doneKeys().length ? `<button class="btn" data-act="copyfrom">${I.copy}Copy a day</button>` : ''}</div>`;
@@ -364,7 +402,7 @@ function dayCard(k) {
   const allDone = items.every(it => it.done), nDone = items.filter(it => it.done).length;
   return head + `<div class="sub" style="margin-top:2px">${sets} sets${vol ? ' · ' + fmtTonnes(vol) + ' lifted' : ''}</div>` +
     (allDone ? `<div class="alldone">✅ All exercises done</div>` : '') + itemList(items) +
-    (allDone ? '' : `<button class="btn pri block" data-act="alldone" style="margin-top:6px">✅ Mark all as done${nDone ? ` (${items.length - nDone} left)` : ''}</button>`) +
+    (allDone ? '' : `<p class="sub" style="font-size:13px;margin:2px 4px 8px">Tip: long-press an exercise to tick it off.</p><button class="btn pri block" data-act="alldone" style="margin-top:6px">✅ Mark all as done${nDone ? ` (${items.length - nDone} left)` : ''}</button>`) +
     `<div class="actions"><button class="btn" data-act="add">${I.plus}Add exercise</button><button class="btn" data-act="dup">${I.copy}Duplicate</button></div>`;
 }
 const itemList = items => `<div class="ex-list">${items.map((it, i) => `<button class="ex-item" data-act="edit" data-i="${i}"><span class="thumbwrap">${thumb(it.ex)}${it.done ? '<i class="ok" aria-label="done">✓</i>' : ''}</span><span class="grow"><div class="nm">${esc(ex(it.ex).n)}</div><div class="sm num">${esc(summary(it.sets))}</div></span><span class="chev">${I.next}</span></button>`).join('')}</div>`;
@@ -715,7 +753,7 @@ function openRoutine(id) {
         selDay = k; const d = parseKey(k); calMonth = new Date(d.getFullYear(), d.getMonth(), 1);
         if (getDay(k) && getDay(k).items.length) { const v = await choose(relDate(k) + ' already has a training', '', [{ v: 'replace', label: 'Replace it', icon: I.swap }, { v: 'add', label: 'Add to it', icon: I.plus }]); if (!v) return; applyRoutine(r, k, v); }
         else applyRoutine(r, k);
-        await navBack(); go('cal');
+        await navBack(); go('day');
       }
       if (a === 'menu') {
         const v = await choose(r.name, '', [{ v: 'rename', label: 'Rename', icon: I.edit }, { v: 'copy', label: 'Duplicate routine', icon: I.copy }, { v: 'del', label: 'Delete routine', icon: I.trash, danger: true }]);
@@ -890,7 +928,7 @@ function renderProgress() {
     if (b.dataset.mode) { progMode = b.dataset.mode; renderProgress(); }
     else if (b.dataset.year) { progYear = +b.dataset.year; renderProgress(); }
     else if (b.dataset.ex) { progEx = b.dataset.ex; renderProgress(); const c = $('#pex'); if (c) $('#tabs').scrollTo({ top: c.closest('.card').offsetTop - 12, behavior: 'smooth' }); }
-    else if (b.dataset.hday) { selDay = b.dataset.hday; const d = parseKey(selDay); calMonth = new Date(d.getFullYear(), d.getMonth(), 1); go('cal'); }
+    else if (b.dataset.hday) { selDay = b.dataset.hday; const d = parseKey(selDay); calMonth = new Date(d.getFullYear(), d.getMonth(), 1); go('day'); }
     else if (b.dataset.act === 'allgains') { showAllGains = !showAllGains; renderProgress(); }
     else if (b.dataset.act === 'share') shareRecap();
   };
@@ -1242,7 +1280,7 @@ async function saveAllPictures() {
 }
 
 /* ---------------- start ---------------- */
-$('nav.bar').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; if (stack.length || sheet) { history.go(-(stack.length + (sheet ? 1 : 0))); setTimeout(() => go(b.dataset.go), 60); } else go(b.dataset.go); };
+$('nav.bar').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; if (b.dataset.go === 'day') selDay = todayKey(); if (stack.length || sheet) { history.go(-(stack.length + (sheet ? 1 : 0))); setTimeout(() => go(b.dataset.go), 60); } else go(b.dataset.go); };
 
 (async () => {
   try {
@@ -1251,6 +1289,6 @@ $('nav.bar').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) r
     EXLIST.forEach(e => EX[e.i] = e);
   } catch { toast('Exercise list could not load'); }
   $('#boot').remove();
-  go('cal');
+  go('day');
   setTimeout(() => cacheImgs(usedIds()), 1500);
 })();
