@@ -1092,7 +1092,6 @@ function renderMe() {
       <input class="input" data-p="name" value="${esc(p.name)}" placeholder="Your name" style="text-align:center;max-width:260px;font-size:20px;font-weight:700;background:transparent;border-color:transparent">
     </div>
     <div class="card">
-      <div class="field"><span>Sex</span><div class="seg">${[['m', 'Male'], ['f', 'Female'], ['x', 'Other']].map(([v, l]) => `<button data-sex="${v}" aria-pressed="${p.sex === v}">${l}</button>`).join('')}</div></div>
       <div class="two">
         <label class="field"><span>Height (cm)</span><input class="input num" data-p="height" inputmode="decimal" value="${esc(p.height)}" placeholder="180"></label>
         <label class="field"><span>Weight (kg)</span><input class="input num" data-p="weight" inputmode="decimal" value="${esc(p.weight)}" placeholder="80"></label>
@@ -1121,8 +1120,7 @@ function renderMe() {
     if (i.dataset.p === 'weight') i.onchange = () => { const w = num(i.value); if (w > 20) { const t = todayKey(); db.bw = db.bw.filter(x => x.d !== t).concat({ d: t, kg: w }); save(); renderMe(); } };
   });
   el.onclick = async e => {
-    const b = e.target.closest('[data-act],[data-sex]'); if (!b) return;
-    if (b.dataset.sex) { p.sex = p.sex === b.dataset.sex ? '' : b.dataset.sex; save(); return renderMe(); }
+    const b = e.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act;
     if (a === 'photo') return changePhoto();
     if (a === 'shareapp') return shareApp();
@@ -1162,7 +1160,7 @@ function bmiBlock(bmi, pos) {
     <div class="bmi-scale">${segs.map(([a, b, c]) => `<div style="flex:${b - a};background:${c}"></div>`).join('')}</div>
     <div class="bmi-marker"><i style="left:${pos}%"></i></div>
     <div class="bmi-labels">${segs.map(([a, b], i) => `<span style="flex:${b - a}">${['Under', 'Normal', 'Over', 'Obese'][i]}</span>`).join('')}</div>
-    <p class="sub" style="margin-top:12px;font-size:13px">The healthy range for your height is ${bmi.lo.toFixed(0)}–${bmi.hi.toFixed(0)} kg. BMI uses the same formula for men and women, and it can't tell muscle from fat, so it reads high for people who lift.</p>`;
+    <p class="sub" style="margin-top:12px;font-size:13px">Healthy range for your height: ${bmi.lo.toFixed(0)}–${bmi.hi.toFixed(0)} kg. BMI can't tell muscle from fat, so it reads high for people who lift.</p>`;
 }
 function pickFile(accept) {
   return new Promise(res => { const f = $('#file'); f.value = ''; f.accept = accept; f.onchange = () => res(f.files[0] || null); f.click(); });
