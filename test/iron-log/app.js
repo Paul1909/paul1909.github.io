@@ -179,8 +179,30 @@ function search(q, mus, eq, flags) {
   return (full.length >= 8 || !toks.length ? full : res).map(r => r.e);
 }
 
+// Common names in Strong / Hevy exports -> the best picture in the library, by equipment in brackets
+const PREFER_RAW = {"bench press":{"_":"Barbell_Bench_Press_-_Medium_Grip","dumbbell":"Dumbbell_Bench_Press","machine":"Machine_Bench_Press","smith machine":"Smith_Machine_Bench_Press"},"incline bench press":{"_":"Barbell_Incline_Bench_Press_-_Medium_Grip","dumbbell":"Incline_Dumbbell_Press","smith machine":"Smith_Machine_Incline_Bench_Press"},"decline bench press":{"_":"Decline_Barbell_Bench_Press","dumbbell":"Decline_Dumbbell_Bench_Press"},"chest press":{"_":"Machine_Bench_Press","cable":"Cable_Chest_Press"},"chest fly":{"_":"Dumbbell_Flyes","cable":"Cable_Crossover","machine":"Butterfly"},"pec deck":{"_":"Butterfly"},"cable crossover":{"_":"Cable_Crossover"},"squat":{"_":"Barbell_Squat","dumbbell":"Dumbbell_Squat","smith machine":"Smith_Machine_Squat","bodyweight":"Bodyweight_Squat"},"front squat":{"_":"Front_Barbell_Squat"},"goblet squat":{"_":"Goblet_Squat"},"hack squat":{"_":"Hack_Squat"},"bulgarian split squat":{"_":"Split_Squat_with_Dumbbells"},"split squat":{"_":"Split_Squat_with_Dumbbells"},"deadlift":{"_":"Barbell_Deadlift","trap bar":"Trap_Bar_Deadlift","dumbbell":"Stiff-Legged_Dumbbell_Deadlift"},"romanian deadlift":{"_":"Romanian_Deadlift","dumbbell":"Stiff-Legged_Dumbbell_Deadlift"},"sumo deadlift":{"_":"Sumo_Deadlift"},"overhead press":{"_":"Standing_Military_Press","dumbbell":"Dumbbell_Shoulder_Press","machine":"Machine_Shoulder_Military_Press"},"shoulder press":{"_":"Dumbbell_Shoulder_Press","machine":"Machine_Shoulder_Military_Press","barbell":"Barbell_Shoulder_Press","smith machine":"Smith_Machine_Overhead_Shoulder_Press"},"arnold press":{"_":"Arnold_Dumbbell_Press"},"leg press":{"_":"Leg_Press"},"leg extension":{"_":"Leg_Extensions"},"leg curl":{"_":"Lying_Leg_Curls"},"lying leg curl":{"_":"Lying_Leg_Curls"},"seated leg curl":{"_":"Seated_Leg_Curl"},"lat pulldown":{"_":"Wide-Grip_Lat_Pulldown"},"pull up":{"_":"Pullups"},"pullup":{"_":"Pullups"},"chin up":{"_":"Chin-Up"},"seated row":{"_":"Seated_Cable_Rows"},"seated cable row":{"_":"Seated_Cable_Rows"},"cable row":{"_":"Seated_Cable_Rows"},"bent over row":{"_":"Bent_Over_Barbell_Row","dumbbell":"Bent_Over_Two-Dumbbell_Row"},"dumbbell row":{"_":"One-Arm_Dumbbell_Row"},"t bar row":{"_":"T-Bar_Row_with_Handle"},"bicep curl":{"_":"Dumbbell_Bicep_Curl","barbell":"Barbell_Curl","cable":"Standing_Biceps_Cable_Curl","machine":"Machine_Bicep_Curl","ez bar":"EZ-Bar_Curl"},"biceps curl":{"_":"Dumbbell_Bicep_Curl","barbell":"Barbell_Curl","cable":"Standing_Biceps_Cable_Curl","machine":"Machine_Bicep_Curl"},"hammer curl":{"_":"Hammer_Curls"},"preacher curl":{"_":"Preacher_Curl"},"triceps pushdown":{"_":"Triceps_Pushdown"},"tricep pushdown":{"_":"Triceps_Pushdown"},"triceps rope pushdown":{"_":"Triceps_Pushdown_-_Rope_Attachment"},"triceps extension":{"_":"Standing_Dumbbell_Triceps_Extension","cable":"Triceps_Overhead_Extension_with_Rope","machine":"Machine_Triceps_Extension"},"skullcrusher":{"_":"EZ-Bar_Skullcrusher"},"skull crusher":{"_":"EZ-Bar_Skullcrusher"},"lateral raise":{"_":"Side_Lateral_Raise","cable":"Cable_Seated_Lateral_Raise"},"front raise":{"_":"Front_Dumbbell_Raise"},"reverse fly":{"_":"Reverse_Flyes","machine":"Reverse_Machine_Flyes","cable":"Cable_Rear_Delt_Fly"},"rear delt fly":{"_":"Reverse_Flyes","machine":"Reverse_Machine_Flyes"},"face pull":{"_":"Face_Pull"},"shrug":{"_":"Barbell_Shrug","dumbbell":"Dumbbell_Shrug"},"upright row":{"_":"Upright_Barbell_Row"},"hip thrust":{"_":"Barbell_Hip_Thrust"},"glute bridge":{"_":"Barbell_Glute_Bridge","bodyweight":"Butt_Lift_Bridge"},"calf raise":{"_":"Standing_Calf_Raises"},"standing calf raise":{"_":"Standing_Calf_Raises"},"seated calf raise":{"_":"Seated_Calf_Raise"},"hip abductor":{"_":"Thigh_Abductor"},"hip adductor":{"_":"Thigh_Adductor"},"plank":{"_":"Plank"},"crunch":{"_":"Crunches","machine":"Ab_Crunch_Machine","cable":"Cable_Crunch"},"cable crunch":{"_":"Cable_Crunch"},"push up":{"_":"Pushups"},"dip":{"_":"Dips_-_Triceps_Version"},"lunge":{"_":"Dumbbell_Lunges","barbell":"Barbell_Lunge","bodyweight":"Bodyweight_Walking_Lunge"},"walking lunge":{"_":"Bodyweight_Walking_Lunge","dumbbell":"Dumbbell_Lunges","barbell":"Barbell_Walking_Lunge"},"back extension":{"_":"Hyperextensions_Back_Extensions"},"hyperextension":{"_":"Hyperextensions_Back_Extensions"},"russian twist":{"_":"Russian_Twist"},"hanging leg raise":{"_":"Hanging_Leg_Raise"},"ab wheel":{"_":"Ab_Roller"},"good morning":{"_":"Good_Morning"},"farmer walk":{"_":"Farmers_Walk"},"kettlebell swing":{"_":"One-Arm_Kettlebell_Swings"}};
+let PREFER = null;
+function preferId(name) {
+  if (!PREFER) { PREFER = {}; for (const [k, v] of Object.entries(PREFER_RAW)) PREFER[norm(k).split(' ').map(stem).join(' ')] = v; }
+  const m = String(name).match(/^(.*?)\s*\(([^)]*)\)\s*$/);
+  const base = (m ? m[1] : name).split(/\s+-\s+/)[0], equip = m ? norm(m[2]) : '';
+  const key = t => norm(t).split(' ').map(stem).join(' ');
+  let p = PREFER[key(base)], e = equip;
+  if (!p) { // FitNotes-style names put the equipment in the name: "Flat Barbell Bench Press", "Seated Calf Raise Machine"
+    let t = norm(base).replace(/^flat /, '');
+    for (const q of ['smith machine', 'ez bar', 'barbell', 'dumbbell', 'cable', 'machine', 'kettlebell']) {
+      if (t.startsWith(q + ' ')) { e = e || q; t = t.slice(q.length + 1); }
+      if (t.endsWith(' ' + q)) { e = e || q; t = t.slice(0, -q.length - 1); }
+    }
+    p = PREFER[key(t.replace(/^flat /, ''))];
+  }
+  const id = p && (p[e] || p._);
+  return id && EX[id] ? id : null;
+}
 function guessBase(name) {
-  const r = search(name, '', '', true).filter(x => !x.e.custom && x.e.m && EX[x.e.i]);
+  const pre = preferId(name); if (pre) return pre;
+  const q = name.replace(/\(([^)]*)\)/g, ' $1 ');
+  const r = search(q, '', '', true).filter(x => !x.e.custom && x.e.m && EX[x.e.i]);
   return r[0] && r[0].all && r[0].s >= 6 ? r[0].e.i : null;
 }
 
@@ -1046,7 +1068,8 @@ function renderMe() {
     <div class="card" style="padding:4px 16px">
       <button class="list-btn" data-act="export">${I.down}<span>Export backup<small>Everything, as one file you can import again</small></span></button>
       <button class="list-btn" data-act="csv">${I.table}<span>Export as spreadsheet (CSV)<small>One row per set: date, exercise, reps, kg</small></span></button>
-      <button class="list-btn" data-act="import">${I.up}<span>Import backup or spreadsheet<small>A backup file, or a CSV in the same layout</small></span></button>
+      <button class="list-btn" data-act="import">${I.up}<span>Import backup or spreadsheet<small>Iron Log backup, a CSV, or an export from Strong, Hevy, FitNotes or Fitbod</small></span></button>
+      <button class="list-btn" data-act="howto">${I.info}<span>Coming from another app?<small>How to export your history from it</small></span></button>
       <button class="list-btn" data-act="template">${I.table}<span>Get an empty CSV template<small>One row per gym visit: the date, then the kg for each exercise (3 × 12 unless you write e.g. 4x10@40)</small></span></button>
       <button class="list-btn" data-act="offline">${I.cloud}<span>Save all exercise pictures offline<small id="offmsg">${store.get('allimgs', false) ? 'Done: all pictures are on this phone' : 'About 16 MB. Pictures you use are saved automatically'}</small><div class="bar-wrap" id="offbar" hidden><div></div></div></span></button>
       <button class="list-btn" data-act="wipe" style="color:var(--danger)">${I.trash}<span>Delete all data</span></button>
@@ -1070,6 +1093,7 @@ function renderMe() {
     if (a === 'csv') return exportCsv();
     if (a === 'template') return saveFile('iron-log-template.csv', '\ufeffdate;workout;Leg press (Leg_Press);Chest press (Machine_Bench_Press);Seated row (Seated_Cable_Rows);Lat pulldown (Wide-Grip_Lat_Pulldown);Leg extension (Leg_Extensions);Leg curl (Lying_Leg_Curls);note\r\nEXAMPLE row, ignored: 14.03.2023;Saturday;80;4x10@40;50/55/60;x;;;kg only = 3 x 12\r\n;;;;;;;;\r\n', 'text/csv');
     if (a === 'import') return importFile();
+    if (a === 'howto') return exportHelp();
     if (a === 'offline') return saveAllPictures();
     if (a === 'wipe') {
       if (await confirmSheet('Delete everything?', 'All trainings, routines, your profile and photo. Export a backup first if you might want them back.', 'Delete all data', true)) { db = blank(); store.del('photo'); save(true); toast('All data deleted'); renderTab(); }
@@ -1143,11 +1167,28 @@ function parseCsv(text) {
   if (cell || row.length) { row.push(cell); rows.push(row); }
   return rows.filter(r => r.some(c => c.trim()));
 }
+const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+  gen: 1, mag: 5, giu: 6, lug: 7, ago: 8, set: 9, ott: 10, dic: 12, mai: 5, okt: 10, dez: 12, mär: 3, mae: 3, ene: 1, abr: 4 };
 function toKey(s) {
-  s = s.trim(); let m;
-  if ((m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))) return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
-  if ((m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/))) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${pad(m[2])}-${pad(m[1])}`; }
+  s = String(s || '').trim().replace(/^[A-Za-zäéû]{2,}\.?,?\s+(?=\d{1,2}\.?\s+[A-Za-zäé]|[A-Za-zäé]{3,}\.?\s+\d)/, ''); let m;
+  const ok = (y, mo, d) => (y = +y, mo = +mo, d = +d, mo >= 1 && mo <= 12 && d >= 1 && d <= 31 && y > 1990 && y < 2100) ? `${y}-${pad(mo)}-${pad(d)}` : null;
+  if ((m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))) return ok(m[1], m[2], m[3]);
+  if ((m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})\b/))) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return ok(y, m[2], m[1]) || ok(y, m[1], m[2]); } // day first; US order if that is the only valid reading
+  if ((m = s.match(/^(\d{1,2})\.?\s+([A-Za-zäé]{3,})\.?,?\s+(\d{4})/))) { const mo = MONTHS[m[2].slice(0, 3).toLowerCase()]; return mo ? ok(m[3], mo, m[1]) : null; }
+  if ((m = s.match(/^([A-Za-zäé]{3,})\.?\s+(\d{1,2}),?\s+(\d{4})/))) { const mo = MONTHS[m[1].slice(0, 3).toLowerCase()]; return mo ? ok(m[3], mo, m[2]) : null; }
   return null;
+}
+function exportHelp() {
+  const apps = [
+    ['Strong', 'Profile → ⚙ Settings → Export Workouts → CSV. Set Strong to English first.'],
+    ['Hevy', 'Profile → Settings → Export & Import Data → Export Data → Export Workouts.'],
+    ['FitNotes', 'Use its CSV export (Settings / backup section), then share the file to your phone.'],
+    ['Fitbod', 'Settings → export your workout history (WorkoutExport.csv).'],
+    ['No export? (e.g. Virtuagym)', 'Get the empty CSV template below the import button, fill in one row per gym visit on a computer, then import it.'],
+  ];
+  openSheet(`<h3>Coming from another app?</h3><p>Export your history there, save the file to this phone, then tap <b>Import backup or spreadsheet</b>. Iron Log recognises the file by its columns. Warm-up sets are left out, pounds become kg, and exercise names you don't have yet are added with a matching picture.</p>
+    <div class="opts">${apps.map(([n, t]) => `<div style="padding:8px 2px;border-top:1px solid var(--line)"><b>${esc(n)}</b><div class="sub" style="margin-top:2px">${esc(t)}</div></div>`).join('')}</div>
+    <button class="btn pri block" data-x style="margin-top:14px">Got it</button>`, (el, done) => { $('[data-x]', el).onclick = () => done(); });
 }
 async function importFile() {
   const file = await pickFile(''); if (!file) return; // no filter: some Android pickers grey out .json files
@@ -1174,32 +1215,80 @@ async function importBackup(text) {
   }
   save(true); renderTab(); toast(`Imported ${n} trainings`); cacheImgs(usedIds());
 }
+/* Spreadsheet import. Recognises exports from other gym apps by their header row:
+   Strong, Hevy, FitNotes, Fitbod, Iron Log's own CSV, or any CSV with date / exercise / reps / weight columns. */
+const LB = 0.45359237;
+function csvProfile(head) {
+  const has = n => head.includes(n), at = (...ns) => { for (const n of ns) { const i = head.indexOf(n); if (i >= 0) return i; } return -1; };
+  const pre = (...ns) => head.findIndex(h => ns.some(n => h.startsWith(n)));
+  if (has('exercise title') && (has('start time') || has('title')))
+    return { app: 'Hevy', date: at('start time'), title: at('title'), ex: at('exercise title'), set: at('set index'), type: at('set type'), reps: at('reps'),
+      kg: at('weight kg', 'weight lbs', 'weight'), lb: has('weight lbs'), note: at('exercise notes') };
+  if (has('exercise name') && has('set order'))
+    return { app: 'Strong', date: at('date'), title: at('workout name'), ex: at('exercise name'), set: at('set order'), reps: at('reps'),
+      kg: at('weight', 'weight kg', 'weight lbs'), unitCol: at('weight unit'), lb: has('weight lbs') ? true : has('weight kg') ? false : null, note: at('notes') };
+  if (has('iswarmup') || (has('exercise') && has('multiplier')))
+    return { app: 'Fitbod', date: at('date'), ex: at('exercise'), reps: at('reps'), kg: pre('weight'), lb: head.some(h => h.startsWith('weight') && h.includes('lb')), warm: at('iswarmup'), note: at('note') };
+  if (has('exercise') && has('category') && head.some(h => h.startsWith('weight')))
+    return { app: 'FitNotes', date: at('date'), ex: at('exercise'), reps: at('reps'), kg: pre('weight'), lb: head.some(h => h.startsWith('weight') && h.includes('lb')), note: at('comment') };
+  const col = (...names) => head.findIndex(h => names.some(n => h === n || h.startsWith(n)));
+  const kg = col('kg', 'weight', 'peso', 'gewicht', 'load');
+  return { app: has('exercise id') && has('kg') ? 'Iron Log' : '', date: col('date', 'day', 'datum', 'data', 'start time'), title: col('workout', 'training', 'title'),
+    ex: col('exercise', 'esercizio', 'ubung', 'movement'), id: col('exercise id'), set: col('set', 'serie'), reps: col('rep', 'ripetizion', 'wdh'),
+    kg, lb: kg >= 0 && /\blb/.test(head[kg]), note: col('note', 'comment') };
+}
 async function importCsv(text) {
   const rows = parseCsv(text); if (rows.length < 2) return toast('The spreadsheet looks empty');
   const head = rows[0].map(h => norm(h));
-  const col = (...names) => head.findIndex(h => names.some(n => h === n || h.startsWith(n)));
-  const cD = col('date', 'day', 'datum', 'data'), cW = col('workout', 'training', 'title'), cE = col('exercise', 'esercizio', 'ubung'), cI = col('exercise id', 'id'), cR = col('rep', 'ripetizion', 'wdh'), cK = col('kg', 'weight', 'peso', 'gewicht'), cN = col('note'), cS = col('set', 'serie');
-  if (cD >= 0 && cE < 0 && cI < 0) return importWide(rows, cD, cW, cN);
-  if (cD < 0 || (cE < 0 && cI < 0)) return toast('Needs at least a date and an exercise column');
-  const nameMap = exNameMap();
-  const days = {}; let bad = 0, created = 0; const newCustom = {};
-  for (const r of rows.slice(1)) {
-    const k = toKey(r[cD] || ''); if (!k) { bad++; continue; }
-    let id = cI >= 0 && (r[cI] || '').trim();
-    if (!id || !(EX[id] || db.custom[id])) {
-      const nm = (cE >= 0 ? r[cE] : '').trim(); if (!nm) { bad++; continue; }
-      id = nameMap[norm(nm)];
-      if (!id) { id = uid('c_'); nameMap[norm(nm)] = id; newCustom[id] = { n: nm, base: guessBase(nm), p: [], e: '' }; created++; }
-    }
-    const day = days[k] ||= { title: cW >= 0 ? (r[cW] || '').trim() : '', items: [] };
-    const reps = cR >= 0 ? num(r[cR]) : 0, kg = cK >= 0 ? num(r[cK]) : 0;
-    const setNo = cS >= 0 ? parseInt(r[cS]) : NaN;
-    let it = day.items[day.items.length - 1];
-    if (!it || it.ex !== id || (setNo === 1 && it.sets.length)) { it = { ex: id, sets: [], note: '', done: true }; day.items.push(it); }
-    if (reps || kg) it.sets.push({ r: reps, kg });
-    if (cN >= 0 && (r[cN] || '').trim()) it.note = (it.note ? it.note + ' ' : '') + r[cN].trim();
+  const P = csvProfile(head);
+  if (!P.app && P.date >= 0 && P.ex < 0 && P.id < 0) return importWide(rows, P.date, P.title, P.note);
+  if (P.date < 0 || (P.ex < 0 && !(P.id >= 0))) return toast('Needs at least a date and an exercise column');
+  // Strong's newer export has no unit column: ask once
+  let lb = P.lb;
+  if (lb == null && !(P.unitCol >= 0)) {
+    const u = await choose(`${P.app} export: which unit?`, 'The file does not say whether the weights are in kilograms or pounds. Pick the unit the app was set to.', [
+      { v: 'kg', label: 'Kilograms (kg)', icon: I.next }, { v: 'lb', label: 'Pounds (lb)', sub: 'Converted to kg on import', icon: I.next }]);
+    if (!u) return; lb = u === 'lb';
   }
-  finishImport(days, newCustom, bad, 'row');
+  const nameMap = exNameMap(), days = {}, newCustom = {};
+  let bad = 0, warm = 0, cardio = 0, converted = false;
+  const last = {}; // per day: previous exercise and set number
+  for (const r of rows.slice(1)) {
+    if (!r.some(c => c.trim())) continue;
+    const k = toKey(r[P.date] || ''); if (!k) { bad++; continue; }
+    // warm-up sets and non-set rows (Strong "Rest Timer"/"Note" rows) are left out
+    const setRaw = P.set >= 0 ? String(r[P.set] || '').trim() : '';
+    if (P.type >= 0 && /warm/i.test(r[P.type] || '')) { warm++; continue; }
+    if (P.warm >= 0 && /^(true|1|yes)$/i.test(String(r[P.warm] || '').trim())) { warm++; continue; }
+    if (P.app === 'Strong' && setRaw && !/^\d+$/.test(setRaw)) {
+      if (/^w/i.test(setRaw)) { warm++; continue; }   // warm-up
+      if (!/^[dfx]/i.test(setRaw)) continue;          // rest-timer / note rows; drop (D) and failure (F) sets are kept
+    }
+    const reps = P.reps >= 0 ? num(r[P.reps]) : 0;
+    let kg = P.kg >= 0 ? num(r[P.kg]) : 0;
+    const rowLb = P.unitCol >= 0 ? /lb/i.test(r[P.unitCol] || '') : lb;
+    if (rowLb && kg) { kg = Math.round(kg * LB * 10) / 10; converted = true; }
+    if (!reps && !kg) { cardio++; continue; }
+    let id = P.id >= 0 && (r[P.id] || '').trim();
+    if (!id || !(EX[id] || db.custom[id])) {
+      const nm = (P.ex >= 0 ? r[P.ex] || '' : '').trim(); if (!nm) { bad++; continue; }
+      id = nameMap[norm(nm)];
+      if (!id) { id = uid('c_'); nameMap[norm(nm)] = id; newCustom[id] = { n: nm, base: guessBase(nm), p: [], e: '' }; }
+    }
+    const day = days[k] ||= { title: '', items: [] };
+    const title = P.title >= 0 ? (r[P.title] || '').trim() : '';
+    if (title && !day.title.split(' + ').includes(title)) day.title = day.title ? day.title + ' + ' + title : title;
+    const setNo = /^\d+$/.test(setRaw) ? +setRaw : NaN, prev = last[k];
+    let it = day.items[day.items.length - 1];
+    if (!it || it.ex !== id || (prev && isFinite(setNo) && isFinite(prev.set) && setNo <= prev.set)) { it = { ex: id, sets: [], note: '', done: true }; day.items.push(it); }
+    last[k] = { set: setNo };
+    it.sets.push({ r: reps, kg });
+    const note = P.note >= 0 ? (r[P.note] || '').trim() : '';
+    if (note && !it.note.includes(note)) it.note = (it.note ? it.note + ' ' : '') + note;
+  }
+  const extra = [P.app ? `Read as a ${P.app} export.` : '', converted ? 'Weights converted from pounds to kg.' : '',
+    warm ? `${warm} warm-up set${warm > 1 ? 's' : ''} left out.` : '', cardio ? `${cardio} cardio or timed set${cardio > 1 ? 's' : ''} without weight or reps left out.` : ''].filter(Boolean).join(' ');
+  finishImport(days, newCustom, bad, 'row', null, extra);
 }
 const exNameMap = () => { const m = Object.create(null); Object.entries(db.alias).forEach(([id, n]) => m[norm(n)] = id); Object.entries(db.custom).forEach(([id, c]) => m[norm(c.n)] = id); EXLIST.forEach(e => { m[norm(e.n)] ??= e.i; }); return m; };
 // one cell of the "one row per training" layout: 80 -> 3 x 12 at 80 kg; 4x10@80; 80/85/90 (one set each); x -> done, no weight
@@ -1236,10 +1325,10 @@ async function importWide(rows, cD, cW, cN) {
   }
   finishImport(days, newCustom, bad, 'cell', cols.map(c => c.id));
 }
-async function finishImport(days, newCustom, bad, unit, routineIds) {
+async function finishImport(days, newCustom, bad, unit, routineIds, extra = '') {
   const ks = Object.keys(days).sort(); if (!ks.length) return toast('No trainings with a date and a weight found');
   const clash = ks.filter(k => db.days[k]).length, created = Object.keys(newCustom).length;
-  const text = `${esc(shortDate(ks[0]))} → ${esc(shortDate(ks[ks.length - 1]))}.${created ? ` ${created} new exercise${created > 1 ? 's' : ''} added with your names${Object.values(newCustom).some(c => c.base) ? ', with pictures from the closest match (change them any time)' : ''}.` : ''}${clash ? ` ${clash} day${clash > 1 ? 's' : ''} already logged here will be replaced.` : ''}${bad ? ` ${bad} ${unit}${bad > 1 ? 's' : ''} could not be read and ${bad > 1 ? 'were' : 'was'} skipped.` : ''}`;
+  const text = `${extra ? esc(extra) + ' ' : ''}${esc(shortDate(ks[0]))} → ${esc(shortDate(ks[ks.length - 1]))}.${created ? ` ${created} new exercise${created > 1 ? 's' : ''} added with your names${Object.values(newCustom).some(c => c.base) ? ', with pictures from the closest match (change them any time)' : ''}.` : ''}${clash ? ` ${clash} day${clash > 1 ? 's' : ''} already logged here will be replaced.` : ''}${bad ? ` ${bad} ${unit}${bad > 1 ? 's' : ''} could not be read and ${bad > 1 ? 'were' : 'was'} skipped.` : ''}`;
   const hasRoutine = routineIds && db.routines.some(r => r.items.length === routineIds.length && r.items.every((it, i) => it.ex === routineIds[i]));
   const v = await choose(`Import ${ks.length} training${ks.length > 1 ? 's' : ''}?`, text, [
     { v: 'go', label: 'Import', icon: I.up },
