@@ -1130,7 +1130,7 @@ async function importBackup(text) {
   else {
     Object.assign(db.days, d.days); Object.assign(db.custom, d.custom || {});
     const ids = new Set(db.routines.map(r => r.id)); (d.routines || []).forEach(r => !ids.has(r.id) && db.routines.push(r));
-    if (!db.profile.name && d.profile) db.profile = Object.assign({}, d.profile, db.profile);
+    if (d.profile) for (const [k, v] of Object.entries(d.profile)) if (v && !db.profile[k]) db.profile[k] = v;
     const bwd = new Set(db.bw.map(x => x.d)); (d.bw || []).forEach(x => !bwd.has(x.d) && db.bw.push(x));
   }
   save(true); renderTab(); toast(`Imported ${n} trainings`); cacheImgs(usedIds());
