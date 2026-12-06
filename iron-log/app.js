@@ -401,6 +401,7 @@ function renderDay() {
       <button class="iconbtn" data-act="nextday" aria-label="Next day">${I.next}</button></header>
     <div class="card" id="daycard">${dayCard(k)}</div>`;
   swipeMonths($('#daycard', el), dir => { selDay = shiftDay(selDay, dir); renderDay(); });
+  if ($('[data-act="shareday"]', el)) setTimeout(() => dayPic(k), 250);
   el.onclick = e => {
     if (lpSuppress) { lpSuppress = false; return; }
     const b = e.target.closest('[data-act]'); if (!b) return;
@@ -436,9 +437,10 @@ function dayCard(k) {
   }
   const sets = items.reduce((a, it) => a + it.sets.length, 0), vol = dayVol(day);
   const allDone = items.every(it => it.done), nDone = items.filter(it => it.done).length;
+  const shareBtn = nDone && isPast(k) ? `<button class="btn fun block" data-act="shareday" style="margin-top:8px">${I.share}Share ${k === todayKey() ? "today's" : 'this'} training</button>` : '';
   return head + `<div class="sub" style="margin-top:2px">${sets} sets${vol ? ' · ' + fmtTonnes(vol) + ' lifted' : ''}</div>` +
-    (allDone ? `<div class="alldone">✅ All exercises done</div>` : '') + itemList(items) +
-    (allDone ? '' : `<button class="btn pri block" data-act="alldone" style="margin-top:6px">✅ Mark all as done${nDone ? ` (${items.length - nDone} left)` : ''}</button>`) +
+    (allDone ? `<div class="alldone">✅ All exercises done</div>` + shareBtn : '') + itemList(items) +
+    (allDone ? '' : `<button class="btn pri block" data-act="alldone" style="margin-top:6px">✅ Mark all as done${nDone ? ` (${items.length - nDone} left)` : ''}</button>` + shareBtn) +
     `<div class="actions"><button class="btn" data-act="add">${I.plus}Add exercise</button><button class="btn" data-act="dup">${I.copy}Duplicate</button></div>`;
 }
 const itemList = items => `<div class="ex-list">${items.map((it, i) => `<button class="ex-item" data-act="edit" data-i="${i}"><span class="thumbwrap">${thumb(it.ex)}${it.done ? '<i class="ok" aria-label="done">✓</i>' : ''}</span><span class="grow"><div class="nm">${esc(ex(it.ex).n)}</div><div class="sm num">${esc(summary(it.sets))}</div></span><span class="chev">${I.next}</span></button>`).join('')}</div>`;
@@ -451,10 +453,12 @@ async function dayAction(a, b, k) {
   else if (a === 'apply') applyRoutine(db.routines.find(r => r.id === b.dataset.id), k);
   else if (a === 'dup') openDuplicate(k);
   else if (a === 'copyfrom') openCopyFrom(k);
+  else if (a === 'shareday') shareDay(k);
   else if (a === 'daymenu') {
     const day = getDay(k);
     const v = await choose(relDate(k), esc(day.title || 'Training'), [
       { v: 'dup', label: 'Duplicate to other days', icon: I.copy },
+      ...(isPast(k) ? [{ v: 'share', label: 'Share this training', icon: I.share }] : []),
       { v: 'routine', label: 'Save as a routine', icon: I.save },
       { v: 'rename', label: 'Rename training', icon: I.edit },
       ...(day.items.some(it => it.done) ? [{ v: 'undone', label: 'Mark all as not done', icon: I.x }] : []),
@@ -462,6 +466,7 @@ async function dayAction(a, b, k) {
       { v: 'del', label: 'Delete this training', icon: I.trash, danger: true },
     ]);
     if (v === 'dup') openDuplicate(k);
+    else if (v === 'share') shareDay(k);
     else if (v === 'undone') { day.items.forEach(it => delete it.done); save(); renderTab(); }
     else if (v === 'rename') { const t = await promptSheet('Training name', day.title, 'e.g. Saturday activities'); if (t !== undefined) { day.title = t; save(); renderTab(); } }
     else if (v === 'routine') { const t = await promptSheet('Name the routine', day.title || 'My routine'); if (t) { db.routines.push({ id: uid('r_'), name: t, items: clone(day.items).map(({ done, ...i }) => i) }); save(); toast(`Saved “${t}” as a routine`); renderTab(); } }
@@ -1111,6 +1116,78 @@ function buildPromo() {
     };
     const img = new Image(); img.onload = () => draw(img); img.onerror = () => draw(null); img.src = 'icon-512.png';
   });
+}
+/* ---------- share a finished training as a picture ---------- */
+const dayPics = new Map();   // date -> {sig, p}: redrawn only when that day changes
+function dayPic(k) {
+  const day = getDay(k); if (!day) return null;
+  const sig = JSON.stringify([day, db.profile.name]), c = dayPics.get(k);
+  if (c && c.sig === sig) return c.p;
+  const p = buildDayPic(k); dayPics.set(k, { sig, p }); return p;
+}
+function loadImg(src) {
+  return new Promise(r => { if (!src) return r(null); const i = new Image(); const t = setTimeout(() => r(null), 2500);
+    i.onload = () => { clearTimeout(t); r(i); }; i.onerror = () => { clearTimeout(t); r(null); }; i.src = src; });
+}
+async function buildDayPic(k) {
+  const day = getDay(k), all = day.items.filter(it => it.sets.length);
+  const items = all.some(it => it.done) ? all.filter(it => it.done) : all;
+  const shown = items.slice(0, 8), more = items.length - shown.length;
+  const imgs = await Promise.all(shown.map(it => loadImg(imgUrl(it.ex, 0))));
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
+  const x = c.getContext('2d'), F = (w, z) => `${w} ${z}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+  const rr = (X, Y, W, H, R) => { x.beginPath(); x.roundRect ? x.roundRect(X, Y, W, H, R) : x.rect(X, Y, W, H); };
+  // background
+  const g = x.createLinearGradient(0, 0, 1080, 1350);
+  g.addColorStop(0, '#2b0b4a'); g.addColorStop(.45, '#c2257a'); g.addColorStop(.8, '#ff6a3d'); g.addColorStop(1, '#ffb15c');
+  x.fillStyle = g; x.fillRect(0, 0, 1080, 1350);
+  const glow = x.createRadialGradient(880, 150, 10, 880, 150, 520); glow.addColorStop(0, 'rgba(255,224,138,.55)'); glow.addColorStop(1, 'rgba(255,224,138,0)');
+  x.fillStyle = glow; x.fillRect(0, 0, 1080, 1350);
+  // heading
+  const name = (db.profile.name || '').trim().split(' ')[0], isToday = k === todayKey();
+  x.fillStyle = '#ffe08a'; x.font = F(900, 34); x.fillText('IRON LOG', 70, 100);
+  x.fillStyle = '#fff'; x.font = F(900, 92); x.shadowColor = 'rgba(40,0,60,.4)'; x.shadowBlur = 20;
+  x.fillText(isToday ? 'Training done! 💪' : 'Training done 💪', 70, 205, 940); x.shadowBlur = 0;
+  x.fillStyle = '#ffe3f0'; x.font = F(600, 38);
+  x.fillText([name, day.title && day.title !== 'Training' ? day.title : '', longDate(k) + (parseKey(k).getFullYear() === new Date().getFullYear() ? ' ' + parseKey(k).getFullYear() : '')].filter(Boolean).join(' · '), 70, 262, 940);
+  // stat tiles
+  const sets = items.reduce((a, it) => a + it.sets.length, 0), reps = items.reduce((a, it) => a + it.sets.reduce((b, s) => b + num(s.r), 0), 0);
+  const vol = items.reduce((a, it) => a + setVol(it.sets), 0);
+  const stats = [[items.length, 'exercises'], [sets, 'sets'], [fmtThousands(reps), 'reps'], [vol ? fmtTonnes(vol) : '—', 'lifted']];
+  stats.forEach(([v, l], i) => { const X = 70 + i * 240, Y = 300;
+    x.fillStyle = 'rgba(255,255,255,.16)'; rr(X, Y, 220, 140, 30); x.fill();
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = F(900, 54); x.fillText(String(v), X + 110, Y + 72, 196);
+    x.fillStyle = '#ffe3f0'; x.font = F(600, 28); x.fillText(l, X + 110, Y + 114); x.textAlign = 'left'; });
+  // exercise list
+  const top = 475, bottom = 1165, rows = shown.length + (more ? 1 : 0), rowH = Math.min(100, (bottom - top - 30) / Math.max(1, rows));
+  x.fillStyle = 'rgba(30,6,48,.6)'; rr(50, top, 980, bottom - top, 40); x.fill();
+  let ups = 0;
+  shown.forEach((it, i) => {
+    const Y = top + 15 + i * rowH, ts = rowH - 16, mid = Y + rowH / 2;
+    x.save(); rr(80, Y + 8, ts, ts, 16); x.clip(); x.fillStyle = '#fff'; x.fillRect(80, Y + 8, ts, ts);
+    if (imgs[i]) { const im = imgs[i], sc = Math.max(ts / im.width, ts / im.height); x.drawImage(im, 80 + (ts - im.width * sc) / 2, Y + 8 + (ts - im.height * sc) / 2, im.width * sc, im.height * sc); }
+    else { x.fillStyle = '#ff8f3d'; x.font = F(400, ts * .55); x.textAlign = 'center'; x.fillText('🏋️', 80 + ts / 2, Y + 8 + ts * .72); x.textAlign = 'left'; }
+    x.restore();
+    const prev = lastSets(it.ex, k), up = prev ? maxKg(it.sets) - maxKg(prev.sets) : 0;
+    const tx = 80 + ts + 26, badgeW = up > 0 ? 170 : 0;
+    x.fillStyle = '#fff'; x.font = F(700, Math.min(38, rowH * .38)); x.fillText(ex(it.ex).n, tx, mid - rowH * .06, 1000 - tx - badgeW - 30);
+    x.fillStyle = '#ffc9e2'; x.font = F(500, Math.min(30, rowH * .3)); x.fillText(summary(it.sets).replace(' · ', '  ·  '), tx, mid + rowH * .3, 1000 - tx - badgeW - 30);
+    if (up > 0) { ups++;
+      x.fillStyle = '#2ee6c0'; rr(1000 - badgeW, mid - 26, badgeW, 52, 26); x.fill();
+      x.fillStyle = '#10302a'; x.font = F(800, 30); x.textAlign = 'center'; x.fillText(`▲ +${fmtN(up)} kg`, 1000 - badgeW / 2, mid + 11, badgeW - 16); x.textAlign = 'left'; }
+  });
+  if (more) { x.fillStyle = '#ffc9e2'; x.font = F(600, 32); x.fillText(`+ ${more} more exercise${more > 1 ? 's' : ''}`, 80, top + 15 + shown.length * rowH + rowH * .6); }
+  // footer
+  const keys = doneKeys(), n = keys.filter(d => d <= k).length, mon = k.slice(0, 7), inMonth = keys.filter(d => d.slice(0, 7) === mon && d <= k).length;
+  x.textAlign = 'center'; x.fillStyle = '#2b0b4a'; x.font = F(800, 40);
+  x.fillText(`Training #${n}${inMonth > 1 ? ` · ${inMonth} this month` : ''}${ups ? ` · ${ups} weight${ups > 1 ? 's' : ''} up 🔥` : ''}`, 540, 1232, 980);
+  x.font = F(700, 32); x.fillText(GAME_URL.replace(/^https?:\/\//, '').replace(/\/$/, ''), 540, 1290, 980);
+  return new Promise(r => c.toBlob(r, 'image/png'));
+}
+async function shareDay(k) {
+  const day = getDay(k); if (!day) return;
+  const blob = await dayPic(k), items = day.items.filter(it => it.done).length || day.items.length;
+  shareFiles(blob, `iron-log-${k}.png`, `💪 ${k === todayKey() ? 'Training done today' : 'Training done on ' + longDate(k)}: ${items} exercise${items > 1 ? 's' : ''}${dayVol(day) ? ', ' + fmtTonnes(dayVol(day)) + ' lifted' : ''}. Logged with Iron Log:`, 'Iron Log');
 }
 const shareApp = async () => { const blob = await (promo ||= buildPromo()); shareFiles(blob, 'iron-log.png', '💪 I log my gym sessions with Iron Log: one tap per training, charts of every weight going up, 870+ exercises with photos. Free and works offline. Try it:', 'Iron Log'); };
 
