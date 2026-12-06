@@ -23,8 +23,9 @@
     --r: 16px;
     color-scheme: dark;
   }
+  /* Skins: "system" (no data-skin) follows the phone; Settings can force dark, light or GTA VI */
   @media (prefers-color-scheme: light) {
-    :root {
+    :root:not([data-skin]) {
       --bg: #f4f2ee; --panel: #ffffff; --panel2: #efece6; --line: #e1ddd5;
       --text: #1d1a16; --muted: #6b665e; --faint: #a19b91;
       --acc: #e07c00; --acc-ink: #ffffff; --acc-soft: rgba(224,124,0,.12);
@@ -33,6 +34,33 @@
       color-scheme: light;
     }
   }
+  :root[data-skin="light"] {
+    --bg: #f4f2ee; --panel: #ffffff; --panel2: #efece6; --line: #e1ddd5;
+    --text: #1d1a16; --muted: #6b665e; --faint: #a19b91;
+    --acc: #e07c00; --acc-ink: #ffffff; --acc-soft: rgba(224,124,0,.12);
+    --danger: #d6402f; --good: #1f8a55;
+    --heat0: #e9e5de; --heat1: #fbd9a8; --heat2: #f6b25c; --heat3: #e58a12; --heat4: #b45f00;
+    color-scheme: light;
+  }
+  /* GTA VI: Vice City at sunset. Hot pink into orange over a deep purple night, with a teal accent */
+  :root[data-skin="gta"] {
+    --bg: #150926; --panel: #22103a; --panel2: #2d1650; --line: #43206b;
+    --text: #fff2f8; --muted: #c9a9dc; --faint: #8f6cab;
+    --acc: #ff3d8b; --acc-ink: #ffffff; --acc-soft: rgba(255,61,139,.17);
+    --danger: #ff6464; --good: #2ee6c0;
+    --heat0: #2d1650; --heat1: #5c1f6e; --heat2: #a12a83; --heat3: #e8408f; --heat4: #ffa04a;
+    color-scheme: dark;
+  }
+  [data-skin="gta"] body { background: linear-gradient(180deg, #3a0f52 0%, #1f0b35 30%, #150926 60%) fixed; }
+  [data-skin="gta"] .btn.pri, [data-skin="gta"] .chip[aria-pressed="true"] { background: linear-gradient(90deg, #ff3d8b, #ff8f3d); }
+  [data-skin="gta"] header.top h1 { background: linear-gradient(90deg, #ff4f97 10%, #ffa64d 90%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  [data-skin="gta"] .card, [data-skin="gta"] .stat { box-shadow: 0 0 0 1px rgba(255,61,139,.06), 0 8px 24px rgba(10,0,25,.35); }
+  [data-skin="gta"] .rchip { color: #ff7ab0; }
+  .skin-opt { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; text-align: left; border-top: 1px solid var(--line); }
+  .skin-opt:first-child { border-top: 0; }
+  .skin-opt .sw { width: 52px; height: 36px; border-radius: 10px; flex: none; border: 1px solid var(--line); overflow: hidden; display: flex; }
+  .skin-opt .sw i { flex: 1; }
+  .skin-opt .ck { margin-left: auto; color: var(--acc); font-weight: 800; font-size: 20px; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   body {

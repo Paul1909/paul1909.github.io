@@ -15,6 +15,19 @@ const store = {
   del(k) { try { localStorage.removeItem(APP + ':' + k); } catch {} },
 };
 const GAME_URL = new URL('./', location.href).href.replace(/[?#].*$/, '');
+const SKINS = [
+  { id: 'system', name: 'Automatic', sub: 'Follows your phone (dark or light)', sw: ['#121419', '#f4f2ee', '#ffa53a'] },
+  { id: 'dark', name: 'Dark', sub: 'Charcoal and amber', sw: ['#121419', '#1b1e25', '#ffa53a'], theme: '#121419' },
+  { id: 'light', name: 'Light', sub: 'Warm white and orange', sw: ['#f4f2ee', '#ffffff', '#e07c00'], theme: '#f4f2ee' },
+  { id: 'gta', name: 'GTA VI', sub: 'Vice City sunset: pink, orange, purple night', sw: ['#150926', '#ff3d8b', '#ff9e3d'], theme: '#150926' },
+];
+function applySkin() {
+  const id = store.get('skin', 'system'), sk = SKINS.find(x => x.id === id) || SKINS[0];
+  if (sk.id === 'system') delete document.documentElement.dataset.skin; else document.documentElement.dataset.skin = sk.id;
+  const theme = sk.theme || (matchMedia('(prefers-color-scheme: light)').matches ? '#f4f2ee' : '#121419');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme);
+}
+applySkin();
 
 /* ---------------- icons ---------------- */
 const sv = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
@@ -40,6 +53,7 @@ const I = {
   user: sv('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'),
   table: sv('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>'),
   cloud: sv('<path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8H7z"/><path d="M12 11v6M9.5 14.5L12 17l2.5-2.5"/>'),
+  gear: sv('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
   db: sv('<path d="M2.5 9.5v5M21.5 9.5v5M5.5 7v10M18.5 7v10M5.5 12h13"/><rect x="4" y="7" width="3" height="10" rx="1"/><rect x="17" y="7" width="3" height="10" rx="1"/>'),
 };
 
@@ -417,15 +431,14 @@ function dayCard(k) {
   const day = getDay(k), items = day ? day.items : [];
   const head = `<div class="day-head"><div class="grow"><h2>${items.length ? esc(day.title || 'Training') : (k > todayKey() ? 'Nothing planned' : 'Nothing logged')}</h2><div class="sub">${items.length ? items.length + ' exercise' + (items.length > 1 ? 's' : '') : 'Log a routine or add exercises'}</div></div>${items.length ? `<button class="iconbtn" data-act="daymenu" aria-label="Training options">${I.more}</button>` : ''}</div>`;
   if (!items.length) {
-    return head + (db.routines.length ? `<div class="label" style="margin-top:16px">Log a routine</div><div class="routine-chips">${db.routines.map(r => `<button class="rchip" data-act="apply" data-id="${r.id}">${esc(r.name)}</button>`).join('')}</div>`
-      : `<div class="label" style="margin-top:16px">Try a ready-made routine</div><div class="routine-chips">${STARTERS.map(st => `<button class="rchip" data-act="starter" data-id="${st.id}">${esc(st.name)}</button>`).join('')}</div>`) +
+    return head + (db.routines.length ? `<div class="label" style="margin-top:16px">Log a routine</div><div class="routine-chips">${db.routines.map(r => `<button class="rchip" data-act="apply" data-id="${r.id}">${esc(r.name)}</button>`).join('')}</div>` : '') +
       `<div class="actions"><button class="btn pri" data-act="add">${I.plus}Add exercise</button>${doneKeys().length ? `<button class="btn" data-act="copyfrom">${I.copy}Copy a day</button>` : ''}</div>`;
   }
   const sets = items.reduce((a, it) => a + it.sets.length, 0), vol = dayVol(day);
   const allDone = items.every(it => it.done), nDone = items.filter(it => it.done).length;
   return head + `<div class="sub" style="margin-top:2px">${sets} sets${vol ? ' · ' + fmtTonnes(vol) + ' lifted' : ''}</div>` +
     (allDone ? `<div class="alldone">✅ All exercises done</div>` : '') + itemList(items) +
-    (allDone ? '' : `<p class="sub" style="font-size:13px;margin:2px 4px 8px">Tip: long-press an exercise to tick it off.</p><button class="btn pri block" data-act="alldone" style="margin-top:6px">✅ Mark all as done${nDone ? ` (${items.length - nDone} left)` : ''}</button>`) +
+    (allDone ? '' : `<button class="btn pri block" data-act="alldone" style="margin-top:6px">✅ Mark all as done${nDone ? ` (${items.length - nDone} left)` : ''}</button>`) +
     `<div class="actions"><button class="btn" data-act="add">${I.plus}Add exercise</button><button class="btn" data-act="dup">${I.copy}Duplicate</button></div>`;
 }
 const itemList = items => `<div class="ex-list">${items.map((it, i) => `<button class="ex-item" data-act="edit" data-i="${i}"><span class="thumbwrap">${thumb(it.ex)}${it.done ? '<i class="ok" aria-label="done">✓</i>' : ''}</span><span class="grow"><div class="nm">${esc(ex(it.ex).n)}</div><div class="sm num">${esc(summary(it.sets))}</div></span><span class="chev">${I.next}</span></button>`).join('')}</div>`;
@@ -436,7 +449,6 @@ async function dayAction(a, b, k) {
   else if (a === 'add') openPicker(ctx);
   else if (a === 'alldone') { getDay(k).items.forEach(it => it.done = true); save(); navigator.vibrate?.(20); renderTab(); toast('All exercises done ✅'); }
   else if (a === 'apply') applyRoutine(db.routines.find(r => r.id === b.dataset.id), k);
-  else if (a === 'starter') applyRoutine(addStarter(b.dataset.id), k);
   else if (a === 'dup') openDuplicate(k);
   else if (a === 'copyfrom') openCopyFrom(k);
   else if (a === 'daymenu') {
@@ -760,22 +772,14 @@ function addStarter(sid) {
 function renderRoutines() {
   const el = $('#tab-routines');
   el.innerHTML = `<header class="top"><h1>Routines</h1></header>
-    <p class="sub" style="margin:-4px 2px 16px">Your usual training sets. In Today, tap a routine to log it, filled in with the weights you used last time.</p>
     ${db.routines.map(r => `<button class="card" data-r="${r.id}" style="display:block;width:100%;text-align:left">
       <div class="row"><div class="grow"><h2>${esc(r.name)}</h2><div class="sub">${r.items.length} exercise${r.items.length !== 1 ? 's' : ''}</div></div><span class="chev" style="width:20px;color:var(--faint)">${I.next}</span></div>
       <div class="row" style="margin-top:10px;gap:6px;overflow:hidden">${r.items.slice(0, 6).map(it => thumb(it.ex)).join('')}</div></button>`).join('')}
-    ${!db.routines.length ? '<p class="empty">No routines yet. Start from a ready-made one below, make your own, or log a training and choose “Save as a routine” from its ⋮ menu.</p>' : ''}
-    <button class="btn pri block" data-act="new">${I.plus}New routine</button>
-    <div class="label">Ready-made routines</div>
-    <p class="sub" style="margin:-4px 2px 12px">Add one, then change it as you like. Weights start empty: fill them in the first time you train.</p>
-    ${STARTERS.map(st => { const have = db.routines.some(r => r.id === st.id); return `<div class="card">
-      <div class="row"><div class="grow"><h2>${esc(st.name)}</h2><div class="sub">${esc(st.about)}</div></div></div>
-      <div class="row" style="margin:10px 0 12px;gap:6px;overflow:hidden">${st.ex.slice(0, 6).map(thumb).join('')}</div>
-      <div class="row"><span class="sub grow">${st.ex.length} exercises · 3 × 12</span>${have ? '<span class="sub" style="color:var(--good);font-weight:700">Added ✓</span>' : `<button class="btn small" data-act="starter" data-id="${st.id}">${I.plus}Add</button>`}</div></div>`; }).join('')}`;
+    ${!db.routines.length ? '<p class="empty">No routines yet.</p>' : ''}
+    <button class="btn pri block" data-act="new">${I.plus}New routine</button>`;
   el.onclick = async e => {
     const b = e.target.closest('[data-r],[data-act]'); if (!b) return;
     if (b.dataset.r) return openRoutine(b.dataset.r);
-    if (b.dataset.act === 'starter') { const r = addStarter(b.dataset.id); renderRoutines(); toast(`Added “${r.name}”`); return; }
     const name = await promptSheet('New routine', '', 'e.g. Saturday activities');
     if (name) { const r = { id: uid('r_'), name, items: [] }; db.routines.push(r); save(); renderRoutines(); openRoutine(r.id); }
   };
@@ -941,7 +945,11 @@ function renderProgress() {
 
     <div class="card">
       <h2>How your weights went up</h2>
-      <select class="input" id="pex" style="margin:10px 0">${exIds.map(id => `<option value="${esc(id)}" ${id === progEx ? 'selected' : ''}>${esc(ex(id).n)} (${counts[id]})</option>`).join('')}</select>
+      <div class="row" style="margin:10px 0;gap:6px">
+        <button class="iconbtn" data-act="exprev" aria-label="Previous exercise" style="border:1px solid var(--line);background:var(--panel2)">${I.back}</button>
+        <select class="input grow" id="pex">${exIds.map(id => `<option value="${esc(id)}" ${id === progEx ? 'selected' : ''}>${esc(ex(id).n)} (${counts[id]})</option>`).join('')}</select>
+        <button class="iconbtn" data-act="exnext" aria-label="Next exercise" style="border:1px solid var(--line);background:var(--panel2)">${I.next}</button>
+      </div>
       <div class="seg" style="margin-bottom:6px"><button data-mode="max" aria-pressed="${progMode === 'max'}">Heaviest set</button><button data-mode="vol" aria-pressed="${progMode === 'vol'}">Volume (reps × kg)</button></div>
       <div class="chart" id="pchart"></div>
       <p class="sub num" style="margin-top:10px">${hist.length > 1 ? `${esc(shortDate(f.d))}: <b style="color:var(--text)">${fmtN(f.max)} kg</b> → now <b style="color:var(--text)">${fmtN(l.max)} kg</b>${pct !== null ? ` (${pct >= 0 ? '+' : ''}${pct}%)` : ''}${best.max > l.max ? ` · best ${fmtN(best.max)} kg on ${esc(shortDate(best.d))}` : ''}` : 'Only one session so far.'}</p>
@@ -977,6 +985,10 @@ function renderProgress() {
     else if (b.dataset.ex) { progEx = b.dataset.ex; renderProgress(); const c = $('#pex'); if (c) $('#tabs').scrollTo({ top: c.closest('.card').offsetTop - 12, behavior: 'smooth' }); }
     else if (b.dataset.hday) { selDay = b.dataset.hday; const d = parseKey(selDay); calMonth = new Date(d.getFullYear(), d.getMonth(), 1); go('day'); }
     else if (b.dataset.act === 'allgains') { showAllGains = !showAllGains; renderProgress(); }
+    else if (b.dataset.act === 'exprev' || b.dataset.act === 'exnext') {
+      const i = exIds.indexOf(progEx), n = exIds.length;
+      progEx = exIds[(i + (b.dataset.act === 'exnext' ? 1 : -1) + n) % n]; renderProgress();
+    }
     else if (b.dataset.act === 'share') shareRecap();
   };
 }
@@ -1074,7 +1086,7 @@ function renderMe() {
   const el = $('#tab-me'), p = db.profile, bmi = bmiInfo(), photo = store.get('photo', '');
   const pos = bmi ? Math.min(100, Math.max(0, (bmi.b - 15) / 25 * 100)) : 0;
   const bw = [...db.bw].sort((a, b) => a.d < b.d ? -1 : 1);
-  el.innerHTML = `<header class="top"><h1>Me</h1><button class="btn small" data-act="shareapp">${I.share}Share app</button></header>
+  el.innerHTML = `<header class="top"><h1>Me</h1><button class="btn small" data-act="shareapp">${I.share}Share app</button><button class="iconbtn" data-act="settings" aria-label="Settings">${I.gear}</button></header>
     <div class="me-top">
       <button data-act="photo" aria-label="Change profile photo"><span class="avatar" ${photo ? `style="background-image:url('${photo}')"` : ''}>${photo ? '' : I.user}</span></button>
       <input class="input" data-p="name" value="${esc(p.name)}" placeholder="Your name" style="text-align:center;max-width:260px;font-size:20px;font-weight:700;background:transparent;border-color:transparent">
@@ -1114,6 +1126,7 @@ function renderMe() {
     const a = b.dataset.act;
     if (a === 'photo') return changePhoto();
     if (a === 'shareapp') return shareApp();
+    if (a === 'settings') return openSettings();
     if (a === 'export') return exportBackup();
     if (a === 'csv') return exportCsv();
     if (a === 'template') return saveFile('iron-log-template.csv', '\ufeffdate;workout;Leg press (Leg_Press);Chest press (Machine_Bench_Press);Seated row (Seated_Cable_Rows);Lat pulldown (Wide-Grip_Lat_Pulldown);Leg extension (Leg_Extensions);Leg curl (Lying_Leg_Curls);note\r\nEXAMPLE row, ignored: 14.03.2023;Saturday;80;4x10@40;50/55/60;x;;;kg only = 3 x 12\r\n;;;;;;;;\r\n', 'text/csv');
@@ -1121,9 +1134,25 @@ function renderMe() {
     if (a === 'howto') return exportHelp();
     if (a === 'offline') return saveAllPictures();
     if (a === 'wipe') {
-      if (await confirmSheet('Delete everything?', 'All trainings, routines, your profile and photo. Export a backup first if you might want them back.', 'Delete all data', true)) { db = blank(); store.del('photo'); save(true); toast('All data deleted'); renderTab(); }
+      if (await confirmSheet('Delete everything?', 'All trainings, routines, your profile and photo. Export a backup first if you might want them back.', 'Delete all data', true)) { db = blank(); store.del('photo'); store.del('starters'); STARTERS.forEach(st => addStarter(st.id)); store.set('starters', true); save(true); toast('All data deleted'); renderTab(); }
     }
   };
+}
+function openSettings() {
+  pushPage(el => {
+    const cur = store.get('skin', 'system');
+    el.innerHTML = pbar('Settings') + `<div class="inner">
+      <div class="label">Skin</div>
+      <div class="card" style="padding:4px 16px">${SKINS.map(sk => `<button class="skin-opt" data-skin="${sk.id}" aria-pressed="${sk.id === cur}">
+        <span class="sw">${sk.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>
+        <span><b>${esc(sk.name)}</b><br><small class="sub">${esc(sk.sub)}</small></span>${sk.id === cur ? '<span class="ck">✓</span>' : ''}</button>`).join('')}</div>
+      <p class="sub" style="margin:16px 4px 0;font-size:13px">Iron Log · exercise pictures and instructions from free-exercise-db (public domain).</p></div>`;
+    el.onclick = e => {
+      const b = e.target.closest('[data-skin],[data-act]'); if (!b) return;
+      if (b.dataset.act === 'back') return navBack();
+      store.set('skin', b.dataset.skin); applySkin(); refreshTop();
+    };
+  });
 }
 function bmiBlock(bmi, pos) {
   if (!bmi) return '<p class="sub">Enter your height and weight to see your BMI.</p>';
@@ -1402,6 +1431,7 @@ $('nav.bar').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) r
     EXLIST = await r.json();
     EXLIST.forEach(e => EX[e.i] = e);
   } catch { toast('Exercise list could not load'); }
+  if (!store.get('starters', false)) { STARTERS.forEach(st => addStarter(st.id)); store.set('starters', true); save(true); }
   $('#boot').remove();
   go('day');
   setTimeout(() => cacheImgs(usedIds()), 1500);

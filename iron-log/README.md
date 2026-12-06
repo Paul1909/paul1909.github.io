@@ -2,7 +2,7 @@
 
 A calm gym logbook for Paolo's Arcade. No timers and no rep counting: it only records what you trained.
 
-- **Ready-made routines**: Full body machines, Upper body, Lower body + core. New users see them in Today; anyone can add them under Routines.
+- **Ready-made routines**: Full body machines, Upper body, Lower body + core. They are added to every new user's routines on first start; delete any you don't need.
 - **Calendar**: tap a day, then tap one of your routines to log it. Each exercise is filled in with the weights you used last time.
 - **Exercises**: 873 exercises with start/finish photos (shown as a looping animation), muscles and step-by-step instructions. You can also make your own (e.g. "Leg extension machine, left") and borrow the pictures of a similar one.
 - **Duplicate**: copy a training to one or many other days, or copy an old day into today.
