@@ -417,7 +417,8 @@ function dayCard(k) {
   const day = getDay(k), items = day ? day.items : [];
   const head = `<div class="day-head"><div class="grow"><h2>${items.length ? esc(day.title || 'Training') : (k > todayKey() ? 'Nothing planned' : 'Nothing logged')}</h2><div class="sub">${items.length ? items.length + ' exercise' + (items.length > 1 ? 's' : '') : 'Log a routine or add exercises'}</div></div>${items.length ? `<button class="iconbtn" data-act="daymenu" aria-label="Training options">${I.more}</button>` : ''}</div>`;
   if (!items.length) {
-    return head + (db.routines.length ? `<div class="label" style="margin-top:16px">Log a routine</div><div class="routine-chips">${db.routines.map(r => `<button class="rchip" data-act="apply" data-id="${r.id}">${esc(r.name)}</button>`).join('')}</div>` : '') +
+    return head + (db.routines.length ? `<div class="label" style="margin-top:16px">Log a routine</div><div class="routine-chips">${db.routines.map(r => `<button class="rchip" data-act="apply" data-id="${r.id}">${esc(r.name)}</button>`).join('')}</div>`
+      : `<div class="label" style="margin-top:16px">Try a ready-made routine</div><div class="routine-chips">${STARTERS.map(st => `<button class="rchip" data-act="starter" data-id="${st.id}">${esc(st.name)}</button>`).join('')}</div>`) +
       `<div class="actions"><button class="btn pri" data-act="add">${I.plus}Add exercise</button>${doneKeys().length ? `<button class="btn" data-act="copyfrom">${I.copy}Copy a day</button>` : ''}</div>`;
   }
   const sets = items.reduce((a, it) => a + it.sets.length, 0), vol = dayVol(day);
@@ -435,6 +436,7 @@ async function dayAction(a, b, k) {
   else if (a === 'add') openPicker(ctx);
   else if (a === 'alldone') { getDay(k).items.forEach(it => it.done = true); save(); navigator.vibrate?.(20); renderTab(); toast('All exercises done ✅'); }
   else if (a === 'apply') applyRoutine(db.routines.find(r => r.id === b.dataset.id), k);
+  else if (a === 'starter') applyRoutine(addStarter(b.dataset.id), k);
   else if (a === 'dup') openDuplicate(k);
   else if (a === 'copyfrom') openCopyFrom(k);
   else if (a === 'daymenu') {
@@ -739,18 +741,41 @@ function openCopyFrom(target) {
 }
 
 /* ---------------- routines tab ---------------- */
+
+/* ---------------- starter routines (offered to anyone; added as normal, editable routines) ---------------- */
+const STARTERS = [
+  { id: 'starter_full', name: 'Full body machines', about: 'One session for everything, all on machines and cables. Good 2–3 times a week.',
+    ex: ['Leg_Press', 'Machine_Bench_Press', 'Seated_Cable_Rows', 'Leg_Extensions', 'Lying_Leg_Curls', 'Wide-Grip_Lat_Pulldown', 'Machine_Shoulder_Military_Press', 'Triceps_Pushdown', 'Standing_Biceps_Cable_Curl', 'Hyperextensions_Back_Extensions', 'Ab_Crunch_Machine'] },
+  { id: 'starter_upper', name: 'Upper body', about: 'Chest, back, shoulders and arms with dumbbells and cables. Pair it with Lower body.',
+    ex: ['Dumbbell_Bench_Press', 'Wide-Grip_Lat_Pulldown', 'Incline_Dumbbell_Press', 'Seated_Cable_Rows', 'Dumbbell_Shoulder_Press', 'Side_Lateral_Raise', 'Face_Pull', 'Triceps_Pushdown_-_Rope_Attachment', 'Hammer_Curls'] },
+  { id: 'starter_lower', name: 'Lower body + core', about: 'Legs, glutes, calves and core. Pair it with Upper body.',
+    ex: ['Leg_Press', 'Goblet_Squat', 'Romanian_Deadlift', 'Leg_Extensions', 'Seated_Leg_Curl', 'Thigh_Abductor', 'Thigh_Adductor', 'Standing_Calf_Raises', 'Hyperextensions_Back_Extensions', 'Cable_Crunch'] },
+];
+function addStarter(sid) {
+  const st = STARTERS.find(x => x.id === sid); if (!st) return null;
+  let r = db.routines.find(x => x.id === sid);
+  if (!r) { r = { id: st.id, name: st.name, items: st.ex.map(ex => ({ ex, sets: [1, 2, 3].map(() => ({ r: 12, kg: 0 })) })) }; db.routines.push(r); save(); cacheImgs(st.ex); }
+  return r;
+}
 function renderRoutines() {
   const el = $('#tab-routines');
   el.innerHTML = `<header class="top"><h1>Routines</h1></header>
-    <p class="sub" style="margin:-4px 2px 16px">Your usual training sets. On the calendar, tap a day and then a routine to log it, filled in with the weights you used last time.</p>
+    <p class="sub" style="margin:-4px 2px 16px">Your usual training sets. In Today, tap a routine to log it, filled in with the weights you used last time.</p>
     ${db.routines.map(r => `<button class="card" data-r="${r.id}" style="display:block;width:100%;text-align:left">
       <div class="row"><div class="grow"><h2>${esc(r.name)}</h2><div class="sub">${r.items.length} exercise${r.items.length !== 1 ? 's' : ''}</div></div><span class="chev" style="width:20px;color:var(--faint)">${I.next}</span></div>
       <div class="row" style="margin-top:10px;gap:6px;overflow:hidden">${r.items.slice(0, 6).map(it => thumb(it.ex)).join('')}</div></button>`).join('')}
-    ${!db.routines.length ? '<p class="empty">No routines yet. Make one here, or log a training and choose “Save as a routine” from its ⋮ menu.</p>' : ''}
-    <button class="btn pri block" data-act="new">${I.plus}New routine</button>`;
+    ${!db.routines.length ? '<p class="empty">No routines yet. Start from a ready-made one below, make your own, or log a training and choose “Save as a routine” from its ⋮ menu.</p>' : ''}
+    <button class="btn pri block" data-act="new">${I.plus}New routine</button>
+    <div class="label">Ready-made routines</div>
+    <p class="sub" style="margin:-4px 2px 12px">Add one, then change it as you like. Weights start empty: fill them in the first time you train.</p>
+    ${STARTERS.map(st => { const have = db.routines.some(r => r.id === st.id); return `<div class="card">
+      <div class="row"><div class="grow"><h2>${esc(st.name)}</h2><div class="sub">${esc(st.about)}</div></div></div>
+      <div class="row" style="margin:10px 0 12px;gap:6px;overflow:hidden">${st.ex.slice(0, 6).map(thumb).join('')}</div>
+      <div class="row"><span class="sub grow">${st.ex.length} exercises · 3 × 12</span>${have ? '<span class="sub" style="color:var(--good);font-weight:700">Added ✓</span>' : `<button class="btn small" data-act="starter" data-id="${st.id}">${I.plus}Add</button>`}</div></div>`; }).join('')}`;
   el.onclick = async e => {
     const b = e.target.closest('[data-r],[data-act]'); if (!b) return;
     if (b.dataset.r) return openRoutine(b.dataset.r);
+    if (b.dataset.act === 'starter') { const r = addStarter(b.dataset.id); renderRoutines(); toast(`Added “${r.name}”`); return; }
     const name = await promptSheet('New routine', '', 'e.g. Saturday activities');
     if (name) { const r = { id: uid('r_'), name, items: [] }; db.routines.push(r); save(); renderRoutines(); openRoutine(r.id); }
   };
