@@ -3,7 +3,7 @@
 // separate cache (IMG) the first time they are shown, or all at once from Me -> Your data.
 // That cache keeps its name across versions, so updates never re-download pictures.
 const APP = 'iron-log';
-const VERSION = APP + '-v4';
+const VERSION = APP + '-v5';
 const IMG = APP + '-img';
 const FILES = [
   './',

@@ -307,7 +307,7 @@ function calGrid(month, cls) {
     const d = new Date(start); d.setDate(start.getDate() + i);
     const k = keyOf(d), day = db.days[k], has = day && day.items.length;
     const c = ['d', d.getMonth() !== month.getMonth() ? 'out' : '', k === t ? 'today' : '', cls ? cls(k) : ''].join(' ');
-    h += `<button class="${c}" data-day="${k}" aria-label="${longDate(k)}${has ? ', training logged' : ''}"><span>${d.getDate()}</span>${has ? `<i class="mk${k > t ? ' plan' : ''}"></i>` : ''}</button>`;
+    h += `<button class="${c}" data-day="${k}" aria-label="${longDate(k)}${has ? ', training logged' : ''}"><span>${d.getDate()}</span>${has ? `<i class="mk${day.items.every(it => it.done) ? '' : ' plan'}"></i>` : ''}</button>`;
   }
   return `<div class="cal">${h}</div>`;
 }
@@ -361,15 +361,19 @@ function dayCard(k) {
       `<div class="actions"><button class="btn pri" data-act="add">${I.plus}Add exercise</button>${doneKeys().length ? `<button class="btn" data-act="copyfrom">${I.copy}Copy a day</button>` : ''}</div>`;
   }
   const sets = items.reduce((a, it) => a + it.sets.length, 0), vol = dayVol(day);
-  return head + `<div class="sub" style="margin-top:2px">${sets} sets${vol ? ' · ' + fmtTonnes(vol) + ' lifted' : ''}</div>` + itemList(items) +
+  const allDone = items.every(it => it.done), nDone = items.filter(it => it.done).length;
+  return head + `<div class="sub" style="margin-top:2px">${sets} sets${vol ? ' · ' + fmtTonnes(vol) + ' lifted' : ''}</div>` +
+    (allDone ? `<div class="alldone">✅ All exercises done</div>` : '') + itemList(items) +
+    (allDone ? '' : `<button class="btn pri block" data-act="alldone" style="margin-top:6px">✅ Mark all as done${nDone ? ` (${items.length - nDone} left)` : ''}</button>`) +
     `<div class="actions"><button class="btn" data-act="add">${I.plus}Add exercise</button><button class="btn" data-act="dup">${I.copy}Duplicate</button></div>`;
 }
-const itemList = items => `<div class="ex-list">${items.map((it, i) => `<button class="ex-item" data-act="edit" data-i="${i}">${thumb(it.ex)}<span class="grow"><div class="nm">${esc(ex(it.ex).n)}</div><div class="sm num">${esc(summary(it.sets))}${it.note ? ' · ✎' : ''}</div></span><span class="chev">${I.next}</span></button>`).join('')}</div>`;
+const itemList = items => `<div class="ex-list">${items.map((it, i) => `<button class="ex-item" data-act="edit" data-i="${i}"><span class="thumbwrap">${thumb(it.ex)}${it.done ? '<i class="ok" aria-label="done">✓</i>' : ''}</span><span class="grow"><div class="nm">${esc(ex(it.ex).n)}</div><div class="sm num">${esc(summary(it.sets))}</div></span><span class="chev">${I.next}</span></button>`).join('')}</div>`;
 
 async function dayAction(a, b, k) {
   const ctx = { kind: 'day', date: k };
   if (a === 'edit') openEditor(ctx, +b.dataset.i);
   else if (a === 'add') openPicker(ctx);
+  else if (a === 'alldone') { getDay(k).items.forEach(it => it.done = true); save(); navigator.vibrate?.(20); renderTab(); toast('All exercises done ✅'); }
   else if (a === 'apply') applyRoutine(db.routines.find(r => r.id === b.dataset.id), k);
   else if (a === 'dup') openDuplicate(k);
   else if (a === 'copyfrom') openCopyFrom(k);
@@ -379,12 +383,14 @@ async function dayAction(a, b, k) {
       { v: 'dup', label: 'Duplicate to other days', icon: I.copy },
       { v: 'routine', label: 'Save as a routine', icon: I.save },
       { v: 'rename', label: 'Rename training', icon: I.edit },
+      ...(day.items.some(it => it.done) ? [{ v: 'undone', label: 'Mark all as not done', icon: I.x }] : []),
       ...(db.routines.length ? [{ v: 'addr', label: 'Add a routine to this day', icon: I.plus }] : []),
       { v: 'del', label: 'Delete this training', icon: I.trash, danger: true },
     ]);
     if (v === 'dup') openDuplicate(k);
+    else if (v === 'undone') { day.items.forEach(it => delete it.done); save(); renderTab(); }
     else if (v === 'rename') { const t = await promptSheet('Training name', day.title, 'e.g. Saturday activities'); if (t !== undefined) { day.title = t; save(); renderTab(); } }
-    else if (v === 'routine') { const t = await promptSheet('Name the routine', day.title || 'My routine'); if (t) { db.routines.push({ id: uid('r_'), name: t, items: clone(day.items) }); save(); toast(`Saved “${t}” as a routine`); renderTab(); } }
+    else if (v === 'routine') { const t = await promptSheet('Name the routine', day.title || 'My routine'); if (t) { db.routines.push({ id: uid('r_'), name: t, items: clone(day.items).map(({ done, ...i }) => i) }); save(); toast(`Saved “${t}” as a routine`); renderTab(); } }
     else if (v === 'addr') { const id = await choose('Add a routine', '', db.routines.map(r => ({ v: r.id, label: r.name, sub: r.items.length + ' exercises', icon: I.save }))); if (id) applyRoutine(db.routines.find(r => r.id === id), k, 'add'); }
     else if (v === 'del') { if (await confirmSheet('Delete this training?', `${esc(longDate(k))} · ${day.items.length} exercises. This can't be undone.`, 'Delete', true)) { delete db.days[k]; save(); renderTab(); toast('Training deleted'); } }
   }
@@ -424,7 +430,6 @@ function openEditor(ctx, idx) {
     const e = ex(it.ex);
     const last = ctx.kind === 'day' ? lastSets(it.ex, ctx.date) : null;
     const sameAsLast = last && JSON.stringify(last.sets) === JSON.stringify(it.sets);
-    const hist = sessionsOf(it.ex).filter(s => !(ctx.kind === 'day' && s.d === ctx.date));
     el.innerHTML = pbar(e.n, `<button class="iconbtn" data-act="info" aria-label="How to do it">${I.info}</button>`) + `<div class="inner">
       ${anim(it.ex)}
       <div class="row"><div class="grow"><div class="sub">${ctx.kind === 'day' ? esc(relDate(ctx.date)) : 'Routine default'} · ${idx + 1} of ${items.length}</div></div><button class="btn small ghost" data-act="steps">${showSteps ? 'Hide' : 'How to'}</button></div>
@@ -440,24 +445,19 @@ function openEditor(ctx, idx) {
         </div>`).join('')}</div>
       <div class="actions"><button class="btn" data-act="addset">${I.plus}Add set</button>
       ${last && !sameAsLast ? `<button class="btn ghost" data-act="last" style="text-align:left;line-height:1.2">${I.copy}<span>Same as ${esc(shortDate(last.d))}<br><small class="sub num">${esc(summary(last.sets))}</small></span></button>` : ''}</div>
-      <div class="label">Note</div>
-      <textarea class="input" data-act-note placeholder="Seat height 4, felt easy…">${esc(it.note || '')}</textarea>
-      ${hist.length ? `<div class="label">History · max weight</div><div class="card" style="padding:12px 14px">${hist.length > 1 ? '<div class="chart" id="hchart"></div>' : ''}
-        ${hist.slice(-4).reverse().map(s => `<div class="row" style="padding:7px 0;border-top:1px solid var(--line);font-size:14px"><span class="grow">${esc(shortDate(s.d))}</span><span class="sub num">${esc(summary(s.sets))}</span></div>`).join('')}</div>` : ''}
+      ${ctx.kind === 'day' ? `<button class="btn block donebtn${it.done ? ' on' : ''}" data-act="done" aria-pressed="${!!it.done}">${it.done ? '✅ Done' : 'Mark as done'}</button>` : ''}
       <div class="actions" style="margin-top:20px">
         <button class="btn small" data-act="swap">${I.swap}Replace</button>
         ${idx > 0 ? `<button class="btn small" data-act="up">${I.arrowUp}Up</button>` : ''}
         ${idx < items.length - 1 ? `<button class="btn small" data-act="down">${I.arrowDown}Down</button>` : ''}
         <button class="btn small danger" data-act="remove">${I.trash}Remove</button>
       </div></div>`;
-    if (hist.length > 1) lineChart($('#hchart', el), hist.map(s => ({ t: +parseKey(s.d), y: s.max, d: s.d, sub: summary(s.sets) })), { h: 150 });
     // live edits without re-rendering (keeps the keyboard open)
     $$('input[data-f]', el).forEach(inp => {
       inp.onfocus = () => setTimeout(() => inp.select(), 0);
       inp.oninput = () => { const s = it.sets[+inp.closest('[data-s]').dataset.s]; s[inp.dataset.f] = num(inp.value); save(); };
       inp.onblur = () => { inp.value = fmtN(it.sets[+inp.closest('[data-s]').dataset.s][inp.dataset.f]); };
     });
-    $('[data-act-note]', el).oninput = ev => { it.note = ev.target.value; save(); };
     el.onclick = async ev => {
       const b = ev.target.closest('[data-act]'); if (!b) return;
       const a = b.dataset.act, row = b.closest('[data-s]'), s = row && it.sets[+row.dataset.s];
@@ -470,6 +470,7 @@ function openEditor(ctx, idx) {
       if (a === 'steps') { showSteps = !showSteps; return el.__render(); }
       if (a === 'info') return openInfo(it.ex);
       if (a === 'setbase') return openBasePicker(v => { db.custom[it.ex].base = v; HAY.delete(it.ex); save(); cacheImgs([it.ex]); });
+      if (a === 'done') { it.done = !it.done; save(); navigator.vibrate?.(15); if (it.done && items.every(i => i.done)) toast('All exercises done ✅'); return el.__render(); }
       if (a === 'addset') { it.sets.push(clone(it.sets[it.sets.length - 1] || { r: 12, kg: 0 })); save(); return el.__render(); }
       if (a === 'delset') { it.sets.splice(+row.dataset.s, 1); save(); return el.__render(); }
       if (a === 'last') { it.sets = clone(last.sets); save(); return el.__render(); }
@@ -645,7 +646,7 @@ function openDuplicate(src) {
       if (a === 'back') return navBack();
       if (a === 'prev' || a === 'next') { month = new Date(month.getFullYear(), month.getMonth() + (a === 'next' ? 1 : -1), 1); return el.__render(); }
       if (a === 'go' && picks.size) {
-        for (const k of picks) db.days[k] = { title: sd.title, items: clone(sd.items).map(i => ({ ...i, note: '' })) };
+        for (const k of picks) db.days[k] = { title: sd.title, items: clone(sd.items).map(i => ({ ...i, note: '', done: false })) };
         save(); const n = picks.size; await navBack(); toast(`Copied to ${n} day${n > 1 ? 's' : ''}`);
       }
     };
@@ -671,7 +672,7 @@ function openCopyFrom(target) {
       const a = b.dataset.act;
       if (a === 'back') return navBack();
       if (a === 'prev' || a === 'next') { month = new Date(month.getFullYear(), month.getMonth() + (a === 'next' ? 1 : -1), 1); return p.render(el); }
-      if (a === 'go') { const s = getDay(pick); db.days[target] = { title: s.title, items: clone(s.items).map(i => ({ ...i, note: '' })) }; save(); await navBack(); toast('Training copied'); }
+      if (a === 'go') { const s = getDay(pick); db.days[target] = { title: s.title, items: clone(s.items).map(i => ({ ...i, note: '', done: false })) }; save(); await navBack(); toast('Training copied'); }
     };
   });
   const p = stack[stack.length - 1];
@@ -1156,7 +1157,7 @@ async function importCsv(text) {
     const reps = cR >= 0 ? num(r[cR]) : 0, kg = cK >= 0 ? num(r[cK]) : 0;
     const setNo = cS >= 0 ? parseInt(r[cS]) : NaN;
     let it = day.items[day.items.length - 1];
-    if (!it || it.ex !== id || (setNo === 1 && it.sets.length)) { it = { ex: id, sets: [], note: '' }; day.items.push(it); }
+    if (!it || it.ex !== id || (setNo === 1 && it.sets.length)) { it = { ex: id, sets: [], note: '', done: true }; day.items.push(it); }
     if (reps || kg) it.sets.push({ r: reps, kg });
     if (cN >= 0 && (r[cN] || '').trim()) it.note = (it.note ? it.note + ' ' : '') + r[cN].trim();
   }
@@ -1190,7 +1191,7 @@ async function importWide(rows, cD, cW, cN) {
   for (const r of rows.slice(1)) {
     const k = toKey(r[cD] || ''); if (!k) { if (r.some(c => c.trim()) && !/^\s*(example|e\.g)/i.test(r[cD] || '')) bad++; continue; }
     const items = [];
-    for (const c of cols) { const sets = parseCell(r[c.i]); if (sets === undefined) bad++; else if (sets) items.push({ ex: c.id, sets, note: '' }); }
+    for (const c of cols) { const sets = parseCell(r[c.i]); if (sets === undefined) bad++; else if (sets) items.push({ ex: c.id, sets, note: '', done: true }); }
     if (!items.length) continue;
     days[k] = { title: cW >= 0 ? (r[cW] || '').trim() : '', items };
     if (cN >= 0 && (r[cN] || '').trim()) items[0].note = r[cN].trim();
