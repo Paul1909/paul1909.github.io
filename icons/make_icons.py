@@ -298,6 +298,14 @@ def g_trader(k, a):
         return wick + body
     return (candle(162, 250, 402, 290, 372, False) + candle(256, 184, 352, 220, 318, True) + candle(350, 112, 286, 146, 250, True))
 
+def g_ironlog(k, a):
+    # a chunky dumbbell, tilted upwards: lifting, logged
+    def side(x, d):
+        return (f'<rect x="{x - 32}" y="146" width="64" height="220" rx="20" fill="{k}"/>'
+                f'<rect x="{x + d*52 - 22}" y="190" width="44" height="132" rx="15" {T(k,.38)} {S(k,18)}/>')
+    return ('<g transform="rotate(-24 256 256)">'
+            f'<path d="M190 256H322" {S(k,34)}/>' + side(178, -1) + side(334, 1) + '</g>')
+
 # slug, accent (same as the homepage card colour), glyph
 APPS = [
     ('matrix-message', '#00ff41', g_matrix), ('swatch', '#ff7a9c', g_swatch),
@@ -316,7 +324,7 @@ APPS = [
     ('polyglot-dictionary', '#ff6b4a', g_polyglot), ('say-nothing-generator', '#3b4cca', g_saynothing),
     ('jukebox/lucio-battisti', '#e8692a', g_battisti), ('where-is-all-the-money', '#1f9d5c', g_money),
     ('jukebox', '#d7263d', g_jukebox), ('jukebox/aerosmith', '#5d6f8c', g_aerosmith),
-    ('stock-trader-screensaver', '#13a86a', g_trader),
+    ('stock-trader-screensaver', '#13a86a', g_trader), ('iron-log', '#4c7dd8', g_ironlog),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
