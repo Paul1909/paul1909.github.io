@@ -599,7 +599,7 @@ function ask() {
   const c = quiz.items[quiz.i];
   const show = cfg.show;
   const a = cfg.ask[Math.floor(Math.random() * cfg.ask.length)];
-  quiz.a = a; quiz.answered = false;
+  quiz.a = a; quiz.answered = false; quiz.sel = -1;
   const onMap = a === 'loc';       // answer by tapping the region on the big map, then Confirm
   quiz.opts = onMap ? [] : shuffle([c, ...others(c, a)]);
   quiz.globe = show.includes('loc');
@@ -623,11 +623,30 @@ function ask() {
     const x = quiz.opts[+b.dataset.i];
     const cs = b.querySelector('canvas.oshape');
     if (cs) drawShape(cs, x.id);
-    b.onclick = () => answer(+b.dataset.i);
+    b.onclick = () => selectOpt(+b.dataset.i);
   });
   footer([{ label: 'Quit', on: () => history.back() },
-    { label: onMap ? 'Confirm' : 'Next', primary: true, disabled: true, id: 'next', on: () => quiz.answered ? next() : confirmPick() }]);
+    { label: onMap ? 'Confirm' : 'Next', primary: true, disabled: true, id: 'next',
+      on: () => quiz.answered ? next() : onMap ? confirmPick() : quiz.sel >= 0 && answer(quiz.sel) }]);
 }
+
+// Tapping an option only selects it (tap another to change your mind); Next confirms it.
+function selectOpt(i) {
+  if (mode !== 'quiz' || quiz.answered || !quiz.opts[i]) return;
+  quiz.sel = i; blip();
+  pane.querySelectorAll('.opt').forEach((b, k) => b.classList.toggle('sel', k === i));
+  document.getElementById('next').disabled = false;
+}
+// Keyboard: 1-4 select, Enter confirms, Enter again moves on
+addEventListener('keydown', e => {
+  if (mode !== 'quiz' || e.repeat || !dbEl.hidden) return;
+  if (e.key === 'Enter' && !/^(BUTTON|INPUT)$/.test(e.target.tagName)) {
+    if (quiz.answered) { e.preventDefault(); next(); }
+    else if (quiz.a === 'loc') { e.preventDefault(); confirmPick(); }
+    else if (quiz.sel >= 0) { e.preventDefault(); answer(quiz.sel); }
+  }
+  if (!quiz.answered && quiz.a !== 'loc' && /^[1-4]$/.test(e.key)) selectOpt(+e.key - 1);
+});
 
 function confirmPick() {
   if (mode !== 'quiz' || quiz.a !== 'loc' || quiz.answered || !selected) return;
@@ -642,7 +661,7 @@ function answer(i) {
   if (ok) quiz.score++; else quiz.missed.push(c.id);
   ok ? good() : wrong();
   pane.querySelectorAll('.opt').forEach((b, j) => {
-    b.disabled = true;
+    b.disabled = true; b.classList.remove('sel');
     if (quiz.opts[j].id === c.id) b.classList.add('ok');
     else if (j === i) b.classList.add('bad');
   });
