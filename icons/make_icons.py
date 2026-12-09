@@ -306,6 +306,20 @@ def g_ironlog(k, a):
     return ('<g transform="rotate(-24 256 256)">'
             f'<path d="M190 256H322" {S(k,34)}/>' + side(178, -1) + side(334, 1) + '</g>')
 
+def g_nonogram(k, a):
+    # a 3x3 nonogram: glass grid, filled cells, one crossed-out cell, clue bars on the left and top
+    G, c = 196, 60                                   # grid origin and cell size
+    pat = [(0, 0), (2, 0), (0, 1), (1, 1), (2, 1), (1, 2)]
+    out = f'<rect x="{G}" y="{G}" width="{3*c}" height="{3*c}" rx="14" {T(k,.2)}/>'
+    out += ''.join(f'<rect x="{G + x*c + 7}" y="{G + y*c + 7}" width="{c-14}" height="{c-14}" rx="8" fill="{k}"/>' for x, y in pat)
+    out += f'<path d="M{G+2*c+18} {G+2*c+18}l24 24M{G+3*c-18} {G+2*c+18}l-24 24" {S(k,12)}/>'
+    out += f'<path d="M{G+c} {G}V{G+3*c}M{G+2*c} {G}V{G+3*c}M{G} {G+c}H{G+3*c}M{G} {G+2*c}H{G+3*c}" {S(k,6)} stroke-opacity=".55"/>'
+    out += f'<rect x="{G}" y="{G}" width="{3*c}" height="{3*c}" rx="14" fill="none" {S(k,18)}/>'
+    # clues: row 1 "1 1", row 2 "3", row 3 "1"; columns "2", "2", "2"
+    out += (f'<path d="M136 {G+30}h0M166 {G+30}h0M{G-60} {G+c+30}H{G-26}M166 {G+2*c+30}h0" {S(k,20)}/>'
+            f'<path d="M{G+30} {G-60}V{G-26}M{G+c+30} {G-60}V{G-26}M{G+2*c+30} {G-60}V{G-26}" {S(k,20)}/>')
+    return f'<g transform="translate(256 256) scale(1.1) translate(-260 -260)">{out}</g>'
+
 # slug, accent (same as the homepage card colour), glyph
 APPS = [
     ('matrix-message', '#00ff41', g_matrix), ('swatch', '#ff7a9c', g_swatch),
@@ -325,6 +339,7 @@ APPS = [
     ('jukebox/lucio-battisti', '#e8692a', g_battisti), ('where-is-all-the-money', '#1f9d5c', g_money),
     ('jukebox', '#d7263d', g_jukebox), ('jukebox/aerosmith', '#5d6f8c', g_aerosmith),
     ('stock-trader-screensaver', '#13a86a', g_trader), ('iron-log', '#4c7dd8', g_ironlog),
+    ('nonogram-studio', '#6a4cff', g_nonogram),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f3efe6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14131c" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nonograms">
+<meta name="description" content="Play, draw, solve and print nonogram picture puzzles of any size. Works offline.">
+<title>Diana's Nonogram Studio</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root {
+    --bg: #f3efe6; --paper: #fffdf8; --panel: #fbf8f1; --line: #ddd7ca; --line2: #b9b2a2;
+    --ink: #1c1a26; --muted: #6d6a78; --faint: #a7a2b0;
+    --acc: #6a4cff; --acc-ink: #fff; --acc-soft: rgba(106,76,255,.12);
+    --cross: #e0523f; --warn: #e88a1a; --good: #1f9a5a;
+    --band: #f0ebe0; --hl: rgba(106,76,255,.10);
+    --r: 16px; --shadow: 0 1px 0 rgba(0,0,0,.04), 0 8px 24px -12px rgba(40,30,80,.25);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14131c; --paper: #1d1b28; --panel: #1a1924; --line: #2f2c40; --line2: #4a4662;
+      --ink: #efedf7; --muted: #a29fb3; --faint: #6b6880;
+      --acc: #8f78ff; --acc-ink: #fff; --acc-soft: rgba(143,120,255,.16);
+      --cross: #ff7a66; --warn: #ffab40; --good: #47c985;
+      --band: #23212f; --hl: rgba(143,120,255,.14);
+      --shadow: 0 1px 0 rgba(255,255,255,.03), 0 10px 30px -14px rgba(0,0,0,.6);
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overflow: hidden; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; user-select: none; -webkit-user-select: none; }
+  [hidden] { display: none !important; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .view { position: absolute; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); display: flex; flex-direction: column; }
+  .scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 16px 32px; }
+
+  /* top bar */
+  .bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; min-height: 56px; }
+  .bar h2 { flex: 1; margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar .sub { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .ib { min-width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; color: var(--ink); }
+  .ib:active { background: var(--acc-soft); }
+  .ib svg { width: 22px; height: 22px; }
+  .pill { height: 36px; padding: 0 14px; border-radius: 999px; background: var(--paper); box-shadow: var(--shadow); font-size: 14px; font-weight: 600; }
+  .pill:active { transform: scale(.97); }
+
+  /* home */
+  .hero { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; padding: 10px 2px 22px; }
+  .hero h1 { margin: 0; font-size: clamp(30px, 8vw, 42px); line-height: .95; letter-spacing: -.035em; font-weight: 800; }
+  .hero h1 small { display: block; font-size: .48em; letter-spacing: -.01em; color: var(--acc); margin-bottom: 4px; }
+  .hero p { margin: 8px 0 0; color: var(--muted); font-size: 15px; line-height: 1.4; }
+  .pix { display: grid; gap: 3px; }
+  .pix i { width: 11px; height: 11px; border-radius: 2px; background: var(--line); transition: background .25s, transform .25s; }
+  .pix i.on { background: var(--ink); transform: scale(1.04); }
+  .pix i.x { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+  .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .card { text-align: left; background: var(--paper); border-radius: var(--r); padding: 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px; min-height: 118px; position: relative; overflow: hidden; }
+  .card:active { transform: scale(.985); }
+  .card b { font-size: 17px; letter-spacing: -.01em; }
+  .card span { font-size: 13px; color: var(--muted); line-height: 1.35; }
+  .card .glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--acc-soft); color: var(--acc); margin-bottom: 4px; }
+  .card .glyph svg { width: 20px; height: 20px; }
+  .card.big { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; gap: 14px; background: var(--acc); color: var(--acc-ink); }
+  .card.big span { color: rgba(255,255,255,.82); }
+  .card.big .glyph { background: rgba(255,255,255,.18); color: #fff; flex: none; }
+  .card .count { position: absolute; top: 14px; right: 14px; font-size: 12px; font-weight: 700; color: var(--muted); }
+  details.how { margin-top: 18px; background: var(--paper); border-radius: var(--r); padding: 4px 16px; box-shadow: var(--shadow); }
+  details.how summary { padding: 12px 0; font-weight: 700; cursor: pointer; list-style: none; }
+  details.how summary::after { content: '+'; float: right; color: var(--muted); }
+  details.how[open] summary::after { content: '–'; }
+  details.how p, details.how li { color: var(--muted); font-size: 14px; line-height: 1.5; }
+  details.how ul { padding-left: 18px; }
+  .foot { text-align: center; font-size: 12px; color: var(--faint); margin-top: 18px; }
+
+  /* board views */
+  .stage { flex: 1; position: relative; min-height: 0; touch-action: none; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  .tools { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px 10px; }
+  .tools .grp { display: flex; gap: 2px; align-items: center; }
+  .seg { display: flex; background: var(--paper); border-radius: 14px; padding: 3px; box-shadow: var(--shadow); }
+  .seg button { height: 44px; min-width: 52px; padding: 0 12px; border-radius: 11px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 700; font-size: 14px; color: var(--muted); }
+  .seg button.on { background: var(--ink); color: var(--bg); }
+  .seg button svg { width: 18px; height: 18px; }
+  .ib.small { min-width: 40px; height: 40px; font-size: 18px; }
+  .ib[disabled] { opacity: .3; }
+  .timer { font-variant-numeric: tabular-nums; }
+  .zoomnote { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); background: var(--ink); color: var(--bg); font-size: 12px; padding: 6px 10px; border-radius: 999px; pointer-events: none; opacity: 0; transition: opacity .3s; white-space: nowrap; }
+  .zoomnote.show { opacity: .9; }
+
+  /* forms */
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .field > label, .lab { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  input[type=text], input[type=number], textarea, select { width: 100%; background: var(--paper); border: 1.5px solid var(--line); border-radius: 12px; padding: 11px 12px; font-size: 16px; outline: none; }
+  input:focus, textarea:focus, select:focus { border-color: var(--acc); }
+  textarea { resize: vertical; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 15px; line-height: 1.55; min-height: 140px; }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .row > * { flex: 1; }
+  .times { flex: none !important; color: var(--muted); font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { height: 38px; padding: 0 14px; border-radius: 999px; background: var(--paper); border: 1.5px solid var(--line); font-weight: 600; font-size: 14px; }
+  .chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .btn { height: 50px; border-radius: 14px; padding: 0 18px; font-weight: 700; font-size: 16px; background: var(--paper); box-shadow: var(--shadow); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn.pri { background: var(--acc); color: var(--acc-ink); }
+  .btn.wide { width: 100%; }
+  .btn:active { transform: scale(.98); }
+  .btn[disabled] { opacity: .45; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btns .btn { flex: 1 1 140px; }
+  .hint { font-size: 13px; color: var(--muted); line-height: 1.45; margin: 4px 0 12px; }
+  .err { color: var(--cross); }
+  .ok { color: var(--good); }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .switch small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .switch input { width: 22px; height: 22px; accent-color: var(--acc); flex: none; }
+  input[type=range] { width: 100%; accent-color: var(--acc); }
+  .status { border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.45; background: var(--paper); box-shadow: var(--shadow); margin-bottom: 12px; }
+  .status b { display: block; font-size: 15px; margin-bottom: 2px; }
+  .status.good b { color: var(--good); } .status.warn b { color: var(--warn); } .status.bad b { color: var(--cross); }
+  .resultBoard { position: relative; height: min(62vh, 520px); background: var(--panel); border-radius: var(--r); margin-bottom: 12px; overflow: hidden; touch-action: none; }
+  .resultBoard canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+
+  /* library */
+  .group { margin: 20px 2px 8px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .item { display: flex; gap: 12px; align-items: center; background: var(--paper); border-radius: var(--r); padding: 10px; box-shadow: var(--shadow); margin-bottom: 8px; }
+  .item canvas { width: 64px; height: 64px; border-radius: 10px; background: var(--panel); flex: none; image-rendering: pixelated; }
+  .item .meta { flex: 1; min-width: 0; }
+  .item .meta b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .meta span { font-size: 12px; color: var(--muted); }
+  .item .meta .bar2 { height: 4px; border-radius: 2px; background: var(--line); margin-top: 6px; overflow: hidden; }
+  .item .meta .bar2 i { display: block; height: 100%; background: var(--acc); }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--acc-soft); color: var(--acc); margin-left: 4px; }
+  .badge.done { background: rgba(31,154,90,.14); color: var(--good); }
+  .empty { text-align: center; color: var(--muted); padding: 24px 0; font-size: 14px; }
+
+  /* sheets */
+  .veil { position: fixed; inset: 0; background: rgba(12,10,24,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 20; animation: fade .18s; }
+  @media (min-width: 640px) { .veil { align-items: center; } .sheet { border-radius: 22px !important; } }
+  .sheet { background: var(--bg); width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; border-radius: 22px 22px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); animation: up .22s cubic-bezier(.2,.9,.3,1.1); }
+  .sheet h3 { margin: 0 0 14px; font-size: 20px; letter-spacing: -.02em; display: flex; align-items: center; justify-content: space-between; }
+  .sheet h3 .ib { margin: -10px -10px -10px 0; }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+  @keyframes fade { from { opacity: 0; } }
+  .menuList button { display: flex; width: 100%; align-items: center; gap: 12px; padding: 14px 6px; font-size: 16px; font-weight: 600; border-bottom: 1px solid var(--line); text-align: left; }
+  .menuList button:last-child { border-bottom: 0; }
+  .menuList button svg { width: 20px; height: 20px; color: var(--muted); flex: none; }
+  .menuList button.danger { color: var(--cross); }
+  .winPic { display: block; margin: 0 auto 14px; max-width: 100%; max-height: 40vh; border-radius: 14px; background: var(--paper); box-shadow: var(--shadow); image-rendering: pixelated; }
+  .stats { display: flex; justify-content: center; gap: 22px; margin-bottom: 16px; text-align: center; }
+  .stats b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .stats span { font-size: 12px; color: var(--muted); }
+  .progress { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 14px 0 6px; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--acc); transition: width .2s; }
+  .spinner { width: 38px; height: 38px; margin: 10px auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+  .spinner i { background: var(--ink); border-radius: 2px; animation: blink 1s infinite; }
+  .spinner i:nth-child(2n) { animation-delay: .2s; } .spinner i:nth-child(3n) { animation-delay: .4s; }
+  @keyframes blink { 50% { opacity: .15; } }
+
+  .toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: .25s; z-index: 40; max-width: 88vw; text-align: center; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* printing: only the generated pages */
+  #printArea { display: none; }
+  @media print {
+    html, body { background: #fff !important; height: auto; overflow: visible; padding: 0; }
+    body > *:not(#printArea) { display: none !important; }
+    #printArea { display: block; }
+    #printArea svg { display: block; break-after: page; page-break-after: always; }
+    #printArea svg:last-child { break-after: auto; page-break-after: auto; }
+  }
+</style>
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+
+<!-- HOME -->
+<section class="view" id="v-home">
+  <div class="bar">
+    <h2></h2>
+    <button class="pill" id="shareApp">Share ↗</button>
+    <button class="ib" id="openSettings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <div class="scroll"><div class="wrap">
+    <div class="hero">
+      <div class="pix" id="heroPix"></div>
+      <div>
+        <h1><small>Diana's</small>Nonogram<br>Studio</h1>
+        <p>Play, draw, solve and print picture logic puzzles. Any size.</p>
+      </div>
+    </div>
+    <div class="menu">
+      <button class="card big" data-act="new">
+        <div class="glyph"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg></div>
+        <div><b>Random puzzle</b><br><span>Pick a size, get a fresh puzzle with one answer</span></div>
+      </button>
+      <button class="card" data-act="editor">
+        <div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></div>
+        <b>Draw your own</b><span>Paint a picture, or turn a photo into one</span>
+      </button>
+      <button class="card" data-act="clues">
+        <div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h4M4 12h7M4 17h3"/><path d="M14 15l2.5 2.5L21 12"/></svg></div>
+        <b>Solve from clues</b><span>Type the numbers of any puzzle, get the picture</span>
+      </button>
+      <button class="card" data-act="library">
+        <div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="currentColor"/></svg></div>
+        <b>My puzzles</b><span>Saved, in progress and the starter pack</span>
+        <em class="count" id="libCount"></em>
+      </button>
+      <button class="card" data-act="book">
+        <div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M7 8V3h10v5"/><rect x="3" y="8" width="18" height="9" rx="2"/><path d="M7 14h10v7H7z"/></svg></div>
+        <b>Print a puzzle book</b><span>Up to 30 new puzzles + answers in one PDF</span>
+      </button>
+    </div>
+
+    <details class="how">
+      <summary>How to play</summary>
+      <p>The numbers next to each row and above each column are the lengths of the filled blocks in that line, in order. Between two blocks there is at least one empty cell. Fill the right cells and a picture appears.</p>
+      <ul>
+        <li><b>Tap</b> a cell to fill it. Switch to <b>✕</b> to mark cells you know are empty.</li>
+        <li><b>Drag</b> along a row or column to fill several cells; the corner shows how many.</li>
+        <li><b>Two fingers</b> pinch to zoom and drag to move around big grids. With a mouse: wheel to zoom, right-click to cross.</li>
+        <li>Clues turn grey when their blocks are done. <b>Hint</b> shows a mistake, or one cell you can work out.</li>
+      </ul>
+    </details>
+    <p class="foot">Works offline · Paolo's Arcade</p>
+  </div></div>
+</section>
+
+<!-- PLAY -->
+<section class="view" id="v-play" hidden>
+  <div class="bar">
+    <button class="ib" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2><span id="playTitle">Puzzle</span><span class="sub"><span id="playMeta"></span> · <span class="timer" id="playTime">0:00</span></span></h2>
+    <button class="pill" id="playHint">Hint</button>
+    <button class="ib" id="playMenu" aria-label="More"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+  </div>
+  <div class="stage" id="playStage"><canvas id="playCanvas"></canvas><div class="zoomnote" id="playNote"></div></div>
+  <div class="tools">
+    <div class="seg" id="playTool">
+      <button data-tool="fill" class="on" aria-label="Fill"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor"/></svg></button>
+      <button data-tool="cross" aria-label="Cross"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="grp">
+      <button class="ib small" id="playUndo" aria-label="Undo">↶</button>
+      <button class="ib small" id="playRedo" aria-label="Redo">↷</button>
+    </div>
+    <div class="grp">
+      <button class="ib small" data-zoom="-1" aria-label="Zoom out">−</button>
+      <button class="ib small" data-zoom="0" aria-label="Fit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button class="ib small" data-zoom="1" aria-label="Zoom in">+</button>
+    </div>
+  </div>
+</section>
+
+<!-- EDITOR -->
+<section class="view" id="v-editor" hidden>
+  <div class="bar">
+    <button class="ib" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2><span id="edTitle">My picture</span><span class="sub" id="edMeta"></span></h2>
+    <button class="pill" id="edTest">Test</button>
+    <button class="ib" id="edMenu" aria-label="More"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+  </div>
+  <div class="stage" id="edStage"><canvas id="edCanvas"></canvas><div class="zoomnote" id="edNote"></div></div>
+  <div class="tools">
+    <div class="seg" id="edTool">
+      <button data-tool="pen" class="on" aria-label="Pen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
+      <button data-tool="erase" aria-label="Eraser"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M9 20h11M4.5 14.5l9-9 6 6-8.5 8.5H8z"/></svg></button>
+    </div>
+    <div class="grp">
+      <button class="ib small" id="edUndo" aria-label="Undo">↶</button>
+      <button class="ib small" id="edRedo" aria-label="Redo">↷</button>
+    </div>
+    <div class="grp">
+      <button class="ib small" data-zoom="-1" aria-label="Zoom out">−</button>
+      <button class="ib small" data-zoom="0" aria-label="Fit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button class="ib small" data-zoom="1" aria-label="Zoom in">+</button>
+    </div>
+  </div>
+</section>
+
+<!-- CLUES -->
+<section class="view" id="v-clues" hidden>
+  <div class="bar">
+    <button class="ib" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2>Solve from clues<span class="sub">Type in any nonogram, I'll find the picture</span></h2>
+  </div>
+  <div class="scroll"><div class="wrap">
+    <p class="hint">One line per row (top to bottom) and one per column (left to right). Separate the numbers with spaces or commas, and type 0 for an empty line. The number of lines sets the size: <b id="clSize" class="num">0 × 0</b>.</p>
+    <div class="field">
+      <label>Row clues <span id="clRowsInfo" class="num"></span></label>
+      <textarea id="clRows" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="3&#10;1 1&#10;5"></textarea>
+    </div>
+    <div class="field">
+      <label>Column clues <span id="clColsInfo" class="num"></span></label>
+      <textarea id="clCols" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="2&#10;1 2&#10;4"></textarea>
+    </div>
+    <p class="hint err" id="clErr"></p>
+    <div class="btns" style="margin-bottom:18px">
+      <button class="btn pri" id="clSolve">Solve</button>
+      <button class="btn" id="clExample">Example</button>
+      <button class="btn" id="clClear">Clear</button>
+    </div>
+    <div id="clResult" hidden>
+      <div class="status" id="clStatus"></div>
+      <div class="resultBoard"><canvas id="clCanvas"></canvas></div>
+      <div class="btns">
+        <button class="btn pri" id="clPlay">Solve it myself</button>
+        <button class="btn" id="clPdf">PDF / Print</button>
+        <button class="btn" id="clSave">Save</button>
+        <button class="btn" id="clShare">Share ↗</button>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- LIBRARY -->
+<section class="view" id="v-library" hidden>
+  <div class="bar">
+    <button class="ib" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2>My puzzles</h2>
+  </div>
+  <div class="scroll"><div class="wrap" id="libList"></div></div>
+</section>
+
+<div id="sheetHost"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="printArea"></div>
+
+<script src="solver.js"></script>
+<script src="pdf.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
