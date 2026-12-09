@@ -74,7 +74,20 @@ IDS.forEach(id => {
     POLYS.push({ id, coords: pc, c, v: [cb * Math.cos(a), cb * Math.sin(a), Math.sin(b)], r: Math.max(r, 0.0005), dot: it.area < SMALL_AREA });
   }
 });
-const DOTS = POLYS.filter(q => q.dot);
+// Dots only where they help: islands more than ~100 km from their country's largest piece of land
+// (Kiribati, Cape Verde...), or a whole country's main land when the country itself is too small to see.
+// Coastal islets (Dutch Wadden, Danish islands) get no dot: the mainland next to them is already visible.
+const DOTS = POLYS.filter(q => {
+  if (!q.dot) return false;
+  const it = F[q.id], g = it.f.geometry, polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+  if (polys.length === 1) { q.whole = true; return true; }
+  let big = polys[0], ba = 0;
+  for (const pc of polys) { const ar = d3.geoArea({ type: 'Polygon', coordinates: pc }); if (ar > ba) { ba = ar; big = pc; } }
+  if (q.coords === big) { q.whole = true; return true; }
+  const ring = big[0];
+  for (let k = 0; k < ring.length; k += 2) if (d3.geoDistance(ring[k], q.c) < 0.016) return false;
+  return true;
+});
 // front-facing test for a 3D unit vector (same rotation as the globe)
 function facing(v) {
   const l = view.lam * RAD0, f = view.phi * RAD0;
@@ -216,6 +229,7 @@ function draw() {
   ctx.beginPath();
   for (const q of DOTS) {
     if (q.r * R > 2.5 || !facing(q.v)) continue;
+    if (q.whole && F[q.id].a * R > 2.5) continue;      // the country's main land is visible already
     const p = proj(q.c); if (!p) continue;
     ctx.moveTo(p[0] + 2, p[1]); ctx.arc(p[0], p[1], 2, 0, 2 * Math.PI);
   }
@@ -692,7 +706,7 @@ function ask() {
   const show = cfg.show;
   const choices = cfg.ask.filter(k => !(noShape(c.id) && k === 'shape'));
   const a = choices[Math.floor(Math.random() * choices.length)];
-  quiz.a = a; quiz.answered = false;
+  quiz.a = a; quiz.answered = false; quiz.sel = -1;
   const onGlobe = a === 'loc';      // answer by tapping the country on the big globe, then Confirm
   quiz.opts = onGlobe ? [] : shuffle([c, ...others(c, a)]);
   quiz.globe = show.includes('loc');
@@ -717,12 +731,32 @@ function ask() {
     const cs = b.querySelector('canvas.oshape'), cl = b.querySelector('canvas.oloc');
     if (cs) drawShape(cs, x.id);
     if (cl) drawLocation(cl, x.id, true);
-    b.onclick = () => answer(+b.dataset.i);
+    b.onclick = () => selectOpt(+b.dataset.i);
   });
   footer([{ label: 'Quit', on: () => history.back() },
-    { label: onGlobe ? 'Confirm' : 'Next', primary: true, disabled: true, id: 'next', on: () => quiz.answered ? next() : confirmPick() }]);
+    { label: onGlobe ? 'Confirm' : 'Next', primary: true, disabled: true, id: 'next', on: confirmOrNext }]);
 }
 
+// Tapping an option only selects it (tap another to change your mind); Next confirms it, Next again moves on.
+function selectOpt(i) {
+  if (mode !== 'quiz' || quiz.answered || !quiz.opts[i]) return;
+  quiz.sel = i; blip();
+  pane.querySelectorAll('.opt').forEach((b, j) => b.classList.toggle('sel', j === i));
+  document.getElementById('next').disabled = false;
+}
+function confirmOrNext() {
+  if (quiz.answered) return next();
+  if (quiz.a === 'loc') return confirmPick();
+  if (quiz.sel >= 0) answer(quiz.sel);
+}
+// Keyboard: 1-4 select, Enter confirms, Enter again moves on
+addEventListener('keydown', e => {
+  if (mode !== 'quiz' || e.repeat || document.activeElement === qIn) return;
+  if (e.key === 'Enter' && !/^(BUTTON|INPUT)$/.test(e.target.tagName)) {
+    if (quiz.answered || quiz.sel >= 0 || (quiz.a === 'loc' && selected)) { e.preventDefault(); confirmOrNext(); }
+  }
+  if (!quiz.answered && quiz.a !== 'loc' && /^[1-4]$/.test(e.key)) selectOpt(+e.key - 1);
+});
 function confirmPick() {
   if (mode !== 'quiz' || quiz.a !== 'loc' || quiz.answered || !selected) return;
   answer(C[selected]);
@@ -736,7 +770,7 @@ function answer(i) {
   if (ok) quiz.score++; else quiz.missed.push(c.id);
   ok ? good() : wrong();
   pane.querySelectorAll('.opt').forEach((b, j) => {
-    b.disabled = true;
+    b.disabled = true; b.classList.remove('sel');
     if (quiz.opts[j].id === c.id) b.classList.add('ok');
     else if (j === i) b.classList.add('bad');
   });
