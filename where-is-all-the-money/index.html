@@ -49,9 +49,9 @@
   .chip.on { background: var(--green); color: #fff; border-color: var(--green); font-weight: 700; }
   main { flex: 1; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(var(--tabh) + env(safe-area-inset-bottom) + 18px); }
   .view { padding: 14px 14px 0; max-width: 760px; margin: 0 auto; }
-  nav { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(6, 1fr); height: calc(var(--tabh) + env(safe-area-inset-bottom));
+  nav { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(7, 1fr); height: calc(var(--tabh) + env(safe-area-inset-bottom));
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: rgba(255,255,255,.97); border-top: 1px solid var(--line); backdrop-filter: blur(8px); z-index: 20; }
-  nav button { border: 0; background: none; display: grid; place-items: center; align-content: center; gap: 3px; font-size: 10.5px; color: var(--dim); padding: 4px 0; }
+  nav button { border: 0; background: none; display: grid; place-items: center; align-content: center; gap: 3px; font-size: 10px; color: var(--dim); padding: 4px 0; letter-spacing: -.01em; }
   nav button b { display: grid; place-items: center; width: 44px; height: 28px; border-radius: 14px; }
   nav button b .ic { width: 22px; height: 22px; }
   nav button.on { color: var(--deep); font-weight: 700; }
@@ -188,6 +188,34 @@
   .seckey div { display: flex; gap: 6px; align-items: center; }
   .seckey i { width: 11px; height: 11px; border-radius: 3px; flex: none; }
 
+  /* you */
+  .youform { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }
+  .youform label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; color: var(--dim); }
+  .youform label.wide { grid-column: 1 / -1; }
+  .youform small { font-weight: 400; font-size: 12px; line-height: 1.35; }
+  .youform select, .youform input { min-height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); padding: 10px 12px; font: 600 16px var(--sans); width: 100%; }
+  .youform input { font: 700 18px var(--mono); }
+  .youform select:focus, .youform input:focus { outline: 2px solid var(--green); border-color: var(--green); }
+  .privacy { grid-column: 1 / -1; margin: 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12.5px; color: var(--deep); background: var(--mint); padding: 8px 10px; border-radius: 10px; }
+  .privacy .ic { width: 16px; height: 16px; }
+  .linkbtn { border: 0; background: none; color: var(--deep); text-decoration: underline; padding: 0 2px; font-size: 12.5px; margin-left: auto; }
+  .youcard .ylabel { font: 700 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+  .youcard .yhead { font: 800 24px/1.2 var(--serif); margin: 8px 0 2px; }
+  .youcard .yhead b { color: var(--green); }
+  .youcard .ysub { color: var(--dim); font-size: 14px; }
+  .youcard.muted { display: flex; gap: 10px; align-items: center; color: var(--dim); }
+  .youcard.muted p { margin: 0; font-size: 14px; line-height: 1.4; }
+  .youcard.muted .ic { color: var(--green); width: 26px; height: 26px; }
+  .pbar { position: relative; height: 16px; border-radius: 8px; background: #e6f1ea; margin: 30px 0 6px; }
+  .pbar .pfill { height: 100%; border-radius: 8px; background: linear-gradient(90deg, #8fd9ab, var(--green)); }
+  .pbar.i .pfill { background: linear-gradient(90deg, #a9c9f0, #2f6fdb); }
+  .pbar .ptick { position: absolute; top: -3px; bottom: -3px; width: 2px; background: rgba(11,46,27,.25); }
+  .pbar .pmark { position: absolute; top: -26px; transform: translateX(-50%); font-style: normal; }
+  .pbar .pmark b { display: block; background: var(--dark); color: #fff; font: 700 11px var(--mono); padding: 3px 7px; border-radius: 6px; position: relative; }
+  .pbar .pmark b::after { content: ""; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: var(--dark); }
+  .pscale { display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--dim); }
+  .yworld { display: grid; grid-template-columns: 26px 1fr; gap: 8px; background: var(--panel2); border-radius: 12px; padding: 10px; font-size: 14px; line-height: 1.4; margin: 6px 0; }
+  .yworld .ic { color: var(--green); width: 22px; height: 22px; }
   #toast { position: fixed; left: 50%; bottom: calc(var(--tabh) + env(safe-area-inset-bottom) + 16px); transform: translateX(-50%); background: var(--dark); color: #fff;
     padding: 10px 16px; border-radius: 999px; font-size: 14px; z-index: 70; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
   .live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); margin-right: 5px; vertical-align: middle; box-shadow: 0 0 0 3px var(--mint); }
@@ -215,6 +243,7 @@
       <section class="view" id="v-companies" hidden></section>
       <section class="view" id="v-debt" hidden></section>
       <section class="view" id="v-compare" hidden></section>
+      <section class="view" id="v-you" hidden></section>
     </main>
     <nav id="tabs">
       <button data-tab="total" class="on"><b></b>Total</button>
@@ -223,6 +252,7 @@
       <button data-tab="companies"><b></b>Companies</button>
       <button data-tab="debt"><b></b>Debt</button>
       <button data-tab="compare"><b></b>Compare</button>
+      <button data-tab="you"><b></b>You</button>
     </nav>
   </div>
 

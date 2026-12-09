@@ -1,7 +1,7 @@
 // App shell cached for fast opens and offline use. Live prices (gold, crypto, exchange rates) always go to the network.
 // Change VERSION whenever any file changes, so installed copies update.
 const APP = 'where-is-all-the-money';
-const VERSION = APP + '-v4';
+const VERSION = APP + '-v5';
 const FILES = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const FILES = [
   './money.js',
   './countries.js',
   './world.js',
+  './you-data.js',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',

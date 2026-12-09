@@ -1,6 +1,7 @@
 import { COUNTRY_DATA } from './countries.js';
 import { MAP_W, MAP_H, SPHERE, GRATICULE, SHAPES, DOTS } from './world.js';
 import * as M from './money.js';
+import { WEALTH_DIST, INCOME_DIST, HOME_CUR, RATE22_EUR } from './you-data.js';
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
@@ -89,6 +90,8 @@ const IC = {
   swap: '<path d="M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7"/>',
   check: '<path d="M5 12l5 5 9-10"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  me: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.3a6.2 6.2 0 0 1 10.8 0"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 };
 const icon = (k, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k] || ''}</svg>`;
 
@@ -125,7 +128,7 @@ async function refreshLive() {
     getJSON('https://api.coingecko.com/api/v3/global').then(d => {
       const c = +d?.data?.total_market_cap?.usd; if (c > 1e11 && c < 1e14) { live.crypto = c; live.cryptoT = Date.now(); }
     }),
-    getJSON('https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,CHF,GBP,JPY', { ttl: 6 * 3600e3 }).then(d => {
+    getJSON('https://api.frankfurter.dev/v1/latest?base=USD', { ttl: 6 * 3600e3 }).then(d => {
       if (d?.rates?.EUR) { fx = { date: d.date, rates: d.rates }; store.set('fx', fx); }
     }),
   ];
@@ -143,11 +146,13 @@ function entity(id) {
   if (k === 'c') { const c = BY_ISO[v]; return c && { id, name: c.name, sub: `GDP, ${c.year} (per year)`, icon: flag(c.iso2), value: c.gdp, perYear: true, kind: 'Country' }; }
   if (k === 'd') { const c = BY_ISO[v]; return c?.debt && { id, name: c.name + ' government debt', sub: `${c.debtPct}% of GDP`, icon: flag(c.iso2), value: c.debt, kind: 'Debt' }; }
   if (k === 'p') { const p = PEOPLE[+v]; return p && { id, name: p.name, sub: `#${p.rank} richest · ${p.src}`, icon: pflag(p.iso2), value: p.value, kind: 'Person' }; }
+  if (k === 'me') { const v2 = v === 'w' ? youWorthUSD() : youIncomeUSD(); return v2 > 0 && { id, name: v === 'w' ? 'My net worth' : 'My yearly income', sub: v === 'w' ? 'what you own minus what you owe' : 'before tax', icon: icon('me'), value: v2, perYear: v === 'i', kind: 'You' }; }
   if (k === 'k') { const c = COMPANIES[+v]; return c && { id, name: c.name, sub: `#${c.rank} company · market value`, icon: icon('building'), value: c.value, kind: 'Company' }; }
   return null;
 }
 function allEntities() {
   return [
+    entity('me:w'), entity('me:i'),
     ...M.POOLS.map(p => entity('g:' + p.id)),
     ...PEOPLE.map((_, i) => entity('p:' + i)),
     ...COMPANIES.map((_, i) => entity('k:' + i)),
@@ -177,7 +182,7 @@ function billFacts(usd) {
 }
 
 // ---------- tabs ----------
-const VIEWS = { total: renderTotal, map: renderMap, people: renderPeople, companies: renderCompanies, debt: renderDebt, compare: renderCompare };
+const VIEWS = { total: renderTotal, map: renderMap, people: renderPeople, companies: renderCompanies, debt: renderDebt, compare: renderCompare, you: renderYou };
 const dirty = new Set(Object.keys(VIEWS));
 const dirtyAll = () => Object.keys(VIEWS).forEach(k => dirty.add(k));
 let tab = store.get('tab', 'total'); if (!VIEWS[tab]) tab = 'total';
@@ -190,7 +195,7 @@ function show(t, { scroll = true } = {}) {
   if (scroll) $('#main').scrollTop = 0;
   rainActive(t === 'total');
 }
-const TAB_ICONS = { total: 'coins', map: 'globe', people: 'user', companies: 'building', debt: 'down', compare: 'scale' };
+const TAB_ICONS = { total: 'coins', map: 'globe', people: 'user', companies: 'building', debt: 'down', compare: 'scale', you: 'me' };
 document.querySelectorAll('#tabs [data-tab]').forEach(b => { b.querySelector('b').innerHTML = icon(TAB_ICONS[b.dataset.tab]); });
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.tab); });
 
@@ -267,7 +272,8 @@ function renderTotal() {
     <div class="list">
       ${[['globe', 'Countries', 'GDP, wealth per adult and debt on a world map', 'map'], ['user', 'People', 'The 30 richest people alive', 'people'],
          ['building', 'Companies', 'The 40 most valuable companies', 'companies'], ['down', 'Debt', `${money(M.POOLS.find(p => p.id === 'debt').value)} owed, and by whom`, 'debt'],
-         ['scale', 'Compare', 'Elon Musk vs Switzerland? Apple vs Germany? Try it', 'compare']]
+         ['scale', 'Compare', 'Elon Musk vs Switzerland? Apple vs Germany? Try it', 'compare'],
+         ['me', 'You', 'How rich are you compared with your country and the world?', 'you']]
         .map(([i, t, d, k]) => `<button class="item" onclick="document.querySelector('[data-tab=${k}]').click()"><span class="rk ico">${icon(i)}</span><span class="nm">${t}<small>${d}</small></span><span class="val">${icon('arrow')}</span></button>`).join('')}
     </div>
     <footer>
@@ -729,8 +735,8 @@ const short = e => e.kind === 'Global pile' ? e.sub : e.name.replace(' governmen
 
 function openPicker(slot) {
   const items = allEntities();
-  const groups = ['Global pile', 'Person', 'Company', 'Country', 'Debt'];
-  const titles = { 'Global pile': 'The big piles', Person: 'Richest people', Company: 'Companies', Country: 'Countries (GDP per year)', Debt: 'Government debts' };
+  const groups = ['You', 'Global pile', 'Person', 'Company', 'Country', 'Debt'];
+  const titles = { You: 'You', 'Global pile': 'The big piles', Person: 'Richest people', Company: 'Companies', Country: 'Countries (GDP per year)', Debt: 'Government debts' };
   const list = q => {
     q = q.trim().toLowerCase();
     return groups.map(g => {
@@ -750,8 +756,216 @@ function openPicker(slot) {
   });
 }
 
+
+// ================= YOU =================
+// Everything typed here stays on this phone (localStorage on this device only); nothing is sent anywhere.
+let you = store.get('you', { iso: null, cur: null, worth: '', income: '' });
+const ISO2_TO_3 = Object.fromEntries(COUNTRIES.map(c => [c.iso2, c.iso3]));
+if (!you.iso || !(WEALTH_DIST[you.iso] || INCOME_DIST[you.iso])) {
+  const region = (navigator.languages || [navigator.language || '']).map(l => (l.split('-')[1] || '').toUpperCase()).find(r => ISO2_TO_3[r] && WEALTH_DIST[ISO2_TO_3[r]]);
+  you.iso = region ? ISO2_TO_3[region] : 'USA';
+}
+const nameOf = iso => BY_ISO[iso]?.name || iso;
+const THE = new Set(['USA', 'GBR', 'NLD', 'PHL', 'ARE', 'BHS', 'GMB', 'MDV', 'COD', 'DOM', 'CAF', 'SLB', 'CZE']);
+const inName = iso => (THE.has(iso) ? 'the ' : '') + nameOf(iso);   // "adults in the United States"
+const CSYM = { USD: '$', EUR: '€', GBP: '£', JPY: '¥' };
+const fmtC = (v, c) => (CSYM[c] || c + ' ') + fmtRaw(v);
+// US dollars per 1 unit of currency c: live ECB rates, else 2022 averages
+function usdPer(c) {
+  if (c === 'USD') return 1;
+  if (fx?.rates?.[c]) return 1 / fx.rates[c];
+  if (fx?.rates?.EUR && RATE22_EUR[c]) return (1 / fx.rates.EUR) / RATE22_EUR[c];
+  if (RATE22_EUR[c]) return RATE22_EUR.USD / RATE22_EUR[c];
+  return null;
+}
+const youCurs = () => [...new Set(['EUR', 'USD', 'CHF', 'GBP', 'JPY', ...Object.keys(fx?.rates || {}), ...Object.keys(RATE22_EUR)])].filter(usdPer).sort();
+const homeCur = iso => (HOME_CUR[iso] && usdPer(HOME_CUR[iso])) ? HOME_CUR[iso] : 'USD';
+if (!you.cur || !usdPer(you.cur)) you.cur = homeCur(you.iso);
+function parseAmount(s) {
+  s = String(s || '').trim().toLowerCase().replace(/[\s'’_]/g, '');
+  if (!s) return null;
+  const m = s.match(/^(-?)([\d.,]+)(k|m|mio|million|b|bn)?$/); if (!m) return null;
+  let n = m[2];
+  if (/^\d{1,3}([.,]\d{3})+$/.test(n)) n = n.replace(/[.,]/g, '');      // 1,250,000 or 1.250.000
+  else n = n.replace(',', '.');
+  let v = parseFloat(n); if (!isFinite(v)) return null;
+  v *= { k: 1e3, m: 1e6, mio: 1e6, million: 1e6, b: 1e9, bn: 1e9 }[m[3]] || 1;
+  return m[1] ? -v : v;
+}
+const youWorthUSD = () => { const v = parseAmount(you.worth); return v == null ? null : v * usdPer(you.cur); };
+const youIncomeUSD = () => { const v = parseAmount(you.income); return v == null || v <= 0 ? null : v * usdPer(you.cur); };
+
+// Normal distribution helpers
+function Phi(z) { const t = 1 / (1 + .2316419 * Math.abs(z)), d = .3989423 * Math.exp(-z * z / 2), p = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
+function invPhi(p) {
+  const a = [-39.6968302866538, 220.946098424521, -275.928510446969, 138.357751867269, -30.6647980661472, 2.50662827745924],
+    b = [-54.4760987982241, 161.585836858041, -155.698979859887, 66.8013118877197, -13.2806815528857],
+    c = [-.00778489400243029, -.322396458041136, -2.40075827716184, -2.54973253934373, 4.37466414146497, 2.93816398269878],
+    d = [.00778469570904146, .32246712907004, 2.445134137143, 3.75440866190742], lo = .02425;
+  if (p < lo) { const q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  if (p > 1 - lo) { const q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  const q = p - .5, r = q * q; return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+// A distribution from known points [value, share of people below it]: straight lines between them on a
+// log-amount / normal-score scale (exact at every published point, lognormal-shaped in between and beyond).
+function makeDist(points) {
+  const P = points.filter(([v]) => v > 0).map(([v, p]) => [Math.log(v), invPhi(Math.min(.9995, Math.max(.0005, p)))]).sort((a, b) => a[0] - b[0]);
+  const Q = []; for (const q of P) if (!Q.length || (q[0] > Q.at(-1)[0] && q[1] > Q.at(-1)[1])) Q.push(q);
+  if (Q.length < 2) return null;
+  return {
+    cdf(v) { if (!(v > 0)) return 0; const x = Math.log(v); let i = 0; while (i < Q.length - 2 && x > Q[i + 1][0]) i++;
+      const [x0, z0] = Q[i], [x1, z1] = Q[i + 1]; return Phi(z0 + (x - x0) * (z1 - z0) / (x1 - x0)); },
+    quantile(p) { const z = invPhi(p); let i = 0; while (i < Q.length - 2 && z > Q[i + 1][1]) i++;
+      const [x0, z0] = Q[i], [x1, z1] = Q[i + 1]; return Math.exp(x0 + (z - z0) * (x1 - x0) / (z1 - z0)); },
+  };
+}
+const wealthDists = {};
+function wealthDist(iso) {
+  if (!(iso in wealthDists)) {
+    const w = WEALTH_DIST[iso];
+    wealthDists[iso] = w && makeDist([[1e4, w[3] / 100], [w[2], .5], [1e5, (w[3] + w[4]) / 100], [1e6, (w[3] + w[4] + w[5]) / 100]]);
+  }
+  return wealthDists[iso];
+}
+const incomeDist = iso => INCOME_DIST[iso] && makeDist(INCOME_DIST[iso].pts.map(([p, v]) => [v, p]));
+function worldWealthShare(usd) {   // share of the world's adults with less wealth (all 164 countries in the UBS table)
+  let below = 0, all = 0;
+  for (const iso in WEALTH_DIST) { const d = wealthDist(iso), a = WEALTH_DIST[iso][0]; if (d) { below += a * d.cdf(usd); all += a; } }
+  return below / all;
+}
+const pctTxt = p => p >= .99 ? (p * 100).toFixed(1) : p <= .01 ? (p * 100).toFixed(1) : Math.round(p * 100).toString();
+const topTxt = p => { const t = 100 - p * 100; return t < 1 ? t.toFixed(1) : Math.round(t).toString(); };
+
+function pbar(p, kind) {
+  return `<div class="pbar ${kind}"><div class="pfill" style="width:${(p * 100).toFixed(1)}%"></div><i class="pmark" style="left:${(p * 100).toFixed(1)}%"><b>You</b></i>
+    <span class="ptick" style="left:50%"></span></div><div class="pscale"><span>Poorest</span><span>Middle</span><span>Richest</span></div>`;
+}
+
+function renderYou() {
+  const countries = Object.keys({ ...WEALTH_DIST, ...INCOME_DIST }).filter(i => BY_ISO[i] || i === 'TWN').sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  $('#v-you').innerHTML = `
+    <h2 style="margin-top:4px">How rich are you?<small>See where you stand among the adults in your country and in the whole world.</small></h2>
+    <div class="card youform">
+      <label>Country you live in<select id="yIso">${countries.map(i => `<option value="${i}"${i === you.iso ? ' selected' : ''}>${esc(nameOf(i))}${INCOME_DIST[i] ? '' : ' (net worth only)'}</option>`).join('')}</select></label>
+      <label>Currency<select id="yCur">${youCurs().map(c => `<option${c === you.cur ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
+      <label class="wide">Your net worth<input id="yWorth" inputmode="decimal" autocomplete="off" placeholder="e.g. 250,000 or 250k" value="${esc(you.worth)}">
+        <small>Everything you own (savings, investments, pension savings, home, car) minus everything you owe (mortgage, loans). Below zero is fine.</small></label>
+      <label class="wide">Your yearly income, before tax<input id="yIncome" inputmode="decimal" autocomplete="off" placeholder="e.g. 95,000" value="${esc(you.income)}">
+        <small>Gross salary for the whole year, bonuses included.</small></label>
+      <p class="privacy">${icon('lock')} Stays on this phone. Nothing you type here is sent anywhere. <button class="linkbtn" id="yClear">Clear</button></p>
+    </div>
+    <div id="youOut"></div>`;
+  const save = () => { store.set('you', you); dirty.add('compare'); renderYouResults(); };
+  let t = 0;
+  $('#yIso').addEventListener('change', e => { you.iso = e.target.value; you.cur = homeCur(you.iso); $('#yCur').value = you.cur; save(); });
+  $('#yCur').addEventListener('change', e => { you.cur = e.target.value; save(); });
+  for (const [id, key] of [['#yWorth', 'worth'], ['#yIncome', 'income']])
+    $(id).addEventListener('input', e => { you[key] = e.target.value; clearTimeout(t); t = setTimeout(save, 250); });
+  $('#yClear').addEventListener('click', () => { you.worth = ''; you.income = ''; $('#yWorth').value = ''; $('#yIncome').value = ''; save(); });
+  renderYouResults();
+}
+
+function renderYouResults() {
+  const out = $('#youOut'); if (!out) return;
+  const iso = you.iso, cname = inName(iso), c = you.cur, toC = usd => usd / usdPer(c);
+  const wRaw = parseAmount(you.worth), iRaw = parseAmount(you.income);
+  const wd = wealthDist(iso), W = WEALTH_DIST[iso], idist = incomeDist(iso), I = INCOME_DIST[iso];
+  let html = '';
+  // ---- net worth ----
+  if (wRaw == null) {
+    html += `<div class="card youcard muted">${icon('coins')}<p>Type your net worth above to see how you compare.</p></div>`;
+  } else if (wd) {
+    const usd = wRaw * usdPer(c), p = wd.cdf(usd), pw = worldWealthShare(usd);
+    const ahead = (1 - pw) * ADULTS, musk = PEOPLE[0].value / usd;
+    html += `<div class="card youcard">
+      <div class="ylabel">Your net worth · ${fmtC(wRaw, c)}</div>
+      <div class="yhead">${wRaw <= 0 ? `Your debts are bigger than what you own` : `Richer than <b>${pctTxt(p)}%</b> of adults in ${esc(cname)}`}</div>
+      ${wRaw > 0 ? `<div class="ysub">That's the top ${topTxt(p)}%.</div>` : `<div class="ysub">About ${Math.round(W[3])}% of adults in ${esc(cname)} own less than $10,000; you're among them.</div>`}
+      ${pbar(Math.max(p, .002), 'w')}
+      <div class="kv">
+        <span>Typical adult in ${esc(cname)} (median)</span><span>${fmtC(toC(W[2]), c)}</span>
+        <span>Average adult</span><span>${fmtC(toC(W[1]), c)}</span>
+        <span>The richest 10% start at about</span><span>${fmtC(toC(wd.quantile(.9)), c)}</span>
+        <span>Adults who are millionaires (US$)</span><span>${W[6] < .1 ? 'under 0.1' : W[6]}%</span>
+      </div>
+      <div class="yworld">${icon('globe')}<div><b>Worldwide: richer than ${pctTxt(pw)}% of adults.</b><br>${wRaw > 0 ? `About ${plain(ahead)} adults on Earth own more than you, and ${plain(ADULTS - ahead)} own less.` : 'Most adults on Earth own very little: about 4 in 10 have under $10,000.'}</div></div>
+      ${wRaw > 0 ? `<div class="facts">
+        <div class="fact">${icon('diamond')}<span>${esc(PEOPLE[0].name)} owns ${musk >= 1e6 ? plain(musk) : Math.round(musk).toLocaleString('en-US')} times what you own.</span></div>
+        ${W[2] ? `<div class="fact">${icon('user')}<span>You own ${num(usd / W[2])}× what the typical adult in ${esc(cname)} owns.</span></div>` : ''}
+      </div>` : ''}
+      <p class="note">Source: UBS Global Wealth Databook 2023, wealth per adult at the end of 2022 (the latest per-country breakdown). Wealth has grown since, so your real rank is likely a little lower. Positions between the published points are estimated.</p>
+      <div class="row" style="flex-wrap:wrap">${wRaw > 0 ? `<button class="btn gold" id="cmpMe">${icon('scale')} Compare my net worth</button>` : ''}<button class="btn" id="shareMe">${icon('share')} Share my rank</button></div>
+    </div>`;
+  } else {
+    html += `<div class="card youcard muted">${icon('coins')}<p>There's no per-country wealth breakdown for ${esc(cname)} in the UBS data.</p></div>`;
+  }
+  // ---- income ----
+  if (iRaw == null || iRaw <= 0) {
+    html += `<div class="card youcard muted">${icon('note')}<p>${iRaw != null ? 'Enter a yearly income above zero.' : 'Type your yearly income above to see how it compares.'}${I ? '' : ` No earnings breakdown for ${esc(cname)} yet: income comparisons cover ${Object.keys(INCOME_DIST).length} countries (Europe and the US).`}</p></div>`;
+  } else if (idist) {
+    const inC = iRaw * usdPer(c) / usdPer(I.cur), p = idist.cdf(inC), pts = I.pts;
+    const med = pts.find(x => x[0] === .5)[1], d1 = pts[0][1], d9 = pts.at(-1)[1];
+    const yearsMusk = PEOPLE[0].value / (iRaw * usdPer(c));
+    html += `<div class="card youcard">
+      <div class="ylabel">Your yearly income · ${fmtC(iRaw, c)}${c !== I.cur ? ` ≈ ${fmtC(inC, I.cur)}` : ''}</div>
+      <div class="yhead">You earn more than <b>${pctTxt(p)}%</b> of full-time employees in ${esc(cname)}</div>
+      <div class="ysub">${p > .9 ? `That's the top ${topTxt(p)}% (estimate: above the top 10% the data gets thin).` : `That's the top ${topTxt(p)}%.`}</div>
+      ${pbar(p, 'i')}
+      <div class="kv">
+        <span>Typical full-time salary (median)</span><span>${fmtC(med, I.cur)}</span>
+        <span>The lowest-paid 10% earn under</span><span>${fmtC(d1, I.cur)}</span>
+        <span>The best-paid 10% earn over</span><span>${fmtC(d9, I.cur)}</span>
+        <span>Per month (÷12), the median is</span><span>${fmtC(med / 12, I.cur)}</span>
+      </div>
+      <div class="facts"><div class="fact">${icon('diamond')}<span>Saving every cent of your income, you'd need ${plain(yearsMusk)} years to match ${esc(PEOPLE[0].name)}'s fortune.</span></div></div>
+      <p class="note">Gross yearly pay of full-time employees. Source: ${esc(I.src)}${iso === 'CHE' ? ' (Swiss Federal Statistical Office)' : ''}. Self-employed people and part-timers are not included.</p>
+      <div class="row" style="flex-wrap:wrap"><button class="btn" id="cmpMeI">${icon('scale')} Compare my income</button></div>
+    </div>`;
+  } else {
+    html += `<div class="card youcard muted">${icon('note')}<p>No earnings breakdown for ${esc(cname)} yet. Income comparisons cover ${Object.keys(INCOME_DIST).length} countries: Europe (Eurostat) and the US (BLS).</p></div>`;
+  }
+  out.innerHTML = html;
+  $('#cmpMe')?.addEventListener('click', () => { cmp = { a: 'me:w', b: 'p:0', next: 'b' }; store.set('cmp', cmp); dirty.add('compare'); show('compare'); });
+  $('#cmpMeI')?.addEventListener('click', () => { cmp = { a: 'me:i', b: 'c:' + (BY_ISO[iso] ? iso : 'CHE'), next: 'b' }; store.set('cmp', cmp); dirty.add('compare'); show('compare'); });
+  $('#shareMe')?.addEventListener('click', share);
+}
+
+// Share only ranks, never amounts.
+function youShare() {
+  const wRaw = parseAmount(you.worth), iRaw = parseAmount(you.income), cname = inName(you.iso);
+  const wd = wealthDist(you.iso), idist = incomeDist(you.iso);
+  const cards = [], parts = [];
+  if (wRaw != null && wRaw > 0 && wd) {
+    const usd = wRaw * usdPer(you.cur), p = pctTxt(wd.cdf(usd)), pw = pctTxt(worldWealthShare(usd));
+    cards.push({ pct: p, a: `of adults in ${cname} own less than me`, b: `(${pw}% of adults worldwide)` });
+    parts.push(`richer than ${p}% of adults in ${cname} (and ${pw}% worldwide)`);
+  }
+  if (iRaw > 0 && idist) {
+    const I = INCOME_DIST[you.iso], p = pctTxt(idist.cdf(iRaw * usdPer(you.cur) / usdPer(I.cur)));
+    cards.push({ pct: p, a: `of full-time employees in ${cname}`, b: 'earn less than me' });
+    parts.push(`earning more than ${p}% of full-time employees there`);
+  }
+  if (!cards.length) return null;
+  return { text: `I'm ${parts.join(', and ')}. Where do you stand? ${GAME_URL}`, url: GAME_URL, blob: buildYouRecap(cards) };
+}
+function buildYouRecap(cards) {
+  return fontsReady().then(() => new Promise(res => {
+    const [cv, x] = recapCanvas();
+    x.fillStyle = '#1f9d55'; x.font = '700 36px "JetBrains Mono", monospace'; x.fillText('HOW RICH AM I?', 540, cards.length > 1 ? 270 : 400);
+    let y = cards.length > 1 ? 300 : 440;
+    for (const c of cards) {
+      x.fillStyle = '#0b2e1b'; x.font = '800 190px Fraunces, Georgia, serif'; x.fillText(c.pct + '%', 540, y + 170);
+      x.fillStyle = '#3d5a48'; x.font = '500 42px system-ui, sans-serif'; x.fillText(c.a, 540, y + 245); x.fillText(c.b, 540, y + 300);
+      y += 400;
+    }
+    x.fillStyle = '#5b7a66'; x.font = '500 34px system-ui, sans-serif'; x.fillText('Where do you stand?', 540, 1215);
+    cv.toBlob(b => res(b), 'image/png');
+  }));
+}
 // ================= SHARE =================
-async function fontsReady() { try { await Promise.all([document.fonts.load('800 60px Fraunces'), document.fonts.load('700 30px "JetBrains Mono"')]); } catch {} }
+async function fontsReady() {   // never wait more than 1.5 s for web fonts
+  try { await Promise.race([Promise.all([document.fonts.load('800 60px Fraunces'), document.fonts.load('700 30px "JetBrains Mono"')]), new Promise(r => setTimeout(r, 1500))]); } catch {}
+}
 function recapCanvas() {
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
   const x = c.getContext('2d');
@@ -799,6 +1013,7 @@ function buildTotalRecap(label, value, line, color = '#1f9d55') {
   }));
 }
 function shareContent() {
+  if (tab === 'you') { const y = youShare(); if (y) return y; }
   if (tab === 'compare') {
     const A = entity(cmp.a), B = entity(cmp.b), v = verdict(A, B);
     const url = GAME_URL + '#cmp=' + encodeURIComponent(cmp.a) + ',' + encodeURIComponent(cmp.b);

@@ -140,5 +140,9 @@ export const SOURCES = [
   ['Savills: global real estate value', 'https://www.savills.com/impacts/market-trends/how-much-is-global-real-estate-worth.html'],
   ['World Gold Council: above-ground stocks', 'https://www.gold.org/goldhub/data/how-much-gold'],
   ['SIFMA Capital Markets Fact Book 2026', 'https://www.sifma.org/resources/research/fact-book/'],
+  ['You tab, wealth: UBS Global Wealth Databook 2023 (per-country distribution, end-2022)', 'https://en.wikipedia.org/wiki/List_of_countries_by_wealth_per_adult'],
+  ['You tab, income: Eurostat Structure of Earnings Survey 2022 + labour cost index', 'https://ec.europa.eu/eurostat/web/labour-market/database'],
+  ['You tab, income: US Bureau of Labor Statistics, usual weekly earnings Q3 2026', 'https://www.bls.gov/news.release/wkyeng.t05.htm'],
+  ['You tab, income: Swiss Federal Statistical Office, Swiss wage index', 'https://www.bfs.admin.ch/bfs/en/home/statistics/work-income/wages-income-employment-labour-costs/trend-wages.html'],
   ['Live: gold price (gold-api.com), crypto (CoinGecko), exchange rates (Frankfurter / ECB)', 'https://frankfurter.dev/'],
 ];

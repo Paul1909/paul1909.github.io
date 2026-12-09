@@ -21,6 +21,16 @@ Everything else is built in (`money.js`, `countries.js`, `world.js`), so the app
 - Debt: IIF Global Debt Monitor. Real estate: Savills. Gold stock: World Gold Council. Bonds: SIFMA.
 - Map: Natural Earth via world-atlas 2.0.2 (public domain). Flags: flag-icons 7.6.0 (MIT), bundled in `flags/`.
 
+## The "You" tab
+
+You type your country, net worth and yearly income; the app shows where you stand. Nothing typed there leaves the phone (it's kept in this device's storage so you don't retype it; "Clear" wipes it). Sharing shares only percentages, never amounts.
+
+- Net worth: UBS Global Wealth Databook 2023 (end-2022), per-country median, mean and share of adults under $10k / $10k–100k / $100k–1M / over $1M, for 164 countries. Worldwide rank = all those countries combined, weighted by adults.
+- Income: annual gross pay of full-time employees. Europe: Eurostat Structure of Earnings Survey 2022 (10th percentile, median, 90th percentile), grown to 2025 with Eurostat's labour cost index (wages and salaries); Switzerland with the FSO Swiss wage index (+1.7%, +1.8%, +1.8%). US: BLS usual weekly earnings, Q3 2026 (deciles and quartiles × 52).
+- Between published points the app interpolates on a log-amount / normal-score scale, so ranks are exact at the published points and estimates in between (and above the top 10%).
+
+Rebuild `you-data.js` with `build_you.py`.
+
 ## Updating
 
 Edit the figures in `money.js`. To rebuild `countries.js` and `world.js`, rerun the build scripts (`build_data.py`, `build_map.js`) with fresh CSVs from datahub.io/core/gdp and datahub.io/core/population. Bump `VERSION` in `sw.js` after any change.
