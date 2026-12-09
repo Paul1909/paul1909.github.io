@@ -320,8 +320,26 @@ def g_nonogram(k, a):
             f'<path d="M{G+30} {G-60}V{G-26}M{G+c+30} {G-60}V{G-26}M{G+2*c+30} {G-60}V{G-26}" {S(k,20)}/>')
     return f'<g transform="translate(256 256) scale(1.1) translate(-260 -260)">{out}</g>'
 
+def g_glowbox(k, a):
+    # 3x3 light keys: the lit plus shape solid, the dark corners as glass, a glow ring around the middle key
+    sz, gap = 84, 16
+    o = 256 - (3 * sz + 2 * gap) / 2
+    lit = {(1, 0), (0, 1), (1, 1), (2, 1), (1, 2)}
+    out = f'<circle cx="256" cy="256" r="150" {T(k,.10)}/>'
+    for x in range(3):
+        for y in range(3):
+            X, Y = o + x * (sz + gap), o + y * (sz + gap)
+            if (x, y) in lit:
+                out += f'<rect x="{X}" y="{Y}" width="{sz}" height="{sz}" rx="20" fill="{k}"/>'
+            else:
+                out += f'<rect x="{X+6}" y="{Y+6}" width="{sz-12}" height="{sz-12}" rx="16" {T(k,.22)} {S(k,10)}/>'
+    c = o + sz + gap
+    out += f'<rect x="{c+22}" y="{c+22}" width="{sz-44}" height="{sz-44}" rx="10" fill="{a}"/>'
+    return out
+
 # slug, accent (same as the homepage card colour), glyph
 APPS = [
+    ('glowbox', '#f07a1a', g_glowbox),
     ('matrix-message', '#00ff41', g_matrix), ('swatch', '#ff7a9c', g_swatch),
     ('wire-regions', '#ffd400', g_regions), ('wire-atlas', '#ffd400', g_globe),
     ('number-suika', '#ffb74d', g_suika), ('fruit-2048', '#8fdc8f', g_fruit),

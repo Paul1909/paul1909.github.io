@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d1424">
+<meta name="description" content="A 5×5 light-switching puzzle in a chunky 90s-style handheld. Switch every light off.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Glowbox">
+<title>Glowbox</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  /* System fonts only: a web font link would fail offline. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: radial-gradient(120% 80% at 50% 35%, #243556 0%, #111a2e 55%, #090d18 100%) fixed;
+    color: #e8eefc; overflow: hidden;
+    -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+  .stage { height: 100%; display: grid; place-items: center; }
+
+  /* ---------- the handheld ---------- (every size in em, so it scales as one piece) */
+  .device {
+    --plastic: #2c5aa8;
+    width: 24em; font-size: 16px; position: relative;
+    padding: 1.2em 1.3em 1.1em;
+    border-radius: 2.4em 2.4em 3.6em 3.6em / 2.4em 2.4em 4.2em 4.2em;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E"),
+      linear-gradient(165deg, #4b7fd0 0%, var(--plastic) 38%, #1f4389 78%, #183670 100%);
+    box-shadow:
+      inset 0 .25em .35em rgba(255,255,255,.35),
+      inset .25em 0 .4em rgba(255,255,255,.08),
+      inset -.3em 0 .5em rgba(0,0,0,.25),
+      inset 0 -.55em .9em rgba(0,0,0,.4),
+      0 1.6em 2.8em rgba(0,0,0,.65),
+      0 .3em .6em rgba(0,0,0,.4);
+  }
+  .device::after { /* moulded side grips */
+    content: ""; position: absolute; inset: 47% -.12em auto -.12em; height: 22%;
+    border-left: .22em solid rgba(0,0,0,.18); border-right: .22em solid rgba(0,0,0,.18);
+    border-radius: .4em; pointer-events: none;
+  }
+  .print { text-transform: uppercase; font-weight: 800; letter-spacing: .14em; color: #dfe8ff; opacity: .85;
+           text-shadow: 0 .06em 0 rgba(0,0,0,.35); }
+
+  .top { display: flex; align-items: center; justify-content: space-between; height: 2.9em; padding: 0 .2em; }
+  .brand { display: flex; align-items: center; gap: .5em; }
+  .mark { display: grid; grid-template-columns: repeat(3, .48em); gap: .1em; transform: rotate(-6deg); }
+  .mark i { width: .48em; height: .48em; border-radius: .1em; background: #e9e2d0; box-shadow: 0 .06em 0 rgba(0,0,0,.35); }
+  .mark i.l { background: #ffb02e; box-shadow: 0 0 .35em #ff9d1f; }
+  .word { font-size: 1.55em; font-weight: 900; font-style: italic; letter-spacing: .03em; color: #fff1cf;
+          text-shadow: 0 .08em 0 #173064, 0 .14em .2em rgba(0,0,0,.4); line-height: 1; }
+  .word b { color: #ffb02e; text-shadow: 0 0 .35em rgba(255,157,31,.8), 0 .08em 0 #173064; }
+  .sub { font-size: .5em; display: block; margin-top: .35em; }
+
+  .switches { display: flex; gap: .8em; }
+  .sw { display: flex; flex-direction: column; align-items: center; gap: .2em; background: none; border: 0; padding: 0; }
+  .sw .ends { font-size: .42em; display: flex; justify-content: space-between; width: 6.6em; }
+  .track { width: 2.9em; height: 1.15em; border-radius: .6em; background: #0f1e3d; position: relative;
+           box-shadow: inset 0 .12em .25em rgba(0,0,0,.7), 0 .06em 0 rgba(255,255,255,.18); }
+  .knob { position: absolute; top: .12em; left: .14em; width: 1.25em; height: .91em; border-radius: .45em;
+          background: linear-gradient(#f3eee2, #bdb5a0); box-shadow: 0 .1em .15em rgba(0,0,0,.6);
+          transition: left .12s; }
+  .knob::after { content: ""; position: absolute; inset: .2em .45em; border-left: .08em solid rgba(0,0,0,.25); border-right: .08em solid rgba(0,0,0,.25); }
+  .sw.on .knob { left: 1.51em; }
+  .sw .name { font-size: .46em; }
+
+  /* LCD */
+  .bezel { margin: .55em .3em 0; padding: .42em; border-radius: .9em .9em .9em .9em;
+           background: linear-gradient(#18233b, #0b1222); position: relative;
+           box-shadow: inset 0 .15em .3em rgba(0,0,0,.8), 0 .08em 0 rgba(255,255,255,.2); }
+  .lcd { display: block; width: 100%; aspect-ratio: 4 / 1; border-radius: .45em; background: #a9b79c;
+         box-shadow: inset 0 .2em .45em rgba(0,0,0,.45); transition: background .3s; cursor: pointer; }
+  .device.off .lcd { background: #8f9a86; }
+  .bezel::after { content: ""; position: absolute; inset: .42em; border-radius: .45em; pointer-events: none;
+                  background: linear-gradient(115deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.04) 32%, transparent 33%); }
+
+  /* key grid */
+  .well { margin-top: .85em; padding: .9em; border-radius: 1.4em;
+          background: linear-gradient(#142a55, #0e1f42);
+          box-shadow: inset 0 .3em .6em rgba(0,0,0,.65), inset 0 -.1em .2em rgba(255,255,255,.08), 0 .1em 0 rgba(255,255,255,.22); }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: .55em; touch-action: none; }
+  .key {
+    aspect-ratio: 1; border: 0; padding: 0; border-radius: .6em; position: relative;
+    background: linear-gradient(170deg, #f0eadb 0%, #d7cfbb 55%, #c3baa3 100%);
+    box-shadow: 0 .3em 0 #8b8370, 0 .45em .5em rgba(0,0,0,.5), inset 0 .12em .1em rgba(255,255,255,.7), inset 0 -.15em .25em rgba(0,0,0,.12);
+    transition: background .07s, box-shadow .07s, transform .05s;
+  }
+  .key::before { /* the moulded dimple */
+    content: ""; position: absolute; inset: 22%; border-radius: .45em;
+    background: radial-gradient(circle at 50% 40%, rgba(255,255,255,.35), rgba(0,0,0,.05) 70%);
+  }
+  .key.on {
+    background: radial-gradient(circle at 50% 44%, #fffbe6 0%, #ffe38a 18%, #ffb43a 46%, #f47c12 78%, #d65a06 100%);
+    box-shadow: 0 .3em 0 #9c4100, 0 0 1.3em .25em rgba(255,150,30,.55), 0 .45em .5em rgba(0,0,0,.4),
+                inset 0 .12em .12em rgba(255,255,255,.75), inset 0 0 .7em rgba(255,245,200,.6);
+  }
+  .key.on::before { background: radial-gradient(circle at 50% 40%, rgba(255,255,255,.7), rgba(255,255,255,0) 70%); }
+  .key.down { transform: translateY(.24em); box-shadow: 0 .06em 0 #8b8370, 0 .15em .2em rgba(0,0,0,.5), inset 0 .12em .1em rgba(255,255,255,.5); }
+  .key.on.down { box-shadow: 0 .06em 0 #9c4100, 0 0 1.1em .2em rgba(255,150,30,.5), inset 0 0 .7em rgba(255,245,200,.6); }
+  .key.hint::after { content: ""; position: absolute; inset: -.28em; border-radius: .8em; border: .22em solid #5ff0d2;
+                     box-shadow: 0 0 .7em #5ff0d2; animation: blink .5s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .35; } }
+  .device.off .key { filter: brightness(.86); }
+
+  /* control panel */
+  .panel { display: flex; align-items: center; justify-content: space-between; margin-top: 1em; padding: 0 .3em 0 .1em; }
+  .btns { display: grid; grid-template-columns: repeat(3, 4.3em); row-gap: .5em; }
+  .rb { display: flex; flex-direction: column; align-items: center; gap: .32em; background: none; border: 0; padding: 0; }
+  .rb .cap { width: 2.75em; height: 2.75em; border-radius: 50%; position: relative;
+             background: radial-gradient(circle at 38% 30%, var(--hi) 0%, var(--c) 45%, var(--lo) 100%);
+             box-shadow: 0 .22em 0 var(--lo), 0 .35em .4em rgba(0,0,0,.5), 0 0 0 .2em rgba(0,0,0,.22), inset 0 .1em .1em rgba(255,255,255,.5);
+             transition: transform .05s, box-shadow .05s; }
+  .rb:active .cap, .rb.down .cap { transform: translateY(.18em); box-shadow: 0 .04em 0 var(--lo), 0 .1em .2em rgba(0,0,0,.5), 0 0 0 .2em rgba(0,0,0,.22); }
+  .rb .lbl { font-size: .5em; white-space: nowrap; }
+  .coral { --c: #ff6b57; --hi: #ffb3a6; --lo: #b33a2b; }
+  .mint  { --c: #3fcfae; --hi: #a8f3e1; --lo: #1d8a71; }
+  .cream { --c: #e9e2d0; --hi: #ffffff; --lo: #a39b86; }
+  .grille { width: 5.4em; height: 5.4em; border-radius: 50%; flex: none;
+            background: radial-gradient(circle, #0c1730 34%, transparent 38%) center / .72em .72em;
+            -webkit-mask: radial-gradient(circle, #000 64%, transparent 66%); mask: radial-gradient(circle, #000 64%, transparent 66%);
+            opacity: .85; }
+  .foot { text-align: center; font-size: .44em; margin-top: 1.9em; opacity: .7; letter-spacing: .2em; }
+
+  /* ---------- sheets (help, levels, result) ---------- */
+  .sheet { position: fixed; inset: 0; display: none; align-items: flex-end; justify-content: center; z-index: 10;
+           background: rgba(4,8,18,.55); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+  .sheet.open { display: flex; }
+  .card { width: min(100%, 480px); max-height: 88%; overflow: auto; overscroll-behavior: contain;
+          background: #f6f1e4; color: #1d2438; border-radius: 1.3rem 1.3rem 0 0;
+          padding: 1.2rem 1.25rem calc(1.2rem + env(safe-area-inset-bottom));
+          box-shadow: 0 -1rem 2.5rem rgba(0,0,0,.5); animation: up .22s ease-out; user-select: text; }
+  @keyframes up { from { transform: translateY(40%); opacity: .3; } }
+  .card h2 { margin: 0 0 .5rem; font-size: 1.35rem; font-style: italic; font-weight: 900; color: #1f4389; }
+  .card p, .card li { line-height: 1.45; font-size: .98rem; }
+  .card ul { padding-left: 1.1rem; margin: .4rem 0; }
+  .x { float: right; border: 0; background: #e5dcc6; width: 2.4rem; height: 2.4rem; border-radius: 50%; font-size: 1.1rem; }
+  .row { display: flex; gap: .6rem; margin-top: 1rem; flex-wrap: wrap; }
+  .btn { flex: 1 1 8rem; min-height: 3rem; border: 0; border-radius: .9rem; font-weight: 800; font-size: 1rem;
+         background: #e5dcc6; color: #1d2438; box-shadow: 0 .2rem 0 #b9ad90; }
+  .btn:active { transform: translateY(.15rem); box-shadow: 0 .05rem 0 #b9ad90; }
+  .btn.go { background: #f47c12; color: #fff; box-shadow: 0 .2rem 0 #a84f04; }
+  .btn.blue { background: #2c5aa8; color: #fff; box-shadow: 0 .2rem 0 #173064; }
+  .stars { font-size: 2.2rem; letter-spacing: .3rem; color: #f4a012; margin: .2rem 0 .1rem; }
+  .stars .o { color: #d8cfb8; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin: .7rem 0 .3rem; text-align: center; }
+  .stats div { background: #ebe3cf; border-radius: .7rem; padding: .5rem .2rem; }
+  .stats b { display: block; font-size: 1.3rem; }
+  .stats span { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; opacity: .7; }
+  .levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: .45rem; margin-top: .6rem; }
+  .lv { aspect-ratio: 1; border: 0; border-radius: .7rem; background: #e5dcc6; box-shadow: 0 .18rem 0 #b9ad90;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; font-size: 1.05rem; }
+  .lv small { font-size: .62rem; color: #e08a00; letter-spacing: .05em; min-height: .8rem; }
+  .lv.cur { outline: .18rem solid #f47c12; }
+  .lv.done { background: #fde2b8; }
+  .lv:disabled { opacity: .38; box-shadow: none; }
+  .toggle { display: flex; align-items: center; justify-content: space-between; padding: .55rem 0; border-top: 1px solid #e0d6bf; }
+  .toggle button { min-width: 4.5rem; }
+  .toast { position: fixed; left: 50%; bottom: calc(2rem + env(safe-area-inset-bottom)); transform: translateX(-50%);
+           background: #1d2438; color: #fff; padding: .6rem 1rem; border-radius: 2rem; font-size: .9rem; z-index: 20;
+           opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  .mini { display: inline-grid; grid-template-columns: repeat(3, .7rem); gap: .12rem; vertical-align: middle; margin: 0 .2rem; }
+  .mini i { width: .7rem; height: .7rem; border-radius: .15rem; background: #d7cfbb; }
+  .mini i.l { background: #f7941d; }
+  .mini i.p { outline: .12rem solid #1f4389; }
+</style>
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<main class="stage">
+  <div class="device" id="device">
+    <div class="top">
+      <div class="brand">
+        <div class="mark" aria-hidden="true"><i></i><i class="l"></i><i></i><i class="l"></i><i class="l"></i><i class="l"></i><i></i><i class="l"></i><i></i></div>
+        <div><span class="word">GL<b>O</b>WB<b>O</b>X</span><span class="sub print">5×5 light puzzle</span></div>
+      </div>
+      <div class="switches">
+        <button class="sw on" id="swSound" aria-label="Sound on/off"><span class="ends print"><span>off</span><span>on</span></span><span class="track"><span class="knob"></span></span><span class="name print">sound</span></button>
+        <button class="sw on" id="swPower" aria-label="Power on/off"><span class="ends print"><span>off</span><span>on</span></span><span class="track"><span class="knob"></span></span><span class="name print">power</span></button>
+      </div>
+    </div>
+    <div class="bezel"><canvas class="lcd" id="lcd" aria-label="Display: tap to choose a level"></canvas></div>
+    <div class="well"><div class="grid" id="grid"></div></div>
+    <div class="panel">
+      <div class="btns">
+        <button class="rb coral" id="bMode"><span class="cap"></span><span class="lbl print">mode</span></button>
+        <button class="rb coral" id="bLevel"><span class="cap"></span><span class="lbl print" id="lLevel">levels</span></button>
+        <button class="rb coral" id="bReset"><span class="cap"></span><span class="lbl print">reset</span></button>
+        <button class="rb cream" id="bUndo"><span class="cap"></span><span class="lbl print">undo</span></button>
+        <button class="rb mint" id="bHint"><span class="cap"></span><span class="lbl print">hint</span></button>
+        <button class="rb cream" id="bHelp"><span class="cap"></span><span class="lbl print">help</span></button>
+      </div>
+      <div class="grille" aria-hidden="true"></div>
+    </div>
+    <div class="foot print">tap a key · it flips with its neighbours · switch them all off</div>
+  </div>
+</main>
+
+<div class="sheet" id="shHelp"><div class="card">
+  <button class="x" data-close aria-label="Close">✕</button>
+  <h2>How to play</h2>
+  <p>Some keys are glowing. Your job: <b>switch every light off.</b></p>
+  <p>Tapping a key flips it <i>and</i> the keys right above, below, left and right of it (not the diagonals). Lit becomes dark, dark becomes lit.
+    <span class="mini" aria-hidden="true"><i></i><i class="l"></i><i></i><i class="l"></i><i class="l p"></i><i class="l"></i><i></i><i class="l"></i><i></i></span></p>
+  <ul>
+    <li><b>Par</b> on the screen is the fewest taps that can solve the puzzle. Match it with no hints for three stars.</li>
+    <li>Tapping the same key twice undoes it, and the order of taps never matters.</li>
+    <li><b>Mode</b> switches between the 50 levels and endless random puzzles.</li>
+    <li><b>Levels</b> (or tapping the screen) picks a level. In random mode the same button gives you a <b>new</b> puzzle.</li>
+    <li><b>Reset</b> starts the puzzle again, <b>Undo</b> takes back a tap, <b>Hint</b> blinks a key that's part of a shortest solution.</li>
+  </ul>
+  <p>Solved one? Share it: your friend gets the very same puzzle.</p>
+  <div class="toggle"><span>Vibration</span><button class="btn" id="tVib">On</button></div>
+  <div class="row"><button class="btn blue" id="bShareApp">Share this game ↗</button><button class="btn go" data-close>Play</button></div>
+</div></div>
+
+<div class="sheet" id="shLevels"><div class="card">
+  <button class="x" data-close aria-label="Close">✕</button>
+  <h2>Choose a level</h2>
+  <p id="lvInfo" style="margin:.2rem 0"></p>
+  <div class="levels" id="levels"></div>
+</div></div>
+
+<div class="sheet" id="shWin"><div class="card">
+  <h2 id="wTitle">All dark!</h2>
+  <div class="stars" id="wStars"></div>
+  <div class="stats">
+    <div><b id="wMoves">0</b><span>moves</span></div>
+    <div><b id="wPar">0</b><span>par</span></div>
+    <div><b id="wTime">0:00</b><span>time</span></div>
+    <div><b id="wHints">0</b><span>hints</span></div>
+  </div>
+  <p id="wNote"></p>
+  <div class="row">
+    <button class="btn blue" id="wShare">Share ↗</button>
+    <button class="btn go" id="wNext">Next level ▶</button>
+  </div>
+  <div class="row" style="margin-top:.6rem"><button class="btn" id="wReplay">Play it again</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
