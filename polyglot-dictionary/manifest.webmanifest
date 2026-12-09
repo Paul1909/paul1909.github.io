@@ -1,7 +1,7 @@
 {
   "name": "Polyglot Dictionary",
   "short_name": "Polyglot",
-  "description": "The 1000 most common words in English, German, Italian and Lithuanian: quiz, articles, plurals, example sentences and pronunciation.",
+  "description": "The 1000 most common words in English, German, Italian, Lithuanian and Turkish: quiz, articles, plurals, conjugations, example sentences and pronunciation.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

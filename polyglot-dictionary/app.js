@@ -16,9 +16,9 @@ const showNet = () => { netBar.hidden = navigator.onLine; };
 addEventListener('online', showNet); addEventListener('offline', showNet); showNet();
 
 /* ---------------- data ---------------- */
-const LANGS = ['en', 'de', 'it', 'lt'];
-const LN = { en: 'English', de: 'German', it: 'Italian', lt: 'Lithuanian' };
-const BCP = { en: 'en-GB', de: 'de-DE', it: 'it-IT', lt: 'lt-LT' };
+const LANGS = ['en', 'de', 'it', 'lt', 'tr'];
+const LN = { en: 'English', de: 'German', it: 'Italian', lt: 'Lithuanian', tr: 'Turkish' };
+const BCP = { en: 'en-GB', de: 'de-DE', it: 'it-IT', lt: 'lt-LT', tr: 'tr-TR' };
 // Row: [type, EN, exEN, DE g, DE, DE pl, exDE, IT g, IT, IT pl, exIT, LT g, LT, LT pl, exLT], ranked by German frequency
 const ALL = window.PD_WORDS.map((x, i) => ({
   r: i + 1, t: x[0], id: x[0] + ':' + x[4], topic: x[15],
@@ -27,6 +27,7 @@ const ALL = window.PD_WORDS.map((x, i) => ({
     de: { g: x[3], w: x[4], pl: x[5], ex: x[6] },
     it: { g: x[7], w: x[8], pl: x[9], ex: x[10] },
     lt: { g: x[11], w: x[12], pl: x[13], ex: x[14] },
+    tr: { g: '', w: x[16], pl: x[17], ex: x[18] },              // Turkish: no articles, no gender
   },
 }));
 const TOPICS = window.PD_TOPICS;                       // [key, label], in map order
@@ -96,10 +97,12 @@ const TENSES = {
   de: [['Präsens', 'present'], ['Präteritum', 'simple past, mostly written'], ['Perfekt', 'past, as people speak it'], ['Futur I', 'future']],
   it: [['Presente', 'present'], ['Passato prossimo', 'past, a finished action'], ['Imperfetto', 'past, ongoing or a habit'], ['Futuro', 'future']],
   lt: [['Esamasis', 'present'], ['Būtasis kartinis', 'past, one time'], ['Būtasis dažninis', 'past, used to'], ['Būsimasis', 'future']],
+  tr: [['Şimdiki', 'present, happening now'], ['Geniş', 'present, habits and facts'], ['Geçmiş', 'past (-di)'], ['Gelecek', 'future']],
 };
 const PRON = { en: ['I', 'you', 'he/she/it', 'we', 'you', 'they'], de: ['ich', 'du', 'er/sie/es', 'wir', 'ihr', 'sie/Sie'],
-  it: ['io', 'tu', 'lui/lei', 'noi', 'voi', 'loro'], lt: ['aš', 'tu', 'jis/ji', 'mes', 'jūs', 'jie/jos'] };
-const IMPERS = { en: 'it', de: 'es', it: '', lt: '' };       // verbs used only in the 3rd person ("es regnet", "piove")
+  it: ['io', 'tu', 'lui/lei', 'noi', 'voi', 'loro'], lt: ['aš', 'tu', 'jis/ji', 'mes', 'jūs', 'jie/jos'],
+  tr: ['ben', 'sen', 'o', 'biz', 'siz', 'onlar'] };
+const IMPERS = { en: 'it', de: 'es', it: '', lt: '', tr: '' };       // verbs used only in the 3rd person ("es regnet", "piove")
 const conjOf = (w, lang) => w.t === 'v' ? (CONJ[w.id] || {})[lang] || null : null;
 // which tables are open and which tense is picked, per language, remembered between words
 const conjUI = Object.assign({ open: {}, tense: {} }, store.get('conj', {}));
@@ -118,13 +121,20 @@ function conjBody(c, lang) {
     <div class="ctrow"><p class="cuse"><b>${esc(name)}</b> · ${esc(use)}${c.x ? ' · only used as “' + esc((rows[0][0] ? rows[0][0] + ' ' : '') + rows[0][1]) + '”' : ''}</p>${spk(lang, 'conj', ' sm')}</div>
     <div class="cgrid${c.x ? ' one' : ''}">${cells.map(([p, f]) => `<div>${p ? `<span>${esc(p)}</span> ` : ''}<b>${esc(f)}</b></div>`).join('')}</div>`;
 }
+// The "Conjugation" toggle sits in the word's row (left of the speaker) so five languages still fit on a phone
+// screen; the table opens under the example sentence.
+function conjTog(w, lang) {
+  if (!conjOf(w, lang)) return '';
+  const on = !!conjUI.open[lang];
+  return `<button class="ctog${on ? ' on' : ''}" data-lang="${lang}" aria-expanded="${on}">Conjugation</button>`;
+}
 function conjHTML(w, lang) {
   const c = conjOf(w, lang);
   if (!c) return '';
   // name the infinitive only when it isn't simply the word above (sich freuen, farcela, keltis…)
   const same = c.i === plain(w.L[lang].w.split(/,\s*/)[0]).replace(/^to /, '');
-  return `<details class="conj" data-lang="${lang}"${conjUI.open[lang] ? ' open' : ''}><summary>Conjugation${same ? '' : ` <small>${esc(c.i)}</small>`}</summary>
-    <div class="cbody">${conjBody(c, lang)}</div></details>`;
+  return `<div class="conj" data-lang="${lang}"${conjUI.open[lang] ? '' : ' hidden'}>${same ? '' : `<p class="cinf">Table for <b>${esc(c.i)}</b></p>`}
+    <div class="cbody">${conjBody(c, lang)}</div></div>`;
 }
 
 // Learning record per word and asked language: [right, wrong, last answer right 1/0]
@@ -190,11 +200,11 @@ const spk = (lang, kind, cls = '') =>
 // shown larger after an answer; with `equal` (start page) all languages look the same.
 function cardHTML(w, order, meta = '', equal = false) {
   const blocks = order.map((lang, i) => {
-    const e = w.L[lang];
-    return `<div class="lb ${i || equal ? 'sub' : 'main'}">
+    const e = w.L[lang], sub = i || equal, pl = hasNounInfo(w, lang);
+    return `<div class="lb ${sub ? 'sub' : 'main'}">
       <p class="lname">${LN[lang]}</p>
-      <div class="wrow"><div class="name">${html(w, lang)}</div>${spk(lang, 'word')}</div>
-      ${hasNounInfo(w, lang) ? `<div class="cap"><span>Plural</span>${plHTML(w, lang)}</div>` : ''}
+      <div class="wrow"><div class="name">${html(w, lang)}${pl && sub ? `<span class="plin"><span>pl.</span> ${plHTML(w, lang)}</span>` : ''}</div>${conjTog(w, lang)}${spk(lang, 'word')}</div>
+      ${pl && !sub ? `<div class="cap"><span>Plural</span>${plHTML(w, lang)}</div>` : ''}
       ${e.ex ? `<div class="ex"><div class="exrow"><p class="exde">${exHTML(w, lang)}</p>${spk(lang, 'ex', ' sm')}</div></div>` : ''}
       ${conjHTML(w, lang)}
     </div>`;
@@ -210,13 +220,14 @@ function bindSpeak(b, w) {
 }
 function wireCard(w, root = pane) {
   root.querySelectorAll('.speak[data-lang]').forEach(b => bindSpeak(b, w));
-  root.querySelectorAll('details.conj').forEach(d => {
-    const lang = d.dataset.lang, body = d.querySelector('.cbody');
-    d.addEventListener('toggle', () => {
-      if (conjUI.open[lang] === d.open) return;
-      conjUI.open[lang] = d.open; saveConjUI(); blip0();
-      if (d.open) setTimeout(() => d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30);
-    });
+  root.querySelectorAll('.conj').forEach(d => {
+    const lang = d.dataset.lang, body = d.querySelector('.cbody'), tog = d.closest('.lb').querySelector('.ctog');
+    tog.onclick = () => {
+      const open = d.hidden; d.hidden = !open;
+      tog.classList.toggle('on', open); tog.setAttribute('aria-expanded', open);
+      conjUI.open[lang] = open; saveConjUI(); blip0();
+      if (open) setTimeout(() => d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30);
+    };
     body.addEventListener('click', e => {
       const t = e.target.closest('[data-tense]'); if (!t) return;
       conjUI.tense[lang] = +t.dataset.tense; saveConjUI(); blip0(); stopSpeaking();
@@ -245,8 +256,11 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 
 /* ---------------- search (start page) ---------------- */
 // Folding for search and lenient answers: no accents, ä→ae, ß→ss
-const fold = t => t.toLowerCase().normalize('NFC').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+const fold = t => t.toLowerCase().normalize('NFC').replace(/ı/g, 'i').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
   .normalize('NFD').replace(/[̀-ͯ]/g, '');
+// Turkish typed without its letters (kucuk for küçük, gitmek for gİtmek) still counts, with a note
+const foldTR = t => t.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const foldAll = t => fold(t);
 const norm = t => fold(t).replace(/[^a-z0-9]+/g, ' ').trim();
 const INDEX = ALL.map(w => ({ w, keys: LANGS.flatMap(l => [norm(w.L[l].w), norm(text(w, l)), norm(w.L[l].pl)]).map(k => k.replace(/^to /, '')) }));
 // every conjugated form → its verb; parts shared by several verbs (habe, will, sono, …) are left out
@@ -288,7 +302,7 @@ function showResults() {
   hits = search(v);
   if (!v.trim()) { resEl.hidden = true; resEl.innerHTML = ''; return; }
   resEl.innerHTML = hits.length ? hits.map((h, i) => `<li data-r="${h.w.r}"${i ? '' : ' class="on"'}>
-      <div><b>${html(h.w, 'de')} · ${html(h.w, 'it')} · ${html(h.w, 'lt')}</b><small>${h.form ? `“${esc(h.form)}” is a form of · ` : ''}${esc(h.w.L.en.w)}</small></div></li>`).join('')
+      <div><b>${html(h.w, 'de')} · ${html(h.w, 'it')} · ${html(h.w, 'lt')} · ${html(h.w, 'tr')}</b><small>${h.form ? `“${esc(h.form)}” is a form of · ` : ''}${esc(h.w.L.en.w)}</small></div></li>`).join('')
     : '<li class="none">No word found in the top 1000</li>';
   fitResults();
   resEl.hidden = false;
@@ -451,7 +465,7 @@ function renderMenu() {
   pane.innerHTML = `
     <div class="sec"><h3>Show me <small>(up to 3)</small></h3><div class="choices">${LANGS.map(l => {
       const on = cfg.show.includes(l);
-      return chip('show', l, on, !on && !askable([...cfg.show, l]).length, LN[l]);   // something must be left to ask
+      return chip('show', l, on, !on && (cfg.show.length >= 3 || !askable([...cfg.show, l]).length), LN[l]);   // at most 3, something left to ask
     }).join('')}</div></div>
     <div class="sec"><h3>Ask me</h3><div class="choices">${LANGS.map(l =>
       chip('ask', l, can.includes(l) && cfg.ask.includes(l), !can.includes(l), LN[l])).join('')}</div></div>
@@ -565,11 +579,13 @@ function optHTML(o, i) {
   if (hasNounInfo(w, lang)) sub = w.L[lang].g === 'pl' ? 'plural only' : w.L[lang].pl ? esc(plText(w, lang)) : 'no plural';
   return `<button class="opt" data-i="${i}">${html(w, lang, o.g)}${sub ? `<small>${sub}</small>` : ''}</button>`;
 }
-const KEYS = { de: ['ä', 'ö', 'ü', 'ß'], it: ['à', 'è', 'é', 'ì', 'ò', 'ù'], lt: ['ą', 'č', 'ę', 'ė', 'į', 'š', 'ų', 'ū', 'ž'], en: [] };
+const KEYS = { de: ['ä', 'ö', 'ü', 'ß'], it: ['à', 'è', 'é', 'ì', 'ò', 'ù'], lt: ['ą', 'č', 'ę', 'ė', 'į', 'š', 'ų', 'ū', 'ž'],
+  tr: ['ç', 'ğ', 'ı', 'ö', 'ş', 'ü'], en: [] };
 const HOLDER = {
   de: { n: 'der / die / das …', v: 'infinitive, e.g. gehen', a: 'e.g. groß' },
   it: { n: 'il / la / l\' …', v: 'infinito, es. andare', a: 'es. grande' },
   lt: { n: 'e.g. šuo', v: 'bendratis, pvz. eiti', a: 'pvz. didelis' },
+  tr: { n: 'ör. ev', v: 'mastar, ör. gitmek', a: 'ör. büyük' },
   en: { n: 'e.g. house', v: 'e.g. to go', a: 'e.g. big' },
 };
 function ask() {
@@ -636,13 +652,13 @@ function dist(a, b) {
     d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
   return d[a.length][b.length];
 }
-// lower case, single spaces, curly apostrophes straight, "l' acqua" → "l'acqua"
-const clean = s => s.normalize('NFC').toLowerCase().replace(/[’`´]/g, "'").replace(/'\s+/g, "'").trim().replace(/\s+/g, ' ');
+// lower case (Turkish rules for Turkish: I → ı, İ → i), single spaces, curly apostrophes straight, "l' acqua" → "l'acqua"
+const clean = (s, lang) => (lang === 'tr' ? s.normalize('NFC').toLocaleLowerCase('tr') : s.normalize('NFC').toLowerCase()).replace(/[’`´]/g, "'").replace(/'\s+/g, "'").trim().replace(/\s+/g, ' ');
 // Every accepted spelling of a text: "la tecnica, la tecnologia" → both; hints in brackets dropped; English "to " optional
 function alts(s, lang) {
   const out = [];
   for (let a of s.split(/,\s*/)) {
-    a = clean(plain(a)); if (!a) continue;
+    a = clean(plain(a), lang); if (!a) continue;
     out.push(a);
     if (lang === 'en' && a.startsWith('to ')) out.push(a.slice(3));
   }
@@ -656,7 +672,7 @@ function splitArt(s, lang) {
 }
 // Checks a typed answer. Returns { ok, note }. Missing accents or ae/ss for ä/ß still count, with a note.
 function checkTyped(w, lang, raw, rawPl) {
-  const typed = clean(raw), notes = [];
+  const typed = clean(raw, lang), notes = [], fold = lang === 'tr' ? foldTR : foldAll;
   if (!typed) return { ok: false, note: '' };
   const targets = [w, ...twins(w)].flatMap(x => alts(text(x, lang), lang));
   let ok = false;
@@ -678,8 +694,8 @@ function checkTyped(w, lang, raw, rawPl) {
     }
   }
   if (ok && rawPl !== undefined) {
-    let pt = clean(rawPl);
-    const want = clean(plText(w, lang));
+    let pt = clean(rawPl, lang);
+    const want = clean(plText(w, lang), lang);
     const strip = s => lang === 'de' ? s.replace(/^die\s+/, '') : lang === 'it' ? splitArt(s, 'it')[1] : s;
     if (fold(strip(pt)) === fold(strip(want))) { if (strip(pt) !== strip(want)) notes.push(`Plural spelled <b>${esc(plText(w, lang))}</b>.`); }
     else { ok = false; notes.push(pt ? `Right word, but the plural is <b>${esc(plText(w, lang))}</b>.` : `Right word. Its plural is <b>${esc(plText(w, lang))}</b>.`); }
@@ -880,7 +896,7 @@ function openDb() {
   if (mode !== 'browse' || !dbEl.hidden) return;
   closeSearch(true);
   dbList.innerHTML = ALL.map(w => `<div class="dbrow" data-r="${w.r}" data-t="${w.t}"><span class="rk">${w.r}</span>
-    <span>${esc(w.L.en.w)}</span><span>${html(w, 'de')}</span><span>${html(w, 'it')}</span><span>${esc(w.L.lt.w)}</span>${dotFor(w)}</div>`).join('');
+    <span lang="en">${esc(w.L.en.w)}</span><span lang="de">${html(w, 'de')}</span><span lang="it">${html(w, 'it')}</span><span lang="lt">${esc(w.L.lt.w)}</span><span lang="tr">${esc(w.L.tr.w)}</span>${dotFor(w)}</div>`).join('');
   renderDbFilter();
   setDbOpen(true);
   history.pushState({ s: 'db' }, '');

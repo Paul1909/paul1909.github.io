@@ -1,7 +1,7 @@
 // App shell cached for fast opens and offline use. Speech uses the phone's own voices and never goes through here.
 // Change VERSION whenever any file changes, so installed copies update.
 const APP = 'polyglot-dictionary';
-const VERSION = APP + '-v8';
+const VERSION = APP + '-v9';
 const FILES = [
   './',
   './index.html',
