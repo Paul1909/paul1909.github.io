@@ -230,7 +230,36 @@
   .half-head h4 { margin-bottom: 0; }
   .note { font-size: 13px; color: var(--muted); text-align: center; margin: -8px 0 16px; }
   .note[hidden] { display: none; }
+  .bar { flex-wrap: wrap; }
+  .bar .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .bar .seg::-webkit-scrollbar { display: none; }
   @media (max-width: 380px) { .seg button { padding: 6px 8px; font-size: 12px; } }
+
+  /* Search box */
+  .search {
+    position: relative; display: flex; align-items: center; flex: 1 1 260px; max-width: 420px;
+  }
+  .search svg {
+    position: absolute; left: 13px; width: 17px; height: 17px; pointer-events: none;
+    fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round;
+  }
+  .search input {
+    width: 100%; min-height: 40px; padding: 8px 14px 8px 38px;
+    font: inherit; font-size: 16px; color: var(--text);
+    background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
+    -webkit-appearance: none; appearance: none; transition: border-color .15s, box-shadow .15s;
+  }
+  .search input::placeholder { color: var(--muted); opacity: 1; }
+  .search input:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyan) 20%, transparent); }
+  .search input::-webkit-search-cancel-button { cursor: pointer; }
+  .empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 28px 0 8px; font-size: 15px; }
+  .empty button {
+    font: inherit; font-weight: 600; color: var(--cyan); background: none; border: 0; padding: 4px; cursor: pointer; text-decoration: underline;
+  }
+
+  /* Language switch (EN / IT), top right */
+  .lang-row { display: flex; justify-content: flex-end; margin: 0 0 4px; }
+  .seg.lang button { padding: 4px 10px; min-height: 28px; font-size: 12px; letter-spacing: .04em; }
 
   @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } .vote.pop { animation: none; } }
 </style>
@@ -242,23 +271,34 @@
 </head>
 <body>
 <div class="wrap">
+  <div class="lang-row">
+    <div class="seg lang" id="lang" role="group" aria-label="Language / Lingua">
+      <button type="button" data-lang="en" aria-pressed="true" lang="en" aria-label="English">EN</button>
+      <button type="button" data-lang="it" aria-pressed="false" lang="it" aria-label="Italiano">IT</button>
+    </div>
+  </div>
   <header>
     <h1>Paolo's Arcade</h1>
-    <p class="tagline">Little games and tools I build for fun.</p>
+    <p class="tagline" data-i18n="tagline">Little games and tools I build for fun.</p>
   </header>
 
   <div class="bar">
+    <label class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+      <input type="search" id="q" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Search games and apps" aria-label="Search games and apps">
+    </label>
     <div class="seg" id="sort" role="group" aria-label="Sort apps">
-      <button type="button" data-sort="latest" aria-pressed="true">Latest</button>
-      <button type="button" data-sort="liked" aria-pressed="false">Most liked</button>
-      <button type="button" data-sort="clicked" aria-pressed="false">Most clicked</button>
+      <button type="button" data-sort="latest" aria-pressed="true" data-i18n="latest">Latest</button>
+      <button type="button" data-sort="liked" aria-pressed="false" data-i18n="liked">Most liked</button>
+      <button type="button" data-sort="clicked" aria-pressed="false" data-i18n="clicked">Most clicked</button>
+      <button type="button" data-sort="az" aria-pressed="false" data-i18n="az">A–Z</button>
     </div>
   </div>
   <p class="note" id="note" hidden></p>
 
   <div class="grid" id="grid"></div>
 
-  <h2>Growth log</h2>
+  <h2 data-i18n="log">Growth log</h2>
   <ul class="log" id="log"></ul>
 
   <div class="toggles">
@@ -266,7 +306,7 @@
     <button class="theme-toggle" id="themeToggle" type="button"></button>
   </div>
 
-  <footer>Built by Paolo · hosted on GitHub Pages</footer>
+  <footer data-i18n="footer">Built by Paolo · hosted on GitHub Pages</footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -285,12 +325,18 @@
             with its own title, emoji, desc, url, colour + button
    - inside: [games] = a collection page (like the Jukebox) whose
             games' visits, likes and growth-log lines go to this card
+   - desc_it:  the Italian description (shown when the page is in
+            Italian). title_it: only if the name changes in Italian.
+            Either one missing = the English text is shown instead.
+   - tags:  written in English; the Italian words come from TAG_IT
+            further down (add a line there for a brand-new tag)
    =========================================================== */
 const GAMES = [
   {
     title: "Diana's Nonogram Studio",
     emoji: "🧩",
     desc: "Picture logic puzzles (Picross, Griddlers) of any size up to 200×200. Play fresh random puzzles with one answer in three levels, draw your own or turn a photo into one, or type in the clues of a puzzle from a magazine and let it find the picture. Print any puzzle, or a whole book of up to 30 with answers, as a PDF. Hints, undo, zoom, and challenge links for friends. Works offline.",
+    desc_it: "Rompicapi logici a immagini (Picross, Griddlers) di qualsiasi dimensione, fino a 200×200. Gioca puzzle casuali sempre nuovi con un'unica soluzione su tre livelli, disegnane uno tuo o trasforma una foto in un puzzle, oppure inserisci gli indizi di un puzzle preso da una rivista e lascia che trovi l'immagine. Stampa qualsiasi puzzle, o un intero libro fino a 30 con le soluzioni, in PDF. Suggerimenti, annulla, zoom e link sfida per gli amici. Funziona offline.",
     url: "./nonogram-studio/",
     added: "2026-12-09",
     tags: ["1 player", "puzzle", "offline"],
@@ -300,6 +346,7 @@ const GAMES = [
     title: "Iron Log",
     emoji: "🏋️",
     desc: "A calm gym logbook, no timers and no rep counting. Tap your usual routine and it fills in last time's weights; long-press an exercise to tick it off. 870+ exercises with start-to-finish photos and short how-to steps, duplicate trainings to other days, see how every weight went up over the years, and keep your BMI on your profile. Export and import your log. Works offline.",
+    desc_it: "Un diario della palestra tranquillo, senza timer e senza conta-ripetizioni. Tocca la tua solita routine e ti ripropone i pesi dell'ultima volta; tieni premuto su un esercizio per spuntarlo. Oltre 870 esercizi con foto dall'inizio alla fine e brevi istruzioni, duplica gli allenamenti su altri giorni, guarda come è salito ogni peso negli anni e tieni il tuo BMI nel profilo. Esporta e importa il diario. Funziona offline.",
     url: "./iron-log/",
     added: "2026-12-06",
     tags: ["tool", "fitness", "offline"],
@@ -309,6 +356,7 @@ const GAMES = [
     title: "Stock Trader Screensaver",
     emoji: "📈",
     desc: "Travelling on a busy train, with people sneaking glances at your screen? Leave this running and let them believe you're beating the market while they're stuck with their index funds. A full trading terminal with real live prices for US stocks, gold, oil and crypto, a $50M play-money account that starts every day in the green, and an autopilot that keeps trading for you. Best on a laptop in fullscreen. Needs internet for the live prices.",
+    desc_it: "In viaggio su un treno affollato, con la gente che sbircia il tuo schermo? Lascialo acceso e fagli credere che stai battendo il mercato mentre loro restano fermi ai loro fondi indicizzati. Un terminale di trading completo con prezzi reali in diretta di azioni USA, oro, petrolio e cripto, un conto finto da 50 milioni di dollari che ogni giorno parte in verde e un pilota automatico che continua a fare trading per te. Meglio su un portatile a schermo intero. Serve internet per i prezzi in diretta.",
     url: "./stock-trader-screensaver/",
     added: "2026-12-03",
     tags: ["tool", "prank", "online"],
@@ -317,7 +365,9 @@ const GAMES = [
   {
     title: "Paolo's Jukebox",
     emoji: "📻",
+    title_it: "Il Jukebox di Paolo",
     desc: "All my name-that-tune games in one jukebox. Pick a record, hear a 15-second clip and name the song before time runs out: Queen, Backstreet Boys, Aerosmith and Lucio Battisti (in Italian), each with three levels. 10 rounds, faster answers score more. Song previews courtesy of Apple Music, so it needs internet to play.",
+    desc_it: "Tutti i miei giochi indovina-la-canzone in un unico jukebox. Scegli un disco, ascolta un estratto di 15 secondi e indovina il titolo prima che scada il tempo: Queen, Backstreet Boys, Aerosmith e Lucio Battisti, ognuno con tre livelli. 10 round, più rispondi in fretta più punti fai. Anteprime dei brani per gentile concessione di Apple Music, quindi serve internet per giocare.",
     url: "./jukebox/",
     added: "2026-12-01",
     tags: ["1 player", "music quiz", "online"],
@@ -325,16 +375,18 @@ const GAMES = [
     // The records inside (they moved here from the root on 1 Dec 2026). "was" = old folder:
     // its old visits and likes still count for this card, and they keep their growth-log line.
     inside: [
-      { title: "Name That Tune: Queen", emoji: "👑", url: "./jukebox/queen/", added: "2026-11-12", was: "queen-name-that-tune" },
-      { title: "Name That Tune: Backstreet Boys", emoji: "🎤", url: "./jukebox/backstreet-boys/", added: "2026-11-14", was: "backstreet-boys-name-that-tune" },
-      { title: "Name That Tune: Lucio Battisti", emoji: "☀️", url: "./jukebox/lucio-battisti/", added: "2026-11-30", was: "lucio-battisti-name-that-tune" },
-      { title: "Name That Tune: Aerosmith", emoji: "⚡", url: "./jukebox/aerosmith/", added: "2026-12-01" }
+      { title: "Name That Tune: Queen", title_it: "Indovina la canzone: Queen", emoji: "👑", url: "./jukebox/queen/", added: "2026-11-12", was: "queen-name-that-tune" },
+      { title: "Name That Tune: Backstreet Boys", title_it: "Indovina la canzone: Backstreet Boys", emoji: "🎤", url: "./jukebox/backstreet-boys/", added: "2026-11-14", was: "backstreet-boys-name-that-tune" },
+      { title: "Name That Tune: Lucio Battisti", title_it: "Indovina la canzone: Lucio Battisti", emoji: "☀️", url: "./jukebox/lucio-battisti/", added: "2026-11-30", was: "lucio-battisti-name-that-tune" },
+      { title: "Name That Tune: Aerosmith", title_it: "Indovina la canzone: Aerosmith", emoji: "⚡", url: "./jukebox/aerosmith/", added: "2026-12-01" }
     ]
   },
   {
     title: "Where is all the money?",
     emoji: "💰",
+    title_it: "Dove sono tutti i soldi?",
     desc: "All the money on Earth in one number, and where it sits: who owns it, the richest people, the most valuable companies, every country's GDP and debt on a world map, and the $365 trillion the world owes. Compare anything with anything (Elon Musk vs Switzerland?) and see it in stacks of $100 bills. Gold, crypto and exchange rates update live, so it needs internet for those.",
+    desc_it: "Tutto il denaro della Terra in un solo numero, e dove si trova: chi lo possiede, le persone più ricche, le aziende di maggior valore, il PIL e il debito di ogni paese su una mappa del mondo e i 365 mila miliardi di dollari che il mondo deve. Confronta qualsiasi cosa con qualsiasi altra (Elon Musk contro la Svizzera?) e guardala in mazzette da 100 dollari. Oro, cripto e tassi di cambio si aggiornano in diretta, quindi per quelli serve internet.",
     url: "./where-is-all-the-money/",
     added: "2026-12-01",
     tags: ["tool", "learn", "online"],
@@ -343,7 +395,9 @@ const GAMES = [
   {
     title: "The Say-Nothing Generator",
     emoji: "🗯️",
+    title_it: "Il Generatore del Dir Niente",
     desc: "Nothing to say, but you still want to say something? Tap the button and pick from 10 million sentences that mean absolutely nothing, yet fill the air with interesting vibrations and keep you and your listeners busy. In Italian and English, from the table in Cesare Marchi's Impariamo l'italiano. Works offline and burns zero AI tokens.",
+    desc_it: "Non hai niente da dire, ma vuoi dire qualcosa lo stesso? Tocca il pulsante e scegli tra 10 milioni di frasi che non significano assolutamente nulla, ma riempiono l'aria di vibrazioni interessanti e tengono occupati te e chi ti ascolta. In italiano e in inglese, dalla tabella di Impariamo l'italiano di Cesare Marchi. Funziona offline e non consuma nemmeno un token di IA.",
     url: "./say-nothing-generator/",
     added: "2026-11-30",
     tags: ["tool", "languages", "offline"],
@@ -352,7 +406,9 @@ const GAMES = [
   {
     title: "Polyglot Dictionary",
     emoji: "🗣️",
+    title_it: "Dizionario Poliglotta",
     desc: "The 1000 most common words in English, German, Italian, Lithuanian and Turkish, grouped into 16 topics. Choose what you're shown and what you're asked, then pick or type the answer. Every word comes with its article, plural, an example sentence in each language and your phone's own voice. Works offline.",
+    desc_it: "Le 1000 parole più comuni in inglese, tedesco, italiano, lituano e turco, raggruppate in 16 argomenti. Scegli cosa ti viene mostrato e cosa ti viene chiesto, poi scegli o scrivi la risposta. Ogni parola ha articolo, plurale, una frase d'esempio in ogni lingua e la voce del tuo telefono. Funziona offline.",
     url: "./polyglot-dictionary/",
     added: "2026-11-29",
     tags: ["1 player", "learn", "offline"],
@@ -362,6 +418,7 @@ const GAMES = [
     title: "Chonky Snake",
     emoji: "🐍",
     desc: "Snake, but every burger makes it a lot fatter and a little longer. Steer with swipes or the on-screen arrows, grab a salad or hit the gym to slim down, and don't bonk the walls or it throws up. Works offline.",
+    desc_it: "Snake, ma ogni hamburger lo fa diventare molto più grasso e un po' più lungo. Guidalo con uno swipe o con le frecce sullo schermo, prendi un'insalata o vai in palestra per dimagrire, e non sbattere contro i muri o vomita. Funziona offline.",
     url: "./chonky-snake/",
     added: "2026-11-26",
     tags: ["1 player", "classic", "offline"],
@@ -371,6 +428,7 @@ const GAMES = [
     title: "Mandelbrot Explorer",
     emoji: "🌀",
     desc: "Pinch your way into the Mandelbrot set, all the way down to a zoom of 10²⁵⁰. Famous places, 8 palettes, Julia sets, Multibrot cousins (z³, z⁴ …), a surprise button, and share any spot as a picture plus a link that flies your friends right there. Plus a maths page with an orbit tool: drag c and watch z² + c bounce, cycle or escape. Works offline.",
+    desc_it: "Entra con le dita nell'insieme di Mandelbrot, fino a uno zoom di 10²⁵⁰. Luoghi famosi, 8 palette, insiemi di Julia, i cugini Multibrot (z³, z⁴ …), un pulsante sorpresa, e condividi qualsiasi punto come immagine con un link che porta i tuoi amici proprio lì. In più una pagina di matematica con lo strumento delle orbite: trascina c e guarda z² + c rimbalzare, girare in un ciclo o scappare. Funziona offline.",
     url: "./mandelbrot-explorer/",
     added: "2026-11-26",
     tags: ["tool", "learn", "offline"],
@@ -380,6 +438,7 @@ const GAMES = [
     title: "Matrix Message",
     emoji: "📟",
     desc: "Type a message and watch it decode out of Matrix rain. Send it as a secret link, a picture or a video. Pick the rain characters, colours, speed and length. Works offline.",
+    desc_it: "Scrivi un messaggio e guardalo emergere dalla pioggia di Matrix. Invialo come link segreto, immagine o video. Scegli i caratteri della pioggia, i colori, la velocità e la durata. Funziona offline.",
     url: "./matrix-message/",
     added: "2026-11-25",
     tags: ["tool", "messages", "offline"],
@@ -389,6 +448,7 @@ const GAMES = [
     title: "Swatch",
     emoji: "🖍️",
     desc: "A colour-picking game. For her and for him",
+    desc_it: "Un gioco per scegliere i colori. Per lei e per lui",
     url: "./swatch/",
     added: "2026-11-24",
     tags: ["1 player", "quiz", "offline"],
@@ -398,6 +458,7 @@ const GAMES = [
     title: "Wire Regions",
     emoji: "🗺️",
     desc: "Swiss cantons, Italian regions, Dutch provinces, Lithuanian counties, US states, Argentine provinces or Spanish regions on a flat grey-line map. Tap to learn each one's name, capital, flag and shape, then quiz yourself in the country's own language. Works offline.",
+    desc_it: "Cantoni svizzeri, regioni italiane, province olandesi, contee lituane, stati USA, province argentine o comunità autonome spagnole su una mappa piatta a linee grigie. Tocca per scoprire nome, capoluogo, bandiera e forma di ognuno, poi mettiti alla prova nella lingua del paese. Funziona offline.",
     url: "./wire-regions/",
     added: "2026-11-24",
     tags: ["1 player", "learn", "offline"],
@@ -407,6 +468,7 @@ const GAMES = [
     title: "Wire Atlas",
     emoji: "🌍",
     desc: "A grey wireframe globe of the whole world. Spin, zoom and tap any country to see its name, capital, flag and shape. Then quiz yourself: choose what you're shown and what you're asked, from flag, name, shape, location and capital. Works offline.",
+    desc_it: "Un globo del mondo intero a fil di ferro grigio. Fallo girare, zooma e tocca qualsiasi paese per vederne nome, capitale, bandiera e forma. Poi mettiti alla prova: scegli cosa ti viene mostrato e cosa ti viene chiesto tra bandiera, nome, forma, posizione e capitale. Funziona offline.",
     url: "./wire-atlas/",
     added: "2026-11-23",
     tags: ["1 player", "learn", "offline"],
@@ -414,7 +476,9 @@ const GAMES = [
   },
   {
     title: "Suika × 2048: The Swap",
+    title_it: "Suika × 2048: lo scambio",
     desc: "Two classics trade places: Suika with numbers, 2048 with fruits.",
+    desc_it: "Due classici si scambiano i ruoli: Suika con i numeri, 2048 con la frutta.",
     added: "2026-11-23",
     tags: ["1 player", "puzzle", "offline"],
     color: "#ffb74d",
@@ -423,6 +487,7 @@ const GAMES = [
         title: "Number Suika",
         emoji: "🔢",
         desc: "Drop numbers into the box as rolling circles or tumbling squares, each with its own high score. Two equal numbers merge, 2 + 2 = 4, all the way to 2048.",
+        desc_it: "Lascia cadere i numeri nella scatola come cerchi che rotolano o quadrati che si ribaltano, ognuno con il suo record. Due numeri uguali si fondono, 2 + 2 = 4, fino a 2048.",
         url: "./number-suika/",
         color: "#ffb74d"
       },
@@ -430,6 +495,7 @@ const GAMES = [
         title: "Fruit 2048",
         emoji: "🍉",
         desc: "Swipe to slide. Two equal fruits merge into the next one, cherry to watermelon. Two watermelons pop for a bonus.",
+        desc_it: "Scorri per spostare. Due frutti uguali si fondono nel successivo, dalla ciliegia all'anguria. Due angurie scoppiano e danno un bonus.",
         url: "./fruit-2048/",
         color: "#8fdc8f"
       }
@@ -439,6 +505,7 @@ const GAMES = [
     title: "Personality Monsters",
     emoji: "👾",
     desc: "Two players. One phone. Answer honestly. It will be used against you.",
+    desc_it: "Due giocatori. Un telefono. Rispondi con sincerità. Verrà usato contro di te.",
     url: "./personality-monsters/",
     added: "2026-11-22",
     tags: ["2 players", "party", "offline"],
@@ -448,6 +515,7 @@ const GAMES = [
     title: "Squishtris",
     emoji: "🍬",
     desc: "Falling blocks made of jelly: pieces wobble, squash and slide into gaps, and a row clears once it's 90% full. Grab landed pieces with your finger to squish them into place, or call in the hydraulic press to crush the whole stack. Works offline.",
+    desc_it: "Blocchi che cadono, fatti di gelatina: i pezzi tremolano, si schiacciano e scivolano negli spazi, e una riga si libera quando è piena al 90%. Afferra con il dito i pezzi già atterrati per schiacciarli al loro posto, o chiama la pressa idraulica per stritolare tutta la pila. Funziona offline.",
     url: "./squishtris/",
     added: "2026-11-21",
     tags: ["1 player", "puzzle", "offline"],
@@ -456,7 +524,9 @@ const GAMES = [
   {
     title: "ACCURATE horoscope",
     emoji: "🔮",
+    title_it: "Oroscopo ACCURATO",
     desc: "Your personal horoscope for yesterday, today and tomorrow.",
+    desc_it: "Il tuo oroscopo personale per ieri, oggi e domani.",
     url: "./accurate-horoscope/",
     added: "2026-11-20",
     tags: ["1 player", "space", "learn"],
@@ -466,6 +536,7 @@ const GAMES = [
     title: "Rally Havoc",
     emoji: "🏎️",
     desc: "90s arcade rally through live traffic: dodge buses, pedestrians and red lights, wreck your rivals, fly off ramps and fire your NOS. Break the rules and the police come after you. Real damage until you explode. 5 stages, high scores with your initials. Works offline.",
+    desc_it: "Rally arcade anni '90 nel traffico: schiva autobus, pedoni e semafori rossi, distruggi gli avversari, vola dalle rampe e accendi il NOS. Infrangi le regole e la polizia ti insegue. Danni veri, finché non esplodi. 5 tappe e record con le tue iniziali. Funziona offline.",
     url: "./rally-havoc/",
     added: "2026-11-18",
     tags: ["1 player", "3D racing", "offline"],
@@ -475,6 +546,7 @@ const GAMES = [
     title: "Apollo AGC",
     emoji: "🚀",
     desc: "Fly the real Apollo 11 guidance computer: an emulator running the actual Eagle and Columbia code, with a working DSKY, astronaut lessons (recreate the 1202 alarm!), a live view of what the software is doing, the full source code and a guided tour of it. Works offline.",
+    desc_it: "Pilota il vero computer di guida dell'Apollo 11: un emulatore che esegue il codice originale di Eagle e Columbia, con un DSKY funzionante, lezioni da astronauta (ricrea l'allarme 1202!), una vista dal vivo di cosa sta facendo il software, il codice sorgente completo e una visita guidata. Funziona offline.",
     url: "./apollo-agc/",
     added: "2026-11-16",
     tags: ["tool", "space", "learn", "offline"],
@@ -484,6 +556,7 @@ const GAMES = [
     title: "Call of BESS",
     emoji: "🔋",
     desc: "BESS as Battery Energy Storage system. Critical grid infrastructure. But this time drones are swarming in and the security robot dogs have gone rogue. Too bad you are on duty. Made with Fable 5.2, forked from Saltline. Best on a desktop with mouse and keyboard.",
+    desc_it: "BESS sta per Battery Energy Storage System, un impianto di accumulo a batterie. Infrastruttura critica della rete. Ma stavolta arrivano sciami di droni e i cani robot della sicurezza sono impazziti. Peccato che tu sia di turno. Fatto con Fable 5.2, fork di Saltline. Meglio su un computer con mouse e tastiera.",
     url: "./call-of-bess/",
     added: "2026-11-11",
     tags: ["1 player", "3D shooter", "desktop"],
@@ -493,6 +566,7 @@ const GAMES = [
     title: "Piano Chords",
     emoji: "🎹",
     desc: "Learn any piano chord: pick a root and stack modifiers from minor and 7ths to 13♯11, then see it in root position and both inversions on keyboard and sheet music. Tap to hear it; long-press a modifier for the shortcut to find it on the keys. Works offline.",
+    desc_it: "Impara qualsiasi accordo al pianoforte: scegli una fondamentale e aggiungi modificatori, dal minore e le settime fino a 13♯11, poi vedilo in posizione fondamentale e in entrambi i rivolti, sulla tastiera e sul pentagramma. Toccalo per ascoltarlo; tieni premuto un modificatore per la scorciatoia che lo trova sui tasti. Funziona offline.",
     url: "./piano-chords/",
     added: "2026-11-08",
     tags: ["tool", "music", "learn", "offline"],
@@ -502,6 +576,7 @@ const GAMES = [
     title: "Whisker Rush",
     emoji: "🐈",
     desc: "First-person 3D cat racing: build your own cat and chase the laser dot against 5 rival cats across 8 tracks, from the desert to a space station and room to room through a house. Jump, sprint, grab fish for points and climb the leaderboard. Works offline.",
+    desc_it: "Corse di gatti in 3D in prima persona: crea il tuo gatto e insegui il puntino laser contro 5 gatti rivali su 8 piste, dal deserto a una stazione spaziale, fino a correre di stanza in stanza in una casa. Salta, scatta, prendi i pesci per fare punti e scala la classifica. Funziona offline.",
     url: "./whisker-rush/",
     added: "2026-11-08",
     tags: ["1 player", "3D racing", "offline"],
@@ -511,6 +586,7 @@ const GAMES = [
     title: "D2R Leveling Guide",
     emoji: "⚔️",
     desc: "Diablo II: Resurrected planner: pick a class and build, enter your level, and see where every skill and stat point goes and when to respec at Akara. All 8 classes, Normal to Hell. Works offline.",
+    desc_it: "Pianificatore per Diablo II: Resurrected: scegli classe e build, inserisci il tuo livello e scopri dove va ogni punto abilità e statistica e quando fare il respec da Akara. Tutte le 8 classi, da Normale a Inferno. Funziona offline.",
     url: "./d2r-leveling-guide/",
     added: "2026-11-07",
     tags: ["tool", "Diablo II", "offline"],
@@ -520,6 +596,7 @@ const GAMES = [
     title: "Bridge School",
     emoji: "♠️",
     desc: "Learn contract bridge: 10 short lessons, drills for counting points and opening bids, then play full hands as declarer with hints. Works offline.",
+    desc_it: "Impara il bridge: 10 brevi lezioni, esercizi per contare i punti e per le aperture, poi gioca mani complete come dichiarante, con i suggerimenti. Funziona offline.",
     url: "./bridge-school/",
     added: "2026-11-07",
     tags: ["1 player", "cards", "learn"],
@@ -529,6 +606,7 @@ const GAMES = [
     title: "Atomic Chess",
     emoji: "💥",
     desc: "Chess with a bang: every capture explodes and wipes out nearby pieces. Blow up the enemy king to win. Works offline.",
+    desc_it: "Scacchi col botto: ogni cattura esplode e spazza via i pezzi vicini. Fai saltare in aria il re nemico per vincere. Funziona offline.",
     url: "./atomic-chess/",
     added: "2026-11-06",
     tags: ["1-2 players", "strategy"],
@@ -538,6 +616,7 @@ const GAMES = [
     title: "FingerTwist",
     emoji: "🖐️",
     desc: "Tap the colours as they light up. 1 to 4 players on one screen, with speed, sound and vibration options.",
+    desc_it: "Tocca i colori quando si accendono. Da 1 a 4 giocatori sullo stesso schermo, con opzioni per velocità, suoni e vibrazione.",
     url: "./finger-twist/",
     added: "2026-11-06",
     tags: ["1–4 players", "party"],
@@ -547,6 +626,7 @@ const GAMES = [
     title: "Neon Ice Hockey",
     emoji: "🏒",
     desc: "Air-hockey duel for two on one phone. Move your mallet freely in your half, with sound effects.",
+    desc_it: "Sfida di air hockey per due sullo stesso telefono. Muovi liberamente il tuo spingidisco nella tua metà campo, con effetti sonori.",
     url: "./neon-ice-hockey/",
     added: "2026-11-05",
     tags: ["2 players", "action"],
@@ -556,6 +636,7 @@ const GAMES = [
     title: "Neon Pong Duo",
     emoji: "🏓",
     desc: "Classic pong, neon style. Two players, one screen, first to the target score wins.",
+    desc_it: "Il classico pong, in stile neon. Due giocatori, uno schermo: vince chi arriva prima al punteggio.",
     url: "./neon-pong-duo/",
     added: "2026-11-05",
     tags: ["2 players", "classic"],
@@ -564,7 +645,9 @@ const GAMES = [
   {
     title: "Dots and Lines",
     emoji: "🔲",
+    title_it: "Punti e Linee",
     desc: "Punti e Linee: take turns drawing lines and close boxes to score. The pen-and-paper classic, for two on one phone or against a bot with 4 levels, from Easy to Expert. Works offline.",
+    desc_it: "Il classico carta e penna: a turno si tracciano linee e chi chiude un quadratino fa punto. In due sullo stesso telefono o contro un bot con 4 livelli, da Facile a Esperto. Funziona offline.",
     url: "./dots-and-lines/",
     added: "2026-11-04",
     tags: ["1-2 players", "strategy", "offline"],
@@ -574,6 +657,7 @@ const GAMES = [
     title: "Word Scramble Fun",
     emoji: "🔤",
     desc: "An emoji clue, its word scrambled in up to six languages: English, Italian, German, French, Lithuanian and Dutch. Tap the letters back into order, 10, 20 or all 31 words against the clock. Works offline.",
+    desc_it: "Un indizio emoji e la sua parola rimescolata, in sei lingue: inglese, italiano, tedesco, francese, lituano e olandese. Tocca le lettere per rimetterle in ordine: 10, 20 o tutte e 31 le parole, contro il tempo. Funziona offline.",
     url: "./word-scramble-fun/",
     added: "2026-11-03",
     tags: ["1 player", "languages", "offline"],
@@ -582,9 +666,70 @@ const GAMES = [
   // { title: "Next game", emoji: "❓", desc: "Something new is on the way…", url: "#", added: "2026-12-01", tags: [], color: "#9a92c4", soon: true },
 ];
 
+/* Italian names for the tags (a tag not listed here stays as it is) */
+const TAG_IT = {
+  "1 player": "1 giocatore", "2 players": "2 giocatori", "1-2 players": "1-2 giocatori", "1–4 players": "1–4 giocatori",
+  "tool": "strumento", "prank": "scherzo", "music quiz": "quiz musicale", "learn": "impara", "languages": "lingue",
+  "classic": "classico", "messages": "messaggi", "party": "festa", "space": "spazio", "3D racing": "corse 3D",
+  "3D shooter": "sparatutto 3D", "music": "musica", "cards": "carte", "strategy": "strategia", "action": "azione"
+};
+
 /* ---------- nothing to edit below this line ---------- */
+
+/* Language: ?lang=it|en in the link, then the visitor's last choice, then the phone's language */
+const UI = {
+  en: {
+    tagline: "Little games and tools I build for fun.",
+    search: "Search games and apps", sortLabel: "Sort apps",
+    latest: "Latest", liked: "Most liked", clicked: "Most clicked", az: "A–Z",
+    log: "Growth log", footer: "Built by Paolo · hosted on GitHub Pages",
+    play: "Play ▶", soon: "Coming soon", badgeNew: "NEW", badgeSoon: "SOON",
+    views: "views", share: "Share", like: "Like", shareTip: "Share with a friend",
+    shareText: t => `Try ${t} on Paolo's Arcade 🕹️`, shareSplit: t => `${t} on Paolo's Arcade 🕹️`,
+    copied: "Link copied, paste it to a friend",
+    noCounts: "Counts aren't available right now, so this is still the latest first.",
+    empty: q => `Nothing matches “${q}”.`, clear: "Clear search",
+    joined: (icon, name) => `${icon} <b>${name}</b> joined the arcade`,
+    joinedTwo: list => `${list.join(" and ")} joined the arcade`,
+    opened: (icon, name) => `${icon} <b>${name}</b> opened`,
+    joinedIn: (icon, name, where) => `${icon} <b>${name}</b> joined ${where}`,
+    dark: "🌙 Dark", light: "☀️ Light", toDark: "Switch to dark theme", toLight: "Switch to light theme",
+    round: "● Round", sharp: "■ Sharp", toRound: "Switch to rounded corners", toSharp: "Switch to sharp corners",
+    locale: "en-GB"
+  },
+  it: {
+    tagline: "Piccoli giochi e strumenti che creo per divertimento.",
+    search: "Cerca giochi e app", sortLabel: "Ordina le app",
+    latest: "Recenti", liked: "Più amati", clicked: "Più cliccati", az: "A–Z",
+    log: "Diario di bordo", footer: "Fatto da Paolo · ospitato su GitHub Pages",
+    play: "Gioca ▶", soon: "In arrivo", badgeNew: "NUOVO", badgeSoon: "PRESTO",
+    views: "visualizzazioni", share: "Condividi", like: "Mi piace:", shareTip: "Condividi con un amico",
+    shareText: t => `Prova ${t} su Paolo's Arcade 🕹️`, shareSplit: t => `${t} su Paolo's Arcade 🕹️`,
+    copied: "Link copiato, incollalo a un amico",
+    noCounts: "I conteggi non sono disponibili al momento, quindi restano prima i più recenti.",
+    empty: q => `Nessun risultato per “${q}”.`, clear: "Cancella la ricerca",
+    joined: (icon, name) => `Nuovo arrivo: ${icon} <b>${name}</b>`,
+    joinedTwo: list => `Nuovi arrivi: ${list.join(" e ")}`,
+    opened: (icon, name) => `Inaugurazione: ${icon} <b>${name}</b>`,
+    joinedIn: (icon, name, where) => `${where} accoglie ${icon} <b>${name}</b>`,
+    dark: "🌙 Scuro", light: "☀️ Chiaro", toDark: "Passa al tema scuro", toLight: "Passa al tema chiaro",
+    round: "● Arrotondato", sharp: "■ Squadrato", toRound: "Passa agli angoli arrotondati", toSharp: "Passa agli angoli squadrati",
+    locale: "it-IT"
+  }
+};
+let lang = "en";
+try {
+  const fromUrl = new URLSearchParams(location.search).get("lang");
+  const saved = localStorage.getItem("arcade:lang");
+  const phone = (navigator.languages || [navigator.language || ""]).some(l => /^it\b/i.test(l)) ? "it" : "en";
+  lang = UI[fromUrl] ? fromUrl : UI[saved] ? saved : phone;
+} catch (e) {}
+const L = () => UI[lang];
+const T = (g, k) => (lang === "it" && g[k + "_it"]) || g[k] || "";        // a game's title / desc in the current language
+const tagT = t => lang === "it" ? (TAG_IT[t] || t) : t;
+
 const NEW_DAYS = 14;
-const fmt = d => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const fmt = d => new Date(d + "T12:00:00").toLocaleDateString(L().locale, { day: "numeric", month: "short", year: "numeric" });
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const games = [...GAMES].sort((a, b) => b.added.localeCompare(a.added));
@@ -601,8 +746,8 @@ const themeMeta = document.querySelector('meta[name="theme-color"]');
 function applyTheme(t) {
   if (t === "light") document.documentElement.dataset.theme = "light";
   else delete document.documentElement.dataset.theme;
-  themeBtn.textContent = t === "light" ? "🌙 Dark" : "☀️ Light";
-  themeBtn.setAttribute("aria-label", t === "light" ? "Switch to dark theme" : "Switch to light theme");
+  themeBtn.textContent = t === "light" ? L().dark : L().light;
+  themeBtn.setAttribute("aria-label", t === "light" ? L().toDark : L().toLight);
   themeMeta.content = t === "light" ? "#f7f5ff" : "#0a0716";
 }
 applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
@@ -616,8 +761,8 @@ const shapeBtn = document.getElementById("shapeToggle");
 function applyShape(s) {
   if (s === "sharp") document.documentElement.dataset.shape = "sharp";
   else delete document.documentElement.dataset.shape;
-  shapeBtn.textContent = s === "sharp" ? "● Round" : "■ Sharp";
-  shapeBtn.setAttribute("aria-label", s === "sharp" ? "Switch to rounded corners" : "Switch to sharp corners");
+  shapeBtn.textContent = s === "sharp" ? L().round : L().sharp;
+  shapeBtn.setAttribute("aria-label", s === "sharp" ? L().toRound : L().toSharp);
 }
 applyShape(document.documentElement.dataset.shape === "sharp" ? "sharp" : "round");
 shapeBtn.addEventListener("click", () => {
@@ -644,7 +789,7 @@ const plays = gs => {
   if (!stats.views) return "";
   const n = gs.reduce((t, g) => t + pagesOf(g).reduce((u, p) => u + (stats.views[p] || 0), 0), 0);
   // The "k" is a joke: every count shows as thousands (40 → "40k").
-  return `<span class="plays" title="${n.toLocaleString("en-US")}k views">${PLAY}${n.toLocaleString("en-US")}k<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"> views</span></span>`;
+  return `<span class="plays" title="${n.toLocaleString("en-US")}k ${L().views}">${PLAY}${n.toLocaleString("en-US")}k<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"> ${L().views}</span></span>`;
 };
 const THUMB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10h4v11H2zM6 20.5V10.5l5.6-7.3c.9-1.1 2.7-.5 2.7 1v4.3h5.2c1.4 0 2.5 1.3 2.2 2.7l-1.6 7.6c-.2 1-1.1 1.7-2.2 1.7z"/></svg>';
 
@@ -663,8 +808,8 @@ const voteBox = g => {
   const id = idOf(g); if (!id || g.soon) return "";
   const v = votes[id] || 0;
   return `<div class="votes" data-id="${esc(id)}" data-title="${esc(g.title)}">
-    <button type="button" class="vote share" aria-label="Share ${esc(g.title)}" title="Share with a friend">${SHARE}</button>
-    <button type="button" class="vote up" data-v="1" aria-pressed="${v === 1}" aria-label="Like ${esc(g.title)}">${THUMB}</button>
+    <button type="button" class="vote share" aria-label="${L().share} ${esc(T(g, "title"))}" title="${L().shareTip}">${SHARE}</button>
+    <button type="button" class="vote up" data-v="1" aria-pressed="${v === 1}" aria-label="${L().like} ${esc(T(g, "title"))}">${THUMB}</button>
   </div>`;
 };
 
@@ -681,31 +826,31 @@ async function shareGame(g) {
   const parts = (g.split || [g]).filter(h => h.url);
   const url = abs(parts[0].url);
   const text = g.split
-    ? `${g.title} on Paolo's Arcade 🕹️\n${parts.map(h => `${h.title}: ${abs(h.url)}`).join("\n")}`
-    : `Try ${g.title} on Paolo's Arcade 🕹️`;
+    ? `${L().shareSplit(T(g, "title"))}\n${parts.map(h => `${T(h, "title")}: ${abs(h.url)}`).join("\n")}`
+    : L().shareText(T(g, "title"));
   const copyText = g.split ? text : `${text}\n${url}`;
   gcEvent(`share-${idOf(g)}`, `↗ Share: ${g.title}`);
   if (navigator.share) {
-    try { return await navigator.share(g.split ? { title: g.title, text } : { title: g.title, text, url }); }
+    try { return await navigator.share(g.split ? { title: T(g, "title"), text } : { title: T(g, "title"), text, url }); }
     catch (e) { if (e && e.name === "AbortError") return; }
   }
-  try { await navigator.clipboard.writeText(copyText); toast("Link copied, paste it to a friend"); }
+  try { await navigator.clipboard.writeText(copyText); toast(L().copied); }
   catch (e) { toast(url); }
 }
 
-const tagsHtml = g => `<div class="tags">${(g.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>`;
+const tagsHtml = g => `<div class="tags">${(g.tags || []).map(t => `<span class="tag">${esc(tagT(t))}</span>`).join("")}</div>`;
 
 const splitCard = g => `
   <div class="card split" style="--accent:${esc(g.color || "#3ef2ff")}">
-    ${isNew(g) ? '<span class="badge">NEW</span>' : ""}
-    <h3>${esc(g.title)}</h3>
-    ${g.desc ? `<p>${esc(g.desc)}</p>` : ""}
+    ${isNew(g) ? `<span class="badge">${L().badgeNew}</span>` : ""}
+    <h3>${esc(T(g, "title"))}</h3>
+    ${g.desc ? `<p>${esc(T(g, "desc"))}</p>` : ""}
     <div class="halves">${g.split.map(h => `
       <div class="half" style="--half:${esc(h.color || g.color || "#3ef2ff")}">
         ${iconBox(h)}
-        <div class="half-head"><h4>${esc(h.title)}</h4>${plays([h])}</div>
-        <p>${esc(h.desc)}</p>
-        <a class="btn" href="${esc(h.url)}">Play ▶</a>
+        <div class="half-head"><h4>${esc(T(h, "title"))}</h4>${plays([h])}</div>
+        <p>${esc(T(h, "desc"))}</p>
+        <a class="btn" href="${esc(h.url)}">${L().play}</a>
       </div>`).join("")}
     </div>
     <div class="meta">${tagsHtml(g)}<div class="side">${voteBox(g)}</div></div>
@@ -713,14 +858,14 @@ const splitCard = g => `
 
 const card = g => g.split ? splitCard(g) : `
   <div class="card${g.soon ? " soon" : ""}" style="--accent:${esc(g.color || "#3ef2ff")}">
-    ${g.soon ? '<span class="badge" style="background:#9a92c4">SOON</span>' : isNew(g) ? '<span class="badge">NEW</span>' : ""}
+    ${g.soon ? `<span class="badge" style="background:#9a92c4">${L().badgeSoon}</span>` : isNew(g) ? `<span class="badge">${L().badgeNew}</span>` : ""}
     ${iconBox(g)}
-    <div class="card-head"><h3>${g.soon ? esc(g.title) : `<a class="stretch" href="${esc(g.url)}">${esc(g.title)}</a>`}</h3>${g.soon ? "" : plays([g])}</div>
-    <p>${esc(g.desc)}</p>
-    ${g.inside ? `<div class="inside">${g.inside.map(h => `<a href="${esc(h.url)}" title="${esc(h.title)}">${iconImg(h, "mini")}</a>`).join("")}</div>` : ""}
+    <div class="card-head"><h3>${g.soon ? esc(T(g, "title")) : `<a class="stretch" href="${esc(g.url)}">${esc(T(g, "title"))}</a>`}</h3>${g.soon ? "" : plays([g])}</div>
+    <p>${esc(T(g, "desc"))}</p>
+    ${g.inside ? `<div class="inside">${g.inside.map(h => `<a href="${esc(h.url)}" title="${esc(T(h, "title"))}">${iconImg(h, "mini")}</a>`).join("")}</div>` : ""}
     <div class="meta">
       ${tagsHtml(g)}
-      <div class="side">${voteBox(g)}<span class="play">${g.soon ? "Coming soon" : "Play ▶"}</span></div>
+      <div class="side">${voteBox(g)}<span class="play">${g.soon ? L().soon : L().play}</span></div>
     </div>
   </div>`;
 
@@ -793,16 +938,44 @@ async function loadStats(kind) {
 /* Sorting */
 const byLatest = (a, b) => b.added.localeCompare(a.added);
 const soonLast = (a, b) => (a.soon ? 1 : 0) - (b.soon ? 1 : 0);
+const byName = (a, b) => T(a, "title").localeCompare(T(b, "title"), L().locale, { sensitivity: "base", numeric: true });
 function ordered(kind) {
+  if (kind === "az") return [...games].sort((a, b) => soonLast(a, b) || byName(a, b));
   const s = kind === "clicked" ? stats.views : stats[kind];
   if (kind === "latest" || !s) return games;
   const val = g => kind === "clicked" ? pagesOf(g).reduce((t, p) => t + (s[p] || 0), 0) : s[idOf(g)];
-  return [...games].sort((a, b) => soonLast(a, b) || (kind === "clicked"
-    ? (val(b) || 0) - (val(a) || 0)
-    : (val(b) || 0) - (val(a) || 0)
-  ) || byLatest(a, b));
+  return [...games].sort((a, b) => soonLast(a, b) || (val(b) || 0) - (val(a) || 0) || byLatest(a, b));
 }
-const render = kind => { grid.innerHTML = ordered(kind).map(card).join(""); };
+
+/* Search: matches names, descriptions and tags in both languages, the games inside a
+   card too; every word typed has to match, accents and capitals don't matter. */
+const fold = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const searchText = g => fold([g, ...(g.split || []), ...(g.inside || [])].flatMap(h =>
+  [h.title, h.title_it, h.desc, h.desc_it, ...(h.tags || []).flatMap(t => [t, TAG_IT[t]])]).join(" "));
+const qBox = document.getElementById("q");
+const matches = g => {
+  const words = fold(qBox.value).split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const hay = g._s || (g._s = searchText(g));
+  return words.every(w => hay.includes(w));
+};
+const render = kind => {
+  const list = ordered(kind).filter(matches);
+  grid.innerHTML = list.length ? list.map(card).join("")
+    : `<p class="empty">${esc(L().empty(qBox.value.trim()))} <button type="button" id="clearQ">${L().clear}</button></p>`;
+};
+let qT;
+qBox.addEventListener("input", () => { clearTimeout(qT); qT = setTimeout(() => render(sortKind), 80); });
+qBox.addEventListener("keydown", e => {
+  if (e.key === "Escape") { qBox.value = ""; render(sortKind); }
+  if (e.key === "Enter") qBox.blur();             // closes the phone keyboard so the results show
+});
+grid.addEventListener("click", e => { if (e.target.id === "clearQ") { qBox.value = ""; render(sortKind); qBox.focus(); } });
+document.addEventListener("keydown", e => {        // "/" jumps to the search box on a computer
+  if (e.key === "/" && !e.ctrlKey && !e.metaKey && !/^(input|textarea|select)$/i.test(document.activeElement.tagName)) {
+    e.preventDefault(); qBox.focus();
+  }
+});
 
 const sortBox = document.getElementById("sort"), note = document.getElementById("note");
 let sortKind = "latest", sortReq = 0;
@@ -811,32 +984,55 @@ sortBox.addEventListener("click", async e => {
   const kind = btn.dataset.sort, req = ++sortReq;
   sortKind = kind; note.hidden = true;
   sortBox.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
-  if (kind !== "latest" && !stats[kind === "clicked" ? "views" : kind]) {
+  if ((kind === "liked" || kind === "clicked") && !stats[kind === "clicked" ? "views" : kind]) {
     btn.classList.add("loading");
     try { await loadStats(kind); }
-    catch (err) { note.textContent = "Counts aren't available right now, so this is still the latest first."; note.hidden = false; }
+    catch (err) { note.textContent = L().noCounts; note.hidden = false; }
     btn.classList.remove("loading");
   }
   if (req === sortReq) render(sortKind);
 });
 
-render("latest");
-
-/* Views on every card: load once, then redraw the grid in the current order */
-if (stats.views) render(sortKind);
-else loadViews().then(() => render(sortKind)).catch(() => {});
-
-const logLine = g => g.split
-  ? g.split.map(h => `${iconImg(h, "mini")} <b>${esc(h.title)}</b>`).join(" and ") + " joined the arcade"
-  : g.inside
-    ? `${iconImg(g, "mini")} <b>${esc(g.title)}</b> opened`
-    : g._in && g.added >= g._in.added
-      ? `${iconImg(g, "mini")} <b>${esc(g.title)}</b> joined ${esc(g._in.title)}`
-      : `${iconImg(g, "mini")} <b>${esc(g.title)}</b> joined the arcade`;
+/* Growth log */
+const logLine = g => {
+  const name = h => `${iconImg(h, "mini")} <b>${esc(T(h, "title"))}</b>`;
+  return g.split ? L().joinedTwo(g.split.map(name))
+    : g.inside ? L().opened(iconImg(g, "mini"), esc(T(g, "title")))
+    : g._in && g.added >= g._in.added ? L().joinedIn(iconImg(g, "mini"), esc(T(g, "title")), esc(T(g._in, "title")))
+    : L().joined(iconImg(g, "mini"), esc(T(g, "title")));
+};
 const logItems = live.flatMap(g => [g, ...(g.inside || []).map(h => ({ ...h, _in: g }))])
   .sort((a, b) => b.added.localeCompare(a.added));
-document.getElementById("log").innerHTML = logItems.map(g => `
+const renderLog = () => {
+  document.getElementById("log").innerHTML = logItems.map(g => `
   <li><time datetime="${esc(g.added)}">${fmt(g.added)}</time><span>${logLine(g)}</span></li>`).join("");
+};
+
+/* Language switch */
+const langBox = document.getElementById("lang");
+function applyLang(l) {
+  lang = l;
+  document.documentElement.lang = l;
+  langBox.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === l)));
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = L()[el.dataset.i18n]);
+  qBox.placeholder = L().search; qBox.setAttribute("aria-label", L().search);
+  sortBox.setAttribute("aria-label", L().sortLabel);
+  if (!note.hidden) note.textContent = L().noCounts;
+  applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
+  applyShape(document.documentElement.dataset.shape === "sharp" ? "sharp" : "round");
+  render(sortKind); renderLog();
+}
+langBox.addEventListener("click", e => {
+  const btn = e.target.closest("button[data-lang]"); if (!btn || btn.dataset.lang === lang) return;
+  try { localStorage.setItem("arcade:lang", btn.dataset.lang); } catch (e) {}
+  gcEvent(`lang-${btn.dataset.lang}`, `🌐 Language: ${btn.dataset.lang.toUpperCase()}`);
+  applyLang(btn.dataset.lang);
+});
+
+applyLang(lang);
+
+/* Views on every card: load once, then redraw the grid in the current order */
+if (!stats.views) loadViews().then(() => render(sortKind)).catch(() => {});
 </script>
 </body>
 </html>
