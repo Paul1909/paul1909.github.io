@@ -1,6 +1,12 @@
 # Glowbox
 
-A 5×5 light-switching puzzle in a chunky 90s-style handheld. Tapping a key flips it and its four neighbours; switch every light off. 50 levels (with a few picture levels), endless random puzzles, par (the fewest taps possible, worked out by a solver), hints, undo, stars, and share links that send a friend the exact same puzzle. Works offline.
+A 5×5 light-switching puzzle in a chunky 90s-style handheld. Tapping a key flips it and its four neighbours; switch every light off. Everything runs through the device itself, with no pop-ups: the LCD shows level, par (the fewest taps possible, worked out by a solver), time, moves and, after a clear, the score and stars. 50 levels (with a few picture levels), a FREE mode to build your own board, hints, undo, and a SHARE button that sends a friend the exact same puzzle. Works offline.
+
+Score per clear: 1000, plus up to 500 for few taps (−60 per tap over par), plus up to 500 for speed (falls to 0 at par × 5 + 30 seconds), minus 250 per hint. The clock starts at the first tap and stops when the device is switched off or put away.
+
+Buttons: MODE (levels / free), LEVEL (tap = next unlocked level, hold to run through them; PLAY / EDIT in free mode), RESET, UNDO, HINT, SHARE.
+
+Free mode: each key is a single light, so you can draw any board. PAR shows the fewest taps it needs, or `--` if it can't be solved (only about 1 in 4 boards can). PLAY tries it, EDIT goes back, SHARE sends it to a friend. RESET clears the board. After a clear, tap any key for the next puzzle. The SOUND switch also turns off vibration.
 
 Play: https://paul1909.github.io/glowbox/
 

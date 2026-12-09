@@ -62,10 +62,6 @@ const PICTURES = {
   38: '1101111011000001101111011', 42: '1010101010101010101010101', 46: '0010001010100010101000100',
   48: '1000101010001000101010001', 50: '1111101110001000111011111',
 };
-// Random puzzles: keep scrambling until the shortest solution is a proper challenge (8+ taps).
-function randomPuzzle() {
-  for (;;) { const b = scramble(10 + (Math.random() * 6 | 0), Math.random); if (pop(solve(b)) >= 8) return b; }
-}
 const levelCache = {};
 function levelPuzzle(n) {
   if (levelCache[n]) return levelCache[n];
@@ -76,28 +72,47 @@ function levelPuzzle(n) {
 
 /* ================= state ================= */
 let S = {
-  power: true, sound: store.get('sound', true), vib: store.get('vib', true),
+  power: true, sound: store.get('sound', true),
   mode: 'level', level: 1, unlocked: store.get('unlocked', 1), best: store.get('best', {}),
-  start: 0, state: 0, hist: [], hints: 0, elapsed: 0, solved: false,
+  start: 0, state: 0, hist: [], hints: 0, elapsed: 0, solved: false, result: null,
+  design: store.get('design', 0), edHist: [],   // FREE mode: your own board
 };
 let disp = null;      // display override for animations (bitmask), null = show the board
-let busy = false, hintCell = -1, lcdMsg = null, lcdBlinkHint = 0, t0 = performance.now(), lastTap = -1;
-const par = () => pop(solve(S.start) ?? 0);
+let busy = false, hintCell = -1, lcdMsg = null, lcdBlinkHint = 0, lastTap = -1, resultAt = 0;
+let parCache = { b: -1, p: 0 };
+const par = () => { if (parCache.b !== S.start) { const x = solve(S.start); parCache = { b: S.start, p: x === null ? -1 : pop(x) }; } return parCache.p; };  // -1 = can't be solved
+
+/* ----- clock: runs from the first tap until the board is dark; stops when switched off or hidden ----- */
+let runFrom = null;
+const clockShouldRun = () => S.power && !S.solved && S.hist.length > 0 && !document.hidden;
+function clockSync() {
+  const now = performance.now();
+  if (runFrom !== null) { S.elapsed += (now - runFrom) / 1000; runFrom = null; }
+  if (clockShouldRun()) runFrom = now;
+}
+const elapsedNow = () => S.elapsed + (runFrom !== null ? (performance.now() - runFrom) / 1000 : 0);
+document.addEventListener('visibilitychange', () => { clockSync(); save(); });
 
 function save() {
-  store.set('unlocked', S.unlocked); store.set('best', S.best);
-  store.set('game', { mode: S.mode, level: S.level, start: S.start, state: S.state, hist: S.hist, hints: S.hints, elapsed: elapsedNow(), solved: S.solved });
+  store.set('unlocked', S.unlocked); store.set('best', S.best); store.set('design', S.design);
+  store.set('game', { mode: S.mode, level: S.level, start: S.start, state: S.state, hist: S.hist, hints: S.hints, elapsed: elapsedNow(), solved: S.solved, result: S.result });
 }
-function elapsedNow() { return S.elapsed + (S.solved || !S.power || document.hidden ? 0 : (performance.now() - t0) / 1000); }
-function pauseClock() { S.elapsed = elapsedNow(); t0 = performance.now(); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { S.elapsed += (S.solved || !S.power) ? 0 : (performance.now() - t0) / 1000; save(); } t0 = performance.now(); });
 
 function load(mode, level, start) {
   S.mode = mode; if (level) S.level = level;
-  S.start = start ?? (mode === 'level' ? levelPuzzle(S.level) : randomPuzzle());
-  S.state = S.start; S.hist = []; S.hints = 0; S.elapsed = 0; S.solved = false; t0 = performance.now();
-  hintCell = -1; save(); render();
+  S.start = start ?? (mode === 'level' ? levelPuzzle(S.level) : S.design);
+  if (mode === 'free') S.edHist = [];
+  S.state = S.start; S.hist = []; S.hints = 0; S.elapsed = 0; S.solved = false; S.result = null;
+  runFrom = null; hintCell = -1; lcdMsg = null; save(); render(); queueRecap();
 }
+
+/* ----- score: 1000 for clearing, up to 500 for few taps, up to 500 for speed, minus hints ----- */
+function scoreFor(m, p, t, h) {
+  const taps = Math.max(0, 500 - 60 * (m - p));
+  const speed = Math.max(0, Math.round(500 * (1 - t / (p * 5 + 30))));
+  return Math.max(50, 1000 + taps + speed - 250 * h);
+}
+const starsFor = (m, p, h) => (m <= p && !h) ? 3 : (m <= p + 4 && h <= 1) ? 2 : 1;
 
 /* ================= sound + buzz ================= */
 let ac = null;
@@ -115,7 +130,7 @@ function beep(f, d = .06, when = 0, type = 'square', vol = .05) {
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19];
 const note = s => 392 * 2 ** (s / 12);
 const keyTone = i => note(PENTA[(4 - (i / 5 | 0)) + i % 5]);
-const buzz = ms => { if (S.vib) navigator.vibrate?.(ms); };
+const buzz = ms => { if (S.sound) navigator.vibrate?.(ms); }; // the SOUND switch also silences the buzz
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ================= LCD (seven-segment, drawn on canvas) ================= */
@@ -147,30 +162,39 @@ function drawLCD() {
   if (lcd.width !== Math.round(W * dpr)) { lcd.width = Math.round(W * dpr); lcd.height = Math.round(H * dpr); }
   lx.setTransform(lcd.width / 400, 0, 0, lcd.height / 100, 0, 0);
   lx.clearRect(0, 0, 400, 100);
-  const on = S.power, m = S.mode;
-  label('LEVEL', 16, 13, on && m === 'level'); label('RANDOM', 68, 13, on && m === 'random');
-  label('CHALLENGE', 134, 13, on && m === 'challenge'); label('HINT', 222, 13, on && performance.now() < lcdBlinkHint);
-  // speaker glyph
-  lx.fillStyle = on && S.sound ? INK : GHOST; lx.beginPath();
-  lx.moveTo(372, 9); lx.lineTo(376, 9); lx.lineTo(382, 4); lx.lineTo(382, 22); lx.lineTo(376, 17); lx.lineTo(372, 17); lx.closePath(); lx.fill();
-  lx.fillRect(386, 8, 2.4, 10); lx.fillRect(391, 5, 2.4, 16);
-  label('★', 262, 13, on && S.solved && S.hist.length <= par() && !S.hints, 11);
-  if (lcdMsg && on) {
-    const s = lcdMsg.padStart(5, ' ').slice(-5);
-    [...s].forEach((ch, i) => seg7(112 + i * 37, 34, 29, 52, ch));
-    return;
-  }
-  label('PAR', 112, 54, on, 10); label('MOVES', 300, 30, on, 9, 'center');
-  const lv = m === 'level' ? String(S.level).padStart(2, '0') : m === 'random' ? '--' : 'CH';
-  seg7(16, 26, 34, 62, on ? lv[0] : '8', on); seg7(56, 26, 34, 62, on ? lv[1] : '8', on);
-  const p = String(Math.min(99, par())).padStart(2, '0');
-  seg7(112, 64, 15, 26, on ? p[0] : '8', on); seg7(131, 64, 15, 26, on ? p[1] : '8', on);
-  const mv = String(Math.min(999, S.hist.length)).padStart(3, ' ');
-  [...mv].forEach((ch, i) => seg7(250 + i * 36, 40, 28, 50, on ? (ch === ' ' ? ' ' : ch) : '8', on));
+  const on = S.power, m = S.mode, now = performance.now(), R = S.solved ? S.result : null;
+  label('LEVEL', 14, 12, on && m === 'level', 8.5); label('FREE', 50, 12, on && (m === 'free' || m === 'custom'), 8.5);
+  label('EDIT', 76, 12, on && m === 'free' && Math.floor(now / 500) % 2 === 0, 8.5); label('CHALLENGE', 102, 12, on && m === 'challenge', 8.5); label('HINT', 178, 12, on && now < lcdBlinkHint, 8.5);
+  // three star annunciators: this clear's stars, or your best on this level
+  const stars = R ? R.stars : (m === 'level' && S.best[S.level]?.s) || 0;
+  for (let k = 0; k < 3; k++) { lx.save(); starPath(lx, 222 + k * 13, 12, 5.5); lx.fillStyle = on && k < stars ? INK : GHOST; lx.fill(); lx.restore(); }
+  label('BEST', 266, 12, on && R?.best && Math.floor(now / 400) % 2 === 0, 8.5);
+  lx.fillStyle = on && S.sound ? INK : GHOST; lx.beginPath(); // speaker
+  lx.moveTo(366, 9); lx.lineTo(370, 9); lx.lineTo(376, 4); lx.lineTo(376, 20); lx.lineTo(370, 15); lx.lineTo(366, 15); lx.closePath(); lx.fill();
+  lx.fillRect(380, 7, 2.4, 10); lx.fillRect(385, 4, 2.4, 16);
+  if (lcdMsg && on) { [...lcdMsg.padStart(5, ' ').slice(-5)].forEach((ch, i) => seg7(112 + i * 37, 32, 29, 54, ch)); return; }
+  // level number
+  const lv = m === 'level' ? String(S.level).padStart(2, '0') : m === 'free' ? 'Ed' : m === 'custom' ? 'Fr' : 'CH';
+  seg7(14, 28, 34, 62, on ? lv[0] : '8', on); seg7(54, 28, 34, 62, on ? lv[1] : '8', on);
+  // par + time (small)
+  label('PAR', 104, 39, on, 8.5); label('TIME', 104, 74, on, 8.5);
+  const pv = R ? R.par : par(), p = pv < 1 ? '--' : String(Math.min(99, pv)).padStart(2, '0');  // -- = no solution (yet)
+  seg7(148, 28, 13, 22, on ? p[0] : '8', on); seg7(165, 28, 13, 22, on ? p[1] : '8', on);
+  const t = Math.min(599, Math.floor(R ? R.time : elapsedNow())), mm = String(Math.floor(t / 60)), ss = String(t % 60).padStart(2, '0');
+  seg7(131, 63, 13, 22, on ? mm : '8', on);
+  lx.fillStyle = on ? INK : GHOST; lx.fillRect(146.5, 68, 2.6, 2.6); lx.fillRect(145.3, 78, 2.6, 2.6);
+  seg7(152, 63, 13, 22, on ? ss[0] : '8', on); seg7(169, 63, 13, 22, on ? ss[1] : '8', on);
+  // big right number: moves while playing; after a clear it cycles SCORE / MOVES
+  const showScore = R && ((now - resultAt) % 3600) < 2400;
+  const editing = m === 'free';
+  label('SCORE', 228, 30, on && !!showScore, 8.5); label('MOVES', 268, 30, on && !showScore && !editing, 8.5); label('LIGHTS', 310, 30, on && editing, 8.5);
+  const n = String(Math.min(9999, editing ? pop(S.design) : showScore ? R.score : R ? R.moves : S.hist.length)).padStart(4, ' ');
+  [...n].forEach((ch, i) => seg7(226 + i * 40, 40, 29, 50, on ? ch : '8', on));
 }
 
 /* ================= board + render ================= */
 const grid = $('#grid'), dev = $('#device');
+const ARROW = PIC('0010000010111110001000100');
 const keys = Array.from({ length: 25 }, (_, i) => {
   const b = document.createElement('button');
   b.className = 'key'; b.setAttribute('aria-label', `Row ${(i / 5 | 0) + 1}, column ${i % 5 + 1}`);
@@ -182,23 +206,39 @@ const releaseKeys = () => keys.forEach(k => k.classList.remove('down'));
 addEventListener('pointerup', releaseKeys); addEventListener('pointercancel', releaseKeys);
 
 function render() {
-  const show = !S.power ? 0 : disp ?? S.state;
-  keys.forEach((k, i) => { k.classList.toggle('on', !!(show >> i & 1)); k.classList.toggle('hint', S.power && disp === null && i === hintCell); });
+  // after a clear the keys blink an arrow: tap any key to go on
+  const prompt = S.solved && Math.floor(performance.now() / 550) % 2 === 0 ? ARROW : 0;
+  const show = !S.power ? 0 : disp ?? (S.solved ? prompt : S.state);
+  keys.forEach((k, i) => { k.classList.toggle('on', !!(show >> i & 1)); k.classList.toggle('hint', S.power && disp === null && !S.solved && i === hintCell); });
   dev.classList.toggle('off', !S.power);
   $('#swPower').classList.toggle('on', S.power); $('#swSound').classList.toggle('on', S.sound);
-  $('#lLevel').textContent = S.mode === 'random' ? 'new' : 'levels';
+  $('#lLevel').textContent = S.mode === 'free' ? 'play' : S.mode === 'custom' ? 'edit' : 'level';
   drawLCD();
 }
+// live clock, blinking BEST / arrow
+setInterval(() => { if (S.power && !busy && (runFrom !== null || S.solved || lcdBlinkHint > performance.now() - 300)) render(); }, 250);
 
 async function tapKey(i) {
   audio();
   if (!S.power || busy) return;
-  if (S.solved) { beep(180, .08); return; }
+  if (S.solved) { next(); return; }
+  if (S.mode === 'free') {   // building your own puzzle: each key is just a light
+    S.design ^= 1 << i; S.start = S.state = S.design; S.edHist.push(i);
+    beep(S.design >> i & 1 ? keyTone(i) : keyTone(i) / 2, .05); buzz(8); render(); save(); queueRecap(); return;
+  }
   S.state ^= MASK[i]; S.hist.push(i); lastTap = i;
   if (i === hintCell) hintCell = -1;
+  if (S.hist.length === 1) clockSync();   // the clock starts with the first tap
   beep(keyTone(i), .07); buzz(12);
   render(); save();
   if (S.state === 0) await win();
+}
+function next() {
+  beep(660, .05); beep(990, .07, .06);
+  if (S.mode === 'level') load('level', S.level >= LEVELS ? 1 : S.level + 1);
+  else if (S.mode === 'custom') load('free');          // back to your board, to tweak it
+  else load('level', Math.min(S.unlocked, LEVELS));
+  boot();
 }
 
 /* ================= animations ================= */
@@ -208,146 +248,108 @@ async function boot() {
   disp = 0; render(); await sleep(120); disp = null; busy = false; render();
 }
 async function win() {
-  busy = true; S.solved = true; pauseClock();
+  busy = true; clockSync(); S.solved = true; clockSync();
   const r0 = lastTap / 5 | 0, c0 = lastTap % 5;
   for (let d = 0; d <= 8; d++) {
     disp = 0; for (let i = 0; i < 25; i++) if (Math.abs((i / 5 | 0) - r0) + Math.abs(i % 5 - c0) === d) disp |= 1 << i;
     if (!disp) break; beep(note(PENTA[Math.min(8, d)] + 12), .06); render(); await sleep(60);
   }
   for (let f = 0; f < 3; f++) { disp = (1 << 25) - 1; render(); beep(note(12 + f * 4), .09, 0, 'square', .045); await sleep(110); disp = 0; render(); await sleep(110); }
-  disp = null;
-  const moves = S.hist.length, p = par(), stars = starsFor(moves, p, S.hints);
+  const moves = S.hist.length, p = par(), time = S.elapsed, stars = starsFor(moves, p, S.hints), score = scoreFor(moves, p, time, S.hints);
+  let best = false;
   if (S.mode === 'level') {
     const prev = S.best[S.level];
-    if (!prev || stars > prev.s || (stars === prev.s && moves < prev.m)) S.best[S.level] = { m: moves, s: stars };
+    best = !prev || score > (prev.sc || 0);
+    S.best[S.level] = { m: Math.min(moves, prev?.m ?? 99), s: Math.max(stars, prev?.s || 0), sc: Math.max(score, prev?.sc || 0) };
     S.unlocked = Math.max(S.unlocked, Math.min(LEVELS, S.level + 1));
   }
+  S.result = { moves, par: p, time, hints: S.hints, stars, score, best };
   lcdMsg = 'donE'; render(); save();
   [0, 4, 7, 12].forEach((s, k) => beep(note(s + 12), .14, .05 + k * .09, 'triangle', .08));
-  await sleep(650); busy = false;
-  openWin(moves, p, stars);
+  await sleep(1300);
+  lcdMsg = null; resultAt = performance.now(); disp = null; busy = false; render();
+  if (best) [0, 7, 12, 19].forEach((s, k) => beep(note(s + 7), .08, k * .07, 'square', .04));
+  queueRecap();
 }
-const starsFor = (m, p, h) => (m <= p && !h) ? 3 : (m <= p + 4 && h <= 1) ? 2 : 1;
 
 /* ================= controls ================= */
 function pressFx(btn) { btn.classList.add('down'); setTimeout(() => btn.classList.remove('down'), 120); }
-function onBtn(id, fn, needPower = true) {
+function onBtn(id, fn) {
   const b = $(id);
-  b.addEventListener('click', () => { audio(); pressFx(b); if (needPower && !S.power) return; if (busy) return; fn(); });
+  b.addEventListener('click', () => { audio(); pressFx(b); if (!S.power || busy) return; fn(); });
 }
 function flash(msg, ms = 900) { lcdMsg = msg; render(); clearTimeout(flash.t); flash.t = setTimeout(() => { lcdMsg = null; render(); }, ms); }
 
+function playDesign() {
+  if (!S.design || solve(S.design) === null) { flash(' Err', 1000); beep(150, .18, 0, 'sawtooth', .04); buzz(60); return; }
+  beep(523, .05); beep(784, .07, .06); load('custom', 0, S.design); boot();
+}
 onBtn('#bMode', () => {
-  lcdMsg = null;
-  const next = S.mode === 'level' ? 'random' : 'level';
+  const nx = S.mode === 'level' ? 'free' : 'level';
   beep(660, .05); beep(880, .05, .06);
-  load(next); flash(next === 'level' ? 'LEUEL' : 'rAnd');
-  if (next === 'level') boot();
-});
-onBtn('#bLevel', () => {
-  lcdMsg = null;
-  if (S.mode === 'random') { beep(520, .05); beep(780, .06, .06); load('random'); boot(); }
-  else { beep(700, .04); openLevels(); }
+  if (nx === 'free') { load('free'); flash('FrEE', 700); render(); }
+  else { load('level', Math.min(S.level, S.unlocked)); boot(); }
 });
 onBtn('#bReset', () => {
-  lcdMsg = null; beep(300, .05); beep(220, .07, .06);
-  S.state = S.start; S.hist = []; S.solved = false; hintCell = -1; t0 = performance.now(); save(); boot();
+  if (S.mode === 'free') { if (!S.design) { beep(160, .08); return; } S.design = 0; S.start = S.state = 0; S.edHist = []; beep(300, .05); beep(220, .07, .06); save(); render(); queueRecap(); return; }
+  beep(300, .05); beep(220, .07, .06);
+  S.state = S.start; S.hist = []; S.solved = false; S.result = null; S.elapsed = 0; runFrom = null; hintCell = -1; lcdMsg = null; save(); boot();
 });
 onBtn('#bUndo', () => {
+  if (S.mode === 'free') {
+    if (!S.edHist.length) { beep(160, .08); return; }
+    const i = S.edHist.pop(); S.design ^= 1 << i; S.start = S.state = S.design; beep(keyTone(i) / 2, .06); buzz(8); save(); render(); queueRecap(); return;
+  }
   if (S.solved || !S.hist.length) { beep(160, .08); return; }
   const i = S.hist.pop(); S.state ^= MASK[i]; beep(keyTone(i) / 2, .06); buzz(8); save(); render();
 });
 onBtn('#bHint', () => {
-  if (S.solved) { beep(160, .08); return; }
+  if (S.solved || S.mode === 'free') { beep(160, .08); return; }
   const x = solve(S.state); if (!x) return;
   const opts = bits(x);
   if (!opts.includes(hintCell)) { hintCell = opts[0]; S.hints++; }
-  lcdBlinkHint = performance.now() + 2500; setTimeout(render, 2600);
+  lcdBlinkHint = performance.now() + 2500;
   beep(988, .06); beep(1319, .08, .07); buzz(20); save(); render();
 });
-onBtn('#bHelp', () => { beep(700, .04); open('#shHelp'); }, false);
-$('#lcd').addEventListener('click', () => { audio(); if (S.power && !busy && S.mode !== 'random') openLevels(); });
+
+// LEVEL: tap for the next level you've unlocked, hold to run through them. In FREE mode it's PLAY / EDIT.
+(() => {
+  const b = $('#bLevel'); let hold = null, stepped = false;
+  const step = () => {
+    stepped = true;
+    const n = S.level >= S.unlocked ? 1 : S.level + 1;
+    beep(700 + n * 6, .03); load('level', n);
+  };
+  const stop = () => { if (hold) { clearTimeout(hold); clearInterval(hold); hold = null; } if (stepped) { stepped = false; boot(); } };
+  b.addEventListener('pointerdown', e => {
+    audio(); b.classList.add('down');
+    if (!S.power || busy) return;
+    e.preventDefault();
+    if (S.mode === 'free') { playDesign(); return; }
+    if (S.mode === 'custom') { beep(700, .04); load('free'); return; }
+    step();
+    hold = setTimeout(() => { hold = setInterval(step, 130); }, 450);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, () => { b.classList.remove('down'); stop(); }));
+  b.addEventListener('click', e => { if (e.detail === 0 && S.power && !busy) { if (S.mode === 'free') playDesign(); else if (S.mode === 'custom') load('free'); else { step(); stop(); } } });
+})();
 
 $('#swPower').addEventListener('click', async () => {
   audio();
-  if (S.power) { pauseClock(); S.power = false; lcdMsg = null; beep(440, .06); beep(220, .1, .07); render(); save(); }
-  else if (!busy) { S.power = true; t0 = performance.now(); render(); flash('HELLO', 700); await boot(); }
+  if (S.power) { S.power = false; clockSync(); lcdMsg = null; beep(440, .06); beep(220, .1, .07); render(); save(); }
+  else if (!busy) { S.power = true; render(); flash('HELLO', 700); await boot(); clockSync(); }
 });
 $('#swSound').addEventListener('click', () => {
-  audio(); S.sound = !S.sound; store.set('sound', S.sound); render(); beep(880, .05);
+  audio(); S.sound = !S.sound; store.set('sound', S.sound); render(); beep(880, .05); buzz(25);
 });
-$('#tVib').addEventListener('click', () => { S.vib = !S.vib; store.set('vib', S.vib); $('#tVib').textContent = S.vib ? 'On' : 'Off'; buzz(30); });
-$('#tVib').textContent = S.vib ? 'On' : 'Off';
 
-/* ================= sheets ================= */
-let openSheet = null;
-function open(id) {
-  close(true); openSheet = $(id); openSheet.classList.add('open');
-  history.pushState({ sheet: id }, ''); // Android back closes the sheet instead of the app
-}
-function close(silent) {
-  if (!openSheet) return;
-  openSheet.classList.remove('open'); openSheet = null;
-  if (!silent && history.state?.sheet) history.back();
-}
-addEventListener('popstate', () => { if (openSheet) { openSheet.classList.remove('open'); openSheet = null; } });
-document.querySelectorAll('.sheet').forEach(sh => sh.addEventListener('click', e => {
-  if (e.target === sh || e.target.closest('[data-close]')) close();
-}));
-
-function openLevels() {
-  const box = $('#levels'); box.innerHTML = '';
-  const done = Object.keys(S.best).length, all3 = Object.values(S.best).filter(b => b.s === 3).length;
-  $('#lvInfo').textContent = `${done} of ${LEVELS} cleared · ${all3} with three stars`;
-  for (let n = 1; n <= LEVELS; n++) {
-    const b = document.createElement('button'), best = S.best[n];
-    b.className = 'lv' + (best ? ' done' : '') + (n === S.level && S.mode === 'level' ? ' cur' : '');
-    b.innerHTML = `${n}<small>${best ? '★'.repeat(best.s) : ''}</small>`;
-    b.disabled = n > S.unlocked;
-    b.setAttribute('aria-label', `Level ${n}${best ? `, ${best.s} stars` : ''}${b.disabled ? ', locked' : ''}`);
-    b.addEventListener('click', () => { audio(); beep(700, .04); close(); lcdMsg = null; load('level', n); boot(); });
-    box.appendChild(b);
-  }
-  open('#shLevels');
-  box.querySelector('.cur')?.scrollIntoView({ block: 'center' });
-}
-
+/* ================= sharing (the amber SHARE button) ================= */
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-let recap = null, shareInfo = null;
-function openWin(moves, p, stars) {
-  const t = elapsedNow();
-  $('#wTitle').textContent = S.mode === 'level' ? `Level ${S.level}: all dark!` : S.mode === 'challenge' ? 'Challenge cleared!' : 'All dark!';
-  $('#wStars').innerHTML = '★'.repeat(stars) + `<span class="o">${'★'.repeat(3 - stars)}</span>`;
-  $('#wMoves').textContent = moves; $('#wPar').textContent = p; $('#wTime').textContent = fmtTime(t); $('#wHints').textContent = S.hints;
-  $('#wNote').textContent = stars === 3 ? 'Perfect: the fewest taps possible, no hints.'
-    : moves <= p ? `You matched par ${p}, but with a hint. Try it clean for three stars.`
-    : `This one can be done in ${p} tap${p === 1 ? '' : 's'}. Can you find them?`;
-  const next = $('#wNext');
-  if (S.mode === 'level') { next.textContent = S.level < LEVELS ? 'Next level ▶' : 'Pick a level'; }
-  else next.textContent = 'New puzzle ▶';
-  shareInfo = { mode: S.mode, level: S.level, start: S.start, moves, par: p, stars, time: t };
-  recap = buildRecap(shareInfo);
-  open('#shWin');
-}
-$('#wNext').addEventListener('click', () => {
-  audio(); close(); lcdMsg = null;
-  if (S.mode === 'level') { if (S.level < LEVELS) { load('level', S.level + 1); boot(); } else openLevels(); }
-  else { load('random'); boot(); }
-});
-$('#wReplay').addEventListener('click', () => {
-  audio(); close(); lcdMsg = null;
-  S.state = S.start; S.hist = []; S.hints = 0; S.solved = false; S.elapsed = 0; hintCell = -1; t0 = performance.now(); save(); boot();
-});
-
-/* ================= sharing ================= */
-function linkFor(info) {
-  return info.mode === 'level' ? `${GAME_URL}#l=${info.level}` : `${GAME_URL}#p=${info.start.toString(36)}`;
-}
-function roundRect(c, x, y, w, h, r) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); }
-function starPath(c, cx, cy, R) {
-  c.beginPath();
-  for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? R * .45 : R; c[k ? 'lineTo' : 'moveTo'](cx + rr * Math.cos(a), cy + rr * Math.sin(a)); }
-  c.closePath();
+const linkFor = () => S.mode === 'level' ? `${GAME_URL}#l=${S.level}` : `${GAME_URL}#p=${S.start.toString(36)}`;
+let recap = null;
+function queueRecap() { // build the picture ahead of time, so the share sheet opens straight from the tap
+  clearTimeout(queueRecap.t);
+  queueRecap.t = setTimeout(() => { recap = buildRecap({ mode: S.mode, level: S.level, start: S.start, par: par(), r: S.solved ? S.result : null }); }, 250);
 }
 function buildRecap(info) {
   const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -365,7 +367,7 @@ function buildRecap(info) {
   roundRect(c, 190, 270, 700, 140, 28); c.fillStyle = '#0d1628'; c.fill();
   roundRect(c, 206, 286, 668, 108, 18); c.fillStyle = '#a9b79c'; c.fill();
   c.fillStyle = '#1b2417'; c.font = F(900, 56);
-  const head = info.mode === 'level' ? `LEVEL ${info.level}` : info.mode === 'challenge' ? 'CHALLENGE' : 'RANDOM';
+  const head = info.mode === 'level' ? `LEVEL ${info.level}` : info.mode === 'challenge' ? 'CHALLENGE' : 'MY PUZZLE';
   c.fillText(head, 236, 361);
   c.textAlign = 'right'; c.font = F(800, 30); c.fillText(`PAR ${info.par}`, 850, 361); c.textAlign = 'left';
   // the puzzle as it started
@@ -381,33 +383,42 @@ function buildRecap(info) {
     c.fill(); c.restore();
   }
   // result
-  c.fillStyle = '#fff1cf'; c.font = F(900, 50); c.textAlign = 'center';
-  c.fillText(`Switched off in ${info.moves} move${info.moves === 1 ? '' : 's'}`, 540, 1110);
-  for (let k = 0; k < 3; k++) { starPath(c, 470 + k * 70, 1152, 24); c.fillStyle = k < info.stars ? '#ffb02e' : 'rgba(255,255,255,.22)'; c.fill(); }
-  c.font = F(700, 30); c.fillStyle = 'rgba(232,238,252,.8)'; c.fillText(`time ${fmtTime(info.time)}`, 540, 1210);
+  c.fillStyle = '#fff1cf'; c.textAlign = 'center';
+  if (info.r) {
+    c.font = F(900, 54); c.fillText(`Score ${info.r.score}`, 540, 1110);
+    for (let k = 0; k < 3; k++) { starPath(c, 470 + k * 70, 1150, 24); c.fillStyle = k < info.r.stars ? '#ffb02e' : 'rgba(255,255,255,.22)'; c.fill(); }
+    c.font = F(700, 30); c.fillStyle = 'rgba(232,238,252,.85)';
+    c.fillText(`${info.r.moves} move${info.r.moves === 1 ? '' : 's'} · time ${fmtTime(info.r.time)}${info.r.hints ? ` · ${info.r.hints} hint${info.r.hints > 1 ? 's' : ''}` : ''}`, 540, 1205);
+  } else {
+    c.font = F(900, 54); c.fillText('Can you switch them off?', 540, 1120);
+    c.font = F(700, 30); c.fillStyle = 'rgba(232,238,252,.85)'; c.fillText(`It can be done in ${info.par} taps`, 540, 1180);
+  }
   c.font = F(800, 34); c.fillStyle = '#ffb02e'; c.fillText('Your turn → ' + GAME_URL.replace(/^https?:\/\//, ''), 540, 1300);
   return new Promise(res => cv.toBlob(res, 'image/png'));
 }
-const toastEl = $('#toast');
-function toast(t) { toastEl.textContent = t; toastEl.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove('show'), 2200); }
-async function shareLink(text, url, blob, fname) {
+async function shareNow() {
+  if (S.mode === 'free' && (!S.design || par() < 1)) { flash(' Err', 1000); beep(150, .18, 0, 'sawtooth', .04); return; }  // nothing solvable to share yet
+  const url = linkFor(), R = S.solved ? S.result : null;
+  const what = S.mode === 'level' ? `Glowbox level ${S.level}` : S.mode === 'challenge' ? 'this Glowbox puzzle' : 'the Glowbox puzzle I built';
+  const text = R ? `I scored ${R.score} on ${what}: ${R.moves} move${R.moves === 1 ? '' : 's'} (par ${R.par}) in ${fmtTime(R.time)}. Same puzzle, your turn: ${url}`
+                 : `Can you switch off ${what}? It can be done in ${par()} taps: ${url}`;
+  const blob = recap ? await recap : null, fname = 'glowbox.png';
   const file = blob && new File([blob], fname, { type: 'image/png' });
   try {
     if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text });
     if (navigator.share) return await navigator.share({ title: 'Glowbox', text, url });
   } catch (e) { if (e?.name === 'AbortError') return; }
   if (blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-  try { await navigator.clipboard.writeText(text); toast('Link copied'); } catch { toast(url); }
+  try { await navigator.clipboard.writeText(text); flash('COPy', 1200); } catch { flash('Error', 1200); }
 }
-$('#wShare').addEventListener('click', async () => {
-  if (!shareInfo) return;
-  const url = linkFor(shareInfo), i = shareInfo;
-  const what = i.mode === 'level' ? `Glowbox level ${i.level}` : 'this Glowbox puzzle';
-  const text = `I switched off ${what} in ${i.moves} move${i.moves === 1 ? '' : 's'} (par ${i.par}). Same puzzle, your turn: ${url}`;
-  await shareLink(text, url, recap ? await recap : null, 'glowbox-score.png');
-});
-$('#bShareApp').addEventListener('click', () => shareLink(`Glowbox: tap a key, it flips with its neighbours, switch every light off. ${GAME_URL}`, GAME_URL, null));
+$('#bShare').addEventListener('click', () => { audio(); pressFx($('#bShare')); if (!S.power || busy) return; beep(1046, .05); beep(1568, .07, .06); shareNow(); });
 
+function roundRect(c, x, y, w, h, r) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); }
+function starPath(c, cx, cy, R) {
+  c.beginPath();
+  for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? R * .45 : R; c[k ? 'lineTo' : 'moveTo'](cx + rr * Math.cos(a), cy + rr * Math.sin(a)); }
+  c.closePath();
+}
 /* ================= fit to screen ================= */
 function fit() {
   dev.style.fontSize = '10px';
@@ -427,13 +438,13 @@ addEventListener('resize', fit);
   const h = location.hash.match(/^#(l|p)=([0-9a-z]+)$/i);
   if (h) {
     history.replaceState(null, '', location.pathname + location.search);
-    if (h[1] === 'l') { const n = Math.max(1, Math.min(LEVELS, parseInt(h[2], 10) || 1)); load('level', n); }
+    if (h[1] === 'l') load('level', Math.max(1, Math.min(LEVELS, parseInt(h[2], 10) || 1)));
     else { const b = parseInt(h[2], 36) & ((1 << 25) - 1); if (b && solve(b) !== null) load('challenge', 0, b); else load('level', S.unlocked); }
-  } else if (g && typeof g.start === 'number' && g.start) {
-    Object.assign(S, { mode: g.mode, level: g.level, start: g.start, state: g.state, hist: g.hist || [], hints: g.hints || 0, elapsed: g.elapsed || 0, solved: !!g.solved });
-    if (S.solved) load(S.mode === 'level' ? 'level' : 'random', S.mode === 'level' ? Math.min(LEVELS, S.level + (S.level < S.unlocked ? 1 : 0)) : 0);
+  } else if (g && typeof g.start === 'number' && (g.start || g.mode === 'free')) {
+    Object.assign(S, { mode: g.mode, level: g.level, start: g.start, state: g.state, hist: g.hist || [], hints: g.hints || 0, elapsed: g.elapsed || 0, solved: !!g.solved, result: g.result || null });
+    if (S.mode === 'random' || (S.solved && !S.result)) { S.solved = false; load('level', Math.min(S.level || 1, S.unlocked)); }
+    if (S.mode === 'free') S.start = S.state = S.design;
+    queueRecap();
   } else load('level', 1);
-  t0 = performance.now();
-  fit(); render(); boot();
-  if (!store.get('seenHelp', false)) { store.set('seenHelp', true); setTimeout(() => open('#shHelp'), 700); }
+  fit(); render(); boot().then(clockSync);
 })();
