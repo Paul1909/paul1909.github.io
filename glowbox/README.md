@@ -6,7 +6,7 @@ Score per clear: 1000, plus up to 500 for few taps (−60 per tap over par), plu
 
 Buttons: MODE (levels / free), LEVEL (tap = next unlocked level, hold to run through them; PLAY / EDIT in free mode), RESET, UNDO, HINT, SHARE.
 
-Free mode: each key is a single light, so you can draw any board. PAR shows the fewest taps it needs, or `--` if it can't be solved (only about 1 in 4 boards can). PLAY tries it, EDIT goes back, SHARE sends it to a friend. RESET clears the board. After a clear, tap any key for the next puzzle. The SOUND switch also turns off vibration.
+Free mode: each key is a single light, so you can draw any board. PAR shows the fewest taps it needs, or `--` if it can't be solved (only about 1 in 4 boards can). PLAY tries it, EDIT goes back, SHARE sends it to a friend. RESET clears the board. After a clear the score shows on the LCD for a moment, then the next puzzle starts by itself (tap a key to skip the wait). The SOUND switch also turns off vibration.
 
 Play: https://paul1909.github.io/glowbox/
 

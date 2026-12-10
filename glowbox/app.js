@@ -194,7 +194,6 @@ function drawLCD() {
 
 /* ================= board + render ================= */
 const grid = $('#grid'), dev = $('#device');
-const ARROW = PIC('0010000010111110001000100');
 const keys = Array.from({ length: 25 }, (_, i) => {
   const b = document.createElement('button');
   b.className = 'key'; b.setAttribute('aria-label', `Row ${(i / 5 | 0) + 1}, column ${i % 5 + 1}`);
@@ -206,9 +205,7 @@ const releaseKeys = () => keys.forEach(k => k.classList.remove('down'));
 addEventListener('pointerup', releaseKeys); addEventListener('pointercancel', releaseKeys);
 
 function render() {
-  // after a clear the keys blink an arrow: tap any key to go on
-  const prompt = S.solved && Math.floor(performance.now() / 550) % 2 === 0 ? ARROW : 0;
-  const show = !S.power ? 0 : disp ?? (S.solved ? prompt : S.state);
+  const show = !S.power ? 0 : disp ?? (S.solved ? 0 : S.state);
   keys.forEach((k, i) => { k.classList.toggle('on', !!(show >> i & 1)); k.classList.toggle('hint', S.power && disp === null && !S.solved && i === hintCell); });
   dev.classList.toggle('off', !S.power);
   $('#swPower').classList.toggle('on', S.power); $('#swSound').classList.toggle('on', S.sound);
@@ -228,17 +225,20 @@ async function tapKey(i) {
   }
   S.state ^= MASK[i]; S.hist.push(i); lastTap = i;
   if (i === hintCell) hintCell = -1;
-  if (S.hist.length === 1) clockSync();   // the clock starts with the first tap
+  if (S.hist.length === 1) { clockSync(); lastClear = null; }   // the clock starts with the first tap
   beep(keyTone(i), .07); buzz(12);
   render(); save();
   if (S.state === 0) await win();
 }
 function next() {
+  clearTimeout(win.t);
   beep(660, .05); beep(990, .07, .06);
+  loadNext(); boot();
+}
+function loadNext() {
   if (S.mode === 'level') load('level', S.level >= LEVELS ? 1 : S.level + 1);
   else if (S.mode === 'custom') load('free');          // back to your board, to tweak it
   else load('level', Math.min(S.unlocked, LEVELS));
-  boot();
 }
 
 /* ================= animations ================= */
@@ -269,8 +269,13 @@ async function win() {
   await sleep(1300);
   lcdMsg = null; resultAt = performance.now(); disp = null; busy = false; render();
   if (best) [0, 7, 12, 19].forEach((s, k) => beep(note(s + 7), .08, k * .07, 'square', .04));
-  queueRecap();
+  // keep this clear shareable for a moment after moving on, until the first tap on the next board
+  lastClear = { mode: S.mode, level: S.level, start: S.start, par: p, r: S.result };
+  lastClear.recap = buildRecap(lastClear);
+  // the score stays on the LCD for a moment, then straight on to the next puzzle (tap a key to skip the wait)
+  clearTimeout(win.t); win.t = setTimeout(() => { if (S.solved && S.power && !busy) next(); }, 2600);
 }
+let lastClear = null;
 
 /* ================= controls ================= */
 function pressFx(btn) { btn.classList.add('down'); setTimeout(() => btn.classList.remove('down'), 120); }
@@ -285,6 +290,7 @@ function playDesign() {
   beep(523, .05); beep(784, .07, .06); load('custom', 0, S.design); boot();
 }
 onBtn('#bMode', () => {
+  lastClear = null; clearTimeout(win.t);
   const nx = S.mode === 'level' ? 'free' : 'level';
   beep(660, .05); beep(880, .05, .06);
   if (nx === 'free') { load('free'); flash('FrEE', 700); render(); }
@@ -337,7 +343,7 @@ onBtn('#bHint', () => {
 $('#swPower').addEventListener('click', async () => {
   audio();
   if (S.power) { S.power = false; clockSync(); lcdMsg = null; beep(440, .06); beep(220, .1, .07); render(); save(); }
-  else if (!busy) { S.power = true; render(); flash('HELLO', 700); await boot(); clockSync(); }
+  else if (!busy) { S.power = true; render(); flash('HELLO', 700); if (S.solved) loadNext(); await boot(); clockSync(); }
 });
 $('#swSound').addEventListener('click', () => {
   audio(); S.sound = !S.sound; store.set('sound', S.sound); render(); beep(880, .05); buzz(25);
@@ -345,7 +351,6 @@ $('#swSound').addEventListener('click', () => {
 
 /* ================= sharing (the amber SHARE button) ================= */
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const linkFor = () => S.mode === 'level' ? `${GAME_URL}#l=${S.level}` : `${GAME_URL}#p=${S.start.toString(36)}`;
 let recap = null;
 function queueRecap() { // build the picture ahead of time, so the share sheet opens straight from the tap
   clearTimeout(queueRecap.t);
@@ -397,12 +402,14 @@ function buildRecap(info) {
   return new Promise(res => cv.toBlob(res, 'image/png'));
 }
 async function shareNow() {
-  if (S.mode === 'free' && (!S.design || par() < 1)) { flash(' Err', 1000); beep(150, .18, 0, 'sawtooth', .04); return; }  // nothing solvable to share yet
-  const url = linkFor(), R = S.solved ? S.result : null;
-  const what = S.mode === 'level' ? `Glowbox level ${S.level}` : S.mode === 'challenge' ? 'this Glowbox puzzle' : 'the Glowbox puzzle I built';
+  // just cleared one (still on screen, or the next board not touched yet): share that clear and its score
+  const I = (!S.hist.length || S.solved) && lastClear ? lastClear : { mode: S.mode, level: S.level, start: S.start, par: par(), r: null, recap };
+  if (!I.r && S.mode === 'free' && (!S.design || par() < 1)) { flash(' Err', 1000); beep(150, .18, 0, 'sawtooth', .04); return; }  // nothing solvable to share yet
+  const url = I.mode === 'level' ? `${GAME_URL}#l=${I.level}` : `${GAME_URL}#p=${I.start.toString(36)}`, R = I.r;
+  const what = I.mode === 'level' ? `Glowbox level ${I.level}` : I.mode === 'challenge' ? 'this Glowbox puzzle' : 'the Glowbox puzzle I built';
   const text = R ? `I scored ${R.score} on ${what}: ${R.moves} move${R.moves === 1 ? '' : 's'} (par ${R.par}) in ${fmtTime(R.time)}. Same puzzle, your turn: ${url}`
-                 : `Can you switch off ${what}? It can be done in ${par()} taps: ${url}`;
-  const blob = recap ? await recap : null, fname = 'glowbox.png';
+                 : `Can you switch off ${what}? It can be done in ${I.par} taps: ${url}`;
+  const blob = I.recap ? await I.recap : null, fname = 'glowbox.png';
   const file = blob && new File([blob], fname, { type: 'image/png' });
   try {
     if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text });
@@ -442,7 +449,8 @@ addEventListener('resize', fit);
     else { const b = parseInt(h[2], 36) & ((1 << 25) - 1); if (b && solve(b) !== null) load('challenge', 0, b); else load('level', S.unlocked); }
   } else if (g && typeof g.start === 'number' && (g.start || g.mode === 'free')) {
     Object.assign(S, { mode: g.mode, level: g.level, start: g.start, state: g.state, hist: g.hist || [], hints: g.hints || 0, elapsed: g.elapsed || 0, solved: !!g.solved, result: g.result || null });
-    if (S.mode === 'random' || (S.solved && !S.result)) { S.solved = false; load('level', Math.min(S.level || 1, S.unlocked)); }
+    if (S.mode === 'random') { S.solved = false; load('level', Math.min(S.level || 1, S.unlocked)); }
+    else if (S.solved) loadNext();
     if (S.mode === 'free') S.start = S.state = S.design;
     queueRecap();
   } else load('level', 1);
