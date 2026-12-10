@@ -4,7 +4,7 @@ A 5×5 light-switching puzzle in a chunky 90s-style handheld. Tapping a key flip
 
 Score per clear: 1000, plus up to 500 for few taps (−60 per tap over par), plus up to 500 for speed (falls to 0 at par × 5 + 30 seconds), minus 250 per hint. The clock starts at the first tap and stops when the device is switched off or put away.
 
-Buttons: MODE (levels / free), LEVEL (tap = next unlocked level, hold to run through them; PLAY / EDIT in free mode), RESET, UNDO, HINT, SHARE.
+Buttons: MODE (levels / free), RESET (tap = restart this puzzle, hold about 2 s = wipe all progress, stars, scores and the free-mode board; the LCD shows CLEAr as a warning and letting go cancels), UNDO, HINT, SHARE, and the LEVEL rocker (▲ next / ▼ previous unlocked level, hold to scroll faster; in free mode ▲ plays your board and ▼ goes back to editing).
 
 Free mode: each key is a single light, so you can draw any board. PAR shows the fewest taps it needs, or `--` if it can't be solved (only about 1 in 4 boards can). PLAY tries it, EDIT goes back, SHARE sends it to a friend. RESET clears the board. After a clear the score shows on the LCD for a moment, then the next puzzle starts by itself (tap a key to skip the wait). The SOUND switch also turns off vibration.
 

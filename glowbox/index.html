@@ -31,7 +31,7 @@
   .device {
     --plastic: #2c5aa8;
     width: 24em; font-size: 16px; position: relative;
-    padding: 1.2em 1.3em 1.1em;
+    padding: 1.2em 1.3em 1.8em;
     border-radius: 2.4em 2.4em 3.6em 3.6em / 2.4em 2.4em 4.2em 4.2em;
     background:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E"),
@@ -114,7 +114,22 @@
 
   /* control panel */
   .panel { display: flex; align-items: center; justify-content: space-between; margin-top: 1em; padding: 0 .3em 0 .1em; }
-  .btns { display: grid; grid-template-columns: repeat(3, 4.3em); row-gap: .5em; }
+  .btns { display: flex; flex-wrap: wrap; justify-content: center; width: 12.9em; row-gap: .5em; flex: none; }
+  .btns .rb { width: 4.3em; }
+  .rockwrap { display: flex; flex-direction: column; align-items: center; gap: .32em; flex: none; }
+  .rockwrap .lbl { font-size: .5em; white-space: nowrap; }
+  .rocker { width: 3em; height: 6.3em; border-radius: 1.5em; padding: .2em; display: flex; flex-direction: column; gap: .14em;
+            background: #0f1e3d; box-shadow: inset 0 .12em .25em rgba(0,0,0,.75), 0 .06em 0 rgba(255,255,255,.18); }
+  .rocker button { flex: 1; border: 0; padding: 0; position: relative;
+                   background: radial-gradient(circle at 38% 30%, #ffb3a6 0%, #ff6b57 48%, #b33a2b 100%);
+                   box-shadow: 0 .18em 0 #9c3124, 0 .28em .3em rgba(0,0,0,.5), inset 0 .1em .1em rgba(255,255,255,.45);
+                   transition: transform .05s, box-shadow .05s; }
+  .rocker button:first-child { border-radius: 1.3em 1.3em .35em .35em; }
+  .rocker button:last-child { border-radius: .35em .35em 1.3em 1.3em; }
+  .rocker button.down { transform: translateY(.14em); box-shadow: 0 .04em 0 #9c3124, 0 .08em .15em rgba(0,0,0,.5); }
+  .tri { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 0; height: 0;
+         border-left: .5em solid transparent; border-right: .5em solid transparent; border-bottom: .6em solid rgba(110,25,15,.55); }
+  .tri.dn { border-bottom: 0; border-top: .6em solid rgba(110,25,15,.55); }
   .rb { display: flex; flex-direction: column; align-items: center; gap: .32em; background: none; border: 0; padding: 0; }
   .rb .cap { width: 2.75em; height: 2.75em; border-radius: 50%; position: relative;
              background: radial-gradient(circle at 38% 30%, var(--hi) 0%, var(--c) 45%, var(--lo) 100%);
@@ -127,11 +142,10 @@
   .amber { --c: #ffa526; --hi: #ffe2a3; --lo: #b2620a; }
   .rb .cap svg { position: absolute; inset: 26%; width: 48%; height: 48%; fill: none; stroke: #7a3d00; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
   .cream { --c: #e9e2d0; --hi: #ffffff; --lo: #a39b86; }
-  .grille { width: 5.4em; height: 5.4em; border-radius: 50%; flex: none;
-            background: radial-gradient(circle, #0c1730 34%, transparent 38%) center / .72em .72em;
+  .grille { width: 3.9em; height: 3.9em; border-radius: 50%; flex: none;
+            background: radial-gradient(circle, #0c1730 34%, transparent 38%) center / .62em .62em;
             -webkit-mask: radial-gradient(circle, #000 64%, transparent 66%); mask: radial-gradient(circle, #000 64%, transparent 66%);
             opacity: .85; }
-  .foot { text-align: center; font-size: .42em; margin-top: 1.7em; opacity: .7; letter-spacing: .16em; line-height: 1.7; }
 
 </style>
 <script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
@@ -154,15 +168,20 @@
     <div class="panel">
       <div class="btns">
         <button class="rb coral" id="bMode"><span class="cap"></span><span class="lbl print">mode</span></button>
-        <button class="rb coral" id="bLevel"><span class="cap"></span><span class="lbl print" id="lLevel">level</span></button>
-        <button class="rb coral" id="bReset"><span class="cap"></span><span class="lbl print">reset</span></button>
+        <button class="rb coral" id="bReset" aria-label="Reset (hold to wipe all progress)"><span class="cap"></span><span class="lbl print">reset</span></button>
         <button class="rb cream" id="bUndo"><span class="cap"></span><span class="lbl print">undo</span></button>
         <button class="rb mint" id="bHint"><span class="cap"></span><span class="lbl print">hint</span></button>
         <button class="rb amber" id="bShare" aria-label="Share"><span class="cap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15 19 5M12 5h7v7M17 14v5H5V7h5"/></svg></span><span class="lbl print">share</span></button>
       </div>
+      <div class="rockwrap">
+        <div class="rocker">
+          <button id="bUp" aria-label="Level up"><i class="tri"></i></button>
+          <button id="bDown" aria-label="Level down"><i class="tri dn"></i></button>
+        </div>
+        <span class="lbl print" id="lLevel">level</span>
+      </div>
       <div class="grille" aria-hidden="true"></div>
     </div>
-    <div class="foot print">tap a key: it flips with its 4 neighbours · switch every light off<br>free mode: set your own lights, then press play · hold level to skip</div>
   </div>
 </main>
 

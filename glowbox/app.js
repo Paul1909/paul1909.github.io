@@ -209,7 +209,7 @@ function render() {
   keys.forEach((k, i) => { k.classList.toggle('on', !!(show >> i & 1)); k.classList.toggle('hint', S.power && disp === null && !S.solved && i === hintCell); });
   dev.classList.toggle('off', !S.power);
   $('#swPower').classList.toggle('on', S.power); $('#swSound').classList.toggle('on', S.sound);
-  $('#lLevel').textContent = S.mode === 'free' ? 'play' : S.mode === 'custom' ? 'edit' : 'level';
+  $('#lLevel').textContent = S.mode === 'free' || S.mode === 'custom' ? 'play ▴ edit ▾' : 'level';
   drawLCD();
 }
 // live clock, blinking BEST / arrow
@@ -296,11 +296,41 @@ onBtn('#bMode', () => {
   if (nx === 'free') { load('free'); flash('FrEE', 700); render(); }
   else { load('level', Math.min(S.level, S.unlocked)); boot(); }
 });
-onBtn('#bReset', () => {
+function resetPuzzle() {
   if (S.mode === 'free') { if (!S.design) { beep(160, .08); return; } S.design = 0; S.start = S.state = 0; S.edHist = []; beep(300, .05); beep(220, .07, .06); save(); render(); queueRecap(); return; }
   beep(300, .05); beep(220, .07, .06);
-  S.state = S.start; S.hist = []; S.solved = false; S.result = null; S.elapsed = 0; runFrom = null; hintCell = -1; lcdMsg = null; save(); boot();
-});
+  S.state = S.start; S.hist = []; S.solved = false; S.result = null; S.elapsed = 0; runFrom = null; hintCell = -1; lcdMsg = null; clearTimeout(win.t); save(); boot();
+}
+function wipeAll() {   // hold RESET: back to a brand-new game (levels, stars, scores and your free-mode board)
+  clearTimeout(win.t); lastClear = null;
+  S.unlocked = 1; S.best = {}; S.design = 0; S.edHist = [];
+  [0, -3, -7, -12].forEach((s, k) => beep(note(s + 12), .12, k * .1, 'square', .05)); buzz(120);
+  load('level', 1); flash('rESEt', 1100); boot();
+}
+// RESET: tap = start this puzzle again; hold ~2 s = wipe the whole game (the LCD warns with CLEAr first).
+(() => {
+  const b = $('#bReset'); let t = [], armed = false, warned = false;
+  const clear = () => { t.forEach(clearTimeout); t = []; };
+  b.addEventListener('pointerdown', e => {
+    audio(); b.classList.add('down'); e.preventDefault();
+    if (!S.power || busy) return;
+    armed = true; warned = false;
+    t.push(setTimeout(() => { warned = true; lcdMsg = 'CLEAr'; render(); beep(330, .08); buzz(30); }, 650));
+    t.push(setTimeout(() => { beep(440, .08); buzz(30); }, 1150));
+    t.push(setTimeout(() => { beep(550, .08); buzz(30); }, 1650));
+    t.push(setTimeout(() => { armed = false; lcdMsg = null; wipeAll(); }, 2150));
+  });
+  b.addEventListener('pointerup', () => {
+    b.classList.remove('down'); clear();
+    if (!armed) return; armed = false;
+    if (warned) { lcdMsg = null; render(); beep(160, .08); return; }   // let go during the warning: nothing happens
+    resetPuzzle();
+  });
+  ['pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, () => {
+    b.classList.remove('down'); clear(); if (armed && warned) { lcdMsg = null; render(); } armed = false;
+  }));
+  b.addEventListener('click', e => { if (e.detail === 0 && S.power && !busy) resetPuzzle(); }); // keyboard
+})();
 onBtn('#bUndo', () => {
   if (S.mode === 'free') {
     if (!S.edHist.length) { beep(160, .08); return; }
@@ -318,26 +348,32 @@ onBtn('#bHint', () => {
   beep(988, .06); beep(1319, .08, .07); buzz(20); save(); render();
 });
 
-// LEVEL: tap for the next level you've unlocked, hold to run through them. In FREE mode it's PLAY / EDIT.
+// LEVEL rocker: ▲ next / ▼ previous unlocked level, hold to scroll (it speeds up). In FREE mode ▲ plays your board, ▼ goes back to editing.
 (() => {
-  const b = $('#bLevel'); let hold = null, stepped = false;
-  const step = () => {
-    stepped = true;
-    const n = S.level >= S.unlocked ? 1 : S.level + 1;
-    beep(700 + n * 6, .03); load('level', n);
+  let hold = null, count = 0;
+  const step = d => {
+    lastClear = null; clearTimeout(win.t);
+    const top = Math.min(LEVELS, S.unlocked);
+    let n = Math.min(S.level, top) + (S.mode === 'level' ? d : 0);
+    if (n > top) n = 1; if (n < 1) n = top;
+    beep(600 + n * 9, .03); buzz(6); load('level', n);
   };
-  const stop = () => { if (hold) { clearTimeout(hold); clearInterval(hold); hold = null; } if (stepped) { stepped = false; boot(); } };
-  b.addEventListener('pointerdown', e => {
-    audio(); b.classList.add('down');
-    if (!S.power || busy) return;
-    e.preventDefault();
-    if (S.mode === 'free') { playDesign(); return; }
-    if (S.mode === 'custom') { beep(700, .04); load('free'); return; }
-    step();
-    hold = setTimeout(() => { hold = setInterval(step, 130); }, 450);
+  const repeat = d => { count++; step(d); hold = setTimeout(() => repeat(d), count < 5 ? 130 : count < 14 ? 75 : 40); };
+  const press = (d, held) => {
+    if (S.mode === 'free') { if (d > 0) playDesign(); else beep(160, .08); return false; }
+    if (S.mode === 'custom') { if (d > 0) playDesign(); else { beep(700, .04); load('free'); } return false; }
+    step(d); return held;
+  };
+  [['#bUp', 1], ['#bDown', -1]].forEach(([id, d]) => {
+    const b = $(id);
+    b.addEventListener('pointerdown', e => {
+      audio(); b.classList.add('down'); e.preventDefault();
+      if (!S.power || busy) return;
+      count = 0; if (press(d, true)) hold = setTimeout(() => repeat(d), 380);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, () => { b.classList.remove('down'); clearTimeout(hold); hold = null; }));
+    b.addEventListener('click', e => { if (e.detail === 0 && S.power && !busy) press(d, false); }); // keyboard
   });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, () => { b.classList.remove('down'); stop(); }));
-  b.addEventListener('click', e => { if (e.detail === 0 && S.power && !busy) { if (S.mode === 'free') playDesign(); else if (S.mode === 'custom') load('free'); else { step(); stop(); } } });
 })();
 
 $('#swPower').addEventListener('click', async () => {
