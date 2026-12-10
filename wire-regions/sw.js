@@ -1,6 +1,6 @@
 // Offline cache. Change VERSION whenever any file changes, so installed copies update.
 const APP = 'wire-regions';
-const VERSION = APP + '-v6';
+const VERSION = APP + '-v7';
 const FILES = [
   './',
   './app.js',
@@ -65,6 +65,23 @@ const FILES = [
   './flags/ch-zg.svg',
   './flags/ch-zh.svg',
   './flags/ch.svg',
+  './flags/cl-ai.svg',
+  './flags/cl-an.webp',
+  './flags/cl-ap.svg',
+  './flags/cl-ar.webp',
+  './flags/cl-at.svg',
+  './flags/cl-bi.webp',
+  './flags/cl-co.svg',
+  './flags/cl-li.svg',
+  './flags/cl-ll.svg',
+  './flags/cl-lr.svg',
+  './flags/cl-ma.svg',
+  './flags/cl-ml.svg',
+  './flags/cl-nb.svg',
+  './flags/cl-rm.svg',
+  './flags/cl-ta.webp',
+  './flags/cl-vs.webp',
+  './flags/cl.svg',
   './flags/es-an.webp',
   './flags/es-ar.webp',
   './flags/es-as.svg',
