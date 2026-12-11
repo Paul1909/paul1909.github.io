@@ -352,6 +352,20 @@ def g_life(k, a):
     return out
 
 # slug, accent (same as the homepage card colour), glyph
+def g_connect(k, a):
+    # a slice of connect-four board whose full bottom row has dropped out below it (the row that drains)
+    plate = f'<rect x="118" y="112" width="276" height="208" rx="36" {T(k,.22)} {S(k,18)}/>'
+    xs, ys = (154, 222, 290, 358), (148, 216, 284)
+    filled = {(1, 0), (0, 1), (1, 1), (3, 1), (0, 2), (1, 2), (2, 2), (3, 2)}
+    out = plate
+    for i, x in enumerate(xs):
+        for j, y in enumerate(ys):
+            out += (f'<circle cx="{x}" cy="{y}" r="26" fill="{k}"/>' if (i, j) in filled else
+                    f'<circle cx="{x}" cy="{y}" r="21" fill="{a}"/>')
+    for x in xs:  # the drained row, falling away
+        out += f'<circle cx="{x}" cy="388" r="24" {T(k,.25)} {S(k,10)}/>'
+    return out
+
 APPS = [
     ('game-of-life', '#ff7a59', g_life),
     ('glowbox', '#f07a1a', g_glowbox),
@@ -373,6 +387,7 @@ APPS = [
     ('jukebox', '#d7263d', g_jukebox), ('jukebox/aerosmith', '#5d6f8c', g_aerosmith),
     ('stock-trader-screensaver', '#13a86a', g_trader), ('iron-log', '#4c7dd8', g_ironlog),
     ('nonogram-studio', '#6a4cff', g_nonogram),
+    ('infinite-4-in-a-row', '#f2385a', g_connect),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
