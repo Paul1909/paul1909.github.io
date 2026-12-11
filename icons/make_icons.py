@@ -337,8 +337,23 @@ def g_glowbox(k, a):
     out += f'<rect x="{c+22}" y="{c+22}" width="{sz-44}" height="{sz-44}" rx="10" fill="{a}"/>'
     return out
 
+def g_life(k, a):
+    # a glider: live cells solid, dead cells as small glass dots
+    sz, gap = 96, 18; o = 256 - (3 * sz + 2 * gap) / 2
+    live = {(1, 0), (2, 1), (0, 2), (1, 2), (2, 2)}
+    out = ''
+    for y in range(3):
+        for x in range(3):
+            X, Y = o + x * (sz + gap), o + y * (sz + gap)
+            if (x, y) in live:
+                out += f'<rect x="{X:.0f}" y="{Y:.0f}" width="{sz}" height="{sz}" rx="26" fill="{k}"/>'
+            else:
+                out += f'<circle cx="{X + sz/2:.0f}" cy="{Y + sz/2:.0f}" r="20" {T(k,.2)}/>'
+    return out
+
 # slug, accent (same as the homepage card colour), glyph
 APPS = [
+    ('game-of-life', '#ff7a59', g_life),
     ('glowbox', '#f07a1a', g_glowbox),
     ('matrix-message', '#00ff41', g_matrix), ('swatch', '#ff7a9c', g_swatch),
     ('wire-regions', '#ffd400', g_regions), ('wire-atlas', '#ffd400', g_globe),
