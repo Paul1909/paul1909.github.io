@@ -1,7 +1,7 @@
 {
   "name": "Glowbox",
   "short_name": "Glowbox",
-  "description": "A 5×5 light-switching puzzle in a chunky 90s-style handheld. Switch every light off.",
+  "description": "Can you switch off the lights?",
   "id": "./",
   "start_url": "./",
   "scope": "./",

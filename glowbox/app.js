@@ -431,10 +431,11 @@ function buildRecap(info) {
     c.font = F(700, 30); c.fillStyle = 'rgba(232,238,252,.85)';
     c.fillText(`${info.r.moves} move${info.r.moves === 1 ? '' : 's'} · time ${fmtTime(info.r.time)}${info.r.hints ? ` · ${info.r.hints} hint${info.r.hints > 1 ? 's' : ''}` : ''}`, 540, 1205);
   } else {
-    c.font = F(900, 54); c.fillText('Can you switch them off?', 540, 1120);
+    c.font = F(900, 54); c.fillText('Can you switch off the lights?', 540, 1120);
     c.font = F(700, 30); c.fillStyle = 'rgba(232,238,252,.85)'; c.fillText(`It can be done in ${info.par} taps`, 540, 1180);
   }
-  c.font = F(800, 34); c.fillStyle = '#ffb02e'; c.fillText('Your turn → ' + GAME_URL.replace(/^https?:\/\//, ''), 540, 1300);
+  c.font = F(800, 34); c.fillStyle = '#ffb02e'; c.fillText(info.r ? 'Can you switch off the lights?' : 'Your turn →', 540, 1284);
+  c.font = F(700, 28); c.fillStyle = 'rgba(232,238,252,.85)'; c.fillText(GAME_URL.replace(/^https?:\/\//, ''), 540, 1326);
   return new Promise(res => cv.toBlob(res, 'image/png'));
 }
 async function shareNow() {
@@ -443,8 +444,8 @@ async function shareNow() {
   if (!I.r && S.mode === 'free' && (!S.design || par() < 1)) { flash(' Err', 1000); beep(150, .18, 0, 'sawtooth', .04); return; }  // nothing solvable to share yet
   const url = I.mode === 'level' ? `${GAME_URL}#l=${I.level}` : `${GAME_URL}#p=${I.start.toString(36)}`, R = I.r;
   const what = I.mode === 'level' ? `Glowbox level ${I.level}` : I.mode === 'challenge' ? 'this Glowbox puzzle' : 'the Glowbox puzzle I built';
-  const text = R ? `I scored ${R.score} on ${what}: ${R.moves} move${R.moves === 1 ? '' : 's'} (par ${R.par}) in ${fmtTime(R.time)}. Same puzzle, your turn: ${url}`
-                 : `Can you switch off ${what}? It can be done in ${I.par} taps: ${url}`;
+  const text = R ? `I scored ${R.score} on ${what} (${R.moves} move${R.moves === 1 ? '' : 's'}, par ${R.par}, ${fmtTime(R.time)}). Can you switch off the lights? ${url}`
+                 : `Can you switch off the lights? ${what[0].toUpperCase() + what.slice(1)} can be done in ${I.par} tap${I.par === 1 ? "" : "s"}. ${url}`;
   const blob = I.recap ? await I.recap : null, fname = 'glowbox.png';
   const file = blob && new File([blob], fname, { type: 'image/png' });
   try {
