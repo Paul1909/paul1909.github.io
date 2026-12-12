@@ -8,7 +8,7 @@ An illustrated atlas of 50 polymers for Paolo's Arcade: history, uses, full and 
 - **Timeline**, **Compare** (Ashby-style bubble chart + ranking), **Recycle** (codes 1–7, thermoplastics vs thermosets, ISO marking, recycling routes).
 
 ## What it uses from the internet
-- **Wikimedia Commons API** (`commons.wikimedia.org/w/api.php`, keyless, CORS via `origin=*`): a title search per material (terms in `PHOTO_TERMS` in `data.js`). The app drops diagrams, structures, people and "all sorts of plastics" pictures, prefers pellets/sheets/samples, and keeps the best 1–2. Result cached 30 days per material in `localStorage` (`atlas-of-plastic:ph:<id>`). Photos load from `upload.wikimedia.org`, credited under each picture.
+- **Wikimedia Commons API** (`commons.wikimedia.org/w/api.php`, keyless, CORS via `origin=*`): a title search per material, falling back to the images on its English Wikipedia article (terms in `PHOTO_TERMS` in `data.js`). The app drops diagrams, structures, people and "all sorts of plastics" pictures, prefers pellets/sheets/samples, and keeps the best 1–2. Result cached 30 days per material in `localStorage` (`atlas-of-plastic:ph2:<id>`). Photos load from `upload.wikimedia.org`, credited under each picture.
 - **Google Fonts**: Fraunces, IBM Plex Sans, IBM Plex Mono (system fonts as fallback).
 - **GoatCounter** visitor counter.
 

@@ -82,55 +82,86 @@ const BAD = /(various|kinds|objects|items|types|different|collection|assorted|mi
 const PEOPLE = /(fawcett|gibson|ziegler|natta|hogan|engel|regnault|baumann|semon|stastny|mcintire|klatte|r[oö]hm|bauer|crawford|schlack|carothers|schnell|whinfield|dickson|wyeth|staudinger|wirth|kwolek|plunkett|gr[eé]goire|schloffer|scherer|baekeland|castan|greenlee|kipping|rochow|kienle|goodyear|hancock|nieuwland|tschunkur|hyatt|parkes|sch[uü]tzenberger|dreyfus|brandenberger|krische|spitteler|ridley|nasworthy|bramieri)/i;
 const SAMPLE = /(pellet|granul|bead|resin|sample|chip|flake|powder|sheet|plate|\brod|\bbar\b|block|piece|offcut|foam|film|foil|fibre|fiber|yarn|thread|tape|tube|tubing|pipe|preform|preforma|slab|disc|disk|cube|swatch|filament|spool|board|panel|cord|strip|platte|folie|scrap|rope|raw)/i;
 const PHOTO_TTL = 30 * 864e5;
-const photoMem = {}, pendingPh = new Set(), phQueue = [];
+const COMMONS = 'https://commons.wikimedia.org/w/api.php', WIKI = 'https://en.wikipedia.org/w/api.php';
+const photoMem = {}, photoErr = {}, pendingPh = new Set(), phQueue = [];
 let phActive = 0;
 function cachedPhotos(id) {
   if (photoMem[id]) return photoMem[id];
-  const h = store.get('ph:' + id);
-  if (h && Date.now() - h.t < (h.d.length ? PHOTO_TTL : 3 * 864e5)) return (photoMem[id] = h.d);
+  const h = store.get('ph2:' + id);
+  if (h && Date.now() - h.t < (h.d.length ? PHOTO_TTL : 864e5)) return (photoMem[id] = h.d);
   return null;
 }
+function savePhotos(id, d) { photoMem[id] = d; store.set('ph2:' + id, { t: Date.now(), d }); }
 function wantPhotos(id) {
   if (cachedPhotos(id) || pendingPh.has(id) || !navigator.onLine) return;
   pendingPh.add(id); phQueue.push(id); pumpPhotos();
 }
 function pumpPhotos() {
-  while (phActive < 3 && phQueue.length) {
+  while (phActive < 4 && phQueue.length) {
     const id = phQueue.shift(); phActive++;
     fetchPhotos(byId[id])
-      .then(d => { photoMem[id] = d; store.set('ph:' + id, { t: Date.now(), d }); applyPhotos(id); })
-      .catch(() => { if (current && current.id === id) renderGallery(current, true); })
+      .then(d => { delete photoErr[id]; savePhotos(id, d); applyPhotos(id); })
+      .catch(e => { photoErr[id] = e?.name === 'TimeoutError' ? 'timed out' : (e?.message || 'network error'); if (current && current.id === id) renderGallery(current); })
       .finally(() => { phActive--; pendingPh.delete(id); pumpPhotos(); });
   }
 }
-async function fetchPhotos(m) {
-  const terms = PHOTO_TERMS[m.id] || [m.name];
-  const url = 'https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({
-    action: 'query', format: 'json', formatversion: '2', origin: '*',
-    generator: 'search', gsrnamespace: '6', gsrlimit: '40', gsrsearch: terms.map(t => `intitle:"${t}"`).join(' OR '),
-    prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '330',
-    iiextmetadatafilter: 'Artist|LicenseShortName|ImageDescription',
-  });
-  const res = await fetch(url, { signal: AbortSignal.timeout(12e3) });
+async function apiJSON(base, params, ms = 20e3) {
+  const res = await fetch(base + '?' + new URLSearchParams({ format: 'json', formatversion: '2', origin: '*', ...params }), { signal: AbortSignal.timeout(ms) });
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const j = await res.json();
-  const strip = h => String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#039;/g, "'").replace(/\s+/g, ' ').trim();
+  if (j.error) throw new Error(j.error.code || 'API error');
+  return j;
+}
+function pickPics(m, pages) {
+  const terms = PHOTO_TERMS[m.id] || [m.name];
   const avoid = PHOTO_AVOID[m.id] ? new RegExp(PHOTO_AVOID[m.id], 'i') : null;
-  const words = terms.map(t => t.toLowerCase());
-  const scored = (j.query?.pages || []).map(p => {
-    const ii = p.imageinfo?.[0]; if (!ii) return null;
-    const t = p.title.replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, '').replace(/_/g, ' ');
-    if (!/image\/(jpeg|png|webp)/.test(ii.mime)) return null;
-    if (ii.width < 480 || ii.height < 360 || ii.width / ii.height > 2.2 || ii.height / ii.width > 1.8) return null;
-    const md = ii.extmetadata || {}, desc = strip(md.ImageDescription?.value);
+  const norm = x => x.toLowerCase().replace(/[-_]/g, ' ');
+  const words = terms.map(norm);
+  return pages.map(p => {
+    const ii = p.imageinfo?.[0]; if (!ii || p.imagerepository === 'local') return null;   // local Wikipedia files are often non-free
+    const file = p.title.replace(/^File:/, ''), t = file.replace(/\.[a-z0-9]+$/i, '').replace(/_/g, ' ');
+    if (!/image\/(jpeg|png|webp)/.test(ii.mime || '')) return null;
+    if (ii.width < 400 || ii.height < 300 || ii.width / ii.height > 2.2 || ii.height / ii.width > 1.8) return null;
     if (BAD.test(t) || PEOPLE.test(t) || (avoid && avoid.test(t))) return null;
-    if (/various|different (kinds|types)|assorted|types of plastic|kinds of plastic/i.test(desc) || PEOPLE.test(desc)) return null;
-    if (!words.some(w => t.toLowerCase().includes(w))) return null;
-    let score = (SAMPLE.test(t) ? 6 : 0) + (ii.mime === 'image/jpeg' ? 2 : 0) + (t.length < 40 ? 1 : 0) - (p.index || 0) * 0.04;
-    const big = ii.width >= 960 && /\/330px-/.test(ii.thumburl || '') ? ii.thumburl.replace('/330px-', '/960px-') : ii.url;
-    return { score, thumb: ii.thumburl || ii.url, big, page: ii.descriptionurl, desc: (desc || t).slice(0, 140), by: strip(md.Artist?.value).slice(0, 60), lic: strip(md.LicenseShortName?.value).slice(0, 30) };
-  }).filter(Boolean).sort((a, b) => b.score - a.score);
-  return scored.slice(0, 2).map(({ score, ...rest }) => rest);
+    if (!words.some(w => norm(t).includes(w))) return null;
+    const score = (SAMPLE.test(t) ? 6 : 0) + (ii.mime === 'image/jpeg' ? 2 : 0) + (t.length < 40 ? 1 : 0) - (p.index || 0) * 0.04;
+    const thumb = ii.thumburl || ii.url;
+    const big = ii.width >= 960 && /\/330px-/.test(thumb) ? thumb.replace('/330px-', '/960px-') : ii.url;
+    return { score, file, thumb, big };
+  }).filter(Boolean);
+}
+// 1) Commons title search for the material; 2) if that gives fewer than two, the images on its Wikipedia article.
+async function fetchPhotos(m) {
+  const terms = PHOTO_TERMS[m.id] || [m.name];
+  let pics = [], errs = [];
+  try {
+    const j = await apiJSON(COMMONS, { action: 'query', generator: 'search', gsrnamespace: '6', gsrlimit: '30',
+      gsrsearch: terms.map(t => `intitle:"${t}"`).join(' OR '), prop: 'imageinfo', iiprop: 'url|size|mime', iiurlwidth: '330' });
+    pics = pickPics(m, j.query?.pages || []);
+  } catch (e) { errs.push('Commons: ' + (e.name === 'TimeoutError' ? 'timed out' : e.message)); }
+  if (pics.length < 2) {
+    try {
+      const j = await apiJSON(WIKI, { action: 'query', redirects: '1', titles: m.wiki, generator: 'images', gimlimit: '50', prop: 'imageinfo', iiprop: 'url|size|mime', iiurlwidth: '330' });
+      for (const p of pickPics(m, j.query?.pages || [])) if (!pics.some(q => q.file === p.file)) pics.push({ ...p, score: p.score - 1 });
+    } catch (e) { errs.push('Wikipedia: ' + (e.name === 'TimeoutError' ? 'timed out' : e.message)); }
+  }
+  if (!pics.length && errs.length) throw new Error(errs.join(' · '));
+  return pics.sort((a, b) => b.score - a.score).slice(0, 2).map(({ score, ...r }) => r);
+}
+// Author and licence, fetched only when a card is opened
+async function fetchCredits(m) {
+  const pics = cachedPhotos(m.id); if (!pics || !pics.length || pics.every(p => p.cr)) return;
+  try {
+    const j = await apiJSON(COMMONS, { action: 'query', titles: pics.map(p => 'File:' + p.file).join('|'), prop: 'imageinfo', iiprop: 'extmetadata', iiextmetadatafilter: 'Artist|LicenseShortName|ImageDescription' });
+    const strip = h => String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#0?39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+    const norm = x => x.replace(/^File:/, '').replace(/_/g, ' ');
+    for (const page of j.query?.pages || []) {
+      const p = pics.find(q => norm(q.file) === norm(page.title)); const md = page.imageinfo?.[0]?.extmetadata; if (!p || !md) continue;
+      p.by = strip(md.Artist?.value).slice(0, 60); p.lic = strip(md.LicenseShortName?.value).slice(0, 30); p.desc = strip(md.ImageDescription?.value).slice(0, 140); p.cr = 1;
+    }
+    savePhotos(m.id, pics);
+    if (current === m) renderGallery(m);
+  } catch {}
 }
 function applyPhotos(id) {
   const pics = cachedPhotos(id);
@@ -372,23 +403,25 @@ function renderSheet(m) {
 sheet.addEventListener('scroll', () => { const b = $('#sbar'); if (b) b.classList.toggle('scrolled', sheet.scrollTop > 260); }, { passive: true });
 
 // Up to two photos of the material, credited; a swatch when there are none (or no signal)
-function renderGallery(m, failed = false) {
+function renderGallery(m) {
   const g = $('#gallery'); if (!g || current !== m) return;
   const pics = cachedPhotos(m.id);
   const swatch = note => `<div class="ph gal-ph ${optClass(m)}" style="--c:${famColor(m)}"><span class="sw">${esc(m.abbr)}</span></div>${note ? `<div class="gal-note">${note}</div>` : ''}`;
   if (!pics) {
     if (!navigator.onLine) { g.innerHTML = swatch('Photos load when you are online.'); return; }
-    if (failed) { g.innerHTML = swatch(`Couldn't load the photos. <button class="pill" id="picRetry">Retry</button>`); $('#picRetry').addEventListener('click', () => { renderGallery(m); wantPhotos(m.id); }); return; }
+    if (photoErr[m.id]) { g.innerHTML = swatch(`Couldn't load the photos (${esc(photoErr[m.id])}). <button class="pill" id="picRetry">Retry</button>`); $('#picRetry').addEventListener('click', () => { delete photoErr[m.id]; renderGallery(m); wantPhotos(m.id); }); return; }
     g.innerHTML = '<div class="gal-ph shimmer"></div>'; return;
   }
   if (!pics.length) { g.innerHTML = swatch(''); return; }
-  g.innerHTML = `<div class="gal-track" id="galTrack">${pics.map(p => `<div class="gal-item"><img src="${esc(p.big)}" alt="${esc(p.desc)}" referrerpolicy="no-referrer"></div>`).join('')}</div>
+  fetchCredits(m);
+  g.innerHTML = `<div class="gal-track" id="galTrack">${pics.map(p => `<div class="gal-item"><img src="${esc(p.big)}" alt="${esc(p.desc || p.file)}" referrerpolicy="no-referrer"></div>`).join('')}</div>
     ${pics.length > 1 ? `<div class="gal-dots">${pics.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
     <div class="gal-cap" id="galCap"></div>`;
   const track = $('#galTrack'), cap = $('#galCap'), dots = g.querySelectorAll('.gal-dots i');
   const setCap = i => {
     const p = pics[i]; if (!p) return;
-    cap.innerHTML = `${esc(p.desc)}<br><a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.by || 'Wikimedia Commons')}${p.lic ? ' · ' + esc(p.lic) : ''}</a>`;
+    const page = 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(p.file.replace(/ /g, '_'));
+    cap.innerHTML = `${esc(p.desc || p.file.replace(/\.[a-z0-9]+$/i, '').replace(/_/g, ' '))}<br><a href="${page}" target="_blank" rel="noopener">${esc(p.by || 'Wikimedia Commons')}${p.lic ? ' · ' + esc(p.lic) : ''}</a>`;
     dots.forEach((d, j) => d.classList.toggle('on', j === i));
   };
   setCap(0);
