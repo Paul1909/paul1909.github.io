@@ -16,7 +16,7 @@ const SPEEDS = [0.5, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 90
 const SIZES = [64, 128, 256];
 const TRAIL = 10;           // generations a dead cell keeps glowing
 const PLACED_AGE = 6;       // colour of cells you place by hand
-const S = Object.assign({ size: 128, wrap: true, lines: true, age: true, trails: true, haptics: true, speed: 9, tool: 'move', rot: 0, flip: false, hinted: false },
+const S = Object.assign({ theme: 'auto', size: 128, wrap: true, lines: true, age: true, trails: true, haptics: true, speed: 9, tool: 'move', rot: 0, flip: false, hinted: false },
   store.get('settings', {}));
 if (!SIZES.includes(S.size)) S.size = 128;
 S.speed = clamp(S.speed | 0, 0, SPEEDS.length - 1);
@@ -41,18 +41,52 @@ function orient(cells, rot, flip) {
   return normalize(c);
 }
 
-/* ================= colours ================= */
+/* ================= colours (dark + light themes) ================= */
+const THEMES = {
+  dark: {
+    stops: [[0, [255, 168, 76]], [1, [255, 247, 218]], [2, [255, 228, 150]], [4, [255, 198, 92]], [8, [255, 168, 76]], [40, [255, 108, 108]], [150, [214, 84, 190]], [255, [140, 96, 255]]],
+    trail: [150, 110, 255], trailA: 1, meta: '#0a0d1c',
+    void: '#070914', board: '#0f1330', grid: 'rgba(7,9,20,.9)', guide: 'rgba(255,181,71,.08)',
+    wrap: 'rgba(255,181,71,.35)', wall: 'rgba(255,93,115,.6)', ghost: 'rgba(238,240,255,.62)', ghostBad: 'rgba(255,93,115,.55)', ghostBox: 'rgba(238,240,255,.5)',
+    sel: '#ffb547', selFill: 'rgba(255,181,71,.08)', thumb: '#ffb547', prev: '#070914',
+    svgDead: '#1a2045', svgTint: '#2d3570', svgLive: '#ffb547', svgBorn: '#fff4d1', svgFocus: '#eef0ff', svgDie: '#ff5d73', svgOn: '#2a1600', svg3: '#ffe3a3', svgDim: '#a0a7cc',
+    rc0: '#141938', rc1: '#070914', rcBoard: '#070914', rcLine: '#262c52', rcGrid: 'rgba(255,181,71,.07)', rcInk: '#eef0ff', rcAcc: '#ffb547', rcDim: '#a0a7cc',
+  },
+  light: {
+    stops: [[0, [232, 116, 48]], [1, [247, 181, 0]], [2, [245, 160, 20]], [4, [240, 138, 36]], [8, [232, 116, 48]], [40, [214, 64, 96]], [150, [150, 62, 190]], [255, [86, 70, 210]]],
+    trail: [130, 100, 230], trailA: 0.6, meta: '#f5f2ea',
+    void: '#e8e2d4', board: '#fffdf8', grid: 'rgba(150,132,105,.22)', guide: 'rgba(190,110,0,.14)',
+    wrap: 'rgba(190,110,0,.45)', wall: 'rgba(209,51,79,.6)', ghost: 'rgba(31,28,48,.42)', ghostBad: 'rgba(209,51,79,.5)', ghostBox: 'rgba(31,28,48,.4)',
+    sel: '#d98200', selFill: 'rgba(245,165,36,.1)', thumb: '#e8862a', prev: '#fbf8f1',
+    svgDead: '#ebe4d6', svgTint: '#f8dca8', svgLive: '#f5a524', svgBorn: '#ffd24d', svgFocus: '#1f1c30', svgDie: '#d1334f', svgOn: '#2a1600', svg3: '#a85f00', svgDim: '#6c6780',
+    rc0: '#fffdf8', rc1: '#efe8da', rcBoard: '#fffdf8', rcLine: '#d2c7b3', rcGrid: 'rgba(150,132,105,.18)', rcInk: '#1f1c30', rcAcc: '#b06300', rcDim: '#6c6780',
+  },
+};
+let TH = THEMES.dark;
 const LUT = new Uint8Array(256 * 3);
-(() => {
-  const st = [[0, [255, 168, 76]], [1, [255, 247, 218]], [2, [255, 228, 150]], [4, [255, 198, 92]], [8, [255, 168, 76]], [40, [255, 108, 108]], [150, [214, 84, 190]], [255, [140, 96, 255]]];
+const TRA = new Uint8Array(TRAIL + 1);
+function buildColours() {
+  const st = TH.stops;
   for (let a = 0; a < 256; a++) {
     let k = 0; while (k < st.length - 2 && a > st[k + 1][0]) k++;
     const [a0, c0] = st[k], [a1, c1] = st[k + 1], t = a1 === a0 ? 0 : clamp((a - a0) / (a1 - a0), 0, 1);
     for (let j = 0; j < 3; j++) LUT[a * 3 + j] = Math.round(c0[j] + (c1[j] - c0[j]) * t);
   }
-})();
-const TRA = new Uint8Array(TRAIL + 1).map((_, t) => Math.round(255 * (0.04 + 0.26 * t / TRAIL)));
+  for (let t = 0; t <= TRAIL; t++) TRA[t] = Math.round(255 * TH.trailA * (0.04 + 0.26 * t / TRAIL));
+}
 const cellRGB = a => `rgb(${LUT[a * 3]},${LUT[a * 3 + 1]},${LUT[a * 3 + 2]})`;
+const darkMQ = matchMedia('(prefers-color-scheme: light)');
+function themeName() { return S.theme === 'auto' ? (darkMQ.matches ? 'light' : 'dark') : S.theme; }
+function applyTheme(rebuild) {
+  const name = themeName();
+  TH = THEMES[name]; buildColours();
+  document.documentElement.dataset.theme = name;
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', TH.meta);
+  if (!rebuild) return;
+  version++; dirty = true; recap = null;
+  redrawThumbs(); buildRules(); previews.forEach(drawPreview);
+}
+applyTheme(false);
 
 /* ================= the world ================= */
 const canvas = $('#board'), ctx = canvas.getContext('2d'), arena = $('#arena');
@@ -161,10 +195,10 @@ const cellAt = (sx, sy) => [Math.floor((sx - ox) / z), Math.floor((sy - oy) / z)
 
 /* ================= rendering ================= */
 function drawCells() {
-  const d = img.data, n = W * H, useAge = S.age, tr = S.trails;
+  const d = img.data, n = W * H, useAge = S.age, tr = S.trails, tc = TH.trail;
   for (let i = 0, j = 0; i < n; i++, j += 4) {
     if (cur[i]) { const k = (useAge ? age[i] : 8) * 3; d[j] = LUT[k]; d[j + 1] = LUT[k + 1]; d[j + 2] = LUT[k + 2]; d[j + 3] = 255; }
-    else if (tr && trail[i]) { d[j] = 150; d[j + 1] = 110; d[j + 2] = 255; d[j + 3] = TRA[trail[i]]; }
+    else if (tr && trail[i]) { d[j] = tc[0]; d[j + 1] = tc[1]; d[j + 2] = tc[2]; d[j + 3] = TRA[trail[i]]; }
     else d[j + 3] = 0;
   }
   octx.putImageData(img, 0, 0);
@@ -174,9 +208,9 @@ function render() {
   dirty = false;
   if (drawnVersion !== version) drawCells();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = '#070914'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = TH.void; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * ox, dpr * oy);
-  ctx.fillStyle = '#0f1330'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = TH.board; ctx.fillRect(0, 0, W, H);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(off, 0, 0);
   const x0 = Math.max(0, Math.floor(-ox / z)), x1 = Math.min(W, Math.ceil((cw - ox) / z));
@@ -185,34 +219,34 @@ function render() {
     ctx.beginPath();
     for (let x = x0; x <= x1; x++) { ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
     for (let y = y0; y <= y1; y++) { ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
-    ctx.lineWidth = Math.min(0.14, 1.6 / z); ctx.strokeStyle = 'rgba(7,9,20,.9)'; ctx.stroke();
+    ctx.lineWidth = Math.min(0.14, 1.6 / z); ctx.strokeStyle = TH.grid; ctx.stroke();
     if (z >= 10) { // faint guide every 10 cells
       ctx.beginPath();
       for (let x = Math.ceil(x0 / 10) * 10; x <= x1; x += 10) { ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
       for (let y = Math.ceil(y0 / 10) * 10; y <= y1; y += 10) { ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
-      ctx.lineWidth = 1 / z; ctx.strokeStyle = 'rgba(255,181,71,.08)'; ctx.stroke();
+      ctx.lineWidth = 1 / z; ctx.strokeStyle = TH.guide; ctx.stroke();
     }
   }
   ctx.lineWidth = 2 / z;
-  ctx.strokeStyle = S.wrap ? 'rgba(255,181,71,.35)' : 'rgba(255,93,115,.6)';
+  ctx.strokeStyle = S.wrap ? TH.wrap : TH.wall;
   ctx.setLineDash(S.wrap ? [6 / z, 5 / z] : []); ctx.strokeRect(0, 0, W, H); ctx.setLineDash([]);
 
   if (ghost) {
     for (const [x, y] of ghost.cells) {
       const inside = S.wrap || (x >= 0 && y >= 0 && x < W && y < H);
-      ctx.fillStyle = inside ? 'rgba(238,240,255,.62)' : 'rgba(255,93,115,.55)';
+      ctx.fillStyle = inside ? TH.ghost : TH.ghostBad;
       const gx = S.wrap ? wrapX(x) : x, gy = S.wrap ? wrapY(y) : y;
       ctx.fillRect(gx + .06, gy + .06, .88, .88);
     }
     const b = ghost.box;
-    ctx.lineWidth = 1.5 / z; ctx.strokeStyle = 'rgba(238,240,255,.5)'; ctx.setLineDash([4 / z, 3 / z]);
+    ctx.lineWidth = 1.5 / z; ctx.strokeStyle = TH.ghostBox; ctx.setLineDash([4 / z, 3 / z]);
     ctx.strokeRect(b.x - .5, b.y - .5, b.w + 1, b.h + 1); ctx.setLineDash([]);
   }
   const tools = $('#selTools');
   if (sel && !ghost) {
-    ctx.lineWidth = 2 / z; ctx.strokeStyle = '#ffb547'; ctx.setLineDash([5 / z, 4 / z]);
+    ctx.lineWidth = 2 / z; ctx.strokeStyle = TH.sel; ctx.setLineDash([5 / z, 4 / z]);
     ctx.strokeRect(sel.x - .45, sel.y - .45, sel.w + .9, sel.h + .9); ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(255,181,71,.08)'; ctx.fillRect(sel.x - .45, sel.y - .45, sel.w + .9, sel.h + .9);
+    ctx.fillStyle = TH.selFill; ctx.fillRect(sel.x - .45, sel.y - .45, sel.w + .9, sel.h + .9);
     let tx = (sel.x + sel.w / 2) * z + ox, ty = (sel.y - .45) * z + oy - 8;
     tx = clamp(tx, 100, cw - 100);
     if (ty < 56) ty = (sel.y + sel.h + .45) * z + oy + 56;
@@ -404,7 +438,7 @@ function drawThumb(cv, o, pad = 1) {
   const c = cv.getContext('2d'), s = Math.min(cv.width / (o.w + pad * 2), cv.height / (o.h + pad * 2));
   const x0 = (cv.width - o.w * s) / 2, y0 = (cv.height - o.h * s) / 2, g = s > 6 ? s * 0.12 : 0;
   c.clearRect(0, 0, cv.width, cv.height);
-  c.fillStyle = '#ffb547';
+  c.fillStyle = TH.thumb;
   for (const [x, y] of o.cells) c.fillRect(x0 + x * s + g / 2, y0 + y * s + g / 2, s - g, s - g);
 }
 const oriented = p => orient(p.cells, S.rot, S.flip);
@@ -663,15 +697,15 @@ function shareLink() { const e = encodeRLE(); return e && e.rle.length <= 6000 ?
 function buildRecap() {
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
   const g = c.getContext('2d');
-  const bg = g.createLinearGradient(0, 0, 0, 1350); bg.addColorStop(0, '#141938'); bg.addColorStop(1, '#070914');
+  const bg = g.createLinearGradient(0, 0, 0, 1350); bg.addColorStop(0, TH.rc0); bg.addColorStop(1, TH.rc1);
   g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
   const F = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-  g.fillStyle = '#eef0ff'; g.font = `800 66px ${F}`; g.textBaseline = 'alphabetic';
+  g.fillStyle = TH.rcInk; g.font = `800 66px ${F}`; g.textBaseline = 'alphabetic';
   g.fillText("Conway's Game of Life", 60, 120);
-  g.fillStyle = '#ffb547'; g.font = `600 32px ${F}`; g.fillText("Paolo's Arcade", 60, 170);
+  g.fillStyle = TH.rcAcc; g.font = `600 32px ${F}`; g.fillText("Paolo's Arcade", 60, 170);
   // board
   const bx = 60, by = 215, bs = 960;
-  g.fillStyle = '#070914'; g.strokeStyle = '#262c52'; g.lineWidth = 3;
+  g.fillStyle = TH.rcBoard; g.strokeStyle = TH.rcLine; g.lineWidth = 3;
   g.beginPath(); g.roundRect ? g.roundRect(bx, by, bs, bs, 28) : g.rect(bx, by, bs, bs); g.fill(); g.stroke();
   g.save(); g.beginPath(); g.roundRect ? g.roundRect(bx + 2, by + 2, bs - 4, bs - 4, 26) : g.rect(bx, by, bs, bs); g.clip();
   const b = liveBox();
@@ -680,7 +714,7 @@ function buildRecap() {
     const s = Math.min(bs / span, 64);
     const x0 = bx + (bs - b.w * s) / 2, y0 = by + (bs - b.h * s) / 2, gp = s >= 8 ? s * 0.1 : 0;
     if (s >= 10) {
-      g.strokeStyle = 'rgba(255,181,71,.07)'; g.lineWidth = 1; g.beginPath();
+      g.strokeStyle = TH.rcGrid; g.lineWidth = 1; g.beginPath();
       for (let x = x0 % s; x < bx + bs; x += s) { g.moveTo(x, by); g.lineTo(x, by + bs); }
       for (let y = y0 - Math.ceil((y0 - by) / s) * s; y < by + bs; y += s) { g.moveTo(bx, y); g.lineTo(bx + bs, y); }
       g.stroke();
@@ -692,17 +726,17 @@ function buildRecap() {
     }
   }
   g.restore();
-  g.fillStyle = '#eef0ff'; g.font = `700 44px ${F}`;
+  g.fillStyle = TH.rcInk; g.font = `700 44px ${F}`;
   g.fillText(gen ? `Generation ${gen.toLocaleString('en')}` : 'My setup, ready to run', 60, 1250);
-  g.fillStyle = '#a0a7cc'; g.font = `500 34px ${F}`; g.textAlign = 'right';
+  g.fillStyle = TH.rcDim; g.font = `500 34px ${F}`; g.textAlign = 'right';
   g.fillText(`${pop.toLocaleString('en')} cells alive`, 1020, 1250);
-  g.textAlign = 'left'; g.fillStyle = '#ffb547'; g.font = `600 30px ${F}`;
+  g.textAlign = 'left'; g.fillStyle = TH.rcAcc; g.font = `600 30px ${F}`;
   g.fillText(GAME_URL.replace(/^https?:\/\//, ''), 60, 1305);
   return new Promise(r => c.toBlob(r, 'image/png'));
 }
 let recap = null;
 function ensureRecap() {
-  const key = version + ':' + S.age;
+  const key = version + ':' + S.age + ':' + themeName();
   if (!recap || recap.key !== key) recap = { key, p: pop ? buildRecap() : Promise.resolve(null) };
   return recap.p;
 }
@@ -751,7 +785,10 @@ window.addEventListener('popstate', () => {
 function syncSettings() {
   for (const t of document.querySelectorAll('.tog')) t.classList.toggle('on', !!S[t.dataset.set]);
   for (const b of document.querySelectorAll('#sizes button')) b.classList.toggle('on', +b.dataset.size === W);
+  for (const b of document.querySelectorAll('#themes button')) b.classList.toggle('on', b.dataset.theme === S.theme);
 }
+for (const b of document.querySelectorAll('#themes button')) b.onclick = () => { S.theme = b.dataset.theme; saveSettings(); syncSettings(); applyTheme(true); };
+darkMQ.addEventListener?.('change', () => { if (S.theme === 'auto') applyTheme(true); });
 for (const t of document.querySelectorAll('.tog')) t.onclick = () => {
   const k = t.dataset.set; S[k] = !S[k]; saveSettings(); syncSettings(); version++; dirty = true;
   if (k === 'haptics' && S.haptics) buzz(20);
@@ -801,23 +838,24 @@ function svgGrid(g, o = {}) {
   let out = `<svg viewBox="-3 -3 ${Wd + 6} ${Hd + 6}" width="${Wd + 6}" height="${Hd + 6}" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">`;
   for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) {
     const v = g[y][x], X = x * s + gap / 2, Y = y * s + gap / 2, w = s - gap, f = isF(x, y);
-    let fill = v ? '#ffb547' : '#1a2045';
-    if (!f && o.tint && !v) fill = '#2d3570';
-    if (f && o.born) fill = '#fff4d1';
+    let fill = v ? TH.svgLive : TH.svgDead;
+    if (!f && o.tint && !v) fill = TH.svgTint;
+    if (f && o.born) fill = TH.svgBorn;
     const op = o.dim && !f ? 0.4 : 1;
     out += `<rect x="${X}" y="${Y}" width="${w}" height="${w}" rx="${s * 0.16}" fill="${fill}" opacity="${op}"/>`;
-    if (f) out += `<rect x="${X - 1.5}" y="${Y - 1.5}" width="${w + 3}" height="${w + 3}" rx="${s * 0.2}" fill="none" stroke="${o.died ? '#ff5d73' : '#eef0ff'}" stroke-width="2.5"/>`;
-    if (f && o.born) out += `<rect x="${X - 5}" y="${Y - 5}" width="${w + 10}" height="${w + 10}" rx="${s * 0.26}" fill="none" stroke="#ffb547" stroke-opacity=".5" stroke-width="2"/>`;
-    if (f && o.died) { const m = w * 0.28; out += `<path d="M${X + m} ${Y + m}L${X + w - m} ${Y + w - m}M${X + w - m} ${Y + m}L${X + m} ${Y + w - m}" stroke="#ff5d73" stroke-width="3" stroke-linecap="round"/>`; }
+    if (f) out += `<rect x="${X - 1.5}" y="${Y - 1.5}" width="${w + 3}" height="${w + 3}" rx="${s * 0.2}" fill="none" stroke="${o.died ? TH.svgDie : TH.svgFocus}" stroke-width="2.5"/>`;
+    if (f && o.born) out += `<rect x="${X - 5}" y="${Y - 5}" width="${w + 10}" height="${w + 10}" rx="${s * 0.26}" fill="none" stroke="${TH.svgLive}" stroke-opacity=".6" stroke-width="2"/>`;
+    if (f && o.died) { const m = w * 0.28; out += `<path d="M${X + m} ${Y + m}L${X + w - m} ${Y + w - m}M${X + w - m} ${Y + m}L${X + m} ${Y + w - m}" stroke="${TH.svgDie}" stroke-width="3" stroke-linecap="round"/>`; }
     const label = o.labels ? o.labels[y][x] : o.nums ? (o.numsAll || f ? o.nums[y][x] : '') : '';
     if (label !== '' && label !== 0 && label != null) {
-      const col = v ? '#2a1600' : (o.nums && label === 3 ? '#ffe3a3' : '#a0a7cc');
+      const col = v ? TH.svgOn : (o.nums && label === 3 ? TH.svg3 : TH.svgDim);
       out += `<text x="${X + w / 2}" y="${Y + w / 2}" dy=".35em" text-anchor="middle" font-size="${s * 0.46}" font-weight="700" fill="${col}">${label}</text>`;
     }
   }
   return out + '</svg>';
 }
 function buildRules() {
+  for (const id of ['figNbhd', 'figBlinker', 'figGlider']) for (const el of [...$('#' + id).children]) if (el.tagName !== 'FIGCAPTION') el.remove();
   const nb = [[1, 2, 3], [4, '', 5], [6, 7, 8]];
   $('#figNbhd').insertAdjacentHTML('afterbegin', svgGrid([[0, 0, 0], [0, 1, 0], [0, 0, 0]], { cell: 40, focus: [1, 1], tint: true, labels: nb }));
   const RULES = [
@@ -882,8 +920,8 @@ function buildLexicon() {
 function drawPreview(pv) {
   const c = pv.cv.getContext('2d'), s = Math.min(pv.cv.width / pv.w, pv.cv.height / pv.h);
   const x0 = (pv.cv.width - pv.w * s) / 2, y0 = (pv.cv.height - pv.h * s) / 2, gp = s > 6 ? s * 0.12 : 0;
-  c.fillStyle = '#070914'; c.fillRect(0, 0, pv.cv.width, pv.cv.height);
-  c.fillStyle = '#ffb547';
+  c.fillStyle = TH.prev; c.fillRect(0, 0, pv.cv.width, pv.cv.height);
+  c.fillStyle = TH.thumb;
   const a = pv.m.a;
   for (let y = 0; y < pv.h; y++) for (let x = 0; x < pv.w; x++) if (a[y * pv.w + x]) c.fillRect(x0 + x * s + gp / 2, y0 + y * s + gp / 2, s - gp, s - gp);
 }
