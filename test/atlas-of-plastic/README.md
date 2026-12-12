@@ -3,7 +3,7 @@
 An illustrated atlas of 50 polymers for Paolo's Arcade: history, uses, full and trade names, engineering data, processing and chemical resistance, and how to recycle each one.
 
 ## Views
-- **Atlas**: every material as a card with its photo (or a swatch that looks like the material: clear, frosted or solid), by family, year, A–Z or resin code. Search and a daily pick.
+- **Atlas**: every material as a card with its photo (or a swatch that looks like the material: clear, frosted or solid), by family, year, A–Z or resin code. Search.
 - **Material card**: 1–2 photos of the material, names and trade names, year and inventor, "did you know", history, uses, recycling (resin code, ISO marking, what to do, what it becomes), engineering data with position bars, processing, chemical resistance, pros/cons, repeat unit. Share builds a picture card with the photo.
 - **Timeline**, **Compare** (Ashby-style bubble chart + ranking), **Recycle** (codes 1–7, thermoplastics vs thermosets, ISO marking, recycling routes).
 

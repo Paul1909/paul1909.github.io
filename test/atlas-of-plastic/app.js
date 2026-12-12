@@ -174,15 +174,9 @@ document.addEventListener('click', e => {
 
 // ---------- Atlas ----------
 const atlasState = { q: '', fam: 'all', sort: store.get('sort', 'family') };
-function dayPick() { const d = Math.floor(Date.now() / 864e5); return MATERIALS[(d * 7 + 3) % MATERIALS.length]; }
 function renderAtlas() {
   const el = $('#v-atlas');
-  const dm = dayPick();
   el.innerHTML = `
-    <div class="daily" data-open="${dm.id}">
-      ${slotHTML(dm, false)}
-      <div><small>Specimen of the day</small><h3>${esc(dm.name)}</h3><p>${esc(dm.hook)}</p></div>
-    </div>
     <div class="search"><input id="q" type="search" placeholder="Search: Plexiglas, bottles, nylon…" autocomplete="off" aria-label="Search"><button class="pill" id="rnd" aria-label="Random plastic">🎲</button></div>
     <div class="chips" id="famchips">
       <button class="chip on" data-f="all">All ${MATERIALS.length}</button>

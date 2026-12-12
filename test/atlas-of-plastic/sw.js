@@ -1,7 +1,7 @@
 // App shell + fonts cached for fast opens. Commons photos and data always go to the network.
 // Change VERSION whenever any file changes, so installed copies update.
 const APP = 'atlas-of-plastic';
-const VERSION = APP + '-v2';
+const VERSION = APP + '-v3';
 const FILES = [
   './',
   './index.html',
