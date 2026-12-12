@@ -5,6 +5,7 @@ An illustrated atlas of 50 polymers for Paolo's Arcade: history, uses, full and 
 ## Views
 - **Atlas**: every material as a card with its photo (or a swatch that looks like the material: clear, frosted or solid), by family, year, A–Z or resin code. Search.
 - **Material card**: 1–2 photos of the material, names and trade names, year and inventor, "did you know", history, uses, recycling (resin code, ISO marking, what to do, what it becomes), engineering data with position bars, processing, chemical resistance, pros/cons, repeat unit. Share builds a picture card with the photo.
+- **Quiz**: 10 questions generated from the atlas data (`quiz.js`) at three levels: Easy (trade names, uses, recycling codes), Medium (history, inventors, families), Hard (engineering data, processing, fire behaviour). Best score per level is kept; the score screen shares a picture card.
 - **Timeline**, **Compare** (Ashby-style bubble chart + ranking), **Recycle** (codes 1–7, thermoplastics vs thermosets, ISO marking, recycling routes).
 
 ## What it uses from the internet

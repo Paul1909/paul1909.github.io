@@ -1,4 +1,5 @@
 import { FAMILIES, PROPS, RATING, CODES, LEVELS, MILESTONES, MATERIALS, PHOTO_TERMS, PHOTO_AVOID } from './data.js';
+import { makeRound, LEVEL_INFO } from './quiz.js';
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
@@ -184,13 +185,14 @@ function hydrate(root = document) {
 }
 
 // ---------- tabs ----------
+const VIEWS = ['atlas', 'timeline', 'compare', 'quiz', 'recycle'];
 let view = 'atlas';
 const rendered = {};
 function showView(v) {
   view = v;
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.v === v);
-  for (const s of ['atlas', 'timeline', 'compare', 'recycle']) $('#v-' + s).hidden = s !== v;
-  if (!rendered[v]) { ({ atlas: renderAtlas, timeline: renderTimeline, compare: renderCompare, recycle: renderRecycle })[v](); rendered[v] = true; }
+  for (const s of VIEWS) $('#v-' + s).hidden = s !== v;
+  if (!rendered[v]) { ({ atlas: renderAtlas, timeline: renderTimeline, compare: renderCompare, quiz: renderQuiz, recycle: renderRecycle })[v](); rendered[v] = true; }
   if (v === 'compare') drawChart();
   $('#main').scrollTop = 0;
   store.set('view', v);
@@ -691,6 +693,98 @@ function renderRecycle() {
     <p class="src-list">Plastics Europe, "Plastics – the Fast Facts 2025" · OECD, "Global Plastics Outlook" (2022) · ASTM D7611 resin identification codes · ISO 1043 / ISO 11469 · Photos: Wikipedia and Wikimedia Commons contributors.</p>`;
 }
 
+// ---------- Quiz ----------
+const quiz = { level: null, qs: [], i: 0, score: 0, answered: false, done: false, recap: null };
+function renderQuiz() {
+  const el = $('#v-quiz');
+  if (!quiz.level) {
+    el.innerHTML = `<div class="qlevels">${Object.entries(LEVEL_INFO).map(([k, L], i) => {
+      const best = store.get('best:' + k, null);
+      return `<button class="qlevel" data-lv="${k}"><span class="qdots">${'●'.repeat(i + 1)}${'○'.repeat(2 - i)}</span><b>${L.name}</b><span>${L.blurb}</span><small>${best == null ? '10 questions' : `Best: ${best}/10`}</small></button>`;
+    }).join('')}</div>`;
+    el.querySelectorAll('[data-lv]').forEach(b => b.addEventListener('click', () => startQuiz(b.dataset.lv)));
+    return;
+  }
+  if (quiz.done) {
+    const L = LEVEL_INFO[quiz.level], best = store.get('best:' + quiz.level, 0);
+    const msg = quiz.score === 10 ? 'Perfect round!' : quiz.score >= 8 ? 'Polymer pro.' : quiz.score >= 5 ? 'Solid result.' : 'Room to grow: browse the atlas and try again.';
+    el.innerHTML = `<div class="qend">
+      <small>${L.name} quiz</small>
+      <div class="qscore">${quiz.score}<span>/10</span></div>
+      <p>${msg}${quiz.score >= best && quiz.score > 0 ? ' New best!' : ` Best: ${best}/10`}</p>
+      <div class="qact"><button class="pill accent" id="qShare">Share score ↗</button><button class="pill" id="qAgain">Play again</button><button class="pill" id="qLevels">Levels</button></div>
+    </div>`;
+    $('#qShare').addEventListener('click', shareQuiz);
+    $('#qAgain').addEventListener('click', () => startQuiz(quiz.level));
+    $('#qLevels').addEventListener('click', () => { quiz.level = null; quiz.done = false; renderQuiz(); });
+    return;
+  }
+  const q = quiz.qs[quiz.i];
+  el.innerHTML = `<div class="qhead"><span>${LEVEL_INFO[quiz.level].name}</span><span>${quiz.i + 1} / ${quiz.qs.length}</span><span>Score ${quiz.score}</span></div>
+    <div class="qbar"><i style="width:${(quiz.i / quiz.qs.length) * 100}%"></i></div>
+    <h3 class="qtext">${esc(q.text)}</h3>
+    <div class="qopts">${q.options.map((o, j) => `<button class="qopt" data-j="${j}">${esc(o)}</button>`).join('')}</div>
+    <div id="qfb"></div>`;
+  el.querySelectorAll('.qopt').forEach(b => b.addEventListener('click', () => answerQuiz(+b.dataset.j)));
+}
+function startQuiz(level) {
+  Object.assign(quiz, { level, qs: makeRound(level), i: 0, score: 0, answered: false, done: false, recap: null });
+  renderQuiz(); $('#main').scrollTop = 0;
+}
+function answerQuiz(j) {
+  if (quiz.answered) return;
+  quiz.answered = true;
+  const q = quiz.qs[quiz.i], ok = q.options[j] === q.correct;
+  if (ok) quiz.score++;
+  navigator.vibrate?.(ok ? 12 : [20, 40, 20]);
+  document.querySelectorAll('.qopt').forEach((b, k) => {
+    b.disabled = true;
+    if (q.options[k] === q.correct) b.classList.add('right'); else if (k === j) b.classList.add('wrong');
+  });
+  const last = quiz.i === quiz.qs.length - 1;
+  $('#qfb').innerHTML = `<div class="qfb ${ok ? 'ok' : 'no'}"><b>${ok ? 'Correct' : 'Not quite'}</b><p>${esc(q.explain)}</p>
+    <div class="qact">${q.open ? `<button class="pill" data-open="${q.open}">Open card</button>` : ''}<button class="pill accent" id="qNext">${last ? 'See score' : 'Next →'}</button></div></div>`;
+  $('#qNext').addEventListener('click', () => {
+    quiz.answered = false;
+    if (last) {
+      quiz.done = true;
+      const best = store.get('best:' + quiz.level, 0);
+      if (quiz.score > best || store.get('best:' + quiz.level, null) == null) store.set('best:' + quiz.level, Math.max(best, quiz.score));
+      quiz.recap = buildQuizRecap();
+    } else quiz.i++;
+    renderQuiz(); $('#main').scrollTop = 0;
+  });
+  $('#qfb').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+async function buildQuizRecap() {
+  try { await Promise.all(['700 80px "Barlow Condensed"', '600 44px "Barlow Condensed"', '500 30px "IBM Plex Mono"', '500 30px Barlow'].map(f => document.fonts.load(f))); } catch {}
+  const W = 1080, H = 1080, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), L = LEVEL_INFO[quiz.level];
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+  // a row of specimen swatches across the top, one per family
+  Object.values(FAMILIES).forEach((F, i) => { x.fillStyle = F.color; x.fillRect(i * (W / 7), 0, W / 7 + 1, 26); });
+  x.fillStyle = '#0b6e66'; x.font = '700 40px "Barlow Condensed", sans-serif'; x.fillText('ATLAS OF PLASTIC · QUIZ', 80, 130);
+  x.fillStyle = '#3f4752'; x.font = '600 44px "Barlow Condensed", sans-serif'; x.fillText(`${L.name.toUpperCase()} LEVEL`, 80, 190);
+  x.fillStyle = '#0e1116'; x.font = '700 340px "Barlow Condensed", sans-serif'; x.fillText(String(quiz.score), 80, 560);
+  const w = x.measureText(String(quiz.score)).width;
+  x.fillStyle = '#5f6875'; x.font = '700 150px "Barlow Condensed", sans-serif'; x.fillText('/10', 100 + w, 560);
+  x.fillStyle = '#0e1116'; x.font = '500 46px Barlow, sans-serif'; x.fillText(L.blurb + '.', 80, 680);
+  x.fillText('Can you beat it?', 80, 750);
+  x.fillStyle = '#5f6875'; x.font = '500 30px "IBM Plex Mono", monospace'; x.fillText(APP_URL.replace(/^https?:\/\//, ''), 80, H - 70);
+  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('no blob')), 'image/png'));
+}
+async function shareQuiz() {
+  const text = `I scored ${quiz.score}/10 on the ${LEVEL_INFO[quiz.level].name} plastics quiz in the Atlas of Plastic. Your turn: ${APP_URL}`;
+  const blob = quiz.recap ? await quiz.recap.catch(() => null) : null;
+  const file = blob && new File([blob], `atlas-of-plastic-quiz-${quiz.level}.png`, { type: 'image/png' });
+  try {
+    if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text });
+    if (navigator.share) return await navigator.share({ title: 'Atlas of Plastic quiz', text, url: APP_URL });
+  } catch (e) { if (e?.name === 'AbortError') return; }
+  if (blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `atlas-of-plastic-quiz-${quiz.level}.png`; a.click(); }
+  try { await navigator.clipboard.writeText(text); toast('Link copied'); } catch { toast(APP_URL); }
+}
+
 // ---------- Sharing ----------
 function wrapLines(ctx, text, maxW) {
   const words = text.split(/\s+/), lines = []; let cur = '';
@@ -782,10 +876,10 @@ async function share() {
   if (blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `atlas-of-plastic-${m.id}.png`; a.click(); }
   try { await navigator.clipboard.writeText(text); toast('Link copied'); } catch { toast(link); }
 }
-$('#shareApp').addEventListener('click', share);
+$('#shareApp').addEventListener('click', () => (view === 'quiz' && quiz.done && !sheetOpen ? shareQuiz() : share()));
 
 // ---------- start ----------
 const startId = location.hash.slice(1);
-showView(['atlas', 'timeline', 'compare', 'recycle'].includes(store.get('view')) ? store.get('view') : 'atlas');
+showView(VIEWS.includes(store.get('view')) ? store.get('view') : 'atlas');
 if (byId[startId]) { history.replaceState(null, '', location.pathname); openMaterial(startId); }
 window.appStarted = true;   // tells the boot watchdog in index.html that the code loaded

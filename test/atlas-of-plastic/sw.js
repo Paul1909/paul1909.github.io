@@ -1,7 +1,7 @@
 // App shell + fonts cached for fast opens. Commons photos and data always go to the network.
 // Change VERSION whenever any file changes, so installed copies update.
 const APP = 'atlas-of-plastic';
-const VERSION = APP + '-v8';
+const VERSION = APP + '-v9';
 // Photos live in their own cache, kept across app updates (Commons thumbnail URLs never change for a file).
 const PHOTOS = APP + '-photos';
 const MAX_PHOTOS = 160;
@@ -10,6 +10,7 @@ const FILES = [
   './index.html',
   './app.js',
   './data.js',
+  './quiz.js',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',
