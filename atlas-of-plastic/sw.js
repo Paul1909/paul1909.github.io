@@ -1,7 +1,7 @@
 // App shell + fonts cached for fast opens. Commons photos and data always go to the network.
 // Change VERSION whenever any file changes, so installed copies update.
 const APP = 'atlas-of-plastic';
-const VERSION = APP + '-v12';
+const VERSION = APP + '-v13';
 // Photos live in their own cache, kept across app updates (Commons thumbnail URLs never change for a file).
 const PHOTOS = APP + '-photos';
 const MAX_PHOTOS = 160;
@@ -12,6 +12,8 @@ const FILES = [
   './data.js',
   './quiz.js',
   './illus.js',
+  './img/abs-sq.jpg',
+  './img/abs.jpg',
   './img/alkyd-sq.jpg',
   './img/alkyd.jpg',
   './img/aramid-sq.jpg',
@@ -44,8 +46,16 @@ const FILES = [
   './img/mf.jpg',
   './img/nr-sq.jpg',
   './img/nr.jpg',
+  './img/pa6-sq.jpg',
+  './img/pa6.jpg',
+  './img/pa66-sq.jpg',
+  './img/pa66.jpg',
   './img/par-sq.jpg',
   './img/par.jpg',
+  './img/pbt-sq.jpg',
+  './img/pbt.jpg',
+  './img/pc-sq.jpg',
+  './img/pc.jpg',
   './img/pctfe-sq.jpg',
   './img/pctfe.jpg',
   './img/pdap-sq.jpg',
@@ -60,14 +70,22 @@ const FILES = [
   './img/peek.jpg',
   './img/pei-sq.jpg',
   './img/pei.jpg',
+  './img/pet-sq.jpg',
+  './img/pet.jpg',
   './img/pf-sq.jpg',
   './img/pf.jpg',
   './img/pi-sq.jpg',
   './img/pi.jpg',
   './img/pla-sq.jpg',
   './img/pla.jpg',
+  './img/pmma-sq.jpg',
+  './img/pmma.jpg',
+  './img/pom-sq.jpg',
+  './img/pom.jpg',
   './img/pp-sq.jpg',
   './img/pp.jpg',
+  './img/ppe-sq.jpg',
+  './img/ppe.jpg',
   './img/ps-sq.jpg',
   './img/ps.jpg',
   './img/psu-sq.jpg',
@@ -80,6 +98,8 @@ const FILES = [
   './img/pvac.jpg',
   './img/pvc-sq.jpg',
   './img/pvc.jpg',
+  './img/san-sq.jpg',
+  './img/san.jpg',
   './img/sbr-sq.jpg',
   './img/sbr.jpg',
   './img/si-sq.jpg',

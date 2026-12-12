@@ -9,11 +9,13 @@ An illustrated atlas of 50 polymers for Paolo's Arcade: history, uses, full and 
 - **Timeline**, **Compare** (Ashby-style bubble chart + ranking), **Recycle** (codes 1–7, thermoplastics vs thermosets, ISO marking, recycling routes).
 
 ## What it uses from the internet
+With all 50 images bundled, the app needs the internet only for the web fonts and GoatCounter. The Commons/Wikipedia photo search below is kept as a fallback for materials not in `LOCAL_PICS` (none at the moment).
+
 - **Wikimedia Commons API** (`commons.wikimedia.org/w/api.php`, keyless, CORS via `origin=*`): a title search per material, falling back to the images on its English Wikipedia article (terms in `PHOTO_TERMS` in `data.js`). The app drops diagrams, structures, people and "all sorts of plastics" pictures, prefers pellets/sheets/samples, and keeps the best 1–2. Result cached 90 days per material in `localStorage` (`atlas-of-plastic:ph2:<id>`). Photos load from `upload.wikimedia.org`, credited under each picture. The service worker keeps them in their own cache (`atlas-of-plastic-photos`, up to 160 images, kept across updates), and after the first open the app quietly fetches every material's thumbnail in the background (skipped in data-saver mode), so the atlas shows its photos offline.
 - **Google Fonts**: Barlow, Barlow Condensed, IBM Plex Mono (system fonts as fallback).
 - **GoatCounter** visitor counter.
 
-40 materials (listed in `LOCAL_PICS`) use AI-generated sample images supplied by Paolo, hosted in `img/` and captioned "AI-generated image, not a photograph"; titles and fake product labels were cropped out. Plastics without a usable photo show a drawn illustration of the material sample (granules, sheet, film, foam, fibre, pipe, rubber, liquid) in its natural colour, from `illus.js` (`LOOK` table), labelled as an illustration. Known good files can be pinned per material in `PHOTO_PIN`.
+All 50 materials (listed in `LOCAL_PICS`) use AI-generated sample images supplied by Paolo, hosted in `img/` and captioned "AI-generated image, not a photograph"; titles and fake product labels were cropped out. Plastics without a usable photo show a drawn illustration of the material sample (granules, sheet, film, foam, fibre, pipe, rubber, liquid) in its natural colour, from `illus.js` (`LOOK` table), labelled as an illustration. Known good files can be pinned per material in `PHOTO_PIN`.
 
 All text and data are in `data.js` and work offline once installed, together with every photo already loaded.
 
