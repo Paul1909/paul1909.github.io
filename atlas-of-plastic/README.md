@@ -13,6 +13,8 @@ An illustrated atlas of 50 polymers for Paolo's Arcade: history, uses, full and 
 - **Google Fonts**: Barlow, Barlow Condensed, IBM Plex Mono (system fonts as fallback).
 - **GoatCounter** visitor counter.
 
+Plastics without a usable photo show a drawn illustration of the material sample (granules, sheet, film, foam, fibre, pipe, rubber, liquid) in its natural colour, from `illus.js` (`LOOK` table), labelled as an illustration. Known good files can be pinned per material in `PHOTO_PIN`.
+
 All text and data are in `data.js` and work offline once installed, together with every photo already loaded.
 
 ## Install

@@ -1,4 +1,5 @@
-import { FAMILIES, PROPS, RATING, CODES, LEVELS, MILESTONES, MATERIALS, PHOTO_TERMS, PHOTO_AVOID } from './data.js';
+import { FAMILIES, PROPS, RATING, CODES, LEVELS, MILESTONES, MATERIALS, PHOTO_TERMS, PHOTO_AVOID, PHOTO_PIN } from './data.js';
+import { illusURL, illusCaption } from './illus.js';
 import { makeRound, LEVEL_INFO } from './quiz.js';
 
 if ('serviceWorker' in navigator) {
@@ -65,9 +66,9 @@ function codeSVG(code, size = 22, color = 'currentColor', label = false) {
 // Material preview: the photo when we have one, otherwise a swatch that looks like the material (clear / frosted / solid)
 function slotHTML(m, code = true) {
   const pics = cachedPhotos(m.id);
-  const img = pics && pics[0] ? `<img src="${esc(pics[0].thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
+  const img = pics && pics[0] ? `<img class="pic" src="${esc(pics[0].thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
   const rc = code && m.recycle.code ? `<span class="rc">${codeSVG(m.recycle.code, 18)}</span>` : '';
-  return `<span class="ph ${optClass(m)}" data-ph="${m.id}" style="--c:${famColor(m)}"><span class="sw">${esc(m.abbr)}</span>${img}${rc}</span>`;
+  return `<span class="ph ${optClass(m)}" data-ph="${m.id}" style="--c:${famColor(m)}"><img class="il" src="${illusURL(m)}" alt="" loading="lazy">${img}${rc}</span>`;
 }
 function tileHTML(m) {
   return `<button class="tile" style="--c:${famColor(m)}" data-open="${m.id}" aria-label="${esc(m.name)}">
@@ -88,11 +89,11 @@ const photoMem = {}, photoErr = {}, pendingPh = new Set(), phQueue = [];
 let phActive = 0;
 function cachedPhotos(id) {
   if (photoMem[id]) return photoMem[id];
-  const h = store.get('ph2:' + id);
+  const h = store.get('ph3:' + id);
   if (h && Date.now() - h.t < (h.d.length ? PHOTO_TTL : 864e5)) return (photoMem[id] = h.d);
   return null;
 }
-function savePhotos(id, d) { photoMem[id] = d; store.set('ph2:' + id, { t: Date.now(), d }); }
+function savePhotos(id, d) { photoMem[id] = d; store.set('ph3:' + id, { t: Date.now(), d }); }
 function wantPhotos(id) {
   if (cachedPhotos(id) || pendingPh.has(id) || !navigator.onLine) return;
   pendingPh.add(id); phQueue.push(id); pumpPhotos();
@@ -135,10 +136,19 @@ function pickPics(m, pages) {
 async function fetchPhotos(m) {
   const terms = PHOTO_TERMS[m.id] || [m.name];
   let pics = [], errs = [];
-  try {
+  const pins = PHOTO_PIN[m.id] || [];
+  if (pins.length) try {
+    const j = await apiJSON(COMMONS, { action: 'query', titles: pins.map(f => 'File:' + f).join('|'), prop: 'imageinfo', iiprop: 'url|size|mime', iiurlwidth: '330' });
+    for (const p of j.query?.pages || []) {
+      const ii = p.imageinfo?.[0]; if (!ii) continue;
+      const thumb = ii.thumburl || ii.url, file = p.title.replace(/^File:/, '');
+      pics.push({ score: 100 - pins.indexOf(pins.find(f => f.replace(/_/g, ' ') === file) || file), file, thumb, big: ii.width >= 960 && /\/330px-/.test(thumb) ? thumb.replace('/330px-', '/960px-') : ii.url });
+    }
+  } catch {}
+  if (pics.length < 2) try {
     const j = await apiJSON(COMMONS, { action: 'query', generator: 'search', gsrnamespace: '6', gsrlimit: '30',
       gsrsearch: terms.map(t => `intitle:"${t}"`).join(' OR '), prop: 'imageinfo', iiprop: 'url|size|mime', iiurlwidth: '330' });
-    pics = pickPics(m, j.query?.pages || []);
+    for (const p of pickPics(m, j.query?.pages || [])) if (!pics.some(q => q.file === p.file)) pics.push(p);
   } catch (e) { errs.push('Commons: ' + (e.name === 'TimeoutError' ? 'timed out' : e.message)); }
   if (pics.length < 2) {
     try {
@@ -167,8 +177,8 @@ async function fetchCredits(m) {
 function applyPhotos(id) {
   const pics = cachedPhotos(id);
   if (pics && pics[0]) for (const el of document.querySelectorAll(`[data-ph="${id}"]`)) {
-    if (el.querySelector('img')) continue;
-    const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.onerror = () => img.remove(); img.src = pics[0].thumb;
+    if (el.querySelector('img.pic')) continue;
+    const img = new Image(); img.className = 'pic'; img.alt = ''; img.referrerPolicy = 'no-referrer'; img.onerror = () => img.remove(); img.src = pics[0].thumb;
     el.insertBefore(img, el.querySelector('.rc'));
   }
   if (current && current.id === id) { renderGallery(current); recap = buildRecap(current); }
@@ -178,7 +188,7 @@ const phObserver = 'IntersectionObserver' in window ? new IntersectionObserver(e
 }, { rootMargin: '300px' }) : null;
 function hydrate(root = document) {
   for (const el of root.querySelectorAll('[data-ph]')) {
-    if (el.querySelector('img')) continue;
+    if (el.querySelector('img.pic')) continue;
     if (cachedPhotos(el.dataset.ph)) applyPhotos(el.dataset.ph);
     else if (phObserver) phObserver.observe(el); else wantPhotos(el.dataset.ph);
   }
@@ -475,13 +485,13 @@ sheet.addEventListener('scroll', () => { const b = $('#sbar'); if (b) b.classLis
 function renderGallery(m) {
   const g = $('#gallery'); if (!g || current !== m) return;
   const pics = cachedPhotos(m.id);
-  const swatch = note => `<div class="ph gal-ph ${optClass(m)}" style="--c:${famColor(m)}"><span class="sw">${esc(m.abbr)}</span></div>${note ? `<div class="gal-note">${note}</div>` : ''}`;
+  const swatch = note => `<div class="gal-ph gal-il"><img src="${illusURL(m)}" alt="${esc(illusCaption(m))}"></div><div class="gal-cap">${esc(illusCaption(m))}${note ? `<br>${note}` : ''}</div>`;
   if (!pics) {
-    if (!navigator.onLine) { g.innerHTML = swatch('No photo saved for this one yet. It loads next time you are online.'); return; }
+    if (!navigator.onLine) { g.innerHTML = swatch('The photo loads next time you are online.'); return; }
     if (photoErr[m.id]) { g.innerHTML = swatch(`Couldn't load the photos (${esc(photoErr[m.id])}). <button class="pill" id="picRetry">Retry</button>`); $('#picRetry').addEventListener('click', () => { delete photoErr[m.id]; renderGallery(m); wantPhotos(m.id); }); return; }
     g.innerHTML = '<div class="gal-ph shimmer"></div>'; return;
   }
-  if (!pics.length) { g.innerHTML = swatch(''); return; }
+  if (!pics.length) { g.innerHTML = swatch('No photo of this plastic found yet.'); return; }
   fetchCredits(m);
   g.innerHTML = `<div class="gal-track" id="galTrack">${pics.map(p => `<div class="gal-item"><img src="${esc(p.big)}" data-small="${esc(p.thumb)}" alt="${esc(p.desc || p.file)}" referrerpolicy="no-referrer"></div>`).join('')}</div>
     ${pics.length > 1 ? `<div class="gal-dots">${pics.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
@@ -495,7 +505,7 @@ function renderGallery(m) {
   };
   setCap(0);
   track.addEventListener('scroll', () => setCap(Math.round(track.scrollLeft / track.clientWidth)), { passive: true });
-  for (const img of track.querySelectorAll('img')) img.addEventListener('error', () => { if (img.dataset.small && img.src !== img.dataset.small) { img.src = img.dataset.small; return; } const it = img.closest('.gal-item'); if (track.children.length > 1) it.remove(); else g.innerHTML = swatch(''); });
+  for (const img of track.querySelectorAll('img')) img.addEventListener('error', () => { if (img.dataset.small && img.src !== img.dataset.small) { img.src = img.dataset.small; return; } const it = img.closest('.gal-item'); if (track.children.length > 1) it.remove(); else g.innerHTML = swatch('No photo of this plastic found yet.'); });
 }
 
 // ---------- Timeline ----------
@@ -799,6 +809,7 @@ async function buildRecap(m) {
   const pics = cachedPhotos(m.id);
   let photo = null;
   if (pics && pics[0]) photo = await loadImg(pics[0].big).catch(() => null);
+  if (!photo) photo = await loadImg(illusURL(m)).catch(() => null);
   try { return await drawRecap(m, photo); } catch { return drawRecap(m, null); }   // a photo without CORS taints the canvas: fall back to the swatch
 }
 async function drawRecap(m, photo) {

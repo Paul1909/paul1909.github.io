@@ -755,6 +755,10 @@ export const PHOTO_TERMS = {
   'cs': ['galalith', 'casein plastic', 'erinoid'],
   'pla': ['polylactic acid', 'PLA filament', 'polylactide'],
 };
+// Known Commons files of the material itself, tried before the search.
+export const PHOTO_PIN = {
+  'pet': ['Preforma in PET.JPG', 'Pet plastic crystallisation.jpg'],
+};
 // Extra words that rule a result out for one material (e.g. foam for solid polystyrene).
 export const PHOTO_AVOID = {
   'ps': 'expand|foam|styro|EPS', 'pe-ld': 'HDPE|high.density', 'pe-hd': 'LDPE|low.density', 'pa66': 'nylon 6[^,6]|PA ?6[^6,]|stocking|tights|parachute', 'pa6': '66|6,6',
