@@ -250,7 +250,13 @@ function matches(m, q) {
   const hay = [m.abbr, m.alt, m.name, m.trade.join(' '), m.apps.join(' '), m.hook, m.who, String(m.year), FAMILIES[m.family].name].join(' ').toLowerCase();
   return q.split(/\s+/).every(w => hay.includes(w));
 }
+let navIds = null;   // order of the atlas as currently shown (filter + sort), used for previous/next and swipes
 function drawAtlasList() {
+  drawAtlasListInner();
+  const ids = [...$('#atlasList').querySelectorAll('[data-open]')].map(e => e.dataset.open);
+  navIds = ids.length ? ids : null;
+}
+function drawAtlasListInner() {
   const list = MATERIALS.filter(m => (atlasState.fam === 'all' || m.family === atlasState.fam) && matches(m, atlasState.q));
   const box = $('#atlasList');
   if (!list.length) { box.innerHTML = `<p class="empty">Nothing found for “${esc(atlasState.q)}”.</p>`; return; }
@@ -279,6 +285,11 @@ function drawAtlasList() {
 }
 
 // ---------- Detail card ----------
+function neighbour(m, dir) {
+  const ids = navIds && navIds.includes(m.id) ? navIds : MATERIALS.map(x => x.id);
+  const i = ids.indexOf(m.id);
+  return byId[ids[(i + dir + ids.length) % ids.length]];
+}
 const sheet = $('#sheet');
 let current = null, recap = null, sheetOpen = false;
 function openMaterial(id, push = true) {
@@ -312,14 +323,32 @@ function rangeOf(key) {
   const vals = MATERIALS.flatMap(m => { const v = m.props?.[key]; return Array.isArray(v) ? v.filter(isNum) : isNum(v) ? [v] : []; }).filter(x => !P.log || x > 0);
   return [Math.min(...vals), Math.max(...vals)];
 }
-const RANGES = {};
-for (const k of Object.keys(PROPS)) if (PROPS[k].chart) RANGES[k] = rangeOf(k);
+const NOT_IN_AVG = new Set(['aramid', 'eps', 'pur']);
+const inAvg = m => m.family !== 'elastomer' && !NOT_IN_AVG.has(m.id);
+const AVG_N = MATERIALS.filter(inAvg).length;
+const RANGES = {}, AVG = {};
+for (const k of Object.keys(PROPS)) if (PROPS[k].chart) {
+  RANGES[k] = rangeOf(k);
+  // Average over the solid plastics with a value (rubbers, foams and fibres left out). Geometric mean on log-scale properties.
+  const xs = MATERIALS.filter(inAvg).map(m => numOf(m.props?.[k], PROPS[k].log)).filter(x => isFinite(x) && (!PROPS[k].log || x > 0));
+  if (xs.length >= 5) AVG[k] = { v: PROPS[k].log ? Math.exp(xs.reduce((a, x) => a + Math.log(x), 0) / xs.length) : xs.reduce((a, x) => a + x, 0) / xs.length, n: xs.length };
+}
+function vsAvg(key, v) {
+  const A = AVG[key], P = PROPS[key]; if (!A) return '';
+  const x = numOf(v, P.log); if (!isFinite(x)) return '';
+  let d;
+  if (P.unit === '°C') { const diff = Math.round(x - A.v); d = Math.abs(diff) < 5 ? '≈ same' : `${diff > 0 ? '▲ +' : '▼ −'}${Math.abs(diff)} °C`; }
+  else { const r = x / A.v; d = r > 0.87 && r < 1.15 ? '≈ same' : r >= 1 ? `▲ ${fmtR(r)}× avg` : `▼ ${fmtR(1 / r)}× lower`; }
+  return `<small class="avg">avg ${fmtN(A.v)}${P.unit === '°C' ? ' °C' : P.unit === '%' ? ' %' : ''} · ${d}</small>`;
+}
+const fmtR = r => r >= 10 ? String(Math.round(r)) : String(Math.round(r * 10) / 10);
 function barHTML(key, v) {
   const P = PROPS[key]; if (!P.chart) return '';
   const [lo, hi] = RANGES[key];
   const pos = x => { const t = P.log ? (Math.log(x) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)) : (x - lo) / (hi - lo); return Math.max(0, Math.min(1, t)) * 100; };
-  if (isNum(v) && (!P.log || v > 0)) return `<div class="bar" title="Position among all ${MATERIALS.length} plastics"><i style="left:${pos(v)}%"></i></div>`;
-  if (Array.isArray(v) && v.every(isNum) && (!P.log || v[0] > 0)) { const a = pos(v[0]), b = pos(v[1]); return `<div class="bar"><i style="left:${a}%;width:calc(${b - a}% + 10px)"></i></div>`; }
+  const avg = AVG[key] ? `<b style="left:${pos(AVG[key].v)}%"></b>` : '';
+  if (isNum(v) && (!P.log || v > 0)) return `<div class="bar">${avg}<i style="left:${pos(v)}%"></i></div>`;
+  if (Array.isArray(v) && v.every(isNum) && (!P.log || v[0] > 0)) { const a = pos(v[0]), b = pos(v[1]); return `<div class="bar">${avg}<i style="left:${a}%;width:calc(${b - a}% + 10px)"></i></div>`; }
   return '';
 }
 const RC = { E: '#2f9e44', G: '#74b816', F: '#e0a800', P: '#e8750a', D: '#e8750a', X: '#d6453d' };
@@ -331,12 +360,12 @@ function ratingsHTML(obj, labels) {
 }
 function renderSheet(m) {
   const F = FAMILIES[m.family], c = F.color, L = LEVELS[m.recycle.level];
-  const idx = MATERIALS.indexOf(m), prev = MATERIALS[(idx - 1 + MATERIALS.length) % MATERIALS.length], next = MATERIALS[(idx + 1) % MATERIALS.length];
+  const [prev, next] = [neighbour(m, -1), neighbour(m, 1)];
   const rows = Object.keys(PROPS).filter(k => m.props && m.props[k] !== undefined).map(k => {
     const P = PROPS[k]; const v = m.props[k];
     const label = k === 'tm' && /amorphous/.test(m.structure) && (isNum(v) || Array.isArray(v)) ? 'Flow / processing range' : P.label;
     const val = typeof v === 'string' ? v : fmtV(v) + (P.unit === '°C' ? ' °C' : P.unit === '%' ? ' %' : '');
-    return `<tr><td class="k">${esc(label)}${P.unit && P.unit !== '°C' && P.unit !== '%' ? `<small>${esc(P.unit)}</small>` : ''}</td><td class="b">${barHTML(k, v)}</td><td class="v">${esc(val)}</td></tr>`;
+    return `<tr><td class="k">${esc(label)}${P.unit && P.unit !== '°C' && P.unit !== '%' ? `<small>${esc(P.unit)}</small>` : ''}</td><td class="b">${barHTML(k, v)}</td><td class="v">${esc(val)}${m.id === 'aramid' || m.id === 'eps' ? '' : vsAvg(k, v)}</td></tr>`;
   }).join('');
   const codeColor = m.recycle.code ? L.color : 'var(--muted)';
   const navBtn = (o, cls, label) => `<button data-open="${o.id}" class="${cls}">${slotHTML(o, false)}<span><small>${label}</small><b>${esc(o.abbr)}</b></span></button>`;
@@ -352,7 +381,7 @@ function renderSheet(m) {
     <div class="d-head">
       <div class="d-fam">${F.name}</div>
       <h2 class="d-name">${esc(m.name)}</h2>
-      <div class="d-alt">${esc(m.abbr)}${m.alt ? ' · ' + esc(m.alt) : ''}</div>
+      <div class="d-alt">${esc(m.abbr)}${m.alt && m.alt.toLowerCase() !== m.name.toLowerCase() ? ' · ' + esc(m.alt) : ''}</div>
     </div>
     ${m.trade.length ? `<div class="trade" aria-label="Trade names">${m.trade.map(t => `<span${/\(|Nylon|Polyester|Rayon|Viscose|Celluloid|SMR|Crepe|Ebonite/.test(t) ? ' class="plain"' : ''}>${esc(t)}</span>`).join('')}</div>` : ''}
     <p class="hook">${esc(m.hook)}</p>
@@ -385,6 +414,7 @@ function renderSheet(m) {
     </div>
 
     <h3 class="sec">Engineering data</h3>
+    <p class="note" style="margin:0 0 4px">Dot = this plastic · grey line = average of the ${AVG_N} solid plastics in the atlas (rubbers, foams and fibres left out; geometric mean for stiffness, strength, elongation, toughness and permeability).</p>
     <table class="data"><tbody>${rows}</tbody></table>
     ${m.note ? `<p class="note">ⓘ ${esc(m.note)}</p>` : ''}
 
@@ -411,6 +441,42 @@ function renderSheet(m) {
   $('#shareMat').addEventListener('click', share);
   $('#shareMat2').addEventListener('click', share);
 }
+// Swipe left / right on a card for the next / previous plastic (not on the photos, which swipe on their own)
+let sw = null;
+sheet.addEventListener('touchstart', e => {
+  if (!sheetOpen || e.touches.length !== 1) return;
+  const t = e.touches[0];
+  if (t.clientX < 24 || t.clientX > innerWidth - 24) return;   // leave the screen edges to the system back gesture
+  if (e.target.closest('.gal-track, .formula, .trade, input, select, a')) return;
+  sw = { x: t.clientX, y: t.clientY, t: Date.now(), lock: null, el: $('.sheet-in', sheet) };
+}, { passive: true });
+sheet.addEventListener('touchmove', e => {
+  if (!sw) return;
+  const t = e.touches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y;
+  if (!sw.lock && Math.hypot(dx, dy) > 10) sw.lock = Math.abs(dx) > Math.abs(dy) * 1.4 ? 'x' : 'y';
+  if (sw.lock === 'x' && sw.el) { sw.el.style.transform = `translateX(${dx * 0.45}px)`; sw.el.style.opacity = String(1 - Math.min(Math.abs(dx) / 700, 0.4)); }
+}, { passive: true });
+function endSwipe(e) {
+  if (!sw) return;
+  const s0 = sw; sw = null;
+  const t = e.changedTouches?.[0], dx = t ? t.clientX - s0.x : 0;
+  const reset = () => { if (s0.el) { s0.el.style.transition = 'transform .18s, opacity .18s'; s0.el.style.transform = ''; s0.el.style.opacity = ''; setTimeout(() => { if (s0.el) s0.el.style.transition = ''; }, 200); } };
+  if (s0.lock === 'x' && Math.abs(dx) > 70 && Date.now() - s0.t < 900) slideTo(dx < 0 ? 1 : -1, s0.el); else reset();
+}
+sheet.addEventListener('touchend', endSwipe, { passive: true });
+sheet.addEventListener('touchcancel', endSwipe, { passive: true });
+function slideTo(dir, el) {
+  if (!current) return;
+  const next = neighbour(current, dir);
+  const out = el ? el.animate([{ transform: el.style.transform || 'none', opacity: el.style.opacity || 1 }, { transform: `translateX(${-dir * 40}%)`, opacity: 0 }], { duration: 140, easing: 'ease-in', fill: 'forwards' }) : null;
+  const done = () => {
+    openMaterial(next.id);
+    const nin = $('.sheet-in', sheet);
+    nin?.animate([{ transform: `translateX(${dir * 40}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
+  };
+  if (out) out.onfinish = done; else done();
+}
+addEventListener('keydown', e => { if (sheetOpen && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) slideTo(e.key === 'ArrowRight' ? 1 : -1); });
 sheet.addEventListener('scroll', () => { const b = $('#sbar'); if (b) b.classList.toggle('scrolled', sheet.scrollTop > 260); }, { passive: true });
 
 // Up to two photos of the material, credited; a swatch when there are none (or no signal)
