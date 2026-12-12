@@ -15,7 +15,7 @@ With all 50 images bundled, the app needs the internet only for the web fonts an
 - **Google Fonts**: Barlow, Barlow Condensed, IBM Plex Mono (system fonts as fallback).
 - **GoatCounter** visitor counter.
 
-All 50 materials (listed in `LOCAL_PICS`) use AI-generated sample images supplied by Paolo, hosted in `img/` and captioned "AI-generated image, not a photograph"; titles and fake product labels were cropped out. Plastics without a usable photo show a drawn illustration of the material sample (granules, sheet, film, foam, fibre, pipe, rubber, liquid) in its natural colour, from `illus.js` (`LOOK` table), labelled as an illustration. Known good files can be pinned per material in `PHOTO_PIN`.
+All 50 materials (listed in `LOCAL_PICS`) use AI-generated sample images supplied by Paolo, hosted in `img/`; titles and fake product labels were cropped out. Plastics without a usable photo show a drawn illustration of the material sample (granules, sheet, film, foam, fibre, pipe, rubber, liquid) in its natural colour, from `illus.js` (`LOOK` table), labelled as an illustration. Known good files can be pinned per material in `PHOTO_PIN`.
 
 All text and data are in `data.js` and work offline once installed, together with every photo already loaded.
 

@@ -500,7 +500,7 @@ function renderGallery(m) {
   const track = $('#galTrack'), cap = $('#galCap'), dots = g.querySelectorAll('.gal-dots i');
   const setCap = i => {
     const p = pics[i]; if (!p) return;
-    if (p.local) { cap.innerHTML = `${esc(p.desc)}<br>AI-generated image, not a photograph`; dots.forEach((d, j) => d.classList.toggle('on', j === i)); return; }
+    if (p.local) { cap.hidden = true; dots.forEach((d, j) => d.classList.toggle('on', j === i)); return; }
     const page = 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(p.file.replace(/ /g, '_'));
     cap.innerHTML = `${esc(p.desc || p.file.replace(/\.[a-z0-9]+$/i, '').replace(/_/g, ' '))}<br><a href="${page}" target="_blank" rel="noopener">${esc(p.by || 'Wikimedia Commons')}${p.lic ? ' · ' + esc(p.lic) : ''}</a>`;
     dots.forEach((d, j) => d.classList.toggle('on', j === i));

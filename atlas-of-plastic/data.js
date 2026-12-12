@@ -756,7 +756,7 @@ export const PHOTO_TERMS = {
   'pla': ['polylactic acid', 'PLA filament', 'polylactide'],
 };
 // Materials with an AI-generated sample image hosted in img/ (50 of 50) (<id>.jpg 4:3 for the card, <id>-sq.jpg for tiles).
-// Shown instead of searching Commons, captioned as AI-generated.
+// Shown instead of searching Commons.
 export const LOCAL_PICS = ['pla', 'cs', 'cellophane', 'cp', 'cab', 'ca', 'cn', 'nr', 'cr', 'sbr', 'tpu', 'tpe', 'alkyd', 'si', 'pur', 'up', 'ep', 'pdap', 'mf', 'uf', 'pf', 'ptfe', 'fep', 'etfe', 'pctfe', 'aramid', 'peek', 'pi', 'pei', 'par', 'psu', 'pvac', 'hips', 'eps', 'ps', 'pvc', 'pp', 'pe-x', 'pe-hd', 'pe-ld', 'abs', 'san', 'pmma', 'pa6', 'pa66', 'pc', 'pet', 'pbt', 'pom', 'ppe'];
 // Known Commons files of the material itself, tried before the search.
 export const PHOTO_PIN = {
