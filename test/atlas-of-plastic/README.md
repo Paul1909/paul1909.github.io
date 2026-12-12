@@ -9,7 +9,7 @@ An illustrated atlas of 50 polymers for Paolo's Arcade: history, uses, full and 
 
 ## What it uses from the internet
 - **Wikimedia Commons API** (`commons.wikimedia.org/w/api.php`, keyless, CORS via `origin=*`): a title search per material, falling back to the images on its English Wikipedia article (terms in `PHOTO_TERMS` in `data.js`). The app drops diagrams, structures, people and "all sorts of plastics" pictures, prefers pellets/sheets/samples, and keeps the best 1–2. Result cached 90 days per material in `localStorage` (`atlas-of-plastic:ph2:<id>`). Photos load from `upload.wikimedia.org`, credited under each picture. The service worker keeps them in their own cache (`atlas-of-plastic-photos`, up to 160 images, kept across updates), and after the first open the app quietly fetches every material's thumbnail in the background (skipped in data-saver mode), so the atlas shows its photos offline.
-- **Google Fonts**: Fraunces, IBM Plex Sans, IBM Plex Mono (system fonts as fallback).
+- **Google Fonts**: Barlow, Barlow Condensed, IBM Plex Mono (system fonts as fallback).
 - **GoatCounter** visitor counter.
 
 All text and data are in `data.js` and work offline once installed, together with every photo already loaded.

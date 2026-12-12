@@ -342,7 +342,7 @@ function barHTML(key, v) {
   if (Array.isArray(v) && v.every(isNum) && (!P.log || v[0] > 0)) { const a = pos(v[0]), b = pos(v[1]); return `<div class="bar">${avg}<i style="left:${a}%;width:calc(${b - a}% + 10px)"></i></div>`; }
   return '';
 }
-const RC = { E: '#2f9e44', G: '#74b816', F: '#e0a800', P: '#e8750a', D: '#e8750a', X: '#d6453d' };
+const RC = { E: '#1f7a35', G: '#5c8a00', F: '#b38600', P: '#b04a00', D: '#b04a00', X: '#b3261e' };
 function ratingsHTML(obj, labels) {
   return `<div class="ratings">${Object.entries(labels).filter(([k]) => obj[k] && obj[k] !== '-').map(([k, t]) => {
     const v = obj[k]; const txt = RATING[v] || v;
@@ -414,8 +414,8 @@ function renderSheet(m) {
 
     <h3 class="sec">Strengths & weaknesses</h3>
     <div class="pc">
-      <div><h4 style="color:#2f9e44">＋ Strengths</h4><ul>${m.pros.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
-      <div><h4 style="color:#d6453d">－ Weaknesses</h4><ul>${m.cons.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
+      <div><h4 style="color:#1f7a35">＋ Strengths</h4><ul>${m.pros.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
+      <div><h4 style="color:#b3261e">－ Weaknesses</h4><ul>${m.cons.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
     </div>
 
     <h3 class="sec">Chemistry</h3>
@@ -590,10 +590,10 @@ function drawChart() {
   const sy = v => H - mb - (Y.log ? (Math.log(v) - Math.log(yl)) / (Math.log(yh) - Math.log(yl)) : (v - yl) / (yh - yl)) * (H - mt - mb);
   const xt = X.log ? logTicks(xl, xh) : niceTicks(xl, xh), yt = Y.log ? logTicks(yl, yh) : niceTicks(yl, yh, 6);
   let g = '';
-  for (const t of xt) g += `<line x1="${sx(t)}" x2="${sx(t)}" y1="${mt}" y2="${H - mb}" stroke="#ebe7de" stroke-width="1"/><text x="${sx(t)}" y="${H - mb + 14}" fill="#8b929c" font-size="10" text-anchor="middle">${fmtN(t)}</text>`;
-  for (const t of yt) g += `<line x1="${ml}" x2="${W - mr}" y1="${sy(t)}" y2="${sy(t)}" stroke="#ebe7de" stroke-width="1"/><text x="${ml - 5}" y="${sy(t) + 3}" fill="#8b929c" font-size="10" text-anchor="end">${fmtN(t)}</text>`;
-  g += `<text x="${(ml + W - mr) / 2}" y="${H - 6}" fill="#5d6673" font-size="11" text-anchor="middle" font-weight="700">${esc(X.short)} (${esc(X.unit)})${X.log ? ' · log' : ''}</text>`;
-  g += `<text transform="translate(11 ${(mt + H - mb) / 2}) rotate(-90)" fill="#5d6673" font-size="11" text-anchor="middle" font-weight="700">${esc(Y.short)} (${esc(Y.unit)})${Y.log ? ' · log' : ''}</text>`;
+  for (const t of xt) g += `<line x1="${sx(t)}" x2="${sx(t)}" y1="${mt}" y2="${H - mb}" stroke="#e3e7ec" stroke-width="1"/><text x="${sx(t)}" y="${H - mb + 14}" fill="#5f6875" font-size="10" text-anchor="middle">${fmtN(t)}</text>`;
+  for (const t of yt) g += `<line x1="${ml}" x2="${W - mr}" y1="${sy(t)}" y2="${sy(t)}" stroke="#e3e7ec" stroke-width="1"/><text x="${ml - 5}" y="${sy(t) + 3}" fill="#5f6875" font-size="10" text-anchor="end">${fmtN(t)}</text>`;
+  g += `<text x="${(ml + W - mr) / 2}" y="${H - 6}" fill="#3f4752" font-size="11" text-anchor="middle" font-weight="700">${esc(X.short)} (${esc(X.unit)})${X.log ? ' · log' : ''}</text>`;
+  g += `<text transform="translate(11 ${(mt + H - mb) / 2}) rotate(-90)" fill="#3f4752" font-size="11" text-anchor="middle" font-weight="700">${esc(Y.short)} (${esc(Y.unit)})${Y.log ? ' · log' : ''}</text>`;
   // bubbles: big ranges first so small ones stay tappable on top
   const shapes = pts.map(p => {
     const cx = (sx(p.x0) + sx(p.x1)) / 2, cy = (sy(p.y0) + sy(p.y1)) / 2;
@@ -603,7 +603,7 @@ function drawChart() {
   let s = '';
   for (const p of shapes) {
     const c = famColor(p.m), on = cmp.sel === p.m.id;
-    s += `<g data-pt="${p.m.id}" style="cursor:pointer"><ellipse cx="${p.cx}" cy="${p.cy}" rx="${p.rx}" ry="${p.ry}" fill="${c}" fill-opacity="${on ? .65 : .25}" stroke="${on ? '#1c2026' : c}" stroke-width="${on ? 2.5 : 1.3}"/></g>`;
+    s += `<g data-pt="${p.m.id}" style="cursor:pointer"><ellipse cx="${p.cx}" cy="${p.cy}" rx="${p.rx}" ry="${p.ry}" fill="${c}" fill-opacity="${on ? .65 : .25}" stroke="${on ? '#0e1116' : c}" stroke-width="${on ? 2.5 : 1.3}"/></g>`;
   }
   // labels: selected first, then small bubbles; skip any label that would overlap one already placed
   const placed = [];
@@ -613,7 +613,7 @@ function drawChart() {
     const ly = p.cy - Math.min(p.ry, 40) - 3, box = [p.cx - w / 2, ly - h + 2, p.cx + w / 2, ly + 2];
     if (!on && placed.some(q => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
     placed.push(box);
-    s += `<text x="${p.cx}" y="${ly}" fill="${on ? '#1c2026' : famColor(p.m)}" font-size="${fsz}" font-weight="700" text-anchor="middle" pointer-events="none" paint-order="stroke" stroke="#ffffff" stroke-width="3">${esc(p.m.abbr)}</text>`;
+    s += `<text x="${p.cx}" y="${ly}" fill="${on ? '#0e1116' : famColor(p.m)}" font-size="${fsz}" font-weight="700" text-anchor="middle" pointer-events="none" paint-order="stroke" stroke="#ffffff" stroke-width="3">${esc(p.m.abbr)}</text>`;
   }
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(Y.short)} against ${esc(X.short)}"><rect x="0" y="0" width="${W}" height="${H}" fill="transparent" data-bg="1"/>${g}${s}</svg>`;
   box.querySelector('svg').addEventListener('click', e => {
@@ -708,11 +708,11 @@ async function buildRecap(m) {
   try { return await drawRecap(m, photo); } catch { return drawRecap(m, null); }   // a photo without CORS taints the canvas: fall back to the swatch
 }
 async function drawRecap(m, photo) {
-  try { await Promise.all(['700 80px Fraunces', '500 40px Fraunces', '700 60px "IBM Plex Mono"', '400 30px "IBM Plex Sans"', '600 30px "IBM Plex Sans"'].map(f => document.fonts.load(f))); } catch {}
+  try { await Promise.all(['700 80px "Barlow Condensed"', '600 40px "Barlow Condensed"', '700 60px "IBM Plex Mono"', '400 30px Barlow', '600 30px Barlow'].map(f => document.fonts.load(f))); } catch {}
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d'), col = famColor(m), F = FAMILIES[m.family];
-  x.fillStyle = '#f5f3ee'; x.fillRect(0, 0, W, H);
-  x.fillStyle = '#0d9488'; x.font = '700 30px "IBM Plex Mono", monospace'; x.fillText('ATLAS OF PLASTIC', 80, 110);
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#0b6e66'; x.font = '700 34px "Barlow Condensed", sans-serif'; x.fillText('ATLAS OF PLASTIC', 80, 110);
   x.fillStyle = col; x.font = '700 26px "IBM Plex Mono", monospace'; x.fillText(F.name.toUpperCase(), 80, 152);
   // photo (or swatch)
   const tx = 80, ty = 200, ts = 340, th = 360;
@@ -733,21 +733,21 @@ async function drawRecap(m, photo) {
   rrect(x, tx, ty, ts, th, 40); x.lineWidth = 3; x.strokeStyle = 'rgba(0,0,0,0.08)'; x.stroke();
   // names
   x.fillStyle = col; x.font = '700 40px "IBM Plex Mono", monospace'; x.fillText(`${m.abbr}  ·  ${m.year}`, 470, 250);
-  x.fillStyle = '#1c2026'; x.font = '700 60px Fraunces, Georgia, serif';
+  x.fillStyle = '#0e1116'; x.font = '700 70px "Barlow Condensed", sans-serif';
   let ny = 330; for (const l of wrapLines(x, m.name.replace(/ \(.*\)$/, ''), W - 470 - 70).slice(0, 4)) { x.fillText(l, 470, ny); ny += 68; }
-  if (m.trade.length) { x.fillStyle = '#5d6673'; x.font = '600 30px "IBM Plex Sans", sans-serif'; for (const l of wrapLines(x, 'aka ' + m.trade.slice(0, 4).map(t => t.replace(/ \(.*\)/, '')).join(' · '), W - 470 - 70).slice(0, 3)) { ny += 6; x.fillText(l, 470, ny); ny += 34; } }
+  if (m.trade.length) { x.fillStyle = '#3f4752'; x.font = '600 30px Barlow, sans-serif'; for (const l of wrapLines(x, 'aka ' + m.trade.slice(0, 4).map(t => t.replace(/ \(.*\)/, '')).join(' · '), W - 470 - 70).slice(0, 3)) { ny += 6; x.fillText(l, 470, ny); ny += 34; } }
   // hook
   let y = Math.max(650, ny + 60);
-  x.fillStyle = '#1c2026'; x.font = '500 44px Fraunces, Georgia, serif';
+  x.fillStyle = '#0e1116'; x.font = '600 48px "Barlow Condensed", sans-serif';
   for (const l of wrapLines(x, m.hook, W - 160).slice(0, 4)) { x.fillText(l, 80, y); y += 58; }
   // did you know
   y += 26;
-  x.font = '400 32px "IBM Plex Sans", sans-serif';
+  x.font = '400 32px Barlow, sans-serif';
   const facts = wrapLines(x, m.fact, W - 220).slice(0, Math.max(3, Math.floor((H - 200 - y - 90) / 44)));
   const boxH = 90 + facts.length * 44;
   rrect(x, 80, y, W - 160, boxH, 30); x.fillStyle = '#ffffff'; x.fill(); x.lineWidth = 3; x.strokeStyle = col; x.stroke();
   x.fillStyle = col; x.font = '700 26px "IBM Plex Mono", monospace'; x.fillText('DID YOU KNOW?', 112, y + 54);
-  x.fillStyle = '#1c2026'; x.font = '400 32px "IBM Plex Sans", sans-serif';
+  x.fillStyle = '#0e1116'; x.font = '400 32px Barlow, sans-serif';
   facts.forEach((l, i) => x.fillText(l, 112, y + 102 + i * 44));
   // footer
   const fy = H - 120;
@@ -755,9 +755,9 @@ async function drawRecap(m, photo) {
     const L = LEVELS[m.recycle.level]; x.strokeStyle = L.color; x.lineWidth = 7; x.lineJoin = 'round';
     x.beginPath(); x.moveTo(140, fy - 48); x.lineTo(180, fy + 22); x.lineTo(100, fy + 22); x.closePath(); x.stroke();
     x.fillStyle = L.color; x.font = '700 40px "IBM Plex Mono", monospace'; x.textAlign = 'center'; x.fillText(String(m.recycle.code), 140, fy + 12); x.textAlign = 'left';
-    x.font = '600 28px "IBM Plex Sans", sans-serif'; x.fillText(L.name, 210, fy);
+    x.font = '600 28px Barlow, sans-serif'; x.fillText(L.name, 210, fy);
   }
-  x.fillStyle = '#8b929c'; x.font = '500 26px "IBM Plex Mono", monospace';
+  x.fillStyle = '#5f6875'; x.font = '500 26px "IBM Plex Mono", monospace';
   x.fillText(APP_URL.replace(/^https?:\/\//, '') + '#' + m.id, 80, H - 50);
   return new Promise((res, rej) => { try { c.toBlob(b => b ? res(b) : rej(new Error('no blob')), 'image/png'); } catch (e) { rej(e); } });
 }

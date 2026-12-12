@@ -2,13 +2,13 @@
 // Numbers: plain number, or [low, high] for a range. Units are in PROPS.
 
 export const FAMILIES = {
-  commodity:   { name: 'Commodity plastics',       short: 'Commodity',     color: '#2b7fd4', blurb: 'Cheap, made by the million tonnes, everywhere around you: bags, bottles, pipes, packaging.' },
-  engineering: { name: 'Engineering plastics',     short: 'Engineering',   color: '#e08600', blurb: 'Tougher, stiffer and more heat-resistant. They replace metal in gears, housings and car parts.' },
-  highperf:    { name: 'High-performance plastics',short: 'High-perf.',    color: '#d6453d', blurb: 'Expensive specialists that keep their strength at 150–300 °C: aerospace, medicine, electronics.' },
-  fluoro:      { name: 'Fluoropolymers',           short: 'Fluoro',        color: '#7a52d6', blurb: 'Carbon chains armoured with fluorine: slippery, almost chemically indestructible, fire-resistant.' },
-  thermoset:   { name: 'Thermosets',               short: 'Thermosets',    color: '#3a9a3a', blurb: 'Cured once into a 3D network. They never melt again: rigid, heat-stable, but not remeltable.' },
-  elastomer:   { name: 'Elastomers & rubbers',     short: 'Elastomers',    color: '#cf3f8e', blurb: 'Loosely cross-linked chains that stretch a lot and spring back: tyres, seals, soft grips.' },
-  natural:     { name: 'Natural, semi-synthetic & bio-based', short: 'Bio & semi-synth.', color: '#b08a00', blurb: 'Made from cellulose, milk protein or sugar: the first plastics ever, and some of the newest.' },
+  commodity:   { name: 'Commodity plastics',       short: 'Commodity',     color: '#1d5fa8', blurb: 'Cheap, made by the million tonnes, everywhere around you: bags, bottles, pipes, packaging.' },
+  engineering: { name: 'Engineering plastics',     short: 'Engineering',   color: '#a85400', blurb: 'Tougher, stiffer and more heat-resistant. They replace metal in gears, housings and car parts.' },
+  highperf:    { name: 'High-performance plastics',short: 'High-perf.',    color: '#b3261e', blurb: 'Expensive specialists that keep their strength at 150–300 °C: aerospace, medicine, electronics.' },
+  fluoro:      { name: 'Fluoropolymers',           short: 'Fluoro',        color: '#6236c4', blurb: 'Carbon chains armoured with fluorine: slippery, almost chemically indestructible, fire-resistant.' },
+  thermoset:   { name: 'Thermosets',               short: 'Thermosets',    color: '#22712b', blurb: 'Cured once into a 3D network. They never melt again: rigid, heat-stable, but not remeltable.' },
+  elastomer:   { name: 'Elastomers & rubbers',     short: 'Elastomers',    color: '#a3206a', blurb: 'Loosely cross-linked chains that stretch a lot and spring back: tyres, seals, soft grips.' },
+  natural:     { name: 'Natural, semi-synthetic & bio-based', short: 'Bio & semi-synth.', color: '#7f6200', blurb: 'Made from cellulose, milk protein or sugar: the first plastics ever, and some of the newest.' },
 };
 
 // Properties used in tables and the chart. log: use a log axis by default.
@@ -48,10 +48,10 @@ export const CODES = {
 };
 
 export const LEVELS = [
-  { name: 'Not recyclable as plastic', short: 'Not recyclable', color: '#d6453d' },
-  { name: 'Rarely recycled, specialist routes only', short: 'Rarely', color: '#e8750a' },
-  { name: 'Recycled in some places', short: 'Sometimes', color: '#c99a00' },
-  { name: 'Widely recycled', short: 'Widely', color: '#2f9e44' },
+  { name: 'Not recyclable as plastic', short: 'Not recyclable', color: '#b3261e' },
+  { name: 'Rarely recycled, specialist routes only', short: 'Rarely', color: '#b04a00' },
+  { name: 'Recycled in some places', short: 'Sometimes', color: '#7f6200' },
+  { name: 'Widely recycled', short: 'Widely', color: '#1f7a35' },
 ];
 
 // Historical milestones that are not a single material
