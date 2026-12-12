@@ -1,4 +1,4 @@
-import { FAMILIES, PROPS, RATING, CODES, LEVELS, MILESTONES, MATERIALS, PHOTO_TERMS, PHOTO_AVOID, PHOTO_PIN } from './data.js';
+import { FAMILIES, PROPS, RATING, CODES, LEVELS, MILESTONES, MATERIALS, PHOTO_TERMS, PHOTO_AVOID, PHOTO_PIN, LOCAL_PICS } from './data.js';
 import { illusURL, illusCaption } from './illus.js';
 import { makeRound, LEVEL_INFO } from './quiz.js';
 
@@ -89,6 +89,7 @@ const photoMem = {}, photoErr = {}, pendingPh = new Set(), phQueue = [];
 let phActive = 0;
 function cachedPhotos(id) {
   if (photoMem[id]) return photoMem[id];
+  if (LOCAL_PICS.includes(id)) return (photoMem[id] = [{ local: true, file: '', thumb: `img/${id}-sq.jpg`, big: `img/${id}.jpg`, desc: `${byId[id].abbr} samples`, cr: 1 }]);
   const h = store.get('ph3:' + id);
   if (h && Date.now() - h.t < (h.d.length ? PHOTO_TTL : 864e5)) return (photoMem[id] = h.d);
   return null;
@@ -499,6 +500,7 @@ function renderGallery(m) {
   const track = $('#galTrack'), cap = $('#galCap'), dots = g.querySelectorAll('.gal-dots i');
   const setCap = i => {
     const p = pics[i]; if (!p) return;
+    if (p.local) { cap.innerHTML = `${esc(p.desc)}<br>AI-generated image, not a photograph`; dots.forEach((d, j) => d.classList.toggle('on', j === i)); return; }
     const page = 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(p.file.replace(/ /g, '_'));
     cap.innerHTML = `${esc(p.desc || p.file.replace(/\.[a-z0-9]+$/i, '').replace(/_/g, ' '))}<br><a href="${page}" target="_blank" rel="noopener">${esc(p.by || 'Wikimedia Commons')}${p.lic ? ' · ' + esc(p.lic) : ''}</a>`;
     dots.forEach((d, j) => d.classList.toggle('on', j === i));
