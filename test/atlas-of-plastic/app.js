@@ -333,15 +333,6 @@ for (const k of Object.keys(PROPS)) if (PROPS[k].chart) {
   const xs = MATERIALS.filter(inAvg).map(m => numOf(m.props?.[k], PROPS[k].log)).filter(x => isFinite(x) && (!PROPS[k].log || x > 0));
   if (xs.length >= 5) AVG[k] = { v: PROPS[k].log ? Math.exp(xs.reduce((a, x) => a + Math.log(x), 0) / xs.length) : xs.reduce((a, x) => a + x, 0) / xs.length, n: xs.length };
 }
-function vsAvg(key, v) {
-  const A = AVG[key], P = PROPS[key]; if (!A) return '';
-  const x = numOf(v, P.log); if (!isFinite(x)) return '';
-  let d;
-  if (P.unit === '°C') { const diff = Math.round(x - A.v); d = Math.abs(diff) < 5 ? '≈ same' : `${diff > 0 ? '▲ +' : '▼ −'}${Math.abs(diff)} °C`; }
-  else { const r = x / A.v; d = r > 0.87 && r < 1.15 ? '≈ same' : r >= 1 ? `▲ ${fmtR(r)}× avg` : `▼ ${fmtR(1 / r)}× lower`; }
-  return `<small class="avg">avg ${fmtN(A.v)}${P.unit === '°C' ? ' °C' : P.unit === '%' ? ' %' : ''} · ${d}</small>`;
-}
-const fmtR = r => r >= 10 ? String(Math.round(r)) : String(Math.round(r * 10) / 10);
 function barHTML(key, v) {
   const P = PROPS[key]; if (!P.chart) return '';
   const [lo, hi] = RANGES[key];
@@ -365,7 +356,7 @@ function renderSheet(m) {
     const P = PROPS[k]; const v = m.props[k];
     const label = k === 'tm' && /amorphous/.test(m.structure) && (isNum(v) || Array.isArray(v)) ? 'Flow / processing range' : P.label;
     const val = typeof v === 'string' ? v : fmtV(v) + (P.unit === '°C' ? ' °C' : P.unit === '%' ? ' %' : '');
-    return `<tr><td class="k">${esc(label)}${P.unit && P.unit !== '°C' && P.unit !== '%' ? `<small>${esc(P.unit)}</small>` : ''}</td><td class="b">${barHTML(k, v)}</td><td class="v">${esc(val)}${m.id === 'aramid' || m.id === 'eps' ? '' : vsAvg(k, v)}</td></tr>`;
+    return `<tr><td class="k">${esc(label)}${P.unit && P.unit !== '°C' && P.unit !== '%' ? `<small>${esc(P.unit)}</small>` : ''}</td><td class="b">${barHTML(k, v)}</td><td class="v">${esc(val)}</td></tr>`;
   }).join('');
   const codeColor = m.recycle.code ? L.color : 'var(--muted)';
   const navBtn = (o, cls, label) => `<button data-open="${o.id}" class="${cls}">${slotHTML(o, false)}<span><small>${label}</small><b>${esc(o.abbr)}</b></span></button>`;
@@ -414,7 +405,6 @@ function renderSheet(m) {
     </div>
 
     <h3 class="sec">Engineering data</h3>
-    <p class="note" style="margin:0 0 4px">Dot = this plastic · grey line = average of the ${AVG_N} solid plastics in the atlas (rubbers, foams and fibres left out; geometric mean for stiffness, strength, elongation, toughness and permeability).</p>
     <table class="data"><tbody>${rows}</tbody></table>
     ${m.note ? `<p class="note">ⓘ ${esc(m.note)}</p>` : ''}
 
