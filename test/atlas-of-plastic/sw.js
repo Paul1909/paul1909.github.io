@@ -1,7 +1,7 @@
-// App shell + fonts cached for fast opens. Wikipedia data and photos always go to the network.
+// App shell + fonts cached for fast opens. Commons photos and data always go to the network.
 // Change VERSION whenever any file changes, so installed copies update.
 const APP = 'atlas-of-plastic';
-const VERSION = APP + '-v1';
+const VERSION = APP + '-v2';
 const FILES = [
   './',
   './index.html',
@@ -59,5 +59,5 @@ self.addEventListener('fetch', e => {
       }))
     );
   }
-  // Everything else (Wikipedia API, Commons photos, GoatCounter) is not intercepted at all.
+  // Everything else (Wikimedia Commons API and photos, GoatCounter) is not intercepted at all.
 });

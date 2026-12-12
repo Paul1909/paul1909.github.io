@@ -1,4 +1,4 @@
-import { FAMILIES, PROPS, RATING, CODES, LEVELS, MILESTONES, MATERIALS } from './data.js';
+import { FAMILIES, PROPS, RATING, CODES, LEVELS, MILESTONES, MATERIALS, PHOTO_TERMS, PHOTO_AVOID } from './data.js';
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
@@ -19,7 +19,7 @@ const famOrder = Object.keys(FAMILIES);
 // ---------- connection banner ----------
 const netBar = $('#net');
 const showNet = () => { netBar.hidden = navigator.onLine; };
-addEventListener('online', () => { showNet(); if (current) loadPhotos(current); });
+addEventListener('online', () => { showNet(); hydrate(); if (current) renderGallery(current); });
 addEventListener('offline', showNet); showNet();
 
 // ---------- small helpers ----------
@@ -61,15 +61,95 @@ function codeSVG(code, size = 22, color = 'currentColor', label = false) {
   return `<svg width="${size}" height="${label ? size * 1.28 : size}" viewBox="0 0 100 ${label ? 128 : 100}" aria-label="Resin code ${code ?? 'none'}">${tri}${heads}${num}${lab}</svg>`;
 }
 
-function tileHTML(m, extra = '') {
-  const long = m.abbr.length > 4 ? ' long' : '';
-  const ink = optClass(m) === 'opaque' ? '#11141a' : 'currentColor';
-  return `<button class="tile ${optClass(m)} ${extra}" style="--c:${famColor(m)}" data-open="${m.id}" aria-label="${esc(m.name)}">
-    <span class="yr">${m.year}</span>
-    <span class="rc">${m.recycle.code ? codeSVG(m.recycle.code, 20, ink) : ''}</span>
-    <span class="ab${long}">${esc(m.abbr)}</span>
-    <span class="nm">${esc(m.name.replace(/ \(.*\)$/, ''))}</span>
+// Material preview: the photo when we have one, otherwise a swatch that looks like the material (clear / frosted / solid)
+function slotHTML(m, code = true) {
+  const pics = cachedPhotos(m.id);
+  const img = pics && pics[0] ? `<img src="${esc(pics[0].thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
+  const rc = code && m.recycle.code ? `<span class="rc">${codeSVG(m.recycle.code, 18)}</span>` : '';
+  return `<span class="ph ${optClass(m)}" data-ph="${m.id}" style="--c:${famColor(m)}"><span class="sw">${esc(m.abbr)}</span>${img}${rc}</span>`;
+}
+function tileHTML(m) {
+  return `<button class="tile" style="--c:${famColor(m)}" data-open="${m.id}" aria-label="${esc(m.name)}">
+    ${slotHTML(m)}
+    <span class="tx"><span class="ab">${esc(m.abbr)}<small>${m.year}</small></span><span class="nm">${esc(m.name.replace(/ \(.*\)$/, ''))}</span></span>
   </button>`;
+}
+
+// ---------- Photos from Wikimedia Commons ----------
+// The phone searches Commons by file title for each material, keeps the best 1–2 photos of the material itself
+// and caches the short result for 30 days. Generic "all sorts of plastics" pictures, diagrams and people are ruled out.
+const BAD = /(various|kinds|objects|items|types|different|collection|assorted|mixed|plastics\b|recycl|waste|litter|pollut|beach|ocean|garbage|trash|rubbish|landfill|dump|diagram|structure|formula|chart|graph|logo|resin.?id|identification|\bcode\b|symbol|molec|\b3d\b|ball.and.stick|balls.and.sticks|\bmodel\b|plot|spectr|micrograph|micrograf|\bsem\b|\bdsc\b|\bdma\b|\btga\b|ftir|nmr|xrd|saxs|waxs|curve|scheme|reaction|synthes|mechanism|tactic|portrait|nobel|factory|headquart|building|\bmap\b|stamp|advert|poster|protest|people|soldier|army|\bman\b|woman|girl|\bboy\b|family|patent|book|cover|screenshot|icon|flag|store|shop|market|street|comparison|vs\.?\b|versus|chemical|equation|animation)/i;
+const PEOPLE = /(fawcett|gibson|ziegler|natta|hogan|engel|regnault|baumann|semon|stastny|mcintire|klatte|r[oö]hm|bauer|crawford|schlack|carothers|schnell|whinfield|dickson|wyeth|staudinger|wirth|kwolek|plunkett|gr[eé]goire|schloffer|scherer|baekeland|castan|greenlee|kipping|rochow|kienle|goodyear|hancock|nieuwland|tschunkur|hyatt|parkes|sch[uü]tzenberger|dreyfus|brandenberger|krische|spitteler|ridley|nasworthy|bramieri)/i;
+const SAMPLE = /(pellet|granul|bead|resin|sample|chip|flake|powder|sheet|plate|\brod|\bbar\b|block|piece|offcut|foam|film|foil|fibre|fiber|yarn|thread|tape|tube|tubing|pipe|preform|preforma|slab|disc|disk|cube|swatch|filament|spool|board|panel|cord|strip|platte|folie|scrap|rope|raw)/i;
+const PHOTO_TTL = 30 * 864e5;
+const photoMem = {}, pendingPh = new Set(), phQueue = [];
+let phActive = 0;
+function cachedPhotos(id) {
+  if (photoMem[id]) return photoMem[id];
+  const h = store.get('ph:' + id);
+  if (h && Date.now() - h.t < (h.d.length ? PHOTO_TTL : 3 * 864e5)) return (photoMem[id] = h.d);
+  return null;
+}
+function wantPhotos(id) {
+  if (cachedPhotos(id) || pendingPh.has(id) || !navigator.onLine) return;
+  pendingPh.add(id); phQueue.push(id); pumpPhotos();
+}
+function pumpPhotos() {
+  while (phActive < 3 && phQueue.length) {
+    const id = phQueue.shift(); phActive++;
+    fetchPhotos(byId[id])
+      .then(d => { photoMem[id] = d; store.set('ph:' + id, { t: Date.now(), d }); applyPhotos(id); })
+      .catch(() => { if (current && current.id === id) renderGallery(current, true); })
+      .finally(() => { phActive--; pendingPh.delete(id); pumpPhotos(); });
+  }
+}
+async function fetchPhotos(m) {
+  const terms = PHOTO_TERMS[m.id] || [m.name];
+  const url = 'https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({
+    action: 'query', format: 'json', formatversion: '2', origin: '*',
+    generator: 'search', gsrnamespace: '6', gsrlimit: '40', gsrsearch: terms.map(t => `intitle:"${t}"`).join(' OR '),
+    prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '330',
+    iiextmetadatafilter: 'Artist|LicenseShortName|ImageDescription',
+  });
+  const res = await fetch(url, { signal: AbortSignal.timeout(12e3) });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const j = await res.json();
+  const strip = h => String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#039;/g, "'").replace(/\s+/g, ' ').trim();
+  const avoid = PHOTO_AVOID[m.id] ? new RegExp(PHOTO_AVOID[m.id], 'i') : null;
+  const words = terms.map(t => t.toLowerCase());
+  const scored = (j.query?.pages || []).map(p => {
+    const ii = p.imageinfo?.[0]; if (!ii) return null;
+    const t = p.title.replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, '').replace(/_/g, ' ');
+    if (!/image\/(jpeg|png|webp)/.test(ii.mime)) return null;
+    if (ii.width < 480 || ii.height < 360 || ii.width / ii.height > 2.2 || ii.height / ii.width > 1.8) return null;
+    const md = ii.extmetadata || {}, desc = strip(md.ImageDescription?.value);
+    if (BAD.test(t) || PEOPLE.test(t) || (avoid && avoid.test(t))) return null;
+    if (/various|different (kinds|types)|assorted|types of plastic|kinds of plastic/i.test(desc) || PEOPLE.test(desc)) return null;
+    if (!words.some(w => t.toLowerCase().includes(w))) return null;
+    let score = (SAMPLE.test(t) ? 6 : 0) + (ii.mime === 'image/jpeg' ? 2 : 0) + (t.length < 40 ? 1 : 0) - (p.index || 0) * 0.04;
+    const big = ii.width >= 960 && /\/330px-/.test(ii.thumburl || '') ? ii.thumburl.replace('/330px-', '/960px-') : ii.url;
+    return { score, thumb: ii.thumburl || ii.url, big, page: ii.descriptionurl, desc: (desc || t).slice(0, 140), by: strip(md.Artist?.value).slice(0, 60), lic: strip(md.LicenseShortName?.value).slice(0, 30) };
+  }).filter(Boolean).sort((a, b) => b.score - a.score);
+  return scored.slice(0, 2).map(({ score, ...rest }) => rest);
+}
+function applyPhotos(id) {
+  const pics = cachedPhotos(id);
+  if (pics && pics[0]) for (const el of document.querySelectorAll(`[data-ph="${id}"]`)) {
+    if (el.querySelector('img')) continue;
+    const img = new Image(); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.onerror = () => img.remove(); img.src = pics[0].thumb;
+    el.insertBefore(img, el.querySelector('.rc'));
+  }
+  if (current && current.id === id) { renderGallery(current); recap = buildRecap(current); }
+}
+const phObserver = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
+  for (const e of es) if (e.isIntersecting) { phObserver.unobserve(e.target); wantPhotos(e.target.dataset.ph); }
+}, { rootMargin: '300px' }) : null;
+function hydrate(root = document) {
+  for (const el of root.querySelectorAll('[data-ph]')) {
+    if (el.querySelector('img')) continue;
+    if (cachedPhotos(el.dataset.ph)) applyPhotos(el.dataset.ph);
+    else if (phObserver) phObserver.observe(el); else wantPhotos(el.dataset.ph);
+  }
 }
 
 // ---------- tabs ----------
@@ -99,9 +179,8 @@ function renderAtlas() {
   const el = $('#v-atlas');
   const dm = dayPick();
   el.innerHTML = `
-    <p class="lede"><b>${MATERIALS.length} polymers</b>, from 1839 rubber to PEEK. Where each one came from, what it is made of, what it is good for, and where it goes when you throw it away.</p>
     <div class="daily" data-open="${dm.id}">
-      ${tileHTML(dm)}
+      ${slotHTML(dm, false)}
       <div><small>Specimen of the day</small><h3>${esc(dm.name)}</h3><p>${esc(dm.hook)}</p></div>
     </div>
     <div class="search"><input id="q" type="search" placeholder="Search: Plexiglas, bottles, nylon…" autocomplete="off" aria-label="Search"><button class="pill" id="rnd" aria-label="Random plastic">🎲</button></div>
@@ -112,8 +191,7 @@ function renderAtlas() {
     <div class="sortrow">Sort:
       ${[['family', 'Family'], ['year', 'Year'], ['az', 'A–Z'], ['code', 'Recycling code']].map(([k, t]) => `<button class="chip${atlasState.sort === k ? ' on' : ''}" data-s="${k}">${t}</button>`).join('')}
     </div>
-    <div id="atlasList"></div>
-    <div class="optlegend"><span><span class="tile transparent"></span>clear</span><span><span class="tile translucent"></span>translucent</span><span><span class="tile opaque"></span>opaque</span><span>Tiles look like the material. ${codeSVG(1, 14)} = recycling code</span></div>`;
+    <div id="atlasList"></div>`;
   $('#q').addEventListener('input', e => { atlasState.q = e.target.value.trim().toLowerCase(); drawAtlasList(); });
   $('#famchips').addEventListener('click', e => {
     const b = e.target.closest('[data-f]'); if (!b) return;
@@ -129,6 +207,7 @@ function renderAtlas() {
   });
   $('#rnd').addEventListener('click', () => openMaterial(MATERIALS[Math.floor(Math.random() * MATERIALS.length)].id));
   drawAtlasList();
+  hydrate(el);
 }
 function matches(m, q) {
   if (!q) return true;
@@ -139,6 +218,7 @@ function drawAtlasList() {
   const list = MATERIALS.filter(m => (atlasState.fam === 'all' || m.family === atlasState.fam) && matches(m, atlasState.q));
   const box = $('#atlasList');
   if (!list.length) { box.innerHTML = `<p class="empty">Nothing found for “${esc(atlasState.q)}”.</p>`; return; }
+  queueMicrotask(() => hydrate(box));
   const s = atlasState.sort;
   if (s === 'family') {
     box.innerHTML = famOrder.map(f => {
@@ -174,8 +254,10 @@ function openMaterial(id, push = true) {
   if (push && !sheetOpen) history.pushState({ m: id }, '', '#' + id);
   else history.replaceState({ m: id }, '', '#' + id);
   sheetOpen = true;
+  renderGallery(m);
+  wantPhotos(m.id);
+  hydrate(sheet);
   recap = buildRecap(m);
-  loadPhotos(m);
 }
 function closeSheet(fromPop = false) {
   if (!sheetOpen) return;
@@ -200,11 +282,11 @@ function barHTML(key, v) {
   const P = PROPS[key]; if (!P.chart) return '';
   const [lo, hi] = RANGES[key];
   const pos = x => { const t = P.log ? (Math.log(x) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)) : (x - lo) / (hi - lo); return Math.max(0, Math.min(1, t)) * 100; };
-  if (isNum(v) && (!P.log || v > 0)) return `<div class="bar"><i style="left:${pos(v)}%"></i></div>`;
+  if (isNum(v) && (!P.log || v > 0)) return `<div class="bar" title="Position among all ${MATERIALS.length} plastics"><i style="left:${pos(v)}%"></i></div>`;
   if (Array.isArray(v) && v.every(isNum) && (!P.log || v[0] > 0)) { const a = pos(v[0]), b = pos(v[1]); return `<div class="bar"><i style="left:${a}%;width:calc(${b - a}% + 10px)"></i></div>`; }
   return '';
 }
-const RC = { E: '#51cf66', G: '#94d82d', F: '#ffd43b', P: '#ff922b', D: '#ff922b', X: '#ff6b6b' };
+const RC = { E: '#2f9e44', G: '#74b816', F: '#e0a800', P: '#e8750a', D: '#e8750a', X: '#d6453d' };
 function ratingsHTML(obj, labels) {
   return `<div class="ratings">${Object.entries(labels).filter(([k]) => obj[k] && obj[k] !== '-').map(([k, t]) => {
     const v = obj[k]; const txt = RATING[v] || v;
@@ -216,12 +298,12 @@ function renderSheet(m) {
   const idx = MATERIALS.indexOf(m), prev = MATERIALS[(idx - 1 + MATERIALS.length) % MATERIALS.length], next = MATERIALS[(idx + 1) % MATERIALS.length];
   const rows = Object.keys(PROPS).filter(k => m.props && m.props[k] !== undefined).map(k => {
     const P = PROPS[k]; const v = m.props[k];
-    let label = P.label;
-    if (k === 'tm' && /amorphous/.test(m.structure) && (isNum(v) || Array.isArray(v))) label = 'Flow / processing range';
-    const val = typeof v === 'string' ? v : fmtV(v) + (P.unit && !['°C'].includes(P.unit) ? '' : '') + (P.unit === '°C' ? ' °C' : P.unit === '%' ? ' %' : '');
+    const label = k === 'tm' && /amorphous/.test(m.structure) && (isNum(v) || Array.isArray(v)) ? 'Flow / processing range' : P.label;
+    const val = typeof v === 'string' ? v : fmtV(v) + (P.unit === '°C' ? ' °C' : P.unit === '%' ? ' %' : '');
     return `<tr><td class="k">${esc(label)}${P.unit && P.unit !== '°C' && P.unit !== '%' ? `<small>${esc(P.unit)}</small>` : ''}</td><td class="b">${barHTML(k, v)}</td><td class="v">${esc(val)}</td></tr>`;
   }).join('');
   const codeColor = m.recycle.code ? L.color : 'var(--muted)';
+  const navBtn = (o, cls, label) => `<button data-open="${o.id}" class="${cls}">${slotHTML(o, false)}<span><small>${label}</small><b>${esc(o.abbr)}</b></span></button>`;
   sheet.style.setProperty('--c', c);
   sheet.innerHTML = `
   <div class="sbar" id="sbar">
@@ -230,16 +312,13 @@ function renderSheet(m) {
     <button class="pill accent" id="shareMat">Share ↗</button>
   </div>
   <div class="sheet-in">
-    <div class="gallery" id="gallery"><div class="gal-ph shimmer"></div></div>
+    <div class="gallery" id="gallery"></div>
     <div class="d-head">
-      ${tileHTML(m)}
-      <div>
-        <div class="d-fam">${F.name}</div>
-        <h2 class="d-name">${esc(m.name)}</h2>
-        <div class="d-alt">${esc(m.abbr)}${m.alt ? ' · ' + esc(m.alt) : ''}</div>
-      </div>
+      <div class="d-fam">${F.name}</div>
+      <h2 class="d-name">${esc(m.name)}</h2>
+      <div class="d-alt">${esc(m.abbr)}${m.alt ? ' · ' + esc(m.alt) : ''}</div>
     </div>
-    ${m.trade.length ? `<div class="trade" aria-label="Trade names">${m.trade.map(t => `<span${/\(|Nylon|Polyester|Rayon|Viscose|Celluloid|Melamine|SMR|Crepe|Ebonite/.test(t) && !/Teflon|Kevlar/.test(t) ? ' class="plain"' : ''}>${esc(t)}</span>`).join('')}</div>` : ''}
+    ${m.trade.length ? `<div class="trade" aria-label="Trade names">${m.trade.map(t => `<span${/\(|Nylon|Polyester|Rayon|Viscose|Celluloid|SMR|Crepe|Ebonite/.test(t) ? ' class="plain"' : ''}>${esc(t)}</span>`).join('')}</div>` : ''}
     <p class="hook">${esc(m.hook)}</p>
     <div class="facts">
       <div class="fact"><small>Born</small><div>${m.year}</div></div>
@@ -258,24 +337,20 @@ function renderSheet(m) {
 
     <h3 class="sec">Recycling</h3>
     <div class="recy">
-      <div class="code" style="color:${codeColor}">${codeSVG(m.recycle.code, 64, codeColor, true)}<small>${esc(m.recycle.iso)}</small></div>
+      <div class="code" style="color:${codeColor}">${codeSVG(m.recycle.code, 60, codeColor, true)}<small>${esc(m.recycle.iso)}</small></div>
       <div>
         <div class="lvl" style="color:${L.color}">${L.name}</div>
         <div class="meter">${[0, 1, 2, 3].map(i => `<i style="${i <= m.recycle.level ? `background:${L.color}` : ''}"></i>`).join('')}</div>
-        <p style="margin:0">${m.recycle.code ? `Resin code <b>${m.recycle.code}</b> · ${esc(CODES[m.recycle.code].name)}` : 'No resin code'}</p>
       </div>
       <div class="full">
         <p><b>What to do:</b> ${esc(m.recycle.how)}</p>
         ${m.recycle.becomes && m.recycle.becomes !== '—' ? `<p><b>It becomes:</b> ${esc(m.recycle.becomes)}</p>` : ''}
-        <p class="note">Rules differ between countries and towns. Your municipality's waste guide has the final word.</p>
       </div>
     </div>
 
     <h3 class="sec">Engineering data</h3>
-    <span class="src ${m.src === 'course' ? 'course' : ''}">${m.src === 'course' ? 'From the course notes' : 'Typical literature values'}</span>
     <table class="data"><tbody>${rows}</tbody></table>
     ${m.note ? `<p class="note">ⓘ ${esc(m.note)}</p>` : ''}
-    <p class="note">Bars show where this plastic sits among all ${MATERIALS.length} in the atlas${Object.keys(m.props || {}).some(k => PROPS[k]?.log) ? ' (log scale for stiffness, strength, elongation, toughness and permeability)' : ''}. Values are for unfilled grades unless noted.</p>
 
     ${m.proc ? `<h3 class="sec">Processing</h3>${ratingsHTML(m.proc, { inj: 'Injection moulding', ext: 'Extrusion', blow: 'Blow moulding', therm: 'Thermoforming', paint: 'Painting', glue: 'Gluing', weld: 'Welding' })}
       <p class="note">Pre-drying: <b>${esc(m.proc.dry)}</b></p>` : ''}
@@ -283,8 +358,8 @@ function renderSheet(m) {
 
     <h3 class="sec">Strengths & weaknesses</h3>
     <div class="pc">
-      <div><h4 style="color:#51cf66">＋ Strengths</h4><ul>${m.pros.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
-      <div><h4 style="color:#ff8787">－ Weaknesses</h4><ul>${m.cons.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
+      <div><h4 style="color:#2f9e44">＋ Strengths</h4><ul>${m.pros.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
+      <div><h4 style="color:#d6453d">－ Weaknesses</h4><ul>${m.cons.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
     </div>
 
     <h3 class="sec">Chemistry</h3>
@@ -294,89 +369,37 @@ function renderSheet(m) {
       <button class="pill accent" id="shareMat2">Share this plastic ↗</button>
       <a class="pill" href="https://en.wikipedia.org/wiki/${encodeURIComponent(m.wiki.replace(/ /g, '_'))}" target="_blank" rel="noopener">Wikipedia ↗</a>
     </div>
-    <div class="nb">
-      <button data-open="${prev.id}">${tileHTML(prev).replace('<button', '<span').replace(/<\/button>$/, '</span>').replace(/data-open="[^"]*"/, '')}<span><small>Previous</small><b>${esc(prev.abbr)}</b></span></button>
-      <button data-open="${next.id}" class="r">${tileHTML(next).replace('<button', '<span').replace(/<\/button>$/, '</span>').replace(/data-open="[^"]*"/, '')}<span><small>Next</small><b>${esc(next.abbr)}</b></span></button>
-    </div>
-    <p class="credit">Photos: Wikipedia / Wikimedia Commons, credited under each picture. Text: Atlas of Plastic, based on university course notes on polymeric materials plus standard references.</p>
+    <div class="nb">${navBtn(prev, '', 'Previous')}${navBtn(next, 'r', 'Next')}</div>
   </div>`;
-  for (const t of sheet.querySelectorAll('.nb .tile')) { t.style.width = '40px'; t.style.aspectRatio = '1'; t.style.padding = '4px'; t.querySelector('.nm').remove(); t.querySelector('.yr').remove(); t.querySelector('.rc').remove(); t.querySelector('.ab').style.fontSize = '11px'; }
   $('#closeSheet').addEventListener('click', () => closeSheet());
   $('#shareMat').addEventListener('click', share);
   $('#shareMat2').addEventListener('click', share);
 }
 sheet.addEventListener('scroll', () => { const b = $('#sbar'); if (b) b.classList.toggle('scrolled', sheet.scrollTop > 260); }, { passive: true });
 
-// ---------- Photos from Wikipedia / Wikimedia Commons ----------
-// One Action API call per material (CORS via origin=*), trimmed result kept for a week.
-const SKIP = /(logo|icon|symbol_|commons-|wiki|question_book|edit-clear|ambox|padlock|lock-|folder|crystal_clear|nuvola|portal|disambig|text_document|sound-|increase|decrease|steady|oojs|red_pog|arrow|flag_of|merge|office-book|stub|globe|translation|cscr|star|loudspeaker|speaker_icon|people_icon|blue_check|yes_check|x_mark|check_mark|map|signature|portrait|headshot|nobel|recycl|emblem|gnome|tango|pictogram|button|_bw\.|template)/i;
-// Portrait filter: never show photos of people (historical chemists etc.), only the materials and their uses.
-const PEOPLE = /(fawcett|gibson|ziegler|natta|hogan|engel|regnault|baumann|semon|stastny|mcintire|klatte|r[oö]hm|bauer|crawford|schlack|carothers|schnell|whinfield|dickson|wyeth|staudinger|allan_hay|wirth|kwolek|plunkett|gr[eé]goire|schloffer|scherer|baekeland|castan|greenlee|carleton_ellis|kipping|rochow|kienle|goodyear|hancock|nieuwland|tschunkur|hyatt|parkes|sch[uü]tzenberger|dreyfus|brandenberger|krische|spitteler|ridley|nasworthy|bramieri|_in_19\d\d|_in_20\d\d)/i;
-const photoMem = {};
-async function fetchPhotos(m) {
-  const key = 'pics:' + m.id;
-  const hit = store.get(key);
-  if (hit && Date.now() - hit.t < 7 * 864e5) return hit.d;
-  if (photoMem[m.id]) return photoMem[m.id];
-  const url = 'https://en.wikipedia.org/w/api.php?' + new URLSearchParams({
-    action: 'query', format: 'json', formatversion: '2', origin: '*', redirects: '1',
-    titles: m.wiki, generator: 'images', gimlimit: '60',
-    prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '960',
-    iiextmetadatafilter: 'Artist|LicenseShortName|ImageDescription',
-  });
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(12e3) });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const j = await res.json();
-    const strip = h => String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
-    const pics = (j.query?.pages || []).map(p => {
-      const ii = p.imageinfo?.[0]; if (!ii) return null;
-      const t = p.title.replace(/^File:/, '');
-      if (SKIP.test(t) || PEOPLE.test(t)) return null;
-      if (!/image\/(jpeg|png|svg\+xml|webp)/.test(ii.mime)) return null;
-      const svg = ii.mime === 'image/svg+xml';
-      if (!svg && (ii.width < 260 || ii.height < 180)) return null;
-      if (ii.width / ii.height > 3.2 || ii.height / ii.width > 3.2) return null;
-      const md = ii.extmetadata || {};
-      const desc = strip(md.ImageDescription?.value);
-      if (PEOPLE.test(desc.replace(/ /g, '_')) && /portrait|photograph of|chemist|inventor/i.test(desc)) return null;
-      return { src: ii.thumburl || ii.url, page: ii.descriptionurl, title: t.replace(/\.[a-z]+$/i, '').replace(/_/g, ' '), desc: desc.slice(0, 140), by: strip(md.Artist?.value).slice(0, 60), lic: strip(md.LicenseShortName?.value).slice(0, 30), svg, photo: /jpeg|webp/.test(ii.mime) };
-    }).filter(Boolean);
-    pics.sort((a, b) => (b.photo - a.photo) || (a.svg - b.svg));
-    const out = pics.slice(0, 8);
-    store.set(key, { t: Date.now(), d: out });
-    photoMem[m.id] = out;
-    return out;
-  } catch (e) {
-    if (hit) return hit.d;
-    throw e;
+// Up to two photos of the material, credited; a swatch when there are none (or no signal)
+function renderGallery(m, failed = false) {
+  const g = $('#gallery'); if (!g || current !== m) return;
+  const pics = cachedPhotos(m.id);
+  const swatch = note => `<div class="ph gal-ph ${optClass(m)}" style="--c:${famColor(m)}"><span class="sw">${esc(m.abbr)}</span></div>${note ? `<div class="gal-note">${note}</div>` : ''}`;
+  if (!pics) {
+    if (!navigator.onLine) { g.innerHTML = swatch('Photos load when you are online.'); return; }
+    if (failed) { g.innerHTML = swatch(`Couldn't load the photos. <button class="pill" id="picRetry">Retry</button>`); $('#picRetry').addEventListener('click', () => { renderGallery(m); wantPhotos(m.id); }); return; }
+    g.innerHTML = '<div class="gal-ph shimmer"></div>'; return;
   }
-}
-async function loadPhotos(m) {
-  const g = $('#gallery'); if (!g) return;
-  const placeholder = msg => `<div class="gal-ph">${tileHTML(m)}<div>${msg}</div></div>`;
-  if (!navigator.onLine && !store.get('pics:' + m.id)) { g.innerHTML = placeholder('Photos need a connection. Everything else on this card works offline.'); return; }
-  try {
-    const pics = await fetchPhotos(m);
-    if (current !== m) return;
-    if (!pics.length) { g.innerHTML = placeholder('No photos found for this one.'); return; }
-    g.innerHTML = `<div class="gal-track" id="galTrack">${pics.map((p, i) => `<div class="gal-item ${p.svg ? 'svg' : ''} ${p.photo ? 'photo' : ''}"><img src="${esc(p.src)}" alt="${esc(p.desc || p.title)}" ${i ? 'loading="lazy"' : ''} referrerpolicy="no-referrer"></div>`).join('')}</div>
-      ${pics.length > 1 ? `<div class="gal-dots">${pics.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
-      <div class="gal-cap" id="galCap"></div>`;
-    const track = $('#galTrack'), cap = $('#galCap'), dots = g.querySelectorAll('.gal-dots i');
-    const setCap = i => {
-      const p = pics[i]; if (!p) return;
-      cap.innerHTML = `${esc(p.desc || p.title)}<br><a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.by || 'Wikimedia Commons')}${p.lic ? ' · ' + esc(p.lic) : ''}</a>`;
-      dots.forEach((d, j) => d.classList.toggle('on', j === i));
-    };
-    setCap(0);
-    track.addEventListener('scroll', () => setCap(Math.round(track.scrollLeft / track.clientWidth)), { passive: true });
-    for (const img of track.querySelectorAll('img')) img.addEventListener('error', () => { img.closest('.gal-item').style.display = 'none'; });
-  } catch (e) {
-    if (current !== m) return;
-    g.innerHTML = placeholder(`Couldn't load the photos. <button class="pill" id="picRetry" style="margin-top:8px">Retry</button>`);
-    $('#picRetry')?.addEventListener('click', () => { g.innerHTML = '<div class="gal-ph shimmer"></div>'; loadPhotos(m); });
-  }
+  if (!pics.length) { g.innerHTML = swatch(''); return; }
+  g.innerHTML = `<div class="gal-track" id="galTrack">${pics.map(p => `<div class="gal-item"><img src="${esc(p.big)}" alt="${esc(p.desc)}" referrerpolicy="no-referrer"></div>`).join('')}</div>
+    ${pics.length > 1 ? `<div class="gal-dots">${pics.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
+    <div class="gal-cap" id="galCap"></div>`;
+  const track = $('#galTrack'), cap = $('#galCap'), dots = g.querySelectorAll('.gal-dots i');
+  const setCap = i => {
+    const p = pics[i]; if (!p) return;
+    cap.innerHTML = `${esc(p.desc)}<br><a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.by || 'Wikimedia Commons')}${p.lic ? ' · ' + esc(p.lic) : ''}</a>`;
+    dots.forEach((d, j) => d.classList.toggle('on', j === i));
+  };
+  setCap(0);
+  track.addEventListener('scroll', () => setCap(Math.round(track.scrollLeft / track.clientWidth)), { passive: true });
+  for (const img of track.querySelectorAll('img')) img.addEventListener('error', () => { const it = img.closest('.gal-item'); if (track.children.length > 1) it.remove(); else g.innerHTML = swatch(''); });
 }
 
 // ---------- Timeline ----------
@@ -392,10 +415,11 @@ function renderTimeline() {
     if (it.s) html += `<div class="tl-ms"><b>${it.y}</b>${esc(it.s.text)}</div>`;
     else {
       const m = it.m;
-      html += `<div class="tl-item" data-open="${m.id}" style="--c:${famColor(m)}">${tileHTML(m)}<div><span class="yy">${m.year}</span><h4>${esc(m.name)}</h4><p>${esc(m.who)}</p></div></div>`;
+      html += `<div class="tl-item" data-open="${m.id}" style="--c:${famColor(m)}">${slotHTML(m, false)}<div><span class="yy">${m.year}</span><h4>${esc(m.name)}</h4><p>${esc(m.who)}</p></div></div>`;
     }
   }
-  $('#v-timeline').innerHTML = `<p class="lede">From vulcanised rubber in <b>1839</b> to plant-based PLA: how plastics conquered the world, one molecule at a time. Tap any material to open its card.</p><div class="tl">${html}</div>`;
+  $('#v-timeline').innerHTML = `<div class="tl">${html}</div>`;
+  hydrate($('#v-timeline'));
 }
 
 // ---------- Compare (Ashby-style chart) ----------
@@ -413,7 +437,7 @@ if (!PROPS[cmp.y]?.chart) cmp.y = 'E';
 function renderCompare() {
   const opts = sel => chartKeys.map(k => `<option value="${k}"${k === sel ? ' selected' : ''}>${PROPS[k].short} (${PROPS[k].unit})</option>`).join('');
   $('#v-compare').innerHTML = `
-    <p class="lede">Engineers pick materials on maps like this one, called <b>Ashby charts</b>. Each bubble is a plastic; its size shows the range of values.</p>
+    <p class="hint" style="margin-top:0">An <b>Ashby chart</b>, the map engineers use to pick materials. Each bubble is a plastic; its size shows the spread of values.</p>
     <div class="chips" id="presets">${PRESETS.map(([t, x, y]) => `<button class="chip" data-x="${x}" data-y="${y}">${t}</button>`).join('')}</div>
     <div class="ctrls">
       <label>Across (x)<select id="selX">${opts(cmp.x)}</select></label>
@@ -423,8 +447,7 @@ function renderCompare() {
     <div class="chartbox" id="chartbox"></div>
     <div id="pick"></div>
     <h3 class="sec" id="rankH"></h3>
-    <div class="rank" id="rank"></div>
-    <p class="hint">Values are typical figures for unfilled grades (fibre values for aramid). Course-note values are used where the notes give them.</p>`;
+    <div class="rank" id="rank"></div>`;
   $('#selX').addEventListener('change', e => { cmp.x = e.target.value; store.set('cx', cmp.x); cmp.sel = null; drawChart(); });
   $('#selY').addEventListener('change', e => { cmp.y = e.target.value; store.set('cy', cmp.y); cmp.sel = null; drawChart(); });
   $('#presets').addEventListener('click', e => {
@@ -473,10 +496,10 @@ function drawChart() {
   const sy = v => H - mb - (Y.log ? (Math.log(v) - Math.log(yl)) / (Math.log(yh) - Math.log(yl)) : (v - yl) / (yh - yl)) * (H - mt - mb);
   const xt = X.log ? logTicks(xl, xh) : niceTicks(xl, xh), yt = Y.log ? logTicks(yl, yh) : niceTicks(yl, yh, 6);
   let g = '';
-  for (const t of xt) g += `<line x1="${sx(t)}" x2="${sx(t)}" y1="${mt}" y2="${H - mb}" stroke="#2a3340" stroke-width="1"/><text x="${sx(t)}" y="${H - mb + 14}" fill="#6b7685" font-size="10" text-anchor="middle">${fmtN(t)}</text>`;
-  for (const t of yt) g += `<line x1="${ml}" x2="${W - mr}" y1="${sy(t)}" y2="${sy(t)}" stroke="#2a3340" stroke-width="1"/><text x="${ml - 5}" y="${sy(t) + 3}" fill="#6b7685" font-size="10" text-anchor="end">${fmtN(t)}</text>`;
-  g += `<text x="${(ml + W - mr) / 2}" y="${H - 6}" fill="#98a3b3" font-size="11" text-anchor="middle" font-weight="700">${esc(X.short)} (${esc(X.unit)})${X.log ? ' · log' : ''}</text>`;
-  g += `<text transform="translate(11 ${(mt + H - mb) / 2}) rotate(-90)" fill="#98a3b3" font-size="11" text-anchor="middle" font-weight="700">${esc(Y.short)} (${esc(Y.unit)})${Y.log ? ' · log' : ''}</text>`;
+  for (const t of xt) g += `<line x1="${sx(t)}" x2="${sx(t)}" y1="${mt}" y2="${H - mb}" stroke="#ebe7de" stroke-width="1"/><text x="${sx(t)}" y="${H - mb + 14}" fill="#8b929c" font-size="10" text-anchor="middle">${fmtN(t)}</text>`;
+  for (const t of yt) g += `<line x1="${ml}" x2="${W - mr}" y1="${sy(t)}" y2="${sy(t)}" stroke="#ebe7de" stroke-width="1"/><text x="${ml - 5}" y="${sy(t) + 3}" fill="#8b929c" font-size="10" text-anchor="end">${fmtN(t)}</text>`;
+  g += `<text x="${(ml + W - mr) / 2}" y="${H - 6}" fill="#5d6673" font-size="11" text-anchor="middle" font-weight="700">${esc(X.short)} (${esc(X.unit)})${X.log ? ' · log' : ''}</text>`;
+  g += `<text transform="translate(11 ${(mt + H - mb) / 2}) rotate(-90)" fill="#5d6673" font-size="11" text-anchor="middle" font-weight="700">${esc(Y.short)} (${esc(Y.unit)})${Y.log ? ' · log' : ''}</text>`;
   // bubbles: big ranges first so small ones stay tappable on top
   const shapes = pts.map(p => {
     const cx = (sx(p.x0) + sx(p.x1)) / 2, cy = (sy(p.y0) + sy(p.y1)) / 2;
@@ -486,7 +509,7 @@ function drawChart() {
   let s = '';
   for (const p of shapes) {
     const c = famColor(p.m), on = cmp.sel === p.m.id;
-    s += `<g data-pt="${p.m.id}" style="cursor:pointer"><ellipse cx="${p.cx}" cy="${p.cy}" rx="${p.rx}" ry="${p.ry}" fill="${c}" fill-opacity="${on ? .7 : .28}" stroke="${on ? '#fff' : c}" stroke-width="${on ? 2.5 : 1.3}"/></g>`;
+    s += `<g data-pt="${p.m.id}" style="cursor:pointer"><ellipse cx="${p.cx}" cy="${p.cy}" rx="${p.rx}" ry="${p.ry}" fill="${c}" fill-opacity="${on ? .65 : .25}" stroke="${on ? '#1c2026' : c}" stroke-width="${on ? 2.5 : 1.3}"/></g>`;
   }
   // labels: selected first, then small bubbles; skip any label that would overlap one already placed
   const placed = [];
@@ -496,7 +519,7 @@ function drawChart() {
     const ly = p.cy - Math.min(p.ry, 40) - 3, box = [p.cx - w / 2, ly - h + 2, p.cx + w / 2, ly + 2];
     if (!on && placed.some(q => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
     placed.push(box);
-    s += `<text x="${p.cx}" y="${ly}" fill="${on ? '#fff' : famColor(p.m)}" font-size="${fsz}" font-weight="700" text-anchor="middle" pointer-events="none" paint-order="stroke" stroke="#151a22" stroke-width="3">${esc(p.m.abbr)}</text>`;
+    s += `<text x="${p.cx}" y="${ly}" fill="${on ? '#1c2026' : famColor(p.m)}" font-size="${fsz}" font-weight="700" text-anchor="middle" pointer-events="none" paint-order="stroke" stroke="#ffffff" stroke-width="3">${esc(p.m.abbr)}</text>`;
   }
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(Y.short)} against ${esc(X.short)}"><rect x="0" y="0" width="${W}" height="${H}" fill="transparent" data-bg="1"/>${g}${s}</svg>`;
   box.querySelector('svg').addEventListener('click', e => {
@@ -510,8 +533,9 @@ function drawChart() {
     cmp.sel = best ? best.m.id : null; drawChart();
   });
   const sel = cmp.sel && byId[cmp.sel];
-  $('#pick').innerHTML = sel ? `<div class="pick">${tileHTML(sel)}<div style="flex:1;min-width:0"><h4>${esc(sel.name)}</h4><p>${esc(X.short)}: ${esc(fmtV(sel.props[cmp.x]))} ${esc(X.unit)}<br>${esc(Y.short)}: ${esc(fmtV(sel.props[cmp.y]))} ${esc(Y.unit)}</p></div><button class="pill accent" data-open="${sel.id}">Open</button></div>`
-    : `<p class="hint">Tap a bubble to see which plastic it is. Crowded labels are hidden; tap to reveal them.</p>`;
+  $('#pick').innerHTML = sel ? `<div class="pick">${slotHTML(sel, false)}<div style="flex:1;min-width:0"><h4>${esc(sel.name)}</h4><p>${esc(X.short)}: ${esc(fmtV(sel.props[cmp.x]))} ${esc(X.unit)}<br>${esc(Y.short)}: ${esc(fmtV(sel.props[cmp.y]))} ${esc(Y.unit)}</p></div><button class="pill accent" data-open="${sel.id}">Open</button></div>`
+    : `<p class="hint">Tap a bubble to see which plastic it is.</p>`;
+  if (sel) hydrate($('#pick'));
   drawRank();
 }
 function drawRank() {
@@ -536,15 +560,14 @@ function renderRecycle() {
   }).join('');
   const none = MATERIALS.filter(m => m.recycle.code == null);
   $('#v-recycle').innerHTML = `
-    <p class="lede">Every plastic can be identified, but not every plastic can be recycled. Here is what the numbers on the bottom of a pot mean, and what really happens next.</p>
     <div class="stats">
       <div class="stat"><b>≈431 Mt</b><span>plastics produced worldwide in 2024 (Plastics Europe)</span></div>
       <div class="stat"><b>≈9 %</b><span>of plastic waste actually recycled worldwide; 19 % burnt, ~50 % landfilled (OECD, 2019 data)</span></div>
     </div>
 
     <h3 class="sec">The two big families</h3>
-    <div class="route"><div class="ic">🔁</div><div><h4>Thermoplastics: can be remelted</h4><p>Long chains held together only by weak forces. Heat them and they soften again, so scraps can be reground and remoulded, as long as they have not been degraded by too much heat (course notes). PE, PP, PET, PS, PVC, PA, PC…</p></div></div>
-    <div class="route"><div class="ic">🔒</div><div><h4>Thermosets: cured for ever</h4><p>Cross-linked into one giant 3D network during moulding. They never melt again, so they cannot be remoulded. Ground up, they can only be used as filler or reinforcement in composites (course notes). Bakelite, epoxy, polyester resin, melamine, most polyurethanes, rubber…</p></div></div>
+    <div class="route"><div class="ic">🔁</div><div><h4>Thermoplastics: can be remelted</h4><p>Long chains held together only by weak forces. Heat them and they soften again, so scraps can be reground and remoulded, as long as they have not been degraded by too much heat. PE, PP, PET, PS, PVC, PA, PC…</p></div></div>
+    <div class="route"><div class="ic">🔒</div><div><h4>Thermosets: cured for ever</h4><p>Cross-linked into one giant 3D network during moulding. They never melt again, so they cannot be remoulded. Ground up, they can only be used as filler or reinforcement in composites. Bakelite, epoxy, polyester resin, melamine, most polyurethanes, rubber…</p></div></div>
 
     <h3 class="sec">The resin codes 1–7</h3>
     <p class="prose" style="font-size:14px">The number inside the triangle identifies the resin. It does <b>not</b> mean the item is recyclable where you live.</p>
@@ -552,9 +575,9 @@ function renderRecycle() {
     <div class="codecard"><div style="color:var(--muted)">${codeSVG(null, 64, 'var(--muted)')}</div><div><h4>No code</h4><p>Rubbers, glues, paints, cellulose films and historic plastics carry no resin code.</p><div class="minis">${none.map(m => `<button data-open="${m.id}" style="--c:${famColor(m)}">${esc(m.abbr)}</button>`).join('')}</div></div></div>
 
     <h3 class="sec">Reading the engineer's label</h3>
-    <p class="prose" style="font-size:14px">Technical parts carry the ISO 1043 / ISO 11469 marking between angle brackets, moulded into the part:</p>
+    <p class="prose" style="font-size:14px">Technical parts carry an ISO 11469 marking moulded in:</p>
     <div class="iso">&gt;PA66-GF30&lt;</div>
-    <p class="note">= polyamide 66 with 30 % glass fibre. Other examples: <b>&gt;PC+ABS&lt;</b> (a blend), <b>&gt;PP-T20&lt;</b> (20 % talc), <b>&gt;PE-X&lt;</b> (cross-linked). This is how dismantlers sort car and electronics parts.</p>
+    <p class="note">= polyamide 66 with 30 % glass fibre. Also <b>&gt;PC+ABS&lt;</b> (a blend), <b>&gt;PP-T20&lt;</b> (20 % talc), <b>&gt;PE-X&lt;</b> (cross-linked). Dismantlers sort car and electronics parts by it.</p>
 
     <h3 class="sec">Where plastic waste goes</h3>
     <div class="route"><div class="ic">♻️</div><div><h4>Mechanical recycling</h4><p>Sort, wash, shred, melt, re-pellet. Works best for clean single-polymer streams: PET bottles, HDPE bottles, PP crates. Each cycle shortens the chains a little.</p></div></div>
@@ -568,10 +591,10 @@ function renderRecycle() {
     <div class="route"><div class="ic">2</div><div><p><b>Caps back on bottles</b> (PET bottles with PP or PE caps are separated in the plant by flotation).</p></div></div>
     <div class="route"><div class="ic">3</div><div><p><b>Don't "wish-cycle".</b> A wrong item in the bin costs more than putting it in residual waste.</p></div></div>
     <div class="route"><div class="ic">4</div><div><p><b>Separate layers</b> where you can: a paper sleeve off a plastic pot, a foil lid off a tub.</p></div></div>
-    <div class="route"><div class="ic">5</div><div><p><b>Check your local guide.</b> Rules change from town to town and year to year.</p></div></div>
+    <div class="route"><div class="ic">5</div><div><p><b>Check your local guide.</b> Rules differ from town to town.</p></div></div>
 
     <h3 class="sec">Sources</h3>
-    <p class="src-list">University course notes, Chapter 1 "Materiali polimerici" and polymer summary tables · Plastics Europe, "Plastics – the Fast Facts 2025" · OECD, "Global Plastics Outlook" (2022) · ASTM D7611 resin identification codes · ISO 1043 / ISO 11469 · Photos: Wikipedia and Wikimedia Commons contributors.</p>`;
+    <p class="src-list">Plastics Europe, "Plastics – the Fast Facts 2025" · OECD, "Global Plastics Outlook" (2022) · ASTM D7611 resin identification codes · ISO 1043 / ISO 11469 · Photos: Wikipedia and Wikimedia Commons contributors.</p>`;
 }
 
 // ---------- Sharing ----------
@@ -581,55 +604,68 @@ function wrapLines(ctx, text, maxW) {
   if (cur) lines.push(cur); return lines;
 }
 function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function loadImg(src) {
+  return new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.referrerPolicy = 'no-referrer'; const t = setTimeout(() => rej(new Error('timeout')), 5000); i.onload = () => { clearTimeout(t); res(i); }; i.onerror = () => { clearTimeout(t); rej(new Error('img')); }; i.src = src; });
+}
 async function buildRecap(m) {
+  const pics = cachedPhotos(m.id);
+  let photo = null;
+  if (pics && pics[0]) photo = await loadImg(pics[0].big).catch(() => null);
+  try { return await drawRecap(m, photo); } catch { return drawRecap(m, null); }   // a photo without CORS taints the canvas: fall back to the swatch
+}
+async function drawRecap(m, photo) {
   try { await Promise.all(['700 80px Fraunces', '500 40px Fraunces', '700 60px "IBM Plex Mono"', '400 30px "IBM Plex Sans"', '600 30px "IBM Plex Sans"'].map(f => document.fonts.load(f))); } catch {}
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d'), col = famColor(m), F = FAMILIES[m.family];
-  x.fillStyle = '#0d1015'; x.fillRect(0, 0, W, H);
-  x.strokeStyle = 'rgba(255,255,255,0.035)'; x.lineWidth = 2;
-  for (let i = 0; i <= W; i += 54) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); }
-  for (let j = 0; j <= H; j += 54) { x.beginPath(); x.moveTo(0, j); x.lineTo(W, j); x.stroke(); }
-  // header
-  x.fillStyle = '#14b8a6'; x.font = '700 30px "IBM Plex Mono", monospace'; x.fillText('ATLAS OF PLASTIC', 80, 110);
+  x.fillStyle = '#f5f3ee'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#0d9488'; x.font = '700 30px "IBM Plex Mono", monospace'; x.fillText('ATLAS OF PLASTIC', 80, 110);
   x.fillStyle = col; x.font = '700 26px "IBM Plex Mono", monospace'; x.fillText(F.name.toUpperCase(), 80, 152);
-  // specimen tile
-  const tx = 80, ty = 200, ts = 330, opt = optClass(m);
-  rrect(x, tx, ty, ts, ts * 1.08, 44);
-  if (opt === 'opaque') { const gr = x.createLinearGradient(tx, ty, tx + ts, ty + ts); gr.addColorStop(0, col); gr.addColorStop(1, shade(col, -0.25)); x.fillStyle = gr; x.fill(); }
-  else { x.globalAlpha = opt === 'translucent' ? 0.5 : 0.16; x.fillStyle = col; x.fill(); x.globalAlpha = 1; x.lineWidth = 5; x.strokeStyle = col; x.stroke(); }
-  if (opt === 'transparent') { x.save(); rrect(x, tx, ty, ts, ts * 1.08, 44); x.clip(); x.globalAlpha = .18; x.fillStyle = '#fff'; x.beginPath(); x.moveTo(tx + 120, ty); x.lineTo(tx + 170, ty); x.lineTo(tx + 20, ty + ts * 1.08); x.lineTo(tx - 30, ty + ts * 1.08); x.fill(); x.restore(); x.globalAlpha = 1; }
-  const ink = opt === 'opaque' ? '#11141a' : opt === 'translucent' ? '#ffffff' : col;
-  x.fillStyle = ink; x.font = '500 30px "IBM Plex Mono", monospace'; x.fillText(String(m.year), tx + 30, ty + 56);
-  let fs = m.abbr.length > 5 ? 74 : m.abbr.length > 3 ? 92 : 120;
-  x.font = `700 ${fs}px "IBM Plex Mono", monospace`; while (x.measureText(m.abbr).width > ts - 50) { fs -= 4; x.font = `700 ${fs}px "IBM Plex Mono", monospace`; }
-  x.fillText(m.abbr, tx + 28, ty + ts * 1.08 - 46);
-  // name and trade names
-  x.fillStyle = '#e9edf2'; x.font = '700 64px Fraunces, Georgia, serif';
-  let ny = 270; for (const l of wrapLines(x, m.name.replace(/ \(.*\)$/, ''), W - 480 - 60).slice(0, 4)) { x.fillText(l, 460, ny); ny += 72; }
-  if (m.trade.length) { x.fillStyle = '#98a3b3'; x.font = '600 30px "IBM Plex Sans", sans-serif'; for (const l of wrapLines(x, 'aka ' + m.trade.slice(0, 4).map(t => t.replace(/ \(.*\)/, '')).join(' · '), W - 480 - 60).slice(0, 3)) { ny += 8; x.fillText(l, 460, ny); ny += 34; } }
+  // photo (or swatch)
+  const tx = 80, ty = 200, ts = 340, th = 360;
+  x.save(); rrect(x, tx, ty, ts, th, 40); x.clip();
+  if (photo) {
+    const r = Math.max(ts / photo.width, th / photo.height), w = photo.width * r, h = photo.height * r;
+    x.drawImage(photo, tx + (ts - w) / 2, ty + (th - h) / 2, w, h);
+  } else {
+    const opt = optClass(m);
+    x.fillStyle = opt === 'opaque' ? col : '#ffffff'; x.fillRect(tx, ty, ts, th);
+    if (opt !== 'opaque') { x.globalAlpha = opt === 'translucent' ? 0.35 : 0.12; x.fillStyle = col; x.fillRect(tx, ty, ts, th); x.globalAlpha = 1; }
+    x.fillStyle = opt === 'opaque' ? '#ffffff' : shade(col, -0.25);
+    let fs = m.abbr.length > 5 ? 72 : m.abbr.length > 3 ? 92 : 120;
+    x.font = `700 ${fs}px "IBM Plex Mono", monospace`; while (x.measureText(m.abbr).width > ts - 50) { fs -= 4; x.font = `700 ${fs}px "IBM Plex Mono", monospace`; }
+    x.fillText(m.abbr, tx + 28, ty + th - 40);
+  }
+  x.restore();
+  rrect(x, tx, ty, ts, th, 40); x.lineWidth = 3; x.strokeStyle = 'rgba(0,0,0,0.08)'; x.stroke();
+  // names
+  x.fillStyle = col; x.font = '700 40px "IBM Plex Mono", monospace'; x.fillText(`${m.abbr}  ·  ${m.year}`, 470, 250);
+  x.fillStyle = '#1c2026'; x.font = '700 60px Fraunces, Georgia, serif';
+  let ny = 330; for (const l of wrapLines(x, m.name.replace(/ \(.*\)$/, ''), W - 470 - 70).slice(0, 4)) { x.fillText(l, 470, ny); ny += 68; }
+  if (m.trade.length) { x.fillStyle = '#5d6673'; x.font = '600 30px "IBM Plex Sans", sans-serif'; for (const l of wrapLines(x, 'aka ' + m.trade.slice(0, 4).map(t => t.replace(/ \(.*\)/, '')).join(' · '), W - 470 - 70).slice(0, 3)) { ny += 6; x.fillText(l, 470, ny); ny += 34; } }
   // hook
-  let y = 640;
-  x.fillStyle = '#e9edf2'; x.font = '500 44px Fraunces, Georgia, serif';
-  for (const l of wrapLines(x, m.hook.replace(/ \(Not in the course notes.*\)$/, ''), W - 160).slice(0, 4)) { x.fillText(l, 80, y); y += 58; }
+  let y = Math.max(650, ny + 60);
+  x.fillStyle = '#1c2026'; x.font = '500 44px Fraunces, Georgia, serif';
+  for (const l of wrapLines(x, m.hook, W - 160).slice(0, 4)) { x.fillText(l, 80, y); y += 58; }
   // did you know
   y += 26;
-  const facts = wrapLines((x.font = '400 32px "IBM Plex Sans", sans-serif', x), m.fact, W - 220).slice(0, 7);
+  x.font = '400 32px "IBM Plex Sans", sans-serif';
+  const facts = wrapLines(x, m.fact, W - 220).slice(0, Math.max(3, Math.floor((H - 200 - y - 90) / 44)));
   const boxH = 90 + facts.length * 44;
-  rrect(x, 80, y, W - 160, boxH, 30); x.globalAlpha = .16; x.fillStyle = col; x.fill(); x.globalAlpha = 1; x.lineWidth = 3; x.strokeStyle = col; x.stroke();
+  rrect(x, 80, y, W - 160, boxH, 30); x.fillStyle = '#ffffff'; x.fill(); x.lineWidth = 3; x.strokeStyle = col; x.stroke();
   x.fillStyle = col; x.font = '700 26px "IBM Plex Mono", monospace'; x.fillText('DID YOU KNOW?', 112, y + 54);
-  x.fillStyle = '#e9edf2'; x.font = '400 32px "IBM Plex Sans", sans-serif';
+  x.fillStyle = '#1c2026'; x.font = '400 32px "IBM Plex Sans", sans-serif';
   facts.forEach((l, i) => x.fillText(l, 112, y + 102 + i * 44));
-  // footer: recycling code + link
+  // footer
   const fy = H - 120;
   if (m.recycle.code) {
     const L = LEVELS[m.recycle.level]; x.strokeStyle = L.color; x.lineWidth = 7; x.lineJoin = 'round';
     x.beginPath(); x.moveTo(140, fy - 48); x.lineTo(180, fy + 22); x.lineTo(100, fy + 22); x.closePath(); x.stroke();
     x.fillStyle = L.color; x.font = '700 40px "IBM Plex Mono", monospace'; x.textAlign = 'center'; x.fillText(String(m.recycle.code), 140, fy + 12); x.textAlign = 'left';
-    x.font = '600 28px "IBM Plex Sans", sans-serif'; x.fillText(L.short === 'Widely' ? 'Widely recycled' : L.short === 'Sometimes' ? 'Recycled in some places' : L.short === 'Rarely' ? 'Rarely recycled' : 'Not recyclable as plastic', 210, fy);
+    x.font = '600 28px "IBM Plex Sans", sans-serif'; x.fillText(L.name, 210, fy);
   }
-  x.fillStyle = '#6b7685'; x.font = '500 26px "IBM Plex Mono", monospace';
+  x.fillStyle = '#8b929c'; x.font = '500 26px "IBM Plex Mono", monospace';
   x.fillText(APP_URL.replace(/^https?:\/\//, '') + '#' + m.id, 80, H - 50);
-  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('no blob')), 'image/png'));
+  return new Promise((res, rej) => { try { c.toBlob(b => b ? res(b) : rej(new Error('no blob')), 'image/png'); } catch (e) { rej(e); } });
 }
 function shade(hex, f) {
   const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
