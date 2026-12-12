@@ -81,7 +81,7 @@ function tileHTML(m) {
 const BAD = /(various|kinds|objects|items|types|different|collection|assorted|mixed|plastics\b|recycl|waste|litter|pollut|beach|ocean|garbage|trash|rubbish|landfill|dump|diagram|structure|formula|chart|graph|logo|resin.?id|identification|\bcode\b|symbol|molec|\b3d\b|ball.and.stick|balls.and.sticks|\bmodel\b|plot|spectr|micrograph|micrograf|\bsem\b|\bdsc\b|\bdma\b|\btga\b|ftir|nmr|xrd|saxs|waxs|curve|scheme|reaction|synthes|mechanism|tactic|portrait|nobel|factory|headquart|building|\bmap\b|stamp|advert|poster|protest|people|soldier|army|\bman\b|woman|girl|\bboy\b|family|patent|book|cover|screenshot|icon|flag|store|shop|market|street|comparison|vs\.?\b|versus|chemical|equation|animation)/i;
 const PEOPLE = /(fawcett|gibson|ziegler|natta|hogan|engel|regnault|baumann|semon|stastny|mcintire|klatte|r[oö]hm|bauer|crawford|schlack|carothers|schnell|whinfield|dickson|wyeth|staudinger|wirth|kwolek|plunkett|gr[eé]goire|schloffer|scherer|baekeland|castan|greenlee|kipping|rochow|kienle|goodyear|hancock|nieuwland|tschunkur|hyatt|parkes|sch[uü]tzenberger|dreyfus|brandenberger|krische|spitteler|ridley|nasworthy|bramieri)/i;
 const SAMPLE = /(pellet|granul|bead|resin|sample|chip|flake|powder|sheet|plate|\brod|\bbar\b|block|piece|offcut|foam|film|foil|fibre|fiber|yarn|thread|tape|tube|tubing|pipe|preform|preforma|slab|disc|disk|cube|swatch|filament|spool|board|panel|cord|strip|platte|folie|scrap|rope|raw)/i;
-const PHOTO_TTL = 30 * 864e5;
+const PHOTO_TTL = 90 * 864e5;
 const COMMONS = 'https://commons.wikimedia.org/w/api.php', WIKI = 'https://en.wikipedia.org/w/api.php';
 const photoMem = {}, photoErr = {}, pendingPh = new Set(), phQueue = [];
 let phActive = 0;
@@ -100,7 +100,7 @@ function pumpPhotos() {
   while (phActive < 4 && phQueue.length) {
     const id = phQueue.shift(); phActive++;
     fetchPhotos(byId[id])
-      .then(d => { delete photoErr[id]; savePhotos(id, d); applyPhotos(id); })
+      .then(d => { delete photoErr[id]; savePhotos(id, d); applyPhotos(id); if (d[0]) new Image().src = d[0].thumb; })
       .catch(e => { photoErr[id] = e?.name === 'TimeoutError' ? 'timed out' : (e?.message || 'network error'); if (current && current.id === id) renderGallery(current); })
       .finally(() => { phActive--; pendingPh.delete(id); pumpPhotos(); });
   }
@@ -233,6 +233,17 @@ function renderAtlas() {
   $('#rnd').addEventListener('click', () => openMaterial(MATERIALS[Math.floor(Math.random() * MATERIALS.length)].id));
   drawAtlasList();
   hydrate(el);
+  prefetchAll();
+}
+// Once the app is idle, look up every material's photos and load their small thumbnails, so the whole atlas
+// has pictures (also offline, via the service worker's photo cache). Skipped when the phone asks to save data.
+function prefetchAll() {
+  if (navigator.connection?.saveData) return;
+  const go = () => {
+    for (const m of MATERIALS) wantPhotos(m.id);
+    for (const m of MATERIALS) { const p = cachedPhotos(m.id); if (p && p[0]) new Image().src = p[0].thumb; }
+  };
+  setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 4000 }) : go()), 2500);
 }
 function matches(m, q) {
   if (!q) return true;
@@ -408,13 +419,13 @@ function renderGallery(m) {
   const pics = cachedPhotos(m.id);
   const swatch = note => `<div class="ph gal-ph ${optClass(m)}" style="--c:${famColor(m)}"><span class="sw">${esc(m.abbr)}</span></div>${note ? `<div class="gal-note">${note}</div>` : ''}`;
   if (!pics) {
-    if (!navigator.onLine) { g.innerHTML = swatch('Photos load when you are online.'); return; }
+    if (!navigator.onLine) { g.innerHTML = swatch('No photo saved for this one yet. It loads next time you are online.'); return; }
     if (photoErr[m.id]) { g.innerHTML = swatch(`Couldn't load the photos (${esc(photoErr[m.id])}). <button class="pill" id="picRetry">Retry</button>`); $('#picRetry').addEventListener('click', () => { delete photoErr[m.id]; renderGallery(m); wantPhotos(m.id); }); return; }
     g.innerHTML = '<div class="gal-ph shimmer"></div>'; return;
   }
   if (!pics.length) { g.innerHTML = swatch(''); return; }
   fetchCredits(m);
-  g.innerHTML = `<div class="gal-track" id="galTrack">${pics.map(p => `<div class="gal-item"><img src="${esc(p.big)}" alt="${esc(p.desc || p.file)}" referrerpolicy="no-referrer"></div>`).join('')}</div>
+  g.innerHTML = `<div class="gal-track" id="galTrack">${pics.map(p => `<div class="gal-item"><img src="${esc(p.big)}" data-small="${esc(p.thumb)}" alt="${esc(p.desc || p.file)}" referrerpolicy="no-referrer"></div>`).join('')}</div>
     ${pics.length > 1 ? `<div class="gal-dots">${pics.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
     <div class="gal-cap" id="galCap"></div>`;
   const track = $('#galTrack'), cap = $('#galCap'), dots = g.querySelectorAll('.gal-dots i');
@@ -426,7 +437,7 @@ function renderGallery(m) {
   };
   setCap(0);
   track.addEventListener('scroll', () => setCap(Math.round(track.scrollLeft / track.clientWidth)), { passive: true });
-  for (const img of track.querySelectorAll('img')) img.addEventListener('error', () => { const it = img.closest('.gal-item'); if (track.children.length > 1) it.remove(); else g.innerHTML = swatch(''); });
+  for (const img of track.querySelectorAll('img')) img.addEventListener('error', () => { if (img.dataset.small && img.src !== img.dataset.small) { img.src = img.dataset.small; return; } const it = img.closest('.gal-item'); if (track.children.length > 1) it.remove(); else g.innerHTML = swatch(''); });
 }
 
 // ---------- Timeline ----------

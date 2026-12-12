@@ -1,7 +1,10 @@
 // App shell + fonts cached for fast opens. Commons photos and data always go to the network.
 // Change VERSION whenever any file changes, so installed copies update.
 const APP = 'atlas-of-plastic';
-const VERSION = APP + '-v4';
+const VERSION = APP + '-v5';
+// Photos live in their own cache, kept across app updates (Commons thumbnail URLs never change for a file).
+const PHOTOS = APP + '-photos';
+const MAX_PHOTOS = 160;
 const FILES = [
   './',
   './index.html',
@@ -29,7 +32,7 @@ self.addEventListener('activate', e => {
   // Delete only this app's old caches; the other games on this origin keep theirs.
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k.startsWith(APP + '-') && k !== VERSION).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith(APP + '-') && k !== VERSION && k !== PHOTOS).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -58,6 +61,24 @@ self.addEventListener('fetch', e => {
         return res;
       }))
     );
+  } else if (url.hostname === 'upload.wikimedia.org') {
+    // Photos: cache first, so seen photos open instantly and work offline. Fetched in CORS mode so the
+    // cached copy is a normal response (opaque ones would eat phone storage quota).
+    e.respondWith(
+      caches.open(PHOTOS).then(c => c.match(req.url).then(hit => hit || fetch(req.url, { mode: 'cors', credentials: 'omit' })
+        .then(res => {
+          if (res.ok) { c.put(req.url, res.clone()).then(() => trimPhotos(c)); }
+          return res;
+        })
+        .catch(() => fetch(req))))
+    );
   }
-  // Everything else (Wikimedia Commons API and photos, GoatCounter) is not intercepted at all.
+  // Everything else (Wikimedia API, GoatCounter) is not intercepted at all.
 });
+
+// Keep the photo cache bounded: drop the oldest entries beyond MAX_PHOTOS.
+let trimming = false;
+function trimPhotos(c) {
+  if (trimming) return; trimming = true;
+  c.keys().then(keys => Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_PHOTOS)).map(k => c.delete(k)))).finally(() => { trimming = false; });
+}
