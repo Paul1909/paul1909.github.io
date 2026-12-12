@@ -755,9 +755,9 @@ export const PHOTO_TERMS = {
   'cs': ['galalith', 'casein plastic', 'erinoid'],
   'pla': ['polylactic acid', 'PLA filament', 'polylactide'],
 };
-// Materials with an AI-generated sample image hosted in img/ (<id>.jpg 4:3 for the card, <id>-sq.jpg for tiles).
+// Materials with an AI-generated sample image hosted in img/ (40 of 50) (<id>.jpg 4:3 for the card, <id>-sq.jpg for tiles).
 // Shown instead of searching Commons, captioned as AI-generated.
-export const LOCAL_PICS = ['pla', 'cs', 'cellophane', 'cp', 'cab', 'ca', 'cn', 'nr', 'cr', 'sbr', 'tpu', 'tpe', 'alkyd', 'si', 'pur', 'up', 'ep', 'pdap', 'mf', 'uf'];
+export const LOCAL_PICS = ['pla', 'cs', 'cellophane', 'cp', 'cab', 'ca', 'cn', 'nr', 'cr', 'sbr', 'tpu', 'tpe', 'alkyd', 'si', 'pur', 'up', 'ep', 'pdap', 'mf', 'uf', 'pf', 'ptfe', 'fep', 'etfe', 'pctfe', 'aramid', 'peek', 'pi', 'pei', 'par', 'psu', 'pvac', 'hips', 'eps', 'ps', 'pvc', 'pp', 'pe-x', 'pe-hd', 'pe-ld'];
 // Known Commons files of the material itself, tried before the search.
 export const PHOTO_PIN = {
   'pet': ['Preforma in PET.JPG', 'Pet plastic crystallisation.jpg'],
