@@ -351,6 +351,21 @@ def g_life(k, a):
                 out += f'<circle cx="{X + sz/2:.0f}" cy="{Y + sz/2:.0f}" r="20" {T(k,.2)}/>'
     return out
 
+def g_plastic(k, a):
+    # a polymer chain: zig-zag backbone of atoms, two side groups as glass, chain ends fading out as glass
+    xs, ys = (116, 186, 256, 326, 396), (300, 212, 300, 212, 300)
+    pts = ' '.join(f'{x},{y}' for x, y in zip(xs, ys))
+    out = f'<polyline points="{pts}" fill="none" {S(k,24)} stroke-linecap="round" stroke-linejoin="round"/>'
+    for sx, sy, ex, ey in ((186, 212, 186, 128), (326, 212, 326, 128), (256, 300, 256, 386)):
+        out += f'<line x1="{sx}" y1="{sy}" x2="{ex}" y2="{ey}" {S(k,18)} stroke-linecap="round"/>'
+        out += f'<circle cx="{ex}" cy="{ey}" r="30" fill="{a}"/><circle cx="{ex}" cy="{ey}" r="28" {T(k,.3)} {S(k,13)}/>'
+    for i, (x, y) in enumerate(zip(xs, ys)):
+        if i in (0, 4):
+            out += f'<circle cx="{x}" cy="{y}" r="34" fill="{a}"/><circle cx="{x}" cy="{y}" r="32" {T(k,.3)} {S(k,15)}/>'
+        else:
+            out += f'<circle cx="{x}" cy="{y}" r="38" fill="{k}"/>'
+    return out
+
 # slug, accent (same as the homepage card colour), glyph
 def g_connect(k, a):
     # a slice of connect-four board whose full bottom row has dropped out below it (the row that drains)
@@ -388,6 +403,7 @@ APPS = [
     ('stock-trader-screensaver', '#13a86a', g_trader), ('iron-log', '#4c7dd8', g_ironlog),
     ('nonogram-studio', '#6a4cff', g_nonogram),
     ('infinite-4-in-a-row', '#f2385a', g_connect),
+    ('atlas-of-plastic', '#14b8a6', g_plastic),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
