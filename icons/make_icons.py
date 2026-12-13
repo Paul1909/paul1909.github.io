@@ -351,6 +351,19 @@ def g_life(k, a):
                 out += f'<circle cx="{X + sz/2:.0f}" cy="{Y + sz/2:.0f}" r="20" {T(k,.2)}/>'
     return out
 
+def g_ironcarbon(k, a):
+    # a tiny Fe-C diagram: axes, liquidus V down to the eutectic C, austenite field as glass, A3/Acm V down to the eutectoid S
+    X = lambda c: 142 + c * 35.6
+    Y = lambda T: 384 - (T - 450) / 1150 * 250
+    A, C, D, E, F = (X(0), Y(1536)), (X(4.3), Y(1147)), (X(6.69), Y(1560)), (X(2.06), Y(1147)), (X(6.69), Y(1147))
+    G, S_, K = (X(0), Y(911)), (X(0.8), Y(723)), (X(6.69), Y(723))
+    pt = lambda p: f'{p[0]:.0f} {p[1]:.0f}'
+    return (f'<path d="M{pt(A)}L{pt(E)}L{pt(S_)}L{pt(G)}Z" {T(k,.3)}/>'
+            f'<path d="M120 118V394H396" fill="none" {S(k,20)} stroke-linecap="round" stroke-linejoin="round"/>'
+            f'<path d="M{pt(A)}L{pt(C)}L{pt(D)}M{pt(A)}L{pt(E)}H{F[0]:.0f}M{pt(G)}L{pt(S_)}L{pt(E)}M{pt(S_)}H{K[0]:.0f}" fill="none" {S(k,15)} stroke-linecap="round" stroke-linejoin="round"/>'
+            f'<circle cx="{C[0]:.0f}" cy="{C[1]:.0f}" r="19" fill="{k}"/><circle cx="{C[0]:.0f}" cy="{C[1]:.0f}" r="7" fill="{a}"/>'
+            f'<circle cx="{S_[0]:.0f}" cy="{S_[1]:.0f}" r="19" fill="{k}"/><circle cx="{S_[0]:.0f}" cy="{S_[1]:.0f}" r="7" fill="{a}"/>')
+
 def g_plastic(k, a):
     # a polymer chain: zig-zag backbone of atoms, two side groups as glass, chain ends fading out as glass
     xs, ys = (116, 186, 256, 326, 396), (300, 212, 300, 212, 300)
@@ -404,6 +417,7 @@ APPS = [
     ('nonogram-studio', '#6a4cff', g_nonogram),
     ('infinite-4-in-a-row', '#f2385a', g_connect),
     ('atlas-of-plastic', '#14b8a6', g_plastic),
+    ('iron-carbon', '#e0582c', g_ironcarbon),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
