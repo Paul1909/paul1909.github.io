@@ -593,7 +593,7 @@ function drawChart() {
     if (!isFinite(nx) || !isFinite(ny) || (X.log && nx <= 0) || (Y.log && ny <= 0)) return null;
     return { m, vx, vy, nx, ny, x0: Array.isArray(vx) ? vx[0] : nx, x1: Array.isArray(vx) ? vx[1] : nx, y0: Array.isArray(vy) ? vy[0] : ny, y1: Array.isArray(vy) ? vy[1] : ny };
   }).filter(Boolean);
-  const W = Math.max(300, box.clientWidth - 12), H = Math.round(Math.min(W * 0.95, 520));
+  const W = Math.max(300, box.clientWidth - 12), H = Math.round(W >= 800 ? Math.max(420, Math.min(W * 0.6, innerHeight - 260)) : Math.min(W * 0.95, 520));
   const ml = 46, mr = 12, mt = 12, mb = 38;
   if (pts.length < 2) { box.innerHTML = `<p class="empty">Not enough data for these two properties.<br>Try another pair or more families.</p>`; drawRank(); $('#pick').innerHTML = ''; return; }
   let xl = Math.min(...pts.map(p => p.x0)), xh = Math.max(...pts.map(p => p.x1));
@@ -604,10 +604,10 @@ function drawChart() {
   const sy = v => H - mb - (Y.log ? (Math.log(v) - Math.log(yl)) / (Math.log(yh) - Math.log(yl)) : (v - yl) / (yh - yl)) * (H - mt - mb);
   const xt = X.log ? logTicks(xl, xh) : niceTicks(xl, xh), yt = Y.log ? logTicks(yl, yh) : niceTicks(yl, yh, 6);
   let g = '';
-  for (const t of xt) g += `<line x1="${sx(t)}" x2="${sx(t)}" y1="${mt}" y2="${H - mb}" stroke="#e3e7ec" stroke-width="1"/><text x="${sx(t)}" y="${H - mb + 14}" fill="#5f6875" font-size="10" text-anchor="middle">${fmtN(t)}</text>`;
-  for (const t of yt) g += `<line x1="${ml}" x2="${W - mr}" y1="${sy(t)}" y2="${sy(t)}" stroke="#e3e7ec" stroke-width="1"/><text x="${ml - 5}" y="${sy(t) + 3}" fill="#5f6875" font-size="10" text-anchor="end">${fmtN(t)}</text>`;
-  g += `<text x="${(ml + W - mr) / 2}" y="${H - 6}" fill="#3f4752" font-size="11" text-anchor="middle" font-weight="700">${esc(X.short)} (${esc(X.unit)})${X.log ? ' · log' : ''}</text>`;
-  g += `<text transform="translate(11 ${(mt + H - mb) / 2}) rotate(-90)" fill="#3f4752" font-size="11" text-anchor="middle" font-weight="700">${esc(Y.short)} (${esc(Y.unit)})${Y.log ? ' · log' : ''}</text>`;
+  for (const t of xt) g += `<line x1="${sx(t)}" x2="${sx(t)}" y1="${mt}" y2="${H - mb}" stroke="#e3e7ec" stroke-width="1"/><text x="${sx(t)}" y="${H - mb + 14}" fill="#5f6875" font-size="${W >= 800 ? 13 : 10}" text-anchor="middle">${fmtN(t)}</text>`;
+  for (const t of yt) g += `<line x1="${ml}" x2="${W - mr}" y1="${sy(t)}" y2="${sy(t)}" stroke="#e3e7ec" stroke-width="1"/><text x="${ml - 5}" y="${sy(t) + 3}" fill="#5f6875" font-size="${W >= 800 ? 13 : 10}" text-anchor="end">${fmtN(t)}</text>`;
+  g += `<text x="${(ml + W - mr) / 2}" y="${H - 6}" fill="#3f4752" font-size="${W >= 800 ? 14 : 11}" text-anchor="middle" font-weight="700">${esc(X.short)} (${esc(X.unit)})${X.log ? ' · log' : ''}</text>`;
+  g += `<text transform="translate(11 ${(mt + H - mb) / 2}) rotate(-90)" fill="#3f4752" font-size="${W >= 800 ? 14 : 11}" text-anchor="middle" font-weight="700">${esc(Y.short)} (${esc(Y.unit)})${Y.log ? ' · log' : ''}</text>`;
   // bubbles: big ranges first so small ones stay tappable on top
   const shapes = pts.map(p => {
     const cx = (sx(p.x0) + sx(p.x1)) / 2, cy = (sy(p.y0) + sy(p.y1)) / 2;
@@ -623,7 +623,7 @@ function drawChart() {
   const placed = [];
   const order = [...shapes].sort((a, b) => (b.m.id === cmp.sel) - (a.m.id === cmp.sel) || a.rx * a.ry - b.rx * b.ry);
   for (const p of order) {
-    const on = cmp.sel === p.m.id, fsz = on ? 12 : 9.5, w = p.m.abbr.length * fsz * 0.62 + 4, h = fsz + 3;
+    const on = cmp.sel === p.m.id, fsz = (on ? 12 : 9.5) * (W >= 800 ? 1.35 : 1), w = p.m.abbr.length * fsz * 0.62 + 4, h = fsz + 3;
     const ly = p.cy - Math.min(p.ry, 40) - 3, box = [p.cx - w / 2, ly - h + 2, p.cx + w / 2, ly + 2];
     if (!on && placed.some(q => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
     placed.push(box);
@@ -679,8 +679,8 @@ function renderRecycle() {
 
     <h3 class="sec">The resin codes 1–7</h3>
     <p class="prose" style="font-size:14px">The number inside the triangle identifies the resin. It does <b>not</b> mean the item is recyclable where you live.</p>
-    ${codeCards}
-    <div class="codecard"><div style="color:var(--muted)">${codeSVG(null, 64, 'var(--muted)')}</div><div><h4>No code</h4><p>Rubbers, glues, paints, cellulose films and historic plastics carry no resin code.</p><div class="minis">${none.map(m => `<button data-open="${m.id}" style="--c:${famColor(m)}">${esc(m.abbr)}</button>`).join('')}</div></div></div>
+    <div class="codegrid">${codeCards}
+    <div class="codecard"><div style="color:var(--muted)">${codeSVG(null, 64, 'var(--muted)')}</div><div><h4>No code</h4><p>Rubbers, glues, paints, cellulose films and historic plastics carry no resin code.</p><div class="minis">${none.map(m => `<button data-open="${m.id}" style="--c:${famColor(m)}">${esc(m.abbr)}</button>`).join('')}</div></div></div></div>
 
     <h3 class="sec">Reading the engineer's label</h3>
     <p class="prose" style="font-size:14px">Technical parts carry an ISO 11469 marking moulded in:</p>
