@@ -41,10 +41,11 @@ function show(v) {
   view = v; store.set('view', v);
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.v === v);
   for (const s of document.querySelectorAll('.view')) s.hidden = s.id !== 'v-' + v;
-  const sub = { dia: 'Tap the diagram · pinch to zoom', steel: 'Steels, cast irons, constituents', ttt: 'TTT curves of eutectoid steel', heat: 'Heat treatments of steel', quiz: 'Test yourself' }[v];
+  const sub = { dia: 'Tap the diagram · pinch to zoom', steel: 'Steels, cast irons, constituents', ttt: 'TTT curves · tap the chart · pinch to zoom', heat: 'Heat treatments of steel', quiz: 'Test yourself' }[v];
   $('#sub').textContent = sub;
   if (!built[v]) { built[v] = true; ({ steel: buildSteel, ttt: buildTTT, heat: buildHeat, quiz: buildQuiz }[v] || (() => {}))(); }
   if (v === 'dia') dia.draw();
+  if (v === 'ttt' && built.ttt) tttDraw();
 }
 document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => show(b.dataset.v)));
 
@@ -489,85 +490,206 @@ function steelAlloy() {
 // =====================================================================
 // TTT PAGE
 // =====================================================================
-const tttS = { tau: store.get('tau', 4.5), shift: 1 };
+const tttS = { tau: store.get('tau', 4.5), shift: 1, sel: null };
+const TTT_HOME = { a0: -1, a1: 6.3, y0: 0, y1: 800 };
+const tv = { ...TTT_HOME };
 let CRITS = null;
+const tFmt = s => s < 1 ? s.toFixed(1) + ' s' : s < 90 ? Math.round(s) + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : s < 172800 ? (s / 3600).toFixed(1) + ' h' : (s / 86400).toFixed(1) + ' days';
+const tttBox = () => $('#tttBox');
+const TM = { l: 46, r: 10, t: 22, b: 34 };
+const tW = () => tttBox().clientWidth || 360, tH = () => tttBox().clientHeight || 360;
+const tX = s => TM.l + (Math.log10(Math.max(1e-6, s)) - tv.a0) / (tv.a1 - tv.a0) * (tW() - TM.l - TM.r);
+const tY = T => TM.t + (tv.y1 - T) / (tv.y1 - tv.y0) * (tH() - TM.t - TM.b);
+const tIX = px => Math.pow(10, tv.a0 + (px - TM.l) / (tW() - TM.l - TM.r) * (tv.a1 - tv.a0));
+const tIY = py => tv.y1 - (py - TM.t) / (tH() - TM.t - TM.b) * (tv.y1 - tv.y0);
+function tClamp() {
+  let w = Math.min(8, Math.max(0.3, tv.a1 - tv.a0)), h = Math.min(860, Math.max(20, tv.y1 - tv.y0));
+  let cx = clamp((tv.a0 + tv.a1) / 2, -1.5 + w * 0.3, 7.2 - w * 0.3), cy = clamp((tv.y0 + tv.y1) / 2, -20 + h * 0.3, 820 - h * 0.3);
+  Object.assign(tv, { a0: cx - w / 2, a1: cx + w / 2, y0: cy - h / 2, y1: cy + h / 2 });
+}
+function tZoomAt(px, py, k) {
+  const a = Math.log10(tIX(px)), T = tIY(py);
+  tv.a0 = a - (a - tv.a0) / k; tv.a1 = a + (tv.a1 - a) / k; tv.y0 = T - (T - tv.y0) / k; tv.y1 = T + (tv.y1 - T) / k;
+  tClamp(); tttDraw();
+}
+function tSetView(v) {
+  const a = { ...tv }, t0 = performance.now();
+  const step = now => { const k = Math.min(1, (now - t0) / 320), e = 1 - Math.pow(1 - k, 3); for (const key in v) tv[key] = a[key] + (v[key] - a[key]) * e; tttDraw(); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function bindTTT() {
+  const el = tttBox().firstElementChild, ptrs = new Map(); let moved = false, pinch = null, lastTap = 0, lastXY = [0, 0];
+  const pan = (dx, dy) => { const ka = (tv.a1 - tv.a0) / (tW() - TM.l - TM.r), ky = (tv.y1 - tv.y0) / (tH() - TM.t - TM.b); tv.a0 -= dx * ka; tv.a1 -= dx * ka; tv.y0 += dy * ky; tv.y1 += dy * ky; tClamp(); };
+  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.offsetX, y: e.offsetY, x0: e.offsetX, y0: e.offsetY }); moved = ptrs.size > 1; pinch = null; });
+  el.addEventListener('pointermove', e => {
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    const px = e.offsetX, py = e.offsetY;
+    if (ptrs.size === 1) {
+      if (!moved && Math.hypot(px - p.x0, py - p.y0) > 7) moved = true;
+      if (moved) { pan(px - p.x, py - p.y); tttDraw(); }
+      p.x = px; p.y = py;
+    } else if (ptrs.size === 2) {
+      p.x = px; p.y = py;
+      const [A, B] = [...ptrs.values()], d = Math.hypot(A.x - B.x, A.y - B.y), cx = (A.x + B.x) / 2, cy = (A.y + B.y) / 2;
+      if (pinch) { pan(cx - pinch.cx, cy - pinch.cy); tZoomAt(cx, cy, d / Math.max(10, pinch.d)); }
+      pinch = { d, cx, cy };
+    }
+  });
+  const up = e => {
+    const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
+    if (!p || moved || e.type === 'pointercancel') { if (!ptrs.size) moved = false; return; }
+    const now = performance.now();
+    if (now - lastTap < 300 && Math.hypot(p.x - lastXY[0], p.y - lastXY[1]) < 30) { tZoomAt(p.x, p.y, 2); lastTap = 0; return; }
+    lastTap = now; lastXY = [p.x, p.y];
+    if (p.x < TM.l || p.x > tW() - TM.r || p.y < TM.t || p.y > tH() - TM.b) return;
+    tttS.sel = { t: tIX(p.x), T: clamp(tIY(p.y), 0, 800) }; tttDraw(); tttInfo(true);
+  };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('wheel', e => { e.preventDefault(); tZoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0016)); }, { passive: false });
+  new ResizeObserver(() => tttDraw()).observe(tttBox());
+}
 function buildTTT() {
-  $('#tttPage').innerHTML = `
-    <div class="card"><h3>TTT curves · eutectoid steel (0.8 % C)</h3>
-      <p class="hint" style="margin:4px 0 8px">Time–Temperature–Transformation, also called S or Bain curves. Left curve: austenite starts to transform; right curve: it’s done. Pick a cooling curve and see what you get.</p>
-      <div class="ttt" id="tttBox"></div>
-      <div class="row" id="coolPre"></div>
-      <div class="slider"><span class="hint" style="font-size:12px">fast</span><input type="range" id="tauSl" min="-1" max="5.3" step="0.01"><span class="hint" style="font-size:12px">slow</span></div>
-      <div class="hint" id="tauTxt" style="margin-top:4px"></div>
-      <div class="row" id="shiftRow"></div></div>
-    <div class="card" id="tttRes"></div>
-    <div class="card"><h3>Reading the curves</h3><ul class="dots">
-      <li>Just under 723 °C austenite is in no hurry: transformation can take a week or more, and gives coarse pearlite.</li>
-      <li>Near 550 °C (the nose, P) it starts in a fraction of a second: troostite. Here oversaturation (rising as T falls) and diffusion (falling as T falls) balance best.</li>
-      <li>Below the nose diffusion slows down: bainite, ever slower to form (at 230 °C it starts after ~5 min, ends after ~2 h).</li>
-      <li>Between Ms = 200 °C and Mf ≈ 60 °C austenite flips to martensite instantly, the amount set by temperature, not time (50 % at ~130 °C).</li>
-      <li>Real parts cool continuously, so the real (CCT) curves sit a bit lower and to the right, and real critical rates are lower than isothermal TTT suggests.</li>
-      <li>Less carbon moves the nose left (harder to quench, iced water); Cr, Mo, Ni and a higher austenitising temperature move it right.</li></ul></div>
-    <div class="card"><h3>Isothermal transformation data</h3><table class="t"><tr><th>°C</th><th>Start</th><th>End</th><th>HB/HV</th><th>Product</th></tr>
-      ${TTT.table.map(r => `<tr><td class="n">${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td>${r[4]}</td></tr>`).join('')}</table></div>`;
-  $('#coolPre').innerHTML = COOLS.map(c => `<button class="pill sm" data-tau="${c.tau}">${c.name}</button>`).join('') + '<button class="pill sm" data-crit="Vs">Vs critical</button><button class="pill sm" data-crit="Vi">Vi</button>';
-  $('#shiftRow').innerHTML = [[0.3, 'Lower carbon (nose ←)'], [1, 'Plain 0.8 % C'], [8, 'Alloyed Cr–Mo–Ni (→)']].map(([k, t]) => `<button class="pill sm ${k === tttS.shift ? 'on' : ''}" data-shift="${k}">${t}</button>`).join('');
+  const pre = COOLS.map(c => `<button class="pill sm" data-tau="${c.tau}">${c.name}</button>`).join('') + '<button class="pill sm" data-crit="Vs">Vs critical</button><button class="pill sm" data-crit="Vi">Vi</button>';
+  $('#coolPre').innerHTML = '<button class="pill sm z" data-z="in" aria-label="Zoom in">+</button><button class="pill sm z" data-z="out" aria-label="Zoom out">−</button><button class="pill sm" data-z="home">Whole</button><span style="width:6px;flex:none"></span>' + pre;
   $('#coolPre').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.z) { if (b.dataset.z === 'home') tSetView(TTT_HOME); else { const m = TM; tZoomAt(m.l + (tW() - m.l - m.r) / 2, m.t + (tH() - m.t - m.b) / 2, b.dataset.z === 'in' ? 1.6 : 1 / 1.6); } return; }
     tttS.tau = b.dataset.tau ? +b.dataset.tau : CRITS[b.dataset.crit] * (b.dataset.crit === 'Vs' ? 0.98 : 1.03);
-    $('#tauSl').value = Math.log10(tttS.tau); drawTTT();
-  };
-  $('#shiftRow').onclick = e => {
-    const b = e.target.closest('button'); if (!b) return;
-    tttS.shift = +b.dataset.shift; CRITS = criticalTaus(tttS.shift);
-    document.querySelectorAll('#shiftRow button').forEach(x => x.classList.toggle('on', x === b)); drawTTT();
+    $('#tauSl').value = Math.log10(tttS.tau); tttDraw(); tttInfo(true);
   };
   $('#tauSl').value = Math.log10(tttS.tau);
-  $('#tauSl').oninput = () => { tttS.tau = Math.pow(10, +$('#tauSl').value); drawTTT(); };
+  $('#tauSl').oninput = () => { tttS.tau = Math.pow(10, +$('#tauSl').value); tttDraw(); tttInfo(); };
   CRITS = criticalTaus(tttS.shift);
-  drawTTT();
+  bindTTT(); tttDraw(); tttInfo(true);
 }
-const tFmt = s => s < 1 ? s.toFixed(1) + ' s' : s < 90 ? Math.round(s) + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : s < 172800 ? (s / 3600).toFixed(1) + ' h' : (s / 86400).toFixed(1) + ' days';
-function drawTTT() {
+let _tr = 0;
+function tttDraw() { if (_tr) return; _tr = requestAnimationFrame(() => { _tr = 0; tttRender(); }); }
+function tttRender() {
   store.set('tau', tttS.tau);
-  const W = 360, H = 330, l = 40, r = 10, t = 12, b = 30, lt0 = -1, lt1 = 6.3;
-  const X = s => l + (Math.log10(Math.max(1e-3, s)) - lt0) / (lt1 - lt0) * (W - l - r), Y = T => t + (800 - T) / 800 * (H - t - b);
-  const sh = tttS.shift;
+  const svg = tttBox().firstElementChild, W = tW(), H = tH(), m = TM, sh = tttS.shift, X = tX, Y = tY;
   const curve = arr => arr.filter(p => p[0] < 722.5).map(p => `${X(p[1] * sh).toFixed(1)},${Y(p[0]).toFixed(1)}`).join('L');
-  let s = `<svg viewBox="0 0 ${W} ${H}"><defs><clipPath id="tclip"><rect x="${l}" y="${t}" width="${W - l - r}" height="${H - t - b}"/></clipPath></defs><rect x="${l}" y="${t}" width="${W - l - r}" height="${H - t - b}" fill="#0b0e12" rx="6"/><g clip-path="url(#tclip)">`;
-  for (let e = 0; e <= 6; e++) s += `<line x1="${X(10 ** e)}" x2="${X(10 ** e)}" y1="${t}" y2="${H - b}" stroke="#fff" stroke-opacity=".06"/><text x="${X(10 ** e)}" y="${H - 14}" text-anchor="middle">${e === 0 ? 1 : '10' + ['', '', '²', '³', '⁴', '⁵', '⁶'][e]}${e === 1 ? '' : ''}</text>`;
-  s += `<text x="${W - r}" y="${H - 2}" text-anchor="end">time, s (log)</text>`;
-  for (const T of [0, 200, 400, 600, 800]) s += `<text x="${l - 5}" y="${Y(T) + 4}" text-anchor="end">${T}</text>`;
+  const o = [];
+  o.push(`<defs><clipPath id="tclip"><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}"/></clipPath></defs>`);
+  o.push(`<rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="#11151b"/><g clip-path="url(#tclip)">`);
   // zones
   const st = TTT.start.filter(p => p[0] < 722.5), fi = TTT.finish.filter(p => p[0] < 722.5);
-  s += `<path d="M${X(0.1)},${Y(722)}L${curve(st)}L${X(0.1)},${Y(200)}Z" fill="${COL.g}" fill-opacity=".14"/>`;
-  s += `<path d="M${curve(st)}L${fi.slice().reverse().map(p => `${X(p[1] * sh).toFixed(1)},${Y(p[0]).toFixed(1)}`).join('L')}Z" fill="#ffb347" fill-opacity=".13"/>`;
-  s += `<rect x="${l}" y="${Y(TTT.Ms)}" width="${W - l - r}" height="${Y(TTT.Mf) - Y(TTT.Ms)}" fill="#5ef0ff" fill-opacity=".1"/>`;
-  s += `<path d="M${curve(st)}" fill="none" stroke="#e9eef4" stroke-width="2"/><path d="M${curve(fi)}" fill="none" stroke="#e9eef4" stroke-width="2" stroke-dasharray="6 4"/>`;
-  for (const [T, lab, col] of [[TTT.A1, 'A1 723', '#cfd8e3'], [TTT.Ms, 'Ms', '#5ef0ff'], [TTT.Mf, 'Mf', '#5ef0ff']]) s += `<line x1="${l}" x2="${W - r}" y1="${Y(T)}" y2="${Y(T)}" stroke="${col}" stroke-opacity=".6" stroke-dasharray="8 3 2 3"/><text x="${W - r - 3}" y="${Y(T) - 4}" text-anchor="end" fill="${col}">${lab}</text>`;
-  s += `<text class="zl" x="${X(0.13)}" y="${Y(670)}">austenite</text><text class="zl" x="${X(3000 * sh)}" y="${Y(620)}">pearlite</text><text class="zl" x="${X(200 * sh)}" y="${Y(440)}">bainite</text><text class="zl" x="${X(2)}" y="${Y(120)}">martensite</text>`;
-  s += `<circle cx="${X(0.7 * sh)}" cy="${Y(550)}" r="3.5" fill="#ff5f6d"/><text x="${X(0.7 * sh) - 6}" y="${Y(550) + 4}" text-anchor="end" fill="#ff8b8b">P</text>`;
-  // critical rates
-  const cpath = (tau, col, dash, w) => { const pts = []; for (let lt = lt0; lt <= lt1; lt += 0.04) { const tt = 10 ** lt, T = coolT(tau, tt); if (T < 20) break; pts.push(`${X(tt).toFixed(1)},${Y(Math.min(790, T)).toFixed(1)}`); } return `<path d="M${pts.join('L')}" fill="none" stroke="${col}" stroke-width="${w}" ${dash ? `stroke-dasharray="${dash}"` : ''}/>`; };
-  if (CRITS) { s += cpath(CRITS.Vs, '#5ef0ff', '4 4', 1.3) + cpath(CRITS.Vi, '#ffb347', '4 4', 1.3);
-    s += `<text x="${X(coolTime(CRITS.Vs, 120)) + 4}" y="${Y(120)}" fill="#5ef0ff">Vs</text><text x="${X(coolTime(CRITS.Vi, 300)) + 4}" y="${Y(300)}" fill="#ffb347">Vi</text>`; }
-  s += cpath(tttS.tau, '#ff5f9e', '', 3);
-  s += '</g></svg>';
-  $('#tttBox').innerHTML = s;
-  const res = simulateCooling(tttS.tau, sh);
+  o.push(`<path d="M${X(1e-3)},${Y(723)}L${X(1e-3)},${Y(TTT.Ms)}L${X(st[st.length - 1][1] * sh)},${Y(TTT.Ms)}L${curve(st.slice().reverse())}Z" fill="${COL.g}" fill-opacity=".2"/>`);
+  o.push(`<path d="M${curve(st)}L${fi.slice().reverse().map(p => `${X(p[1] * sh).toFixed(1)},${Y(p[0]).toFixed(1)}`).join('L')}Z" fill="#ffb347" fill-opacity=".16"/>`);
+  o.push(`<path d="M${curve(fi)}L${X(1e9)},${Y(TTT.Ms)}L${X(1e9)},${Y(723)}Z" fill="#b48ad8" fill-opacity=".1"/>`);
+  o.push(`<rect x="${m.l}" y="${Y(TTT.Ms)}" width="${W - m.l - m.r}" height="${Math.max(0, Y(-50) - Y(TTT.Ms))}" fill="#5ef0ff" fill-opacity=".09"/>`);
+  // grid: decades + human time marks
+  const span = tv.a1 - tv.a0, mult = span < 2.5 ? [1, 2, 5] : [1];
+  for (let e = Math.floor(tv.a0) - 1; e <= Math.ceil(tv.a1); e++) for (const k of mult) {
+    const v = k * 10 ** e, x = X(v); if (x < m.l || x > W - m.r) continue;
+    o.push(`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${H - m.b}" stroke="#fff" stroke-opacity="${k === 1 ? .07 : .035}"/>`);
+  }
+  let lastHx = -1e9;
+  for (const [v, lab] of [[60, '1 min'], [3600, '1 h'], [86400, '1 day'], [604800, '1 week']]) {
+    const x = X(v); if (x < m.l + 10 || x > W - m.r - 10 || x - lastHx < 52) continue; lastHx = x;
+    o.push(`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${H - m.b}" stroke="#c39bff" stroke-opacity=".25" stroke-dasharray="2 4"/><text x="${x + 3}" y="${m.t + 12}" class="ax h">${lab}</text>`);
+  }
+  const yStep = niceStep(tv.y1 - tv.y0, Math.max(3, (H - m.t - m.b) / 50));
+  for (let y = Math.ceil(tv.y0 / yStep) * yStep; y <= tv.y1; y += yStep) o.push(`<line x1="${m.l}" x2="${W - m.r}" y1="${Y(y)}" y2="${Y(y)}" stroke="#fff" stroke-opacity=".05"/>`);
+  // curves
+  o.push(`<path d="M${curve(st)}" fill="none" stroke="#e9eef4" stroke-width="2.4"/><path d="M${curve(fi)}" fill="none" stroke="#e9eef4" stroke-width="2.4" stroke-dasharray="7 5"/>`);
+  for (const [T, lab, col] of [[TTT.A1, 'A1 · 723 °C', '#cfd8e3'], [TTT.Ms, 'Ms · 200 °C', '#5ef0ff'], [TTT.Mf, 'Mf · 60 °C', '#5ef0ff'], [130, '50 % martensite', '#5ef0ff']])
+    o.push(`<line x1="${m.l}" x2="${W - m.r}" y1="${Y(T)}" y2="${Y(T)}" stroke="${col}" stroke-opacity="${T === 130 ? .3 : .65}" stroke-dasharray="8 3 2 3"/><text x="${W - m.r - 4}" y="${Y(T) - 5}" text-anchor="end" class="tl" fill="${col}" style="fill:${col}">${lab}</text>`);
+  const zl = (t, T, txt) => o.push(`<text class="zl" x="${X(t)}" y="${Y(T)}">${txt}</text>`);
+  zl(0.13, 690, 'austenite'); zl(3000 * sh, 640, 'pearlite'); zl(400 * sh, 430, 'bainite'); zl(0.13, 100, 'martensite');
+  o.push(`<text class="tl" x="${X(1.5 * sh)}" y="${Y(560)}" style="fill:#ffb347">transforming</text>`);
+  o.push(`<circle cx="${X(0.7 * sh)}" cy="${Y(550)}" r="5" fill="#ff5f6d" stroke="#0b0e12" stroke-width="1.5"/><text x="${X(0.7 * sh) - 8}" y="${Y(550) + 4}" text-anchor="end" class="pl">P</text>`);
+  // cooling curves
+  const cpath = (tau, col, dash, w) => {
+    const pts = [];
+    for (let lt = Math.min(tv.a0, -1) - 0.1; lt <= tv.a1 + 0.1; lt += Math.max(0.01, span / 200)) { const T = coolT(tau, 10 ** lt); if (T < 21) break; pts.push(`${X(10 ** lt).toFixed(1)},${Y(Math.min(800, T)).toFixed(1)}`); }
+    return `<path d="M${pts.join('L')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
+  };
+  if (CRITS) {
+    o.push(cpath(CRITS.Vs, '#5ef0ff', '5 5', 1.5) + cpath(CRITS.Vi, '#ffb347', '5 5', 1.5));
+    o.push(`<text class="tl" x="${X(coolTime(CRITS.Vs, 330)) - 6}" y="${Y(330)}" text-anchor="end" style="fill:#5ef0ff">Vs</text><text class="tl" x="${X(coolTime(CRITS.Vi, 330)) + 6}" y="${Y(330)}" style="fill:#ffb347">Vi</text>`);
+  }
+  o.push(cpath(tttS.tau, '#ff5f9e', '', 3.4));
+  // tapped isothermal hold
+  const s = tttS.sel;
+  if (s) {
+    const x = X(s.t), y = Y(s.T);
+    o.push(`<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="#fff" stroke-opacity=".35" stroke-dasharray="3 4"/>`);
+    if (s.T < 722.5 && s.T > TTT.Ms) {
+      const ts = logInterp(TTT.start, s.T) * sh, tf = logInterp(TTT.finish, s.T) * sh;
+      o.push(`<line x1="${X(ts)}" x2="${X(tf)}" y1="${y}" y2="${y}" stroke="#fff" stroke-width="3"/><circle cx="${X(ts)}" cy="${y}" r="5" fill="${COL.g}" stroke="#fff" stroke-width="1.5"/><circle cx="${X(tf)}" cy="${y}" r="5" fill="#b48ad8" stroke="#fff" stroke-width="1.5"/>`);
+    }
+    o.push(`<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="#fff" stroke-width="2"/><circle cx="${x}" cy="${y}" r="2.5" fill="#fff"/>`);
+  }
+  o.push('</g>');
+  // axes
+  o.push(`<rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="none" stroke="#3a4552"/>`);
+  const sup = n => String(n).split('').map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'['0123456789'.indexOf(c)] || (c === '-' ? '⁻' : c)).join('');
+  for (let e = Math.floor(tv.a0) - 1; e <= Math.ceil(tv.a1); e++) for (const k of mult) {
+    const v = k * 10 ** e, x = X(v); if (x < m.l - 1 || x > W - m.r - 30) continue;
+    const lab = e >= -1 && e <= 2 ? String(+v.toPrecision(3)) : (k === 1 ? '10' + sup(e) : k + '·10' + sup(e));
+    o.push(`<line x1="${x}" x2="${x}" y1="${H - m.b}" y2="${H - m.b + 4}" stroke="#6b7887"/><text x="${x}" y="${H - m.b + 15}" class="ax" text-anchor="middle">${lab}</text>`);
+  }
+  o.push(`<text x="${W - m.r}" y="${H - m.b + 15}" class="ax u" text-anchor="end">s</text><text x="${(m.l + W - m.r) / 2}" y="${H - 4}" class="ax" text-anchor="middle">time (log scale)</text>`);
+  for (let y = Math.ceil(tv.y0 / yStep) * yStep; y <= tv.y1; y += yStep) o.push(`<text x="${m.l - 8}" y="${Y(y) + 4}" class="ax" text-anchor="end">${fmt(y, yStep)}</text>`);
+  o.push(`<text x="${m.l - 8}" y="${m.t - 8}" class="ax u" text-anchor="end">°C</text>`);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = o.join('');
+}
+function tttInfo(full) {
+  const sh = tttS.shift, res = simulateCooling(tttS.tau, sh);
   const t100 = coolTime(tttS.tau, 100), t550 = coolTime(tttS.tau, 550);
   const preset = COOLS.find(c => Math.abs(Math.log(c.tau / tttS.tau)) < 0.02);
-  $('#tauTxt').innerHTML = `750 → 550 °C in <b>${tFmt(t550)}</b> · 750 → 100 °C in <b>${tFmt(t100)}</b>${preset ? ` · <span style="color:var(--acc)">${preset.name}</span>` : ''}`;
-  document.querySelectorAll('#coolPre button').forEach(b => b.classList.toggle('on', !!b.dataset.tau && preset && +b.dataset.tau === preset.tau));
+  document.querySelectorAll('#coolPre button[data-tau]').forEach(b => b.classList.toggle('on', !!preset && +b.dataset.tau === preset.tau));
   const list = Object.entries(res.prods).filter(([, f]) => f >= 0.001).sort((a, b) => b[1] - a[1]).map(([k, f]) => ({ n: PRODUCT_NAME[k], f, col: PRODUCT_COL[k] }));
-  const grains = Object.entries(res.prods).filter(([, f]) => f > 0.01).sort((a, b) => b[1] - a[1]).map(([k, f]) => [k === 'pearlite-fine' ? 'pearlite-fine' : k, f]);
+  const grains = Object.entries(res.prods).filter(([, f]) => f > 0.01).sort((a, b) => b[1] - a[1]);
   const verdict = res.mart > 0.99 ? 'Full hardening: cooling beat the critical rate Vs.' : res.mart > 0.01 ? 'Partial hardening: between Vi and Vs, part of the austenite transformed before reaching Ms.' : 'No martensite: slower than Vi, all austenite became pearlitic products.';
-  $('#tttRes').innerHTML = `<h3>Result</h3><div class="two" style="margin-top:10px"><div><div id="tMic"></div></div><div>
-    <div class="stack">${list.map(k => `<i style="width:${k.f * 100}%;background:${k.col}"></i>`).join('')}</div>${bars(list)}
-    <div class="tags"><span class="tag">≈ ${Math.round(res.hard)} HB/HV</span></div></div></div>
+  if (full || !$('#tRes')) {
+    $('#tttInfo').innerHTML = `
+      <div class="ihead"><h2>TTT curves<small>Eutectoid steel, 0.8 % C · also called S or Bain curves</small></h2></div>
+      <div id="tRes"></div><div id="tHold"></div>
+      <div class="sec"><h4 style="margin-top:14px">Steel</h4><div class="row" id="shiftRow" style="margin-top:4px">${[[0.3, 'Lower carbon (nose ←)'], [1, 'Plain 0.8 % C'], [8, 'Alloyed Cr–Mo–Ni (→)']].map(([k, t]) => `<button class="pill sm ${k === tttS.shift ? 'on' : ''}" data-shift="${k}">${t}</button>`).join('')}</div></div>
+      <p class="hint">• <b>Tap</b> anywhere on the chart to hold the steel at that temperature: see when it starts, when it ends and what it becomes.<br>• Pick a cooling curve above or drag the slider. Pinch, scroll or double-tap to zoom.</p>
+      <div class="sec"><h4 style="margin-top:14px">Reading the curves</h4><ul class="dots">
+        <li>Left (solid) curve: austenite starts to transform. Right (dashed): it’s done.</li>
+        <li>Just under 723 °C austenite is in no hurry: transformation can take a week or more, and gives coarse pearlite.</li>
+        <li>Near 550 °C (the nose, P) it starts in a fraction of a second: troostite. Here oversaturation (rising as T falls) and diffusion (falling as T falls) balance best.</li>
+        <li>Below the nose diffusion slows down: bainite, ever slower to form (at 230 °C it starts after ~5 min, ends after ~3 h).</li>
+        <li>Between Ms = 200 °C and Mf ≈ 60 °C austenite flips to martensite instantly, the amount set by temperature, not time (50 % at ~130 °C).</li>
+        <li>Real parts cool continuously, so the real (CCT) curves sit a bit lower and to the right, and real critical rates are lower than isothermal TTT suggests.</li>
+        <li>Less carbon moves the nose left (harder to quench, iced water); Cr, Mo, Ni and a higher austenitising temperature move it right.</li></ul></div>
+      <div class="sec"><h4 style="margin-top:14px">Isothermal transformation data</h4><table class="t"><tr><th>°C</th><th>Start</th><th>End</th><th>HB/HV</th><th>Product</th></tr>
+        ${TTT.table.map(r => `<tr><td class="n">${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td>${r[4]}</td></tr>`).join('')}</table></div>`;
+    $('#shiftRow').onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      tttS.shift = +b.dataset.shift; CRITS = criticalTaus(tttS.shift);
+      document.querySelectorAll('#shiftRow button').forEach(x => x.classList.toggle('on', x === b)); tttDraw(); tttInfo();
+    };
+  }
+  $('#tRes').innerHTML = `<div class="tags"><span class="tag" style="font-family:var(--sans)">750 → 550 °C in <b>&nbsp;${tFmt(t550)}</b></span><span class="tag" style="font-family:var(--sans)">750 → 100 °C in <b>&nbsp;${tFmt(t100)}</b></span>${preset ? `<span class="tag fam">${esc(preset.name)}</span>` : ''}</div>
+    <div class="two"><div><div id="tMic"></div><div class="miccap">after cooling</div></div><div>
+      <div class="bars"><h4>Result of the pink cooling curve</h4></div>
+      <div class="stack">${list.map(k => `<i style="width:${k.f * 100}%;background:${k.col}"></i>`).join('')}</div>${bars(list)}
+      <div class="tags"><span class="tag">≈ ${Math.round(res.hard)} HB/HV</span></div></div></div>
     <p class="txt">${verdict}${preset ? ' ' + esc(preset.t) : ''}</p>
     <p class="hint" style="font-size:12px">Simulated with the isothermal data and the additivity rule; martensite hardness ≈ ${TTT.martHard} HV is a typical value for 0.8 % C.</p>`;
   const cv = document.createElement('canvas'); cv.className = 'mic'; $('#tMic').appendChild(cv); renderMicro(cv, { grains: grains.length ? grains : [['martensite', 1]] });
+  // isothermal hold at the tapped point
+  const s = tttS.sel, H = $('#tHold');
+  if (!s) { H.innerHTML = ''; return; }
+  let h = `<div class="card" style="margin:12px 0 0;padding:12px"><h3 style="font-size:17px">Hold at ${Math.round(s.T)} °C for ${tFmt(s.t)}</h3>`;
+  if (s.T >= 723) h += '<p class="txt">Above A1 austenite is stable: nothing happens, however long you wait.</p>';
+  else if (s.T <= TTT.Ms) {
+    const fm = clamp((TTT.Ms - s.T) / (TTT.Ms - TTT.Mf), 0, 1);
+    h += `<p class="txt">Below Ms the change no longer depends on time: quenched to ${Math.round(s.T)} °C, about <b>${pct(fm)}</b> of the austenite is already martensite (complete below Mf ≈ 60 °C).</p>`;
+  } else {
+    const ts = logInterp(TTT.start, s.T) * sh, tf = logInterp(TTT.finish, s.T) * sh;
+    const LN = Math.log(Math.log(0.01) / Math.log(0.99)), n = LN / Math.log(tf / ts), bb = -Math.log(0.99) / Math.pow(ts, n);
+    const X = 1 - Math.exp(-bb * Math.pow(s.t, n)), k = productAt(s.T, 1), hard = linInterp(TTT.hard, s.T);
+    h += `<div class="tags"><span class="tag"><span class="sw" style="background:${COL.g}"></span>starts ${tFmt(ts)}</span><span class="tag"><span class="sw" style="background:#b48ad8"></span>ends ${tFmt(tf)}</span><span class="tag">≈ ${Math.round(hard)} HB/HV</span></div>
+      ${bars([{ n: PRODUCT_NAME[k], f: X, col: PRODUCT_COL[k] }, { n: 'austenite still waiting', f: 1 - X, col: COL.g }], 'After ' + tFmt(s.t))}
+      <p class="hint" style="font-size:12.5px">Quickly quenched to ${Math.round(s.T)} °C and held there (isothermal treatment). ${X < 0.01 ? 'Still in the incubation time: nothing visible yet.' : X > 0.99 ? 'Transformation complete.' : 'Transformation under way.'}</p>`;
+  }
+  H.innerHTML = h + '</div>';
 }
 
 // =====================================================================
