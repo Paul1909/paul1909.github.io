@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dog Bone Lab">
+<meta name="description" content="Pull a dog bone tensile specimen of 49 materials, from foam to graphene: watch it yield, neck and break while the stress–strain curve draws, then see who's strongest.">
+<title>Dog Bone Lab</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+  :root, [data-theme=dark] {
+    --bg: #101215; --hdr: #0b0d10; --panel: #171a1f; --panel2: #1f232a; --line: #2e333b; --line2: #3c434d; --ink: #e6e9ed; --dim: #9aa3ad; --mute: #6d7680;
+    --acc: #f0a020; --acc-ink: #161000; --acc-txt: #f0a020; --blue: #4c9be0; --ok: #3fbf7a; --bad: #e5484d; --tag: #23272e; --on: #2c333c; --shadow: rgba(0,0,0,.45);
+    --machine: #0c0e11; --toast: #2c333c;
+    color-scheme: dark;
+  }
+  [data-theme=light] {
+    --bg: #e7eaee; --hdr: #f7f8f9; --panel: #ffffff; --panel2: #f1f3f5; --line: #cfd5dc; --line2: #b7bfc8; --ink: #1a2129; --dim: #55606c; --mute: #818b96;
+    --acc: #f0a020; --acc-ink: #161000; --acc-txt: #9a5a00; --blue: #1f6fb2; --ok: #1f8a4c; --bad: #c62f35; --tag: #eef1f4; --on: #dfe5ec; --shadow: rgba(30,40,50,.18);
+    --machine: #d9dee3; --toast: #1a2129;
+    color-scheme: light;
+  }
+  :root {
+    --head: "Barlow Condensed", Bahnschrift, "DIN Condensed", "Roboto Condensed", "Arial Narrow", sans-serif-condensed, system-ui, sans-serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
+    --tabh: 56px; --r: 4px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); overflow: hidden; display: flex; flex-direction: column; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:disabled { cursor: default; }
+  [hidden] { display: none !important; }
+  h1, h2, h3 { font-family: var(--head); font-weight: 700; letter-spacing: .03em; }
+
+  header.top { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--hdr); flex: none; }
+  .brand { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+  .logo { width: 34px; height: 34px; border-radius: var(--r); background: var(--acc); display: grid; place-items: center; flex: none; }
+  .brand h1 { margin: 0; font-size: 22px; line-height: 1; text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
+  .brand h1 i { font-style: normal; color: var(--acc-txt); }
+  .brand small { display: block; color: var(--dim); font: 600 10.5px/1.2 var(--mono); letter-spacing: .04em; text-transform: uppercase; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill { border: 1px solid var(--line2); background: var(--panel2); border-radius: var(--r); padding: 6px 12px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; user-select: none; color: var(--ink); white-space: nowrap; }
+  .pill:active { transform: translateY(1px); }
+  .pill.acc { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); }
+  .pill.on { background: var(--on); border-color: var(--blue); color: var(--ink); box-shadow: inset 0 -2px 0 var(--blue); }
+  .pill.sm { min-height: 32px; padding: 4px 10px; font-size: 12.5px; }
+  .pill.ico { width: 38px; padding: 0; }
+  .pill svg { width: 18px; height: 18px; }
+
+  main { flex: 1; min-height: 0; position: relative; }
+  .view { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 24px; }
+  nav.tabs { flex: none; display: flex; height: calc(var(--tabh) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--line); background: var(--hdr); }
+  nav.tabs button { flex: 1; border: 0; background: none; color: var(--mute); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: 600 10.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; user-select: none; border-top: 2px solid transparent; }
+  nav.tabs button svg { width: 21px; height: 21px; }
+  nav.tabs button.on { color: var(--ink); border-top-color: var(--acc); }
+
+  .lbl { font: 600 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+
+  /* ---------- lab ---------- */
+  .lab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .colL, .colR { min-width: 0; }
+  .matbar { display: flex; align-items: center; gap: 6px; padding: 10px 12px 6px; }
+  .matbtn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r); padding: 6px 10px; min-height: 50px; }
+  .matbtn .sw { width: 24px; height: 24px; border-radius: 2px; flex: none; border: 1px solid var(--line2); }
+  .matbtn b { display: block; font: 700 19px/1.05 var(--head); letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .matbtn small { display: block; color: var(--dim); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .matbtn .car { margin-left: auto; color: var(--dim); flex: none; font-size: 12px; }
+  .rankchip { font: 700 11.5px var(--mono); color: var(--acc-txt); }
+  .matbar .pill.ico { min-height: 50px; }
+
+  .machine { position: relative; margin: 4px 12px 0; border-radius: var(--r); overflow: hidden; border: 1px solid var(--line2); background: var(--machine); }
+  .machine canvas { display: block; width: 100%; touch-action: none; user-select: none; }
+  .mtop { position: absolute; top: 6px; left: 6px; right: 6px; display: flex; gap: 6px; align-items: flex-start; pointer-events: none; }
+  .stage { font: 700 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 6px 8px; border-radius: 2px; background: var(--panel); border: 1px solid var(--line2); border-left: 3px solid var(--acc); color: var(--ink); }
+  .stage.brk { border-left-color: var(--bad); color: var(--bad); }
+  .seg { margin-left: auto; display: flex; background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r); overflow: hidden; pointer-events: auto; }
+  .seg button { border: 0; background: none; color: var(--dim); font: 600 11px var(--mono); letter-spacing: .04em; text-transform: uppercase; padding: 6px 9px; min-height: 30px; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.on { background: var(--on); color: var(--ink); box-shadow: inset 0 -2px 0 var(--blue); }
+  .hint { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--dim); pointer-events: none; }
+  .legend { position: absolute; bottom: 6px; right: 8px; display: flex; align-items: center; gap: 6px; font: 500 10.5px var(--mono); color: var(--dim); pointer-events: none; background: var(--panel); padding: 3px 6px; border: 1px solid var(--line); border-radius: 2px; }
+  .legend i { display: block; width: 80px; height: 8px; }
+
+  .reads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 8px 12px 0; border: 1px solid var(--line2); border-radius: var(--r); background: var(--panel); overflow: hidden; }
+  .rd { padding: 6px 8px; min-width: 0; }
+  .rd + .rd { border-left: 1px solid var(--line); }
+  .rd small { display: block; font: 600 10px var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
+  .rd b { display: block; font: 700 15px/1.3 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rd b em { font-style: normal; font-weight: 500; font-size: 10.5px; color: var(--dim); margin-left: 2px; }
+
+  .controls { display: flex; gap: 6px; align-items: center; margin: 8px 12px 0; }
+  .go { flex: 1 1 auto; min-height: 46px; font: 700 18px var(--head); letter-spacing: .1em; text-transform: uppercase; }
+  .speeds { display: flex; border: 1px solid var(--line2); border-radius: var(--r); overflow: hidden; }
+  .speeds button { border: 0; background: var(--panel2); color: var(--dim); font: 600 12px var(--mono); min-width: 36px; min-height: 44px; padding: 0 4px; }
+  .speeds button + button { border-left: 1px solid var(--line); }
+  .speeds button.on { background: var(--on); color: var(--ink); box-shadow: inset 0 -2px 0 var(--blue); }
+  .controls .pill.ico { min-height: 46px; }
+
+  .card { background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r); margin: 10px 12px 0; padding: 12px; }
+  .card h3 { margin: -12px -12px 10px; padding: 8px 12px; font-size: 15px; text-transform: uppercase; letter-spacing: .08em; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); background: var(--panel2); }
+  .card h3 .sp { flex: 1; }
+  .curvewrap canvas { display: block; width: 100%; touch-action: pan-y; }
+  .ctog { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 8px; }
+  .ctog::-webkit-scrollbar { display: none; }
+  .ctog .pill { flex: none; }
+
+  .res { border-top: 3px solid var(--acc); }
+  .kv { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 2px; }
+  .kv div { padding: 7px 9px; min-width: 0; border-bottom: 1px solid var(--line); }
+  .kv div:nth-child(odd) { border-right: 1px solid var(--line); }
+  .kv small { display: block; font: 600 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+  .kv b { font: 700 15px var(--mono); }
+  .kv b em { font-style: normal; font-weight: 500; font-size: 11px; color: var(--dim); }
+  .resline { margin: 10px 0 0; font-size: 14px; line-height: 1.5; }
+  .resline b { color: var(--acc-txt); }
+  .rbtns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .rbtns .pill { flex: 1; min-height: 44px; }
+
+  .info p { margin: 6px 0; font-size: 14px; line-height: 1.5; }
+  .info .use { color: var(--dim); font-size: 13px; }
+  .tagrow { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 8px; }
+  .tag { font: 600 10.5px var(--mono); letter-spacing: .04em; text-transform: uppercase; padding: 3px 6px; border-radius: 2px; background: var(--tag); border: 1px solid var(--line); color: var(--dim); }
+  .tag.y { color: var(--acc-txt); border-color: var(--acc); }
+  .props { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 4px; }
+  .props td { padding: 6px 2px; border-top: 1px solid var(--line); }
+  .props td:last-child { text-align: right; font: 600 13px var(--mono); white-space: nowrap; }
+  .props td small { color: var(--dim); }
+
+  /* ---------- sheet (material picker) ---------- */
+  .sheet { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; justify-content: center; }
+  .sheet .box { width: 100%; max-width: 640px; max-height: 88%; background: var(--panel); border: 1px solid var(--line2); border-bottom: 0; border-radius: 6px 6px 0 0; display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom); }
+  .sheet .hd { display: flex; align-items: center; gap: 8px; padding: 10px 12px 8px; }
+  .sheet .hd h2 { margin: 0; flex: 1; font-size: 20px; text-transform: uppercase; letter-spacing: .08em; }
+  .search { width: 100%; font: inherit; font-size: 16px; padding: 9px 11px; border-radius: var(--r); border: 1px solid var(--line2); background: var(--bg); color: var(--ink); }
+  .sheet .list { overflow-y: auto; padding: 0 12px 16px; -webkit-overflow-scrolling: touch; }
+  .grp { margin: 14px 0 4px; padding-bottom: 4px; border-bottom: 1px solid var(--line); font: 600 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+  .mrow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 7px 4px; min-height: 50px; }
+  .mrow:active, .mrow.cur { background: var(--panel2); box-shadow: inset 3px 0 0 var(--acc); }
+  .mrow .sw { width: 20px; height: 20px; border-radius: 2px; flex: none; border: 1px solid var(--line2); }
+  .mrow .nm { flex: 1; min-width: 0; }
+  .mrow .nm b { display: block; font-size: 15px; font-weight: 600; }
+  .mrow .nm small { display: block; color: var(--dim); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mrow .v { font: 600 12px var(--mono); text-align: right; flex: none; }
+  .mrow .ok { color: var(--ok); font-size: 13px; margin-left: 4px; }
+
+  /* ---------- rankings / settings / learn ---------- */
+  .wrap { max-width: 860px; margin: 0 auto; padding: 12px 12px 0; }
+  .ptitle { margin: 2px 0 4px; font-size: 24px; text-transform: uppercase; letter-spacing: .06em; }
+  .rkhead p { margin: 0 0 10px; color: var(--dim); font-size: 13.5px; line-height: 1.45; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 6px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips .pill { flex: none; }
+  .podium { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; align-items: end; margin: 10px 0 6px; }
+  .pod { background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r); padding: 10px 8px; text-align: center; min-width: 0; }
+  .pod .md { font: 700 12px var(--mono); letter-spacing: .1em; color: var(--dim); }
+  .pod .sw { width: 28px; height: 28px; border-radius: 2px; margin: 6px auto; border: 1px solid var(--line2); }
+  .pod b { display: block; font: 700 16px/1.1 var(--head); letter-spacing: .03em; }
+  .pod small { display: block; color: var(--dim); font: 600 12px var(--mono); margin-top: 4px; }
+  .pod.p1 { border-top: 3px solid var(--acc); padding-top: 18px; }
+  .pod.p1 .md { color: var(--acc-txt); }
+  .rk { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 8px 2px; min-height: 50px; }
+  .rk .n { width: 28px; font: 700 13px var(--mono); color: var(--dim); text-align: right; flex: none; }
+  .rk .sw { width: 16px; height: 16px; border-radius: 2px; flex: none; border: 1px solid var(--line2); }
+  .rk .mid { flex: 1; min-width: 0; }
+  .rk .mid b { font-size: 14.5px; font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rk .bar { height: 5px; margin-top: 5px; }
+  .rk .val { font: 700 12.5px var(--mono); text-align: right; flex: none; min-width: 84px; }
+  .rk .val small { display: block; color: var(--dim); font-weight: 500; font-size: 10.5px; }
+  .rk .ck { color: var(--ok); font-size: 12px; margin-left: 4px; }
+  .rk.cur { background: var(--panel2); box-shadow: inset 3px 0 0 var(--acc); }
+  .rkdet { padding: 10px 6px 14px 40px; border-bottom: 1px solid var(--line); font-size: 13.5px; line-height: 1.45; }
+  .rkdet .pill { margin-top: 8px; }
+  .note { color: var(--mute); font-size: 12px; line-height: 1.45; margin: 14px 0; }
+  .legendrow { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 8px; font: 600 10.5px var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: .05em; }
+  .legendrow i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; }
+
+  .sgrp { background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r); margin: 10px 0; }
+  .sgrp > .lbl { display: block; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel2); }
+  .srow { display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 54px; }
+  .srow + .srow { border-top: 1px solid var(--line); }
+  .srow .t { flex: 1; min-width: 0; }
+  .srow .t b { display: block; font-size: 14.5px; font-weight: 600; }
+  .srow .t small { display: block; color: var(--dim); font-size: 12.5px; margin-top: 2px; line-height: 1.35; }
+  .srow .seg { margin: 0; }
+  .srow .seg button { min-height: 36px; padding: 6px 10px; }
+  .sw2 { width: 46px; height: 26px; border-radius: 13px; border: 1px solid var(--line2); background: var(--panel2); position: relative; flex: none; padding: 0; }
+  .sw2::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--mute); transition: left .15s, background .15s; }
+  .sw2.on { background: var(--blue); border-color: var(--blue); }
+  .sw2.on::after { left: 22px; background: #fff; }
+
+  .lc { background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r); padding: 12px 14px; margin-bottom: 10px; }
+  .lc h3 { margin: -12px -14px 8px; padding: 8px 14px; font-size: 16px; text-transform: uppercase; letter-spacing: .08em; border-bottom: 1px solid var(--line); background: var(--panel2); }
+  .lc p, .lc li { font-size: 14.5px; line-height: 1.55; }
+  .lc p { margin: 6px 0; }
+  .lc ul { margin: 6px 0; padding-left: 20px; }
+  .lc svg { width: 100%; height: auto; display: block; margin: 6px 0; }
+  .lc .eq { font: 600 14px var(--mono); background: var(--panel2); border: 1px solid var(--line); border-radius: 2px; padding: 5px 10px; display: inline-block; }
+  .svd { fill: var(--dim); } .svt { fill: var(--ink); } .svs { stroke: var(--dim); } .svf { fill: var(--dim); }
+  .svb { fill: var(--mute); opacity: .35; } .svp { fill: #b9c2cb; stroke: var(--ink); } .sva { stroke: var(--acc); } .svaf { fill: var(--acc); } .sval { stroke: var(--acc-txt); }
+
+  #net { position: fixed; top: env(safe-area-inset-top); left: 0; right: 0; padding: 7px; text-align: center; background: var(--toast); color: #fff; z-index: 40; font-size: 13px; }
+  #boot { position: fixed; inset: 0; display: grid; place-content: center; gap: 12px; text-align: center; background: var(--bg); z-index: 50; padding: 24px; }
+  .toast { position: fixed; left: 50%; bottom: calc(var(--tabh) + 18px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--toast); color: #fff; padding: 9px 14px; border-radius: var(--r); font-size: 14px; z-index: 60; box-shadow: 0 6px 20px var(--shadow); }
+
+  @media (min-width: 980px) {
+    .lab { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); max-width: 1500px; margin: 0 auto; padding: 4px 8px 0; align-items: start; }
+    .matbar { padding-top: 12px; }
+  }
+</style>
+<script>try{const t=JSON.parse(localStorage.getItem("dog-bone-lab:theme"))||"dark";document.documentElement.dataset.theme=t==="system"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):t;}catch(e){}</script>
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<div id="net" hidden>You're offline. The lab still works; fonts fall back to the phone's own.</div>
+<div id="boot" hidden><div>Couldn't start the app. Check your connection.</div><div><button class="pill acc" onclick="location.reload()">Retry</button></div></div>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo"><svg viewBox="0 0 40 40" width="28" height="28"><path d="M6 12h7q2 0 3 3t3 2h2q2 0 3-2t3-3h7q2 0 2 2v12q0 2-2 2h-7q-2 0-3-3t-3-2h-2q-2 0-3 2t-3 3H6q-2 0-2-2V14q0-2 2-2z" fill="#161000"/></svg></div>
+    <div style="min-width:0"><h1>Dog Bone <i>Lab</i></h1><small>Tensile test simulator</small></div>
+  </div>
+  <button class="pill ico" id="muteBtn" aria-label="Sound"></button>
+  <button class="pill sm" id="shareApp">Share ↗</button>
+</header>
+
+<main>
+  <!-- ================= LAB ================= -->
+  <section class="view" id="v-lab">
+    <div class="lab">
+      <div class="colL">
+        <div class="matbar">
+          <button class="pill ico" id="prevMat" aria-label="Weaker material">◀</button>
+          <button class="matbtn" id="pickMat">
+            <span class="sw" id="mSw"></span>
+            <span style="min-width:0"><b id="mName">—</b><small id="mSub">—</small></span>
+            <span class="car">▾</span>
+          </button>
+          <button class="pill ico" id="nextMat" aria-label="Stronger material">▶</button>
+        </div>
+        <div class="machine" id="machine">
+          <canvas id="cvM"></canvas>
+          <div class="mtop"><span class="stage" id="stage">Ready</span>
+            <div class="seg" id="modeSeg"><button data-m="look">Look</button><button data-m="stress">Stress</button><button data-m="strain">Strain</button></div>
+          </div>
+          <div class="legend" id="legend" hidden><span id="lg0">0</span><i id="lgBar"></i><span id="lg1">max</span></div>
+          <div class="hint" id="mHint">Press Start, or drag the grip to pull</div>
+        </div>
+        <div class="reads">
+          <div class="rd"><small>Force</small><b id="rF">0<em>kN</em></b></div>
+          <div class="rd"><small>Stress</small><b id="rS">0<em>MPa</em></b></div>
+          <div class="rd"><small>Strain</small><b id="rE">0<em>%</em></b></div>
+          <div class="rd"><small>Gauge L</small><b id="rL">50.0<em>mm</em></b></div>
+        </div>
+        <div class="controls">
+          <button class="pill acc go" id="goBtn">▶ Start test</button>
+          <div class="speeds" id="speeds"><button data-s="0.5">½×</button><button data-s="1">1×</button><button data-s="2">2×</button><button data-s="4">4×</button></div>
+          <button class="pill ico" id="resetBtn" aria-label="Reset">↺</button>
+        </div>
+        <div class="card res" id="results" hidden></div>
+      </div>
+      <div class="colR">
+        <div class="card">
+          <h3>Stress–strain curve<span class="sp"></span></h3>
+          <div class="ctog" id="ctog">
+            <button class="pill sm" data-t="zoom">Zoom elastic</button>
+            <button class="pill sm" data-t="tru">True σ</button>
+            <button class="pill sm" data-t="log">Log σ</button>
+            <button class="pill sm" data-t="cmp">Compare</button>
+            <button class="pill sm" id="clrCmp">Clear</button>
+          </div>
+          <div class="curvewrap"><canvas id="cvC"></canvas></div>
+        </div>
+        <div class="card info" id="info"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RANKINGS ================= -->
+  <section class="view" id="v-rank" hidden>
+    <div class="wrap">
+      <div class="rkhead"><h2 class="ptitle" id="rkTitle">Strongest materials</h2><p id="rkDesc"></p></div>
+      <div class="chips" id="rkMetric"></div>
+      <div class="chips" id="rkCat"></div>
+      <div class="legendrow" id="rkLegend"></div>
+      <div class="podium" id="podium"></div>
+      <div id="rkList"></div>
+      <p class="note">Typical room-temperature values for one common grade of each material; real products vary with grade, processing, size and test speed. Brittle materials scatter from test to test: the rankings use their average. Nano records were measured on single nanoscale samples, not dog bones.</p>
+    </div>
+  </section>
+
+  <!-- ================= LEARN ================= -->
+  <section class="view" id="v-set" hidden>
+    <div class="wrap" id="settings"></div>
+  </section>
+
+  <section class="view" id="v-learn" hidden>
+    <div class="wrap" id="learn"></div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button data-v="lab" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h5q1 0 1 1v1.5q0 1.5 1 1.5h4q1 0 1-1.5V8q0-1 1-1h5v10h-5q-1 0-1-1v-1.5q0-1.5-1-1.5h-4q-1 0-1 1.5V16q0 1-1 1H3z"/></svg>Lab</button>
+  <button data-v="rank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21V11H3v10zM15 21V4h-6v17zM21 21v-7h-6v7zM2 21h20"/></svg>Rankings</button>
+  <button data-v="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V5a2 2 0 0 1 2-2h14v15H5a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h14v-4"/><path d="M8 8h7M8 12h5"/></svg>Learn</button>
+  <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Settings</button>
+</nav>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="box">
+    <div class="hd"><h2>Pick a material</h2><button class="pill sm" id="randMat">Random</button><button class="pill ico" id="closeSheet" aria-label="Close">✕</button></div>
+    <div style="padding:0 12px 4px"><input class="search" id="mSearch" type="search" placeholder="Search 49 materials…" autocomplete="off"></div>
+    <div class="list" id="mList"></div>
+  </div>
+</div>
+
+<script>setTimeout(() => { if (!window.appStarted) document.getElementById('boot').hidden = false; }, 8000);</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -19,6 +19,16 @@ function hex(h) { h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.s
 function mix(a, b, t) { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; }
 function shade(a, t) { return t >= 0 ? mix(a, '#ffffff', t) : mix(a, '#000000', -t); }
 
+// ---- theme palettes for the canvases ----
+export const PAL = {
+  dark: { mbg: '#0c0e11', mgrid: 'rgba(255,255,255,0.035)', gauge: '#f0a020', gaugeBg: 'rgba(12,14,17,0.88)', scale: 'rgba(255,255,255,0.6)', mapLine: 'rgba(255,255,255,0.4)',
+    bg: '#171a1f', grid: 'rgba(255,255,255,0.07)', tick: '#8f99a4', axis: 'rgba(255,255,255,0.4)', label: '#aab3bd', chip: 'rgba(23,26,31,0.9)', yieldC: '#c8d0d9',
+    cur: '#f0a020', dot: '#ffffff', brk: '#e5484d', guide: 'rgba(255,255,255,0.28)', cmp: ['#4c9be0', '#e86fa8', '#5fd08a', '#b392f0', '#ff8f4d', '#e4dc6a'] },
+  light: { mbg: '#d9dee3', mgrid: 'rgba(0,0,0,0.05)', gauge: '#b56a00', gaugeBg: 'rgba(240,243,246,0.92)', scale: 'rgba(20,28,36,0.7)', mapLine: 'rgba(0,0,0,0.35)',
+    bg: '#ffffff', grid: 'rgba(0,0,0,0.07)', tick: '#5b6672', axis: 'rgba(0,0,0,0.45)', label: '#3d4752', chip: 'rgba(255,255,255,0.92)', yieldC: '#3d4752',
+    cur: '#d98a00', dot: '#ffffff', brk: '#c62f35', guide: 'rgba(0,0,0,0.3)', cmp: ['#1f6fb2', '#c2185b', '#2e8b4a', '#6a4fc4', '#d2601a', '#7d7a12'] },
+};
+
 // ---- per-test cache: field at break, normalisers, texture dots ----
 export function prepare(t) {
   const fb = field(t, t.A);
@@ -78,8 +88,9 @@ export function geometry(t, P, e, broken, rb) {
 export function drawMachine(cv, ctx, t, P, st, opt = {}) {
   const Wp = cv.width, Hp = cv.height, dpr = opt.dpr || 1;
   const g = geometry(t, P, st.e, st.broken, st.rb);
+  const C = opt.pal || PAL.dark;
   ctx.save();
-  ctx.fillStyle = '#0b0e12'; ctx.fillRect(0, 0, Wp, Hp);
+  ctx.fillStyle = C.mbg; ctx.fillRect(0, 0, Wp, Hp);
   // camera: keep both jaw edges in view, zoom out as it stretches
   const ext = g.ext;
   const half = Math.max(72, (100 + ext) / 2 + 16);
@@ -92,7 +103,7 @@ export function drawMachine(cv, ctx, t, P, st, opt = {}) {
   const X = x => cx + (x - xm) * sx, Y = y => cy + y * s;
 
   // bed grid
-  ctx.strokeStyle = 'rgba(255,255,255,0.035)'; ctx.lineWidth = 1;
+  ctx.strokeStyle = C.mgrid; ctx.lineWidth = 1;
   const step = 10 * s;
   if (step > 8) { const x0 = X(0) % step; for (let x = x0; x < Wp; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, Hp); ctx.stroke(); } }
   // lead screws (top and bottom), thread stripes move with the crosshead
@@ -109,11 +120,11 @@ export function drawMachine(cv, ctx, t, P, st, opt = {}) {
 
   // specimen pieces
   const mode = opt.mode || 'look';
-  const stx = { ...st, fl: g.fl };
+  const stx = { ...st, fl: g.fl, C };
   for (const pc of g.pieces) drawPiece(ctx, t, P, pc, X, Y, s, mode, stx, dpr);
 
   // gauge length dimension (extensometer marks at ±25 mm)
-  if (!st.broken || st.rb < 1) drawGauge(ctx, g, X, Y, s, dpr, st);
+  if (!st.broken || st.rb < 1) drawGauge(ctx, g, X, Y, s, dpr, st, C);
 
   // jaws on top of the specimen ends
   const lx0 = X(-GEO.L / 2 - 4), lx1 = X(-JAW);
@@ -126,7 +137,7 @@ export function drawMachine(cv, ctx, t, P, st, opt = {}) {
   ctx.fillRect(lx0 - 9 * s, rodY[0] - rodR * 1.8, 7 * s, rodY[1] - rodY[0] + rodR * 3.6);
   ctx.fillStyle = '#4a5462';
   ctx.fillRect(rx1 + 2 * s, rodY[0] - rodR * 1.8, 7 * s, rodY[1] - rodY[0] + rodR * 3.6);
-  ctx.fillStyle = '#ffc21a';
+  ctx.fillStyle = '#f0a020';
   ctx.fillRect(rx1 + 2 * s, rodY[0] - rodR * 1.8, 7 * s, 2.2 * s);
   ctx.fillRect(rx1 + 2 * s, rodY[1] + rodR * 1.8 - 2.2 * s, 7 * s, 2.2 * s);
 
@@ -144,7 +155,7 @@ export function drawMachine(cv, ctx, t, P, st, opt = {}) {
   // scale bar
   if (!opt.noScale) {
     const bar = 10 * sx;
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fillStyle = C.scale;
     ctx.fillRect(10 * dpr, Hp - 12 * dpr, bar, 2 * dpr);
     ctx.font = `${10 * dpr}px ${FONT_MONO}`;
     ctx.fillText('10 mm' + (s / sx > 1.05 ? `  ·  width drawn ×${(s / sx).toFixed(1)}` : ''), 10 * dpr + bar + 6 * dpr, Hp - 8 * dpr);
@@ -259,7 +270,7 @@ function drawPiece(ctx, t, P, pc, X, Y, s, mode, st, dpr) {
   }
   ctx.restore();
   // outline
-  ctx.strokeStyle = mode === 'look' ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.4)';
+  ctx.strokeStyle = mode === 'look' ? 'rgba(0,0,0,0.55)' : st.C.mapLine;
   ctx.lineWidth = Math.max(1, 0.25 * s);
   outline(ctx, t, P, pc, X, Y, s); ctx.stroke();
   ctx.restore();
@@ -298,12 +309,12 @@ function texture(ctx, t, P, pc, X, Y, s) {
   }
 }
 
-function drawGauge(ctx, g, X, Y, s, dpr, st) {
+function drawGauge(ctx, g, X, Y, s, dpr, st, C) {
   const pc = g.pieces[0];
   if (g.pieces.length > 1) return;
   const at = Xo => { const i = Math.round((Xo - XS[0]) / DX); return pc.xs[i] + (Xo - XS[i]) * (1 + pc.eps[i]); };
   const xa = X(at(-25)), xb = X(at(25)), y = Y(-GEO.C / 2 - 4.5);
-  ctx.strokeStyle = '#ffc21a'; ctx.fillStyle = '#ffc21a'; ctx.lineWidth = 1.2 * dpr;
+  ctx.strokeStyle = C.gauge; ctx.fillStyle = C.gauge; ctx.lineWidth = 1.2 * dpr;
   ctx.beginPath(); ctx.moveTo(xa, y); ctx.lineTo(xb, y); ctx.stroke();
   for (const x of [xa, xb]) {
     ctx.beginPath(); ctx.moveTo(x, y - 4 * dpr); ctx.lineTo(x, Y(-GEO.W / 2 + 0.5)); ctx.stroke();
@@ -314,13 +325,12 @@ function drawGauge(ctx, g, X, Y, s, dpr, st) {
   const txt = `L = ${L.toFixed(L < 100 ? 2 : 1)} mm`;
   const tw = ctx.measureText(txt).width + 10 * dpr;
   const tx = (xa + xb) / 2;
-  ctx.fillStyle = 'rgba(11,14,18,0.85)'; ctx.fillRect(tx - tw / 2, y - 18 * dpr, tw, 15 * dpr);
-  ctx.fillStyle = '#ffc21a'; ctx.fillText(txt, tx, y - 4 * dpr);
+  ctx.fillStyle = C.gaugeBg; ctx.fillRect(tx - tw / 2, y - 18 * dpr, tw, 15 * dpr);
+  ctx.fillStyle = C.gauge; ctx.fillText(txt, tx, y - 4 * dpr);
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }
 
 // ---- stress–strain chart ----
-const CMP_COLS = ['#46cfff', '#ff7ab6', '#7dff9a', '#c69cff', '#ff9a4d', '#f5f08a'];
 export function niceStep(range, n) {
   const raw = range / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
   return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
@@ -334,9 +344,9 @@ export function fmtStress(v) {
 }
 
 export function drawCurve(cv, ctx, t, st, opt) {
-  const W = cv.width, H = cv.height, d = opt.dpr || 1;
+  const W = cv.width, H = cv.height, d = opt.dpr || 1, C = opt.pal || PAL.dark, CMP_COLS = C.cmp;
   ctx.save();
-  ctx.fillStyle = opt.bg || '#171b21'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = opt.bg || C.bg; ctx.fillRect(0, 0, W, H);
   const curves = [];
   if (opt.cmp) opt.cmpList.forEach((c, k) => { if (c.t !== t) curves.push({ t: c.t, col: CMP_COLS[k % CMP_COLS.length], label: c.label }); });
   const all = [t, ...curves.map(c => c.t)];
@@ -360,7 +370,7 @@ export function drawCurve(cv, ctx, t, st, opt) {
   const px = e => L + e / xMax * pw;
   const py = s => log ? T + ph - (Math.log10(Math.max(s, yMin)) - Math.log10(yMin)) / (Math.log10(yMax) - Math.log10(yMin)) * ph : T + ph - s / yMax * ph;
   // grid
-  ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1; ctx.fillStyle = '#8f9aa7';
+  ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.fillStyle = C.tick;
   ctx.font = `${10.5 * d}px ${FONT_MONO}`;
   const xs = niceStep(xMax * 100, 5) / 100;
   ctx.textAlign = 'center';
@@ -381,9 +391,9 @@ export function drawCurve(cv, ctx, t, st, opt) {
       const vv = v / yu; ctx.fillText(vv >= 100 ? vv.toFixed(0) : +vv.toPrecision(3) + '', L - 6 * d, py(v) + 4 * d);
     }
   }
-  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.strokeStyle = C.axis;
   ctx.beginPath(); ctx.moveTo(L, T); ctx.lineTo(L, T + ph); ctx.lineTo(L + pw, T + ph); ctx.stroke();
-  ctx.fillStyle = '#aab4c0'; ctx.textAlign = 'center';
+  ctx.fillStyle = C.label; ctx.textAlign = 'center';
   ctx.fillText('Strain ε (%)', L + pw / 2, H - 6 * d);
   ctx.save(); ctx.translate(12 * d, T + ph / 2); ctx.rotate(-Math.PI / 2);
   ctx.fillText(`Stress σ (${useG ? 'GPa' : 'MPa'})${opt.tru ? ' · dashed = true' : ''}`, 0, 0); ctx.restore();
@@ -415,16 +425,16 @@ export function drawCurve(cv, ctx, t, st, opt) {
   const upTo = st.broken ? t.A : Math.min(st.e, t.A);
   if ((t.type === 'metal' || t.type === 'lueders') && !log) {
     const sy = t.Ry;
-    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.setLineDash([4 * d, 4 * d]); ctx.lineWidth = 1 * d;
+    ctx.strokeStyle = C.guide; ctx.setLineDash([4 * d, 4 * d]); ctx.lineWidth = 1 * d;
     ctx.beginPath(); ctx.moveTo(px(0), py(0)); ctx.lineTo(px(sy * 1.15 / t.E), py(sy * 1.15)); ctx.stroke();
     if (t.type === 'metal' && opt.zoom) { ctx.beginPath(); ctx.moveTo(px(0.002), py(0)); ctx.lineTo(px(0.002 + sy * 1.15 / t.E), py(sy * 1.15)); ctx.stroke(); }
     ctx.setLineDash([]);
   }
   // current curve
-  line(t, upTo, '#ffc21a', 3 * d);
-  if (opt.tru) trueLine(t, upTo, '#ffc21a', 2 * d);
+  line(t, upTo, C.cur, 3 * d);
+  if (opt.tru) trueLine(t, upTo, C.cur, 2 * d);
   if (st.broken) {
-    ctx.strokeStyle = 'rgba(255,93,108,0.8)'; ctx.setLineDash([3 * d, 3 * d]); ctx.lineWidth = 1.5 * d;
+    ctx.strokeStyle = C.brk; ctx.setLineDash([3 * d, 3 * d]); ctx.lineWidth = 1.5 * d;
     ctx.beginPath(); ctx.moveTo(px(t.A), py(t.sBreak)); ctx.lineTo(px(t.A), py(log ? yMin : 0)); ctx.stroke(); ctx.setLineDash([]);
   }
   ctx.restore();
@@ -436,19 +446,19 @@ export function drawCurve(cv, ctx, t, st, opt) {
     ctx.font = `600 ${10.5 * d}px ${FONT_MONO}`; const w = ctx.measureText(txt).width;
     let tx = side === 'l' ? X - w - 8 * d : X + 8 * d; tx = Math.max(L + 2 * d, Math.min(tx, L + pw - w));
     let ty = Y - 8 * d; if (ty < T + 10 * d) ty = Y + 16 * d;
-    ctx.fillStyle = 'rgba(23,27,33,0.85)'; ctx.fillRect(tx - 3 * d, ty - 11 * d, w + 6 * d, 15 * d);
+    ctx.fillStyle = C.chip; ctx.fillRect(tx - 3 * d, ty - 11 * d, w + 6 * d, 15 * d);
     ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.fillText(txt, tx, ty);
   };
   if (t.Ry && t.type !== 'brittle') {
     const ey = t.type === 'lueders' ? t.ey : t.type === 'draw' ? t.ey : t.Ry / t.E + 0.002;
-    if (upTo >= ey) mark(ey, t.type === 'lueders' ? t.Ry : t.eng(ey), `${t.yieldName} ${fmtStress(t.Ry)}`, '#c8d2dd', 'r');
+    if (upTo >= ey) mark(ey, t.type === 'lueders' ? t.Ry : t.eng(ey), `${t.yieldName} ${fmtStress(t.Ry)}`, C.yieldC, 'r');
   }
-  if (t.type !== 'brittle' && t.type !== 'rubber' && upTo >= t.eAtRm && t.eAtRm < t.A * 0.995) mark(t.eAtRm, t.Rm, `Rm ${fmtStress(t.Rm)}`, '#ffc21a', 'r');
-  if (st.broken) mark(t.A, t.sBreak, `break ${(t.A * 100).toFixed(t.A < 0.01 ? 2 : 1)} %`, '#ff5d6c', 'l');
+  if (t.type !== 'brittle' && t.type !== 'rubber' && upTo >= t.eAtRm && t.eAtRm < t.A * 0.995) mark(t.eAtRm, t.Rm, `Rm ${fmtStress(t.Rm)}`, C.cur, 'r');
+  if (st.broken) mark(t.A, t.sBreak, `break ${(t.A * 100).toFixed(t.A < 0.01 ? 2 : 1)} %`, C.brk, 'l');
   else if (st.e > 0) {
     const X = px(upTo), Y = py(t.eng(upTo));
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X, Y, 4.5 * d, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#ffc21a'; ctx.lineWidth = 2 * d; ctx.stroke();
+    ctx.fillStyle = C.dot; ctx.beginPath(); ctx.arc(X, Y, 4.5 * d, 0, 7); ctx.fill();
+    ctx.strokeStyle = C.cur; ctx.lineWidth = 2 * d; ctx.stroke();
   }
   ctx.restore();
 }

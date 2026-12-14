@@ -1,6 +1,6 @@
 import { MATERIALS, CATS } from './data.js';
 import { GEO, makeTest, strainAt, stage, stats, field, XS, DX, halfWidth0 } from './model.js';
-import { drawMachine, drawCurve, prepare, geometry, fmtStress, turbo, FONT_HEAD, FONT_MONO } from './render.js';
+import { drawMachine, drawCurve, prepare, geometry, fmtStress, turbo, PAL, FONT_HEAD, FONT_MONO } from './render.js';
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
@@ -26,6 +26,7 @@ addEventListener('online', showNet); addEventListener('offline', showNet); showN
 netBar.addEventListener('click', () => { netBar.hidden = true; });
 
 // ---------------- catalogue numbers and rankings ----------------
+const N = MATERIALS.length;
 const BY = Object.fromEntries(MATERIALS.map(m => [m.id, m]));
 const ST = Object.fromEntries(MATERIALS.map(m => [m.id, stats(m)]));
 const ORDER = MATERIALS.map(m => m.id).sort((a, b) => ST[a].Rm - ST[b].Rm);   // weakest → strongest
@@ -55,7 +56,7 @@ function rankOf(id, metric) { const r = ranked(metric); const i = r.findIndex(m 
 const S = {
   id: store.get('mat', 's235'), t: null, P: null, time: 0, running: false, broken: false, rb: 0, shake: 0, parts: [],
   speed: store.get('speed', 1), mode: store.get('mode', 'look'), tog: store.get('tog', { zoom: false, tru: false, log: false, cmp: true }),
-  cmp: [], tested: new Set(store.get('tested', [])), muted: store.get('muted', false), recap: null, view: 'lab',
+  cmp: [], tested: new Set(store.get('tested', [])), muted: store.get('muted', false), vib: store.get('vib', true), theme: store.get('theme', 'dark'), recap: null, view: 'lab',
 };
 if (!BY[S.id]) S.id = 's235';
 
@@ -114,8 +115,9 @@ function frame(now) {
 function curE() { return S.broken ? S.t.A : strainAt(S.t, S.time); }
 function draw() {
   const t = S.t, e = curE();
-  drawMachine(cvM, cxM, t, S.P, { e, broken: S.broken, rb: S.rb, shake: S.shake, parts: S.parts }, { mode: S.mode, dpr });
-  drawCurve(cvC, cxC, t, { e, broken: S.broken }, { dpr, ...S.tog, cmpList: S.cmp });
+  const pal = PAL[curTheme()];
+  drawMachine(cvM, cxM, t, S.P, { e, broken: S.broken, rb: S.rb, shake: S.shake, parts: S.parts }, { mode: S.mode, dpr, pal });
+  drawCurve(cvC, cxC, t, { e, broken: S.broken }, { dpr, ...S.tog, cmpList: S.cmp, pal });
   // readouts
   const sg = S.broken ? 0 : t.eng(e);
   const F = sg * GEO.A0 / 1000;
@@ -150,10 +152,12 @@ $('#goBtn').addEventListener('click', () => {
   updateGo(); dirty = true;
 });
 $('#resetBtn').addEventListener('click', () => { newTest(); wake(false); });
-$$('#speeds button').forEach(b => b.addEventListener('click', () => { S.speed = +b.dataset.s; store.set('speed', S.speed); syncSpeeds(); }));
-function syncSpeeds() { $$('#speeds button').forEach(b => b.classList.toggle('on', +b.dataset.s === S.speed)); }
-$$('#modeSeg button').forEach(b => b.addEventListener('click', () => { S.mode = b.dataset.m; store.set('mode', S.mode); syncMode(); dirty = true; }));
-function syncMode() { $$('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === S.mode)); }
+$$('#speeds button').forEach(b => b.addEventListener('click', () => setSpeed(+b.dataset.s)));
+function setSpeed(v) { S.speed = v; store.set('speed', v); syncSpeeds(); }
+function syncSpeeds() { $$('#speeds button, #setSpeed button').forEach(b => b.classList.toggle('on', +b.dataset.s === S.speed)); }
+$$('#modeSeg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m)));
+function setMode(m) { S.mode = m; store.set('mode', m); syncMode(); dirty = true; }
+function syncMode() { $$('#modeSeg button, #setMode button').forEach(b => b.classList.toggle('on', b.dataset.m === S.mode)); }
 $$('#ctog [data-t]').forEach(b => b.addEventListener('click', () => {
   const k = b.dataset.t; S.tog[k] = !S.tog[k];
   if (k === 'zoom' && S.tog.zoom) S.tog.log = false;
@@ -204,7 +208,7 @@ function fracture() {
   }
   S.shake = f === 'snap' ? 0.7 : f === 'shatter' || f === 'splinter' ? 0.4 + loud * 0.6 : 0.25 + loud * 0.3;
   crack(f, loud);
-  if (!S.muted) navigator.vibrate?.(f === 'shatter' ? [30, 20, 40] : 40);
+  if (S.vib) navigator.vibrate?.(f === 'shatter' ? [30, 20, 40] : 40);
   S.tested.add(m.id); store.set('tested', [...S.tested]);
   // keep the curve for comparison (max 6, newest last)
   S.cmp = S.cmp.filter(c => c.id !== m.id); S.cmp.push({ id: m.id, t, label: m.name });
@@ -236,7 +240,7 @@ function renderResults() {
     ? `<p class="resline">This sample broke at <b>${fmtStress(t.Rm)}</b>. The average for ${esc(m.name.toLowerCase())} is ${fmtStress(m.sf)}: brittle strength depends on the worst hidden flaw, so it scatters (Weibull modulus m = ${m.m}). Test again for a different result.</p>` : '';
   const rS = rankOf(m.id, 'strength'), rT = rankOf(m.id, 'tough'), rP = rankOf(m.id, 'spec');
   $('#results').innerHTML = `
-    <h3>Test result<span class="sp"></span><span class="tag y">#${rS} of 50 strongest</span></h3>
+    <h3>Test result<span class="sp"></span><span class="tag y">#${rS} of ${N} strongest</span></h3>
     <div class="kv">
       <div><small>Tensile strength Rm</small><b>${fmtStress(t.Rm)}</b></div>
       ${yieldTxt}
@@ -249,7 +253,7 @@ function renderResults() {
     </div>
     ${brittleNote}
     <p class="resline">${FRAC[m.frac]}</p>
-    <p class="resline">Ranks <b>#${rS}</b> of 50 for strength, <b>#${rP}</b> per weight and <b>#${rT}</b> for toughness. A ${GEO.W} × ${GEO.T} mm bar of it held <b>${Fmax >= 1 ? Fmax.toFixed(1) + ' kN' : (Fmax * 1000).toFixed(0) + ' N'}</b>, the weight of about ${massTxt(Fmax)}.</p>
+    <p class="resline">Ranks <b>#${rS}</b> of ${N} for strength, <b>#${rP}</b> per weight and <b>#${rT}</b> for toughness. A ${GEO.W} × ${GEO.T} mm bar of it held <b>${Fmax >= 1 ? Fmax.toFixed(1) + ' kN' : (Fmax * 1000).toFixed(0) + ' N'}</b>, the weight of about ${massTxt(Fmax)}.</p>
     <div class="rbtns">
       <button class="pill acc" id="resShare">Share result ↗</button>
       <button class="pill" id="resNext">Next stronger ▶</button>
@@ -283,7 +287,7 @@ function renderInfo() {
   ].filter(Boolean);
   $('#info').innerHTML = `
     <h3>${esc(m.name)}<span class="sp"></span></h3>
-    <div class="tagrow"><span class="tag">${CATS[m.cat].short}</span><span class="tag y">${behaviour(m)}</span><span class="tag">#${rankOf(m.id, 'strength')} strength</span><span class="tag">#${rankOf(m.id, 'spec')} per weight</span>${S.tested.has(m.id) ? '<span class="tag" style="color:var(--ok)">✓ tested</span>' : ''}</div>
+    <div class="tagrow"><span class="tag">${CATS[m.cat].short}</span><span class="tag y">${behaviour(m)}</span><span class="tag">#${rankOf(m.id, 'strength')} strength</span><span class="tag">#${rankOf(m.id, 'spec')} per weight</span>${S.tested.has(m.id) ? '<span class="tag" style="color:var(--ok);border-color:var(--ok)">✓ tested</span>' : ''}</div>
     <p style="color:var(--dim);margin-top:0">${esc(m.grade)}</p>
     <p>${esc(m.note)}</p>
     <p class="use">Used for: ${esc(m.use)}</p>
@@ -336,7 +340,8 @@ function renderRank() {
   $('#rkTitle').textContent = M.title;
   $('#rkDesc').textContent = M.desc;
   $('#rkMetric').innerHTML = Object.entries(METRICS).map(([k, v]) => `<button class="pill sm${k === RK.metric ? ' on' : ''}" data-k="${k}">${v.short}</button>`).join('');
-  $('#rkCat').innerHTML = [['all', 'All 50'], ...Object.entries(CATS).map(([k, v]) => [k, v.name])].map(([k, n]) => `<button class="pill sm${k === RK.cat ? ' on' : ''}" data-c="${k}">${n}</button>`).join('');
+  $('#rkCat').innerHTML = [['all', `All ${N}`], ...Object.entries(CATS).map(([k, v]) => [k, v.name])].map(([k, n]) => `<button class="pill sm${k === RK.cat ? ' on' : ''}" data-c="${k}">${n}</button>`).join('');
+  $('#rkLegend').innerHTML = Object.entries(CATS).map(([k, v]) => `<span><i style="background:${barCol({ cat: k })}"></i>${v.short}</span>`).join('');
   $$('#rkMetric button').forEach(b => b.onclick = () => { RK.metric = b.dataset.k; store.set('rkMetric', RK.metric); RK.open = null; renderRank(); });
   $$('#rkCat button').forEach(b => b.onclick = () => { RK.cat = b.dataset.c; RK.open = null; renderRank(); });
   const list = ranked(RK.metric, RK.cat);
@@ -346,7 +351,7 @@ function renderRank() {
   const bw = v => 5 + 95 * (Math.log10(v) - lmin) / (lmax - lmin || 1);
   const top = list.slice(0, 3);
   const pod = [top[1], top[0], top[2]];
-  const med = ['🥈', '🥇', '🥉'];
+  const med = ['2nd', '1st', '3rd'];
   $('#podium').innerHTML = list.length >= 3 ? pod.map((m, k) => `<button class="pod${k === 1 ? ' p1' : ''}" data-id="${m.id}" style="color:inherit"><div class="md">${med[k]}</div><div class="sw" style="background:${swatchBg(m)}"></div><b>${esc(m.name)}</b><small>${M.fmt(M.get(ST[m.id]))}</small></button>`).join('') : '';
   $$('#podium .pod').forEach(b => b.onclick = () => { RK.open = b.dataset.id; renderRank(); document.querySelector(`.rk[data-id="${b.dataset.id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
   $('#rkList').innerHTML = list.map((m, i) => {
@@ -362,7 +367,7 @@ function renderRank() {
   $$('#rkList .rk').forEach(b => b.onclick = () => { RK.open = RK.open === b.dataset.id ? null : b.dataset.id; renderRank(); });
   $$('#rkList [data-go]').forEach(b => b.onclick = () => { selectMat(b.dataset.go); show('lab'); });
 }
-function barCol(m) { return { metal: '#9fb0c2', polymer: '#ff9f5a', ceramic: '#7fd6e8', natural: '#c9a46a', composite: '#ffc21a', nano: '#ff6b9a' }[m.cat]; }
+function barCol(m) { return { metal: '#7f93a8', polymer: '#e8843c', ceramic: '#3fb2c9', natural: '#b08a4f', composite: '#e0a21a', nano: '#d9507f' }[m.cat]; }
 
 // ---------------- learn ----------------
 function specimenSVG() {
@@ -371,17 +376,17 @@ function specimenSVG() {
   const top = xs.map(X => `${(ox + (X + 100) * s).toFixed(1)},${(oy - halfWidth0(X) * s).toFixed(1)}`).join(' ');
   const bot = xs.slice().reverse().map(X => `${(ox + (X + 100) * s).toFixed(1)},${(oy + halfWidth0(X) * s).toFixed(1)}`).join(' ');
   const x = X => ox + (X + 100) * s;
-  const dim = (x1, x2, y, txt) => `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#9ba6b3" stroke-width="1" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${(x1 + x2) / 2}" y="${y - 6}" fill="#cfd6de" font-size="11" text-anchor="middle" font-family="${FONT_MONO.replace(/"/g, "'")}">${txt}</text>`;
+  const dim = (x1, x2, y, txt) => `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" class="svs" stroke-width="1" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${(x1 + x2) / 2}" y="${y - 6}" class="svt" font-size="11" text-anchor="middle" font-family="${FONT_MONO.replace(/"/g, "'")}">${txt}</text>`;
   return `<svg viewBox="0 0 440 150" role="img" aria-label="Dog bone specimen dimensions">
-    <defs><marker id="ar" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#9ba6b3"/></marker></defs>
-    <rect x="${x(-100)}" y="${oy - 16 * s}" width="${50 * s}" height="${32 * s}" rx="6" fill="#2b323c"/><rect x="${x(50)}" y="${oy - 16 * s}" width="${50 * s}" height="${32 * s}" rx="6" fill="#2b323c"/>
-    <polygon points="${top} ${bot}" fill="#b9c2cb" stroke="#0b0e12" stroke-width="1"/>
-    <line x1="${x(-25)}" y1="${oy - 9}" x2="${x(-25)}" y2="${oy + 9}" stroke="#d29b00" stroke-width="2"/><line x1="${x(25)}" y1="${oy - 9}" x2="${x(25)}" y2="${oy + 9}" stroke="#d29b00" stroke-width="2"/>
+    <defs><marker id="ar" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" class="svf"/></marker></defs>
+    <rect x="${x(-100)}" y="${oy - 16 * s}" width="${50 * s}" height="${32 * s}" rx="2" class="svb"/><rect x="${x(50)}" y="${oy - 16 * s}" width="${50 * s}" height="${32 * s}" rx="2" class="svb"/>
+    <polygon points="${top} ${bot}" class="svp" stroke-width="1"/>
+    <line x1="${x(-25)}" y1="${oy - 9}" x2="${x(-25)}" y2="${oy + 9}" class="sva" stroke-width="2"/><line x1="${x(25)}" y1="${oy - 9}" x2="${x(25)}" y2="${oy + 9}" class="sva" stroke-width="2"/>
     ${dim(x(-25), x(25), oy - 30, 'gauge L₀ = 50')}
     ${dim(x(-28.5), x(28.5), oy + 40, 'parallel 57 · width 12.5')}
     ${dim(x(-100), x(100), 142, 'overall 200 mm · thickness 3')}
-    <text x="${x(-75)}" y="${oy + 4}" fill="#9ba6b3" font-size="11" text-anchor="middle">grip</text><text x="${x(75)}" y="${oy + 4}" fill="#9ba6b3" font-size="11" text-anchor="middle">grip</text>
-    <text x="${x(-75)}" y="${oy - 38}" fill="#9ba6b3" font-size="10.5" text-anchor="middle">width 20</text><text x="${x(34)}" y="${oy - 30}" fill="#9ba6b3" font-size="10.5">R 12.5</text>
+    <text x="${x(-75)}" y="${oy + 4}" class="svd" font-size="11" text-anchor="middle">grip</text><text x="${x(75)}" y="${oy + 4}" class="svd" font-size="11" text-anchor="middle">grip</text>
+    <text x="${x(-75)}" y="${oy - 38}" class="svd" font-size="10.5" text-anchor="middle">width 20</text><text x="${x(34)}" y="${oy - 30}" class="svd" font-size="10.5">R 12.5</text>
   </svg>`;
 }
 function curveSVG() {
@@ -389,17 +394,17 @@ function curveSVG() {
   const w = 400, h = 180, L = 24, B = 22, xm = t.A * 1.05, ym = t.Rm * 1.15;
   const px = e => L + Math.pow(e / xm, 0.62) * (w - L - 10), py = s => h - B - s / ym * (h - B - 10);
   const pts = t.samples.filter((_, i) => i % 3 === 0).map(([e, s]) => `${px(e).toFixed(1)},${py(s).toFixed(1)}`).join(' ');
-  const lab = (e, s, txt, dy = -10, anchor = 'middle') => `<circle cx="${px(e)}" cy="${py(s)}" r="3.5" fill="#ffc21a"/><text x="${px(e)}" y="${py(s) + dy}" fill="#e6ebf1" font-size="11" text-anchor="${anchor}">${txt}</text>`;
+  const lab = (e, s, txt, dy = -10, anchor = 'middle') => `<circle cx="${px(e)}" cy="${py(s)}" r="3.5" class="svaf"/><text x="${px(e)}" y="${py(s) + dy}" class="svt" font-size="11" text-anchor="${anchor}">${txt}</text>`;
   return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Annotated stress-strain curve of structural steel">
-    <line x1="${L}" y1="10" x2="${L}" y2="${h - B}" stroke="#6c7784"/><line x1="${L}" y1="${h - B}" x2="${w - 6}" y2="${h - B}" stroke="#6c7784"/>
-    <text x="${L + 4}" y="16" fill="#9ba6b3" font-size="10.5">stress</text><text x="${w - 8}" y="${h - 6}" fill="#9ba6b3" font-size="10.5" text-anchor="end">strain (stretched scale)</text>
-    <polyline points="${pts}" fill="none" stroke="#ffc21a" stroke-width="2.5" transform="translate(0 0)"/>
+    <line x1="${L}" y1="10" x2="${L}" y2="${h - B}" class="svs"/><line x1="${L}" y1="${h - B}" x2="${w - 6}" y2="${h - B}" class="svs"/>
+    <text x="${L + 4}" y="16" class="svd" font-size="10.5">stress</text><text x="${w - 8}" y="${h - 6}" class="svd" font-size="10.5" text-anchor="end">strain (stretched scale)</text>
+    <polyline points="${pts}" fill="none" class="sval" stroke-width="2.5" transform="translate(0 0)"/>
     ${lab(t.ey, t.Ry, 'yield', -10, 'start')}
     ${lab(t.eL * 0.6, t.ReL, 'Lüders', 16, 'middle')}
     ${lab(t.eAtRm, t.Rm, 'UTS: necking starts')}
     ${lab(t.A, t.sBreak, 'fracture', 16, 'end')}
-    <text x="${px(t.ey * 0.4) + 6}" y="${py(t.Ry * 0.4)}" fill="#9ba6b3" font-size="10.5">elastic</text>
-    <text x="${px((t.eL + t.Ag) / 2)}" y="${py(t.eng((t.eL + t.Ag) / 2)) + 18}" fill="#9ba6b3" font-size="10.5" text-anchor="middle">work hardening</text>
+    <text x="${px(t.ey * 0.4) + 6}" y="${py(t.Ry * 0.4)}" class="svd" font-size="10.5">elastic</text>
+    <text x="${px((t.eL + t.Ag) / 2)}" y="${py(t.eng((t.eL + t.Ag) / 2)) + 18}" class="svd" font-size="10.5" text-anchor="middle">work hardening</text>
   </svg>`;
 }
 function renderLearn() {
@@ -441,10 +446,11 @@ function renderLearn() {
 // ---------------- views ----------------
 function show(v) {
   S.view = v;
-  for (const x of ['lab', 'rank', 'learn']) $('#v-' + x).hidden = x !== v;
+  for (const x of ['lab', 'rank', 'learn', 'set']) $('#v-' + x).hidden = x !== v;
   $$('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   if (v === 'rank') renderRank();
-  if (v === 'learn' && !$('#learn').innerHTML) renderLearn();
+  if (v === 'learn') renderLearn();
+  if (v === 'set') renderSettings();
   if (v === 'lab') { resize(); dirty = true; }
 }
 $$('nav.tabs button').forEach(b => b.addEventListener('click', () => show(b.dataset.v)));
@@ -501,7 +507,8 @@ function crack(frac, loud) {
 const ICON_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
 const ICON_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
 function syncMute() { $('#muteBtn').innerHTML = S.muted ? ICON_OFF : ICON_ON; $('#muteBtn').setAttribute('aria-label', S.muted ? 'Sound off' : 'Sound on'); }
-$('#muteBtn').addEventListener('click', () => { S.muted = !S.muted; store.set('muted', S.muted); syncMute(); if (!S.muted) audio(); else motor(false); });
+function setMuted(v) { S.muted = v; store.set('muted', v); syncMute(); if (!v) audio(); else motor(false); if (S.view === 'set') renderSettings(); }
+$('#muteBtn').addEventListener('click', () => setMuted(!S.muted));
 
 // keep the screen on while a test runs
 let wl = null;
@@ -522,27 +529,27 @@ async function buildRecap() {
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
   x.fillStyle = '#0f1216'; x.fillRect(0, 0, W, H);
-  x.fillStyle = '#ffc21a'; x.fillRect(0, 0, W, 10);
+  x.fillStyle = '#f0a020'; x.fillRect(0, 0, W, 10);
   x.font = `800 64px ${FONT_HEAD}`; x.fillStyle = '#eef1f5'; x.fillText('DOG BONE', 60, 104);
-  const w1 = x.measureText('DOG BONE ').width; x.fillStyle = '#ffc21a'; x.fillText('LAB', 60 + w1, 104);
+  const w1 = x.measureText('DOG BONE ').width; x.fillStyle = '#f0a020'; x.fillText('LAB', 60 + w1, 104);
   x.font = `600 30px ${FONT_HEAD}`; x.fillStyle = '#9ba6b3'; x.fillText('TENSILE TEST RESULT', 60, 146);
   x.font = `800 72px ${FONT_HEAD}`; x.fillStyle = '#eef1f5'; x.fillText(m.name.toUpperCase(), 60, 240, W - 120);
   x.font = `500 30px system-ui, sans-serif`; x.fillStyle = '#9ba6b3'; x.fillText(m.grade, 60, 284, W - 120);
   // broken specimen
   const mc = document.createElement('canvas'); mc.width = 960; mc.height = 330;
-  drawMachine(mc, mc.getContext('2d'), t, S.P, { e: t.A, broken: true, rb: 1, shake: 0, parts: [] }, { mode: 'look', dpr: 2, noScale: true });
+  drawMachine(mc, mc.getContext('2d'), t, S.P, { e: t.A, broken: true, rb: 1, shake: 0, parts: [] }, { mode: 'look', dpr: 2, noScale: true, pal: PAL.dark });
   roundImg(x, mc, 60, 320, 960, 330, 22);
   // curve
   const cc = document.createElement('canvas'); cc.width = 960; cc.height = 440;
-  drawCurve(cc, cc.getContext('2d'), t, { e: t.A, broken: true }, { dpr: 2, bg: '#171b21', cmpList: [] });
+  drawCurve(cc, cc.getContext('2d'), t, { e: t.A, broken: true }, { dpr: 2, cmpList: [], pal: PAL.dark });
   roundImg(x, cc, 60, 670, 960, 440, 22);
   // numbers
-  const cells = [['STRENGTH', fmtStress(t.Rm)], ['STRETCH', fmtPct(t.A)], ['TOUGHNESS', fmtNum(t.tough) + ' MJ/m³'], ['RANK', `#${rankOf(m.id, 'strength')} of 50`]];
+  const cells = [['STRENGTH', fmtStress(t.Rm)], ['STRETCH', fmtPct(t.A)], ['TOUGHNESS', fmtNum(t.tough) + ' MJ/m³'], ['RANK', `#${rankOf(m.id, 'strength')} of ${N}`]];
   cells.forEach(([k, v], i) => {
     const cx = 60 + i * 245;
     x.fillStyle = '#171b21'; x.beginPath(); x.roundRect ? x.roundRect(cx, 1134, 225, 112, 16) : x.rect(cx, 1134, 225, 112); x.fill();
     x.font = `700 24px ${FONT_HEAD}`; x.fillStyle = '#9ba6b3'; x.fillText(k, cx + 18, 1172);
-    x.font = `700 32px ${FONT_MONO}`; x.fillStyle = i === 3 ? '#ffc21a' : '#eef1f5'; x.fillText(v, cx + 18, 1222, 195);
+    x.font = `700 32px ${FONT_MONO}`; x.fillStyle = i === 3 ? '#f0a020' : '#eef1f5'; x.fillText(v, cx + 18, 1222, 195);
   });
   x.font = `500 28px ${FONT_MONO}`; x.fillStyle = '#9ba6b3'; x.fillText(APP_URL.replace(/^https?:\/\//, ''), 60, 1300, W - 120);
   return new Promise(r => c.toBlob(b => r(b), 'image/png'));
@@ -563,16 +570,62 @@ async function shareFile(blob, name, text, title) {
 async function shareResult() {
   const t = S.t, m = t.mat;
   const blob = S.recap ? await S.recap.catch(() => null) : null;
-  shareFile(blob, 'dog-bone-lab-result.png', `I pulled ${m.name} apart in Dog Bone Lab: ${fmtStress(t.Rm)}, stretched ${fmtPct(t.A)} before it broke (#${rankOf(m.id, 'strength')} of 50 strongest). Try it: ${APP_URL}`, 'Dog Bone Lab');
+  shareFile(blob, 'dog-bone-lab-result.png', `I pulled ${m.name} apart in Dog Bone Lab: ${fmtStress(t.Rm)}, stretched ${fmtPct(t.A)} before it broke (#${rankOf(m.id, 'strength')} of ${N} strongest). Try it: ${APP_URL}`, 'Dog Bone Lab');
 }
 $('#shareApp').addEventListener('click', () => {
   if (S.broken && S.view === 'lab') return shareResult();
   const top = ranked('strength')[0];
-  shareFile(null, '', `Dog Bone Lab: pull a tensile specimen of 50 materials, from foam to ${top.name.toLowerCase()}, and watch them neck and break. ${APP_URL}`, 'Dog Bone Lab');
+  shareFile(null, '', `Dog Bone Lab: pull a tensile specimen of ${N} materials, from foam to ${top.name.toLowerCase()}, and watch them neck and break. ${APP_URL}`, 'Dog Bone Lab');
 });
 
+
+// ---------------- theme + settings ----------------
+const mqLight = matchMedia('(prefers-color-scheme: light)');
+function curTheme() { return S.theme === 'system' ? (mqLight.matches ? 'light' : 'dark') : S.theme; }
+function applyTheme() {
+  const th = curTheme();
+  document.documentElement.dataset.theme = th;
+  document.querySelector('meta[name=theme-color]').content = th === 'light' ? '#f7f8f9' : '#0b0d10';
+  dirty = true;
+}
+mqLight.addEventListener?.('change', () => { if (S.theme === 'system') applyTheme(); });
+function setTheme(v) { S.theme = v; store.set('theme', v); applyTheme(); renderSettings(); }
+
+function renderSettings() {
+  const seg = (id, items, cur, key) => `<div class="seg" id="${id}">${items.map(([v, n]) => `<button data-${key}="${v}" class="${String(v) === String(cur) ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  const sw = (id, on) => `<button class="sw2${on ? ' on' : ''}" id="${id}" role="switch" aria-checked="${on}"></button>`;
+  $('#settings').innerHTML = `
+    <h2 class="ptitle">Settings</h2>
+    <div class="sgrp"><span class="lbl">Appearance</span>
+      <div class="srow"><div class="t"><b>Theme</b><small>System follows your phone’s light or dark mode.</small></div>
+        ${seg('setTheme', [['light', 'Light'], ['dark', 'Dark'], ['system', 'System']], S.theme, 'th')}</div>
+      <div class="srow"><div class="t"><b>Specimen view</b><small>How the dog bone is drawn in the machine.</small></div>
+        ${seg('setMode', [['look', 'Look'], ['stress', 'Stress'], ['strain', 'Strain']], S.mode, 'm')}</div>
+    </div>
+    <div class="sgrp"><span class="lbl">Test</span>
+      <div class="srow"><div class="t"><b>Test speed</b><small>How fast the crosshead pulls.</small></div>
+        ${seg('setSpeed', [[0.5, '½×'], [1, '1×'], [2, '2×'], [4, '4×']], S.speed, 's')}</div>
+      <div class="srow"><div class="t"><b>Sound</b><small>Machine hum and the bang at fracture.</small></div>${sw('setSound', !S.muted)}</div>
+      <div class="srow"><div class="t"><b>Vibration</b><small>A short buzz when the specimen breaks.</small></div>${sw('setVib', S.vib)}</div>
+    </div>
+    <div class="sgrp"><span class="lbl">Data</span>
+      <div class="srow"><div class="t"><b>Tested materials</b><small>${S.tested.size} of ${N} pulled so far (✓ marks in the lists).</small></div><button class="pill sm" id="setClrTested"${S.tested.size ? '' : ' disabled'}>Clear</button></div>
+      <div class="srow"><div class="t"><b>Curves to compare</b><small>${S.cmp.length} kept from this session.</small></div><button class="pill sm" id="setClrCmp"${S.cmp.length ? '' : ' disabled'}>Clear</button></div>
+    </div>
+    <div class="sgrp"><span class="lbl">About</span>
+      <div class="srow"><div class="t"><small>Specimen: ASTM E8 sheet type, ${GEO.W} × ${GEO.T} mm, gauge length ${GEO.L0} mm. Material values are typical room-temperature figures for one common grade each; real products vary with grade, processing, size and test speed. The deformation is a simplified model, not a finite-element simulation.</small></div></div>
+    </div>`;
+  $$('#setTheme button').forEach(b => b.onclick = () => setTheme(b.dataset.th));
+  $$('#setMode button').forEach(b => b.onclick = () => { setMode(b.dataset.m); renderSettings(); });
+  $$('#setSpeed button').forEach(b => b.onclick = () => { setSpeed(+b.dataset.s); renderSettings(); });
+  $('#setSound').onclick = () => setMuted(!S.muted);
+  $('#setVib').onclick = () => { S.vib = !S.vib; store.set('vib', S.vib); if (S.vib) navigator.vibrate?.(15); renderSettings(); };
+  $('#setClrTested').onclick = () => { S.tested.clear(); store.set('tested', []); renderSettings(); renderInfo(); toast('Tested marks cleared'); };
+  $('#setClrCmp').onclick = () => { S.cmp = []; syncTog(); dirty = true; renderSettings(); toast('Comparison cleared'); };
+}
+
 // ---------------- start ----------------
-syncSpeeds(); syncMode(); syncTog(); syncMute();
+applyTheme(); syncSpeeds(); syncMode(); syncTog(); syncMute();
 resize();
 newTest();
 requestAnimationFrame(frame);
