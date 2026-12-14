@@ -394,6 +394,13 @@ def g_connect(k, a):
         out += f'<circle cx="{x}" cy="388" r="24" {T(k,.25)} {S(k,10)}/>'
     return out
 
+def g_cas89(k, a):
+    keys = ''.join(f'<rect x="{x}" y="{y}" width="30" height="24" rx="8" fill="{k}"/>' for y in (284, 324, 364) for x in (200, 241, 282))
+    return (f'<rect x="168" y="104" width="176" height="304" rx="34" {T(k)} {S(k,22)}/>'
+            f'<rect x="196" y="140" width="120" height="112" rx="12" fill="{k}"/>'
+            f'<path d="M210 232C232 232 240 160 256 160S280 232 302 232" fill="none" {S(a,14)}/>'
+            f'<path d="M210 196H302" {S(a,6)} stroke-opacity=".55"/>' + keys)
+
 APPS = [
     ('game-of-life', '#ff7a59', g_life),
     ('glowbox', '#f07a1a', g_glowbox),
@@ -418,6 +425,7 @@ APPS = [
     ('infinite-4-in-a-row', '#f2385a', g_connect),
     ('atlas-of-plastic', '#14b8a6', g_plastic),
     ('iron-carbon', '#e0582c', g_ironcarbon),
+    ('cas-89', '#64748b', g_cas89),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
