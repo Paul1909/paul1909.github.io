@@ -1,6 +1,6 @@
 # Dog Bone Lab
 
-Tensile test simulator for Paolo's Arcade. Pick one of 49 materials, from packaging foam to graphene, pull an ASTM E8 sheet dog bone (12.5 × 3 mm, gauge length 50 mm) and watch it yield, neck and break while the stress–strain curve draws. Rankings by strength, strength per weight, yield, stiffness, toughness and elongation. A Learn tab explains the test.
+Tensile test simulator for Paolo's Arcade. Pick one of 54 materials, from packaging foam to graphene, pull an ASTM E8 sheet dog bone (12.5 × 3 mm, gauge length 50 mm) and watch it yield, neck and break while the stress–strain curve draws. Rankings by strength, strength per weight, yield, stiffness, toughness and elongation. A Learn tab explains the test.
 
 - `data.js`: the materials (typical room-temperature values for one grade each)
 - `model.js`: stress–strain curves (continuous yield, Lüders yield point, brittle with Weibull scatter, polymer cold drawing, rubber) and the strain along the specimen (neck, Lüders band, travelling polymer neck)

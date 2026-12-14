@@ -1,7 +1,7 @@
 // App shell + web fonts cached for fast opens; the lab itself needs no network.
 // Change VERSION whenever any file changes, so installed copies update.
 const APP = 'dog-bone-lab';
-const VERSION = APP + '-v2';
+const VERSION = APP + '-v3';
 const FILES = [
   './',
   './index.html',
