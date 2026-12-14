@@ -247,12 +247,12 @@ class DiagramView {
       if (y2 > y1) out.push(`<rect x="${m.l - 6}" y="${y1}" width="5" height="${y2 - y1 + 0.5}" fill="${g.col}"/>`);
     }
     for (let x = Math.ceil(v.x0 / sxStep) * sxStep; x <= v.x1 + 1e-9; x += sxStep) {
-      if (x < -1e-9 || x > 7.001 || this.sx(x) > W - m.r - 34) continue;
+      if (x < -1e-9 || x > 7.001 || this.sx(x) > W - m.r - 50) continue;
       out.push(`<line x1="${this.sx(x)}" x2="${this.sx(x)}" y1="${H - m.b}" y2="${H - m.b + 4}" stroke="#6b7887"/><text x="${this.sx(x)}" y="${H - m.b + 15}" class="ax" text-anchor="middle">${fmt(x, sxStep)}</text>`);
     }
     for (let y = Math.ceil(v.y0 / syStep) * syStep; y <= v.y1; y += syStep)
       out.push(`<text x="${m.l - 9}" y="${this.sy(y) + 4}" class="ax" text-anchor="end">${fmt(y, syStep)}</text>`);
-    out.push(`<text x="${m.l - 9}" y="${m.t - 8}" class="ax u" text-anchor="end">°C</text><text x="${W - m.r}" y="${H - m.b + 15}" class="ax u" text-anchor="end">% C</text>`);
+    out.push(`<text x="${m.l - 9}" y="${m.t - 8}" class="ax u" text-anchor="end">°C</text><text x="${W - m.r}" y="${H - m.b + 15}" class="ax u" text-anchor="end">wt% C</text>`);
     if (!o.quiz) {
       // steels / cast irons band
       const yb = H - m.b + 22, xa = Math.max(m.l, this.sx(0)), xe = Math.min(W - m.r, Math.max(m.l, this.sx(2.06))), xf = Math.min(W - m.r, this.sx(FE3C));
@@ -264,10 +264,10 @@ class DiagramView {
       for (let a = Math.ceil(a0 / st) * st; a <= a1 + 1e-9; a += st) {
         // invert atomic % → wt %
         const w = 100 * (a * 12.011) / (a * 12.011 + (100 - a) * 55.845), x = this.sx(w);
-        if (x < m.l || x > W - m.r - 34) continue;
+        if (x < m.l || x > W - m.r - 44) continue;
         out.push(`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${m.t - 4}" stroke="#6b7887"/><text x="${x}" y="${m.t - 7}" class="ax at" text-anchor="middle">${fmt(a, st)}</text>`);
       }
-      out.push(`<text x="${W - m.r}" y="${m.t - 7}" class="ax at u" text-anchor="end">at %</text>`);
+      out.push(`<text x="${W - m.r}" y="${m.t - 7}" class="ax at u" text-anchor="end">at% C</text>`);
     }
     this.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     this.svg.innerHTML = out.join('');
@@ -287,7 +287,7 @@ class DiagramView {
     if (kind === 'normal') { poly = band(c => Math.min(1000, Acm(c) + 30), c => Math.min(1050, Acm(c) + 60)); lab = 'normalising'; at = [1.2, 1010]; }
     if (kind === 'quench') { poly = band(c => A3(c) + 25, c => A3(c) + 55); lab = 'hardening (quench) range'; at = [1.25, 795]; }
     if (kind === 'temper') { poly = band(() => 150, () => 650); lab = 'tempering 150–650 °C'; at = [1.0, 400]; }
-    if (kind === 'carb') { poly = band(() => 880, () => 950, 0.05, 0.9); lab = 'carburising ≈900 °C: surface 0.1 → 0.8–0.9 % C'; at = [0.9, 980]; }
+    if (kind === 'carb') { poly = band(() => 880, () => 950, 0.05, 0.9); lab = 'carburising ≈900 °C: surface 0.1 → 0.8–0.9 wt% C'; at = [0.9, 980]; }
     if (kind === 'nitr') { poly = band(() => 480, () => 530, 0.2, 0.5); lab = 'nitriding ≈500 °C'; at = [0.9, 560]; }
     let s = `<path d="${this.path(poly, true)}" fill="${col}" fill-opacity=".35" stroke="${col}" stroke-width="1.5"/>`;
     s += `<text x="${this.sx(at[0])}" y="${this.sy(at[1])}" class="rl" fill="${col}" text-anchor="middle">${lab}</text>`;

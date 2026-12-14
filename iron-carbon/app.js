@@ -14,7 +14,7 @@ const APP_URL = new URL('./', location.href).href.replace(/[?#].*$/, '');
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pct = f => (f * 100 >= 10 ? Math.round(f * 100) : (f * 100).toFixed(1)) + ' %';
-const fC = c => (c < 0.1 ? c.toFixed(3) : c.toFixed(2)) + ' % C';
+const fC = c => (c < 0.1 ? c.toFixed(3) : c.toFixed(2)) + ' wt% C';
 function lighten(h, k = 0.35) { const n = parseInt(h.slice(1), 16), m = v => Math.round(v + (255 - v) * k); return `rgb(${m(n >> 16)},${m(n >> 8 & 255)},${m(n & 255)})`; }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
 
@@ -56,7 +56,7 @@ const opts = store.get('opts', { labels: 'phase', atomic: true, stable: false })
 const dia = new DiagramView($('#dia'), { ...opts, onPick: pick });
 function chips() {
   const presets = [['all', 'Whole'], ['steel', 'Steels'], ['eutectoid', 'Eutectoid'], ['peri', 'Peritectic'], ['ferrite', 'Ferrite corner'], ['cast', 'Cast irons']];
-  const tg = [['labels', dia.o.labels === 'struct' ? 'Labels: structures' : 'Labels: phases'], ['stable', 'Graphite lines'], ['atomic', 'at % axis']];
+  const tg = [['labels', dia.o.labels === 'struct' ? 'Labels: structures' : 'Labels: phases'], ['stable', 'Graphite lines'], ['atomic', 'at% axis']];
   $('#chips').innerHTML = '<button class="pill sm z" data-z="in" aria-label="Zoom in">+</button><button class="pill sm z" data-z="out" aria-label="Zoom out">−</button>' + presets.map(([k, t]) => `<button class="pill sm" data-p="${k}">${t}</button>`).join('') +
     '<span style="width:6px;flex:none"></span>' + tg.map(([k, t]) => `<button class="pill sm ${k === 'labels' || dia.o[k] ? 'on' : ''}" data-t="${k}">${t}</button>`).join('') +
     (dia.o.band ? `<button class="pill sm on" data-t="band">✕ ${dia.o.band} band</button>` : '');
@@ -76,7 +76,7 @@ chips();
 function infoIntro() {
   $('#info').innerHTML = `
     <div class="ihead"><h2>The iron–carbon diagram<small>Fe–Fe₃C, the map of every steel and cast iron</small></h2></div>
-    <p class="txt">Carbon content across, temperature up. Each coloured field is where a set of phases is stable; striped fields hold two phases at once.</p>
+    <p class="txt">Carbon content across, in <b>weight percent (wt% C)</b>; the thin top scale gives the same in atomic percent (at%). Temperature up. Each coloured field is where a set of phases is stable; striped fields hold two phases at once.</p>
     <div class="legend">
       ${['L', 'd', 'g', 'a', 'c'].map(k => `<div><span class="sw" style="background:${PHASE[k].col}"></span>${PHASE[k].sym} · ${PHASE[k].name}</div>`).join('')}
       <div><span class="sw" style="background:repeating-linear-gradient(45deg,${COL.a} 0 4px,${COL.c} 4px 8px)"></span>Two phases</div>
@@ -121,7 +121,7 @@ function showSel(s) {
   let lever = '';
   if (ph.tie) {
     const [l, r] = ph.tie, A = PHASE[ph.list[0].p].sym, B = PHASE[ph.list[1].p].sym;
-    lever = `<div class="lever">Lever rule at ${Math.round(T)} °C: tie line from <b>${l.toFixed(3)}</b> to <b>${r.toFixed(3)}</b> % C<br>
+    lever = `<div class="lever">Lever rule at ${Math.round(T)} °C: tie line from <b>${l.toFixed(3)}</b> to <b>${r.toFixed(3)}</b> wt% C<br>
       ${B} = (${c.toFixed(2)} − ${l.toFixed(2)}) / (${r.toFixed(2)} − ${l.toFixed(2)}) = <b>${pct(ph.list[1].f)}</b> · ${A} = <b>${pct(ph.list[0].f)}</b></div>`;
   }
   I.innerHTML = `<div class="ihead"><h2>${esc(R.name)}<small>${R.sym}</small></h2></div>
@@ -143,9 +143,9 @@ function showSel(s) {
 // =====================================================================
 const coolS = { c: store.get('coolC', 0.4), T: 1620, run: false, hold: null, log: [], curve: [], t: 0, last: null, done: new Set(), key: '', speed: 1 };
 const sl = $('#coolSl');
-sl.value = coolS.c; $('#coolC').textContent = (+coolS.c).toFixed(2) + ' %';
+sl.value = coolS.c; $('#coolC').textContent = (+coolS.c).toFixed(2) + ' wt%';
 sl.addEventListener('input', () => {
-  coolS.c = +sl.value; $('#coolC').textContent = coolS.c.toFixed(2) + ' %'; store.set('coolC', coolS.c);
+  coolS.c = +sl.value; $('#coolC').textContent = coolS.c.toFixed(2) + ' wt%'; store.set('coolC', coolS.c);
   if (!coolS.run) { coolS.started = false; dia.cool = { c: coolS.c, T: 1620, idle: true }; dia.draw(); }
 });
 $('#coolGo').onclick = () => {
@@ -166,9 +166,9 @@ const HOLD_TXT = {
   A4: '1392 °C (A4): δ iron (BCC) re-arranges into γ iron (FCC). Another thermal arrest.',
   A3: '911 °C (A3): γ iron (FCC) turns back into body-centred cubic iron.',
   curie: '769 °C (A2, Curie point): iron becomes magnetic. The lattice doesn’t change.',
-  peritectic: 'Peritectic at 1493 °C: liquid (0.51 % C) + δ ferrite (0.10 %) → austenite (0.16 %). Temperature holds: 3 phases, v = 0.',
-  eutectic: 'Eutectic at 1147 °C: the remaining 4.3 % C liquid freezes all at once into ledeburite (austenite + cementite). Temperature holds.',
-  eutectoid: 'Eutectoid at 723 °C (A1): the leftover austenite, now 0.8 % C, splits into pearlite (ferrite + cementite plates). Temperature holds.',
+  peritectic: 'Peritectic at 1493 °C: liquid (0.51 wt% C) + δ ferrite (0.10 wt%) → austenite (0.16 wt%). Temperature holds: 3 phases, v = 0.',
+  eutectic: 'Eutectic at 1147 °C: the remaining 4.3 wt% C liquid freezes all at once into ledeburite (austenite + cementite). Temperature holds.',
+  eutectoid: 'Eutectoid at 723 °C (A1): the leftover austenite, now 0.8 wt% C, splits into pearlite (ferrite + cementite plates). Temperature holds.',
 };
 const TRANS_TXT = {
   'L>Ld': 'Liquidus AB crossed: the first δ ferrite crystals appear in the melt.',
@@ -189,7 +189,7 @@ function coolStart(c) {
   if (view !== 'dia') show('dia');
   c = clamp(+(+c).toFixed(3), 0, 6.69);
   Object.assign(coolS, { c, T: 1620, run: true, started: true, hold: null, log: [], curve: [[0, 1620]], t: 0, last: regionAt(c, 1620), done: new Set(), key: '', skipNext: false });
-  sl.value = c; $('#coolC').textContent = c.toFixed(2) + ' %'; store.set('coolC', c);
+  sl.value = c; $('#coolC').textContent = c.toFixed(2) + ' wt%'; store.set('coolC', c);
   dia.sel = null; dia.cool = { c, T: 1620 };
   const v = dia.v; if (c < v.x0 || c > v.x1 || v.y1 < 1540 || v.y0 > 700) dia.setView(c <= 2.0 ? { ...PRESETS.steel, y1: 1620 } : HOME);
   buildCoolPanel(); coolLog(1620, `Start: ${alloyClass(c).name.toLowerCase()} with ${fC(c)}, fully liquid.`);
@@ -339,7 +339,7 @@ function steelFam() {
   let key = '';
   const upd = () => {
     const c = +$('#fcs').value; store.set('famC', c);
-    $('#fcv').textContent = c.toFixed(2) + ' %';
+    $('#fcv').textContent = c.toFixed(2) + ' wt%';
     const cons = constituentsAt(c, 25), cl = alloyClass(c);
     $('#fClass').innerHTML = `<span class="tag fam ${cl.fam === 'Cast iron' ? 'ci' : ''}">${esc(cl.name)}</span>`;
     $('#fStack').innerHTML = cons.map(k => `<i style="width:${k.f * 100}%;background:${k.col}"></i>`).join('');
@@ -359,8 +359,8 @@ function steelFam() {
       <p class="txt">${esc(F.t)}</p>
       <h4 style="margin:10px 0 0;font:700 11.5px var(--head);letter-spacing:.12em;color:var(--dim)">ON COOLING</h4>
       <ol class="steps">${F.path.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
-      <table class="t"><tr><th>Example</th><th>C</th><th>Typical use</th></tr>${F.ex.map(r => `<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</table>
-      <div class="row"><button class="pill sm acc">▶ Cool ${F.c} % C</button><button class="pill sm" data-c="${F.c}">Show on slider</button></div>`;
+      <table class="t"><tr><th>Example</th><th>wt% C</th><th>Typical use</th></tr>${F.ex.map(r => `<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</table>
+      <div class="row"><button class="pill sm acc">▶ Cool ${F.c} wt% C</button><button class="pill sm" data-c="${F.c}">Show on slider</button></div>`;
     d.querySelector('.mh').appendChild(micro(F.micro));
     d.querySelector('.acc').onclick = () => coolStart(F.c);
     d.querySelector('[data-c]').onclick = () => { $('#fcs').value = F.c; upd(); $('#steelPage').parentElement.scrollTo({ top: 0, behavior: 'smooth' }); };
@@ -403,8 +403,8 @@ function steelIron() {
   const lp = latticeChart();
   $('#steelBody').innerHTML = `
     <div class="grid">
-      <div class="card"><h3>BCC · α, β, δ iron</h3><div style="display:flex;gap:12px;align-items:center">${latticeSVG('bcc', 140)}<ul class="dots" style="margin:0"><li>2 atoms per cell (8 × ⅛ + 1)</li><li>a = 2.86 Å at room temp</li><li>Carbon barely fits: ≤ 0.02 %</li><li>Dashed dot: a strained interstitial site</li></ul></div></div>
-      <div class="card"><h3>FCC · γ iron (austenite)</h3><div style="display:flex;gap:12px;align-items:center">${latticeSVG('fcc', 140)}<ul class="dots" style="margin:0"><li>4 atoms per cell (8 × ⅛ + 6 × ½)</li><li>a = 3.64 Å, yet denser than BCC</li><li>The big central hole takes a carbon atom (orange)</li><li>Up to 2.06 % C: 1 cell in 3</li></ul></div></div>
+      <div class="card"><h3>BCC · α, β, δ iron</h3><div style="display:flex;gap:12px;align-items:center">${latticeSVG('bcc', 140)}<ul class="dots" style="margin:0"><li>2 atoms per cell (8 × ⅛ + 1)</li><li>a = 2.86 Å at room temp</li><li>Carbon barely fits: ≤ 0.02 wt%</li><li>Dashed dot: a strained interstitial site</li></ul></div></div>
+      <div class="card"><h3>FCC · γ iron (austenite)</h3><div style="display:flex;gap:12px;align-items:center">${latticeSVG('fcc', 140)}<ul class="dots" style="margin:0"><li>4 atoms per cell (8 × ⅛ + 6 × ½)</li><li>a = 3.64 Å, yet denser than BCC</li><li>The big central hole takes a carbon atom (orange)</li><li>Up to 2.06 wt% C: 1 cell in 3</li></ul></div></div>
       <div class="card"><h3>BCT · martensite</h3><div style="display:flex;gap:12px;align-items:center">${latticeSVG('bct', 140)}<ul class="dots" style="margin:0"><li>Carbon trapped by a fast quench</li><li>The cell is stretched: tetragonal</li><li>The distortion is what makes it hard</li><li>Tempering lets carbon escape</li></ul></div></div>
     </div>
     <div class="card" style="margin-top:12px"><h3>The four forms of pure iron</h3>
@@ -415,9 +415,9 @@ function steelIron() {
       <p class="txt">The letter A stands for “anomaly”: a kink in the heating or cooling curve. Carbon moves A3 down (GS) and A4 up (NH), widening the austenite field.</p></div>
     <div class="card"><h3>Carbon solubility</h3>
       ${bars([{ n: 'Austenite, 1147 °C', f: 2.06 / 2.06, col: COL.g }, { n: 'Austenite, 723 °C', f: 0.8 / 2.06, col: COL.g }, { n: 'Ferrite, 723 °C', f: 0.02 / 2.06, col: COL.a }, { n: 'Ferrite, room temp', f: 0.008 / 2.06, col: COL.a }]).replace(/(\d+(\.\d)?) %<\/span>/g, (m) => m)}
-      <p class="hint" style="font-size:12px">Bars relative to 2.06 % C. Carbon atom r ≈ 0.75 Å, iron r ≈ 1.25 Å: an interstitial solid solution.</p></div>`;
+      <p class="hint" style="font-size:12px">Bars relative to 2.06 wt% C. Carbon atom r ≈ 0.75 Å, iron r ≈ 1.25 Å: an interstitial solid solution.</p></div>`;
   // fix bar labels to show % C instead of share
-  const lbl = ['2.06 % C', '0.8 % C', '0.02 % C', '0.008 % C'];
+  const lbl = ['2.06 wt% C', '0.8 wt% C', '0.02 wt% C', '0.008 wt% C'];
   document.querySelectorAll('#steelBody .card:last-child .bar .lab span:last-child').forEach((s, i) => s.textContent = lbl[i]);
 }
 function latticeChart() {
@@ -645,9 +645,9 @@ function tttInfo(full) {
   const verdict = res.mart > 0.99 ? 'Full hardening: cooling beat the critical rate Vs.' : res.mart > 0.01 ? 'Partial hardening: between Vi and Vs, part of the austenite transformed before reaching Ms.' : 'No martensite: slower than Vi, all austenite became pearlitic products.';
   if (full || !$('#tRes')) {
     $('#tttInfo').innerHTML = `
-      <div class="ihead"><h2>TTT curves<small>Eutectoid steel, 0.8 % C · also called S or Bain curves</small></h2></div>
+      <div class="ihead"><h2>TTT curves<small>Eutectoid steel, 0.8 wt% C · also called S or Bain curves</small></h2></div>
       <div id="tRes"></div><div id="tHold"></div>
-      <div class="sec"><h4 style="margin-top:14px">Steel</h4><div class="row" id="shiftRow" style="margin-top:4px">${[[0.3, 'Lower carbon (nose ←)'], [1, 'Plain 0.8 % C'], [8, 'Alloyed Cr–Mo–Ni (→)']].map(([k, t]) => `<button class="pill sm ${k === tttS.shift ? 'on' : ''}" data-shift="${k}">${t}</button>`).join('')}</div></div>
+      <div class="sec"><h4 style="margin-top:14px">Steel</h4><div class="row" id="shiftRow" style="margin-top:4px">${[[0.3, 'Lower carbon (nose ←)'], [1, 'Plain 0.8 wt% C'], [8, 'Alloyed Cr–Mo–Ni (→)']].map(([k, t]) => `<button class="pill sm ${k === tttS.shift ? 'on' : ''}" data-shift="${k}">${t}</button>`).join('')}</div></div>
       <p class="hint">• <b>Tap</b> anywhere on the chart to hold the steel at that temperature: see when it starts, when it ends and what it becomes.<br>• Pick a cooling curve above or drag the slider. Pinch, scroll or double-tap to zoom.</p>
       <div class="sec"><h4 style="margin-top:14px">Reading the curves</h4><ul class="dots">
         <li>Left (solid) curve: austenite starts to transform. Right (dashed): it’s done.</li>
@@ -671,7 +671,7 @@ function tttInfo(full) {
       <div class="stack">${list.map(k => `<i style="width:${k.f * 100}%;background:${k.col}"></i>`).join('')}</div>${bars(list)}
       <div class="tags"><span class="tag">≈ ${Math.round(res.hard)} HB/HV</span></div></div></div>
     <p class="txt">${verdict}${preset ? ' ' + esc(preset.t) : ''}</p>
-    <p class="hint" style="font-size:12px">Simulated with the isothermal data and the additivity rule; martensite hardness ≈ ${TTT.martHard} HV is a typical value for 0.8 % C.</p>`;
+    <p class="hint" style="font-size:12px">Simulated with the isothermal data and the additivity rule; martensite hardness ≈ ${TTT.martHard} HV is a typical value for 0.8 wt% C.</p>`;
   const cv = document.createElement('canvas'); cv.className = 'mic'; $('#tMic').appendChild(cv); renderMicro(cv, { grains: grains.length ? grains : [['martensite', 1]] });
   // isothermal hold at the tapped point
   const s = tttS.sel, H = $('#tHold');
@@ -713,7 +713,7 @@ function trChart(R) {
   const W = 300, H = 96, l = 8, r = 8, t = 8, b = 14, tm = Math.max(...R.curve.map(p => p[0]));
   const X = v => l + v / tm * (W - l - r), Y = T => t + (1000 - T) / 1000 * (H - t - b);
   let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" style="margin-top:10px"><rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="#0b0e12"/>`;
-  for (const [T, lab, left] of [[723, 'A1', true], [850, 'A3 (≈0.4 % C)', false]]) s += `<line x1="${l}" x2="${W - r}" y1="${Y(T)}" y2="${Y(T)}" stroke="#fff" stroke-opacity=".12" stroke-dasharray="4 3"/><text x="${left ? l + 2 : W - r - 2}" y="${Y(T) + (left ? 10 : -3)}" text-anchor="${left ? 'start' : 'end'}" style="font-size:9px">${lab}</text>`;
+  for (const [T, lab, left] of [[723, 'A1', true], [850, 'A3 (≈0.4 wt% C)', false]]) s += `<line x1="${l}" x2="${W - r}" y1="${Y(T)}" y2="${Y(T)}" stroke="#fff" stroke-opacity=".12" stroke-dasharray="4 3"/><text x="${left ? l + 2 : W - r - 2}" y="${Y(T) + (left ? 10 : -3)}" text-anchor="${left ? 'start' : 'end'}" style="font-size:9px">${lab}</text>`;
   s += `<path d="M${R.curve.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('L')}" fill="none" stroke="${R.col}" stroke-width="2.6" stroke-linejoin="round"/>`;
   const top = R.curve.reduce((a, p) => p[1] > a[1] ? p : a);
   s += `<text x="${X(top[0])}" y="${Y(top[1]) - 4}" class="lb" fill="${R.col}">${top[1]} °C</text><text x="${W - r}" y="${H - 3}" text-anchor="end" style="font-size:9px">time → · cooling: ${esc(R.cool)}</text></svg>`;
