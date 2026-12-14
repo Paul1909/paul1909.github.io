@@ -723,18 +723,19 @@ function trChart(R) {
 // =====================================================================
 // QUIZ
 // =====================================================================
+const QLEN = { 1: 12, 2: 13, 3: 15 };
 const quiz = { lvl: 1, qs: [], i: 0, score: 0, answers: [], done: false };
 let qDia = null;
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function buildQuiz() {
   const best = store.get('best', {});
   quiz.done = false;
-  $('#quizPage').innerHTML = `<div class="card"><h3>Quiz</h3><p class="txt">10 questions per level. Some ask you to tap the right spot on the diagram.</p></div>
-    <div class="lvl">${[1, 2, 3].map(l => `<button data-l="${l}"><div class="num">${l}</div><div><b>${LEVELS[l]}</b><span>${['Phases, points and families', 'Lines, lattices and the lever rule', 'Cooling, TTT and treatments'][l - 1]}${best[l] != null ? ` · best ${best[l]}/10` : ''}</span></div></button>`).join('')}</div>`;
+  $('#quizPage').innerHTML = `<div class="card"><h3>Quiz</h3><p class="txt">${QLEN[1]}–${QLEN[3]} questions per round, drawn at random from a bigger pool, so every round is different. Some ask you to tap the right spot on the diagram.</p></div>
+    <div class="lvl">${[1, 2, 3].map(l => `<button data-l="${l}"><div class="num">${l}</div><div><b>${LEVELS[l]}</b><span>${['Phases, points and families', 'Lines, lattices and the lever rule', 'Cooling, TTT and treatments'][l - 1]}${best[l] != null ? ` · best ${typeof best[l] === 'number' ? best[l] + '/10' : best[l].s + '/' + best[l].n}` : ''}<br>${QLEN[l]} questions from a pool of ${QUIZ[l].length}</span></div></button>`).join('')}</div>`;
   $('#quizPage').querySelector('.lvl').onclick = e => { const b = e.target.closest('button'); if (b) startQuiz(+b.dataset.l); };
 }
 function startQuiz(l) {
-  Object.assign(quiz, { lvl: l, qs: shuffle(QUIZ[l]).slice(0, 10).map(q => q.tap ? q : { ...q, opts: shuffle(q.o.map((t, i) => ({ t, ok: i === 0 }))) }), i: 0, score: 0, answers: [], done: false });
+  Object.assign(quiz, { lvl: l, qs: shuffle(QUIZ[l]).slice(0, QLEN[l]).map(q => q.tap ? q : { ...q, opts: shuffle(q.o.map((t, i) => ({ t, ok: i === 0 }))) }), i: 0, score: 0, answers: [], done: false });
   askQ();
 }
 function askQ() {
@@ -786,9 +787,10 @@ function answered(q, ok) {
 let recap = null;
 function endQuiz() {
   quiz.done = true;
-  const best = store.get('best', {}); if (best[quiz.lvl] == null || quiz.score > best[quiz.lvl]) { best[quiz.lvl] = quiz.score; store.set('best', best); }
-  const s = quiz.score, msg = s >= 9 ? 'Master metallurgist!' : s >= 7 ? 'Solid as pearlite.' : s >= 5 ? 'Getting tempered.' : 'Still austenite: keep cooling!';
-  $('#quizPage').innerHTML = `<div class="card" style="text-align:center"><div class="hint">${LEVELS[quiz.lvl]} level</div><div class="score">${s}<span style="font-size:30px;color:var(--dim)">/10</span></div><div style="font:700 18px var(--head)">${msg}</div>
+  const best = store.get('best', {}), pb = best[quiz.lvl], pr = pb == null ? -1 : typeof pb === 'number' ? pb / 10 : pb.s / pb.n;
+  if (quiz.score / quiz.qs.length > pr) { best[quiz.lvl] = { s: quiz.score, n: quiz.qs.length }; store.set('best', best); }
+  const s = quiz.score, n = quiz.qs.length, r = s / n, msg = r >= 0.9 ? 'Master metallurgist!' : r >= 0.7 ? 'Solid as pearlite.' : r >= 0.5 ? 'Getting tempered.' : 'Still austenite: keep cooling!';
+  $('#quizPage').innerHTML = `<div class="card" style="text-align:center"><div class="hint">${LEVELS[quiz.lvl]} level</div><div class="score">${s}<span style="font-size:30px;color:var(--dim)">/${n}</span></div><div style="font:700 18px var(--head)">${msg}</div>
     <div class="row" style="justify-content:center"><button class="pill acc" id="qShare">Share ↗</button><button class="pill" id="qAgain">↺ Again</button><button class="pill" id="qLv">Levels</button></div></div>
     <div class="card"><h3>Your answers</h3><ul class="recap">${quiz.answers.map(a => `<li><span>${a.ok ? '✅' : '❌'}</span><span>${esc(a.q)}${!a.ok && a.a ? `<br><span class="hint">→ ${esc(a.a)}</span>` : ''}</span></li>`).join('')}</ul></div>`;
   recap = buildRecap();
@@ -805,12 +807,13 @@ function buildRecap() {
   x.fillStyle = '#ff8a3d'; x.font = `800 64px ${HF}`; x.fillText('IRON–CARBON QUIZ', 70, 130);
   x.fillStyle = '#98a6b6'; x.font = `500 34px ${F}`; x.fillText(`${LEVELS[quiz.lvl]} level`, 70, 185);
   x.fillStyle = '#e9eef4'; x.font = `800 200px ${HF}`; x.fillText(`${quiz.score}`, 70, 400); const sw = x.measureText(`${quiz.score}`).width;
-  x.fillStyle = '#6b7887'; x.font = `800 90px ${HF}`; x.fillText('/10', 80 + sw, 400);
-  x.font = `500 30px ${F}`; let y = 490;
+  x.fillStyle = '#6b7887'; x.font = `800 90px ${HF}`; x.fillText('/' + quiz.qs.length, 80 + sw, 400);
+  const n = quiz.answers.length, step = Math.min(64, (H - 190 - 470) / n), fs = step < 52 ? 27 : 30;
+  x.font = `500 ${fs}px ${F}`; let y = 490;
   for (const a of quiz.answers) {
-    x.fillStyle = a.ok ? '#4be38a' : '#ff5f6d'; x.beginPath(); x.arc(86, y - 10, 13, 0, 7); x.fill();
+    x.fillStyle = a.ok ? '#4be38a' : '#ff5f6d'; x.beginPath(); x.arc(86, y - 9, fs < 30 ? 11 : 13, 0, 7); x.fill();
     x.fillStyle = '#d2dae4'; let t = a.q; while (x.measureText(t).width > 880 && t.length > 10) t = t.slice(0, -2); if (t !== a.q) t = t.trim() + '…';
-    x.fillText(t, 118, y); y += 64;
+    x.fillText(t, 118, y); y += step;
   }
   x.fillStyle = '#ff8a3d'; x.font = `700 32px ${F}`; x.fillText('Your turn: ' + APP_URL.replace(/^https?:\/\//, ''), 70, H - 70);
   return new Promise(res => cv.toBlob(res, 'image/png'));
@@ -826,7 +829,7 @@ async function shareFile(blob, name, text, title) {
 }
 async function shareQuiz() {
   const blob = recap ? await recap : null;
-  shareFile(blob, 'iron-carbon-quiz.png', `I scored ${quiz.score}/10 on the ${LEVELS[quiz.lvl]} level of the Iron–Carbon quiz. Your turn: ${APP_URL}`, 'Iron–Carbon Explorer');
+  shareFile(blob, 'iron-carbon-quiz.png', `I scored ${quiz.score}/${quiz.qs.length} on the ${LEVELS[quiz.lvl]} level of the Iron–Carbon quiz. Your turn: ${APP_URL}`, 'Iron–Carbon Explorer');
 }
 // snapshot of the current diagram view
 function diagramPNG() {
