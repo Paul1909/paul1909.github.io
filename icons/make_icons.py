@@ -379,6 +379,15 @@ def g_plastic(k, a):
             out += f'<circle cx="{x}" cy="{y}" r="38" fill="{k}"/>'
     return out
 
+def g_dogbone(k, a):
+    # a tensile dog bone specimen, necking in the middle, pulled by two arrows
+    bone = ('M120 186H180C198 186 198 226 216 226C236 226 242 242 256 242C270 242 276 226 296 226C314 226 314 186 332 186H392Q416 186 416 210V302Q416 326 392 326H332C314 326 314 286 296 286C276 286 270 270 256 270C242 270 236 286 216 286C198 286 198 326 180 326H120Q96 326 96 302V210Q96 186 120 186Z')
+    arrows = 'M170 140H104M104 140L124 122M104 140L124 158M342 140H408M408 140L388 122M408 140L388 158'
+    serr = ''.join(f'<path d="M{x} 214V298" {S(a,9)} stroke-opacity=".55"/>' for x in (124, 148, 364, 388))
+    return (f'<path d="{bone}" fill="{k}"/>' + serr +
+            f'<path d="M214 246V266M298 246V266" {S(a,8)}/>'
+            f'<path d="{arrows}" fill="none" {S(k,20)}/>')
+
 # slug, accent (same as the homepage card colour), glyph
 def g_connect(k, a):
     # a slice of connect-four board whose full bottom row has dropped out below it (the row that drains)
@@ -426,6 +435,7 @@ APPS = [
     ('atlas-of-plastic', '#14b8a6', g_plastic),
     ('iron-carbon', '#e0582c', g_ironcarbon),
     ('cas-89', '#64748b', g_cas89),
+    ('dog-bone-lab', '#f2b705', g_dogbone),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
