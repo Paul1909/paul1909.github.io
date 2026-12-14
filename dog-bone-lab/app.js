@@ -1,6 +1,6 @@
 import { MATERIALS, CATS } from './data.js';
 import { GEO, makeTest, strainAt, stage, stats, field, XS, DX, halfWidth0 } from './model.js';
-import { drawMachine, drawCurve, prepare, geometry, fmtStress, turbo, PAL, FONT_HEAD, FONT_MONO } from './render.js';
+import { drawMachine, drawCurve, prepare, geometry, fmtStress, setStressUnit, turbo, PAL, FONT_HEAD, FONT_MONO } from './render.js';
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
@@ -56,7 +56,7 @@ function rankOf(id, metric) { const r = ranked(metric); const i = r.findIndex(m 
 const S = {
   id: store.get('mat', 's235'), t: null, P: null, time: 0, running: false, broken: false, rb: 0, shake: 0, parts: [],
   speed: store.get('speed', 1), mode: store.get('mode', 'look'), tog: store.get('tog', { zoom: false, tru: false, log: false, cmp: true }),
-  cmp: [], tested: new Set(store.get('tested', [])), muted: store.get('muted', false), vib: store.get('vib', true), theme: store.get('theme', 'dark'), recap: null, view: 'lab',
+  cmp: [], tested: new Set(store.get('tested', [])), muted: store.get('muted', false), vib: store.get('vib', true), theme: store.get('theme', 'dark'), uF: store.get('uF', 'kN'), uS: store.get('uS', 'MPa'), recap: null, view: 'lab',
 };
 if (!BY[S.id]) S.id = 's235';
 
@@ -121,8 +121,10 @@ function draw() {
   // readouts
   const sg = S.broken ? 0 : t.eng(e);
   const F = sg * GEO.A0 / 1000;
-  $('#rF').innerHTML = (F >= 1000 ? F.toFixed(0) : F >= 100 ? F.toFixed(1) : F >= 1 ? F.toFixed(2) : F.toFixed(3)) + '<em>kN</em>';
-  $('#rS').innerHTML = (sg >= 10000 ? (sg / 1000).toFixed(1) + '<em>GPa</em>' : (sg >= 100 ? sg.toFixed(0) : sg >= 10 ? sg.toFixed(1) : sg.toFixed(2)) + '<em>MPa</em>');
+  $('#rF').innerHTML = fmtForce(F, true);
+  $('#rS').innerHTML = S.uS === 'N'
+    ? (sg >= 10000 ? (sg / 1000).toFixed(1) + '<em>kN/mm²</em>' : (sg >= 100 ? sg.toFixed(0) : sg >= 10 ? sg.toFixed(1) : sg.toFixed(2)) + '<em>N/mm²</em>')
+    : (sg >= 10000 ? (sg / 1000).toFixed(1) + '<em>GPa</em>' : (sg >= 100 ? sg.toFixed(0) : sg >= 10 ? sg.toFixed(1) : sg.toFixed(2)) + '<em>MPa</em>');
   const ep = e * 100;
   $('#rE').innerHTML = (ep >= 100 ? ep.toFixed(0) : ep >= 10 ? ep.toFixed(1) : ep >= 1 ? ep.toFixed(2) : ep.toFixed(3)) + '<em>%</em>';
   const L = GEO.L0 * (1 + e);
@@ -139,6 +141,29 @@ function draw() {
     $('#lg1').textContent = S.mode === 'strain' ? fmtPct(S.P.emax) + ' (log)' : fmtStress(S.P.smax) + ' true';
   }
 }
+
+// ---------------- units ----------------
+function fmtForce(kN, html) {
+  const u = (t) => html ? `<em>${t}</em>` : ' ' + t;
+  if (S.uF === 'kg') {
+    const kg = kN * 1000 / 9.80665;
+    const v = kg >= 1000 ? Math.round(kg).toLocaleString('en') : kg >= 100 ? kg.toFixed(0) : kg >= 10 ? kg.toFixed(1) : kg.toFixed(2);
+    return v + u('kg');
+  }
+  return (kN >= 1000 ? Math.round(kN).toLocaleString('en') : kN >= 100 ? kN.toFixed(1) : kN >= 1 ? kN.toFixed(2) : kN.toFixed(3)) + u('kN');
+}
+function setUnits(f, st) {
+  if (f) { S.uF = f; store.set('uF', f); }
+  if (st) { S.uS = st; store.set('uS', st); setStressUnit(st); }
+  dirty = true;
+  if (S.broken) renderResults();
+  renderInfo(); updateMatBar();
+  if (S.view === 'rank') renderRank();
+  if (S.view === 'set') renderSettings();
+}
+setStressUnit(S.uS);
+$('#rdF').addEventListener('click', () => { setUnits(S.uF === 'kN' ? 'kg' : 'kN'); toast(S.uF === 'kg' ? 'Force in kilograms (kgf)' : 'Force in kilonewtons'); });
+$('#rdS').addEventListener('click', () => { setUnits(null, S.uS === 'MPa' ? 'N' : 'MPa'); toast(S.uS === 'N' ? 'Stress in N/mm²' : 'Stress in MPa'); });
 
 // ---------------- controls ----------------
 function updateGo() {
@@ -246,14 +271,14 @@ function renderResults() {
       ${yieldTxt}
       <div><small>Elongation at break A</small><b>${fmtPct(t.A)}</b></div>
       ${t.Z > 0 ? `<div><small>Reduction of area Z</small><b>${Math.round(t.Z * 100)} %</b></div>` : ''}
-      <div><small>Max force</small><b>${Fmax >= 100 ? Fmax.toFixed(0) : Fmax.toFixed(Fmax >= 1 ? 1 : 3)} <em>kN</em></b></div>
+      <div><small>Max force</small><b>${fmtForce(Fmax, true)}</b></div>
       <div><small>Toughness</small><b>${fmtNum(t.tough)} <em>MJ/m³</em></b></div>
       <div><small>Young’s modulus E</small><b>${METRICS.stiff.fmt(st.E)}</b></div>
       <div><small>Strength per weight</small><b>${fmtNum(t.Rm / m.rho)} <em>kN·m/kg</em></b></div>
     </div>
     ${brittleNote}
     <p class="resline">${FRAC[m.frac]}</p>
-    <p class="resline">Ranks <b>#${rS}</b> of ${N} for strength, <b>#${rP}</b> per weight and <b>#${rT}</b> for toughness. A ${GEO.W} × ${GEO.T} mm bar of it held <b>${Fmax >= 1 ? Fmax.toFixed(1) + ' kN' : (Fmax * 1000).toFixed(0) + ' N'}</b>, the weight of about ${massTxt(Fmax)}.</p>
+    <p class="resline">Ranks <b>#${rS}</b> of ${N} for strength, <b>#${rP}</b> per weight and <b>#${rT}</b> for toughness. A ${GEO.W} × ${GEO.T} mm bar of it held <b>${S.uF === 'kg' ? fmtForce(Fmax) : Fmax >= 1 ? Fmax.toFixed(1) + ' kN' : (Fmax * 1000).toFixed(0) + ' N'}</b>, ${S.uF === 'kg' ? 'about the weight of ' + massTxt(Fmax, true) : 'the weight of about ' + massTxt(Fmax)}.</p></p>
     <div class="rbtns">
       <button class="pill acc" id="resShare">Share result ↗</button>
       <button class="pill" id="resNext">Next stronger ▶</button>
@@ -262,21 +287,22 @@ function renderResults() {
   $('#resShare').onclick = shareResult;
   $('#resNext').onclick = () => { const i = ORDER.indexOf(m.id); selectMat(ORDER[Math.min(ORDER.length - 1, i + 1)]); };
 }
-function massTxt(kN) {
+function massTxt(kN, thingOnly) {
   const kg = kN * 1000 / 9.81;
   const things = [[0.3, 'an apple'], [5, 'a cat'], [75, 'an adult'], [1500, 'a car'], [6000, 'an elephant'], [40000, 'a loaded truck'], [400000, 'a jumbo jet'], [1e9, 'a cruise ship']];
   if (kg < 1) return `${(kg * 1000).toFixed(0)} g`;
   let best = things[0];
   for (const th of things) if (kg >= th[0] * 0.6) best = th;
   const n = kg / best[0];
-  return `${kg >= 1000 ? fmtNum(kg / 1000) + ' t' : fmtNum(kg) + ' kg'} (${n < 1.5 ? best[1] : `${fmtNum(n)} × ${best[1].replace(/^an? /, '')}`})`;
+  const thing = n < 1.5 ? best[1] : `${fmtNum(n)} × ${best[1].replace(/^an? /, '')}`;
+  return thingOnly ? thing : `${kg >= 1000 ? fmtNum(kg / 1000) + ' t' : fmtNum(kg) + ' kg'} (${thing})`;
 }
 
 function renderInfo() {
   const m = BY[S.id], st = ST[m.id];
   const rows = [
     ['Young’s modulus E', METRICS.stiff.fmt(st.E)],
-    st.Ry ? [m.type === 'lueders' ? 'Upper / lower yield' : m.type === 'draw' ? 'Yield stress σy' : '0.2 % proof stress', m.type === 'lueders' ? `${m.ReH} / ${m.ReL} MPa` : fmtStress(st.Ry)] : null,
+    st.Ry ? [m.type === 'lueders' ? 'Upper / lower yield' : m.type === 'draw' ? 'Yield stress σy' : '0.2 % proof stress', m.type === 'lueders' ? `${m.ReH} / ${fmtStress(m.ReL)}` : fmtStress(st.Ry)] : null,
     ['Tensile strength Rm', fmtStress(st.Rm) + (m.type === 'brittle' && m.m < 26 ? ' <small>(average)</small>' : '')],
     ['Elongation at break', fmtPct(st.A)],
     m.Z ? ['Reduction of area', Math.round(m.Z * 100) + ' %'] : null,
@@ -367,7 +393,7 @@ function renderRank() {
   $$('#rkList .rk').forEach(b => b.onclick = () => { RK.open = RK.open === b.dataset.id ? null : b.dataset.id; renderRank(); });
   $$('#rkList [data-go]').forEach(b => b.onclick = () => { selectMat(b.dataset.go); show('lab'); });
 }
-function barCol(m) { return { metal: '#7f93a8', polymer: '#e8843c', ceramic: '#3fb2c9', natural: '#b08a4f', composite: '#e0a21a', nano: '#d9507f' }[m.cat]; }
+function barCol(m) { return { steel: '#5f7f9f', metal: '#8fa3b5', nickel: '#6fae8f', precious: '#c9a227', polymer: '#e8843c', ceramic: '#3fb2c9', natural: '#b08a4f', composite: '#e0a21a', nano: '#d9507f' }[m.cat]; }
 
 // ---------------- learn ----------------
 function specimenSVG() {
@@ -602,6 +628,12 @@ function renderSettings() {
       <div class="srow"><div class="t"><b>Specimen view</b><small>How the dog bone is drawn in the machine.</small></div>
         ${seg('setMode', [['look', 'Look'], ['stress', 'Stress'], ['strain', 'Strain']], S.mode, 'm')}</div>
     </div>
+    <div class="sgrp"><span class="lbl">Units</span>
+      <div class="srow"><div class="t"><b>Force</b><small>kg means kilogram-force (the weight the bar could hold). You can also tap the force readout.</small></div>
+        ${seg('setUF', [['kN', 'kN'], ['kg', 'kg']], S.uF, 'u')}</div>
+      <div class="srow"><div class="t"><b>Stress</b><small>1 MPa = 1 N/mm². Tap the stress readout to switch.</small></div>
+        ${seg('setUS', [['MPa', 'MPa'], ['N', 'N/mm²']], S.uS, 'u')}</div>
+    </div>
     <div class="sgrp"><span class="lbl">Test</span>
       <div class="srow"><div class="t"><b>Test speed</b><small>How fast the crosshead pulls.</small></div>
         ${seg('setSpeed', [[0.5, '½×'], [1, '1×'], [2, '2×'], [4, '4×']], S.speed, 's')}</div>
@@ -616,6 +648,8 @@ function renderSettings() {
       <div class="srow"><div class="t"><small>Specimen: ASTM E8 sheet type, ${GEO.W} × ${GEO.T} mm, gauge length ${GEO.L0} mm. Material values are typical room-temperature figures for one common grade each; real products vary with grade, processing, size and test speed. The deformation is a simplified model, not a finite-element simulation.</small></div></div>
     </div>`;
   $$('#setTheme button').forEach(b => b.onclick = () => setTheme(b.dataset.th));
+  $$('#setUF button').forEach(b => b.onclick = () => setUnits(b.dataset.u));
+  $$('#setUS button').forEach(b => b.onclick = () => setUnits(null, b.dataset.u));
   $$('#setMode button').forEach(b => b.onclick = () => { setMode(b.dataset.m); renderSettings(); });
   $$('#setSpeed button').forEach(b => b.onclick = () => { setSpeed(+b.dataset.s); renderSettings(); });
   $('#setSound').onclick = () => setMuted(!S.muted);

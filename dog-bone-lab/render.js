@@ -335,7 +335,17 @@ export function niceStep(range, n) {
   const raw = range / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
   return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
 }
+// stress unit: 'MPa' (MPa/GPa) or 'N' (N/mm², same number as MPa)
+let SU = 'MPa';
+export function setStressUnit(u) { SU = u; }
+export function stressUnit(big) { return SU === 'N' ? (big ? 'kN/mm²' : 'N/mm²') : (big ? 'GPa' : 'MPa'); }
 export function fmtStress(v) {
+  if (SU === 'N') {
+    if (v >= 10000) return Math.round(v).toLocaleString('en').replace(/,/g, '\u2009') + ' N/mm²';
+    if (v >= 100) return v.toFixed(0) + ' N/mm²';
+    if (v >= 10) return v.toFixed(1) + ' N/mm²';
+    return v.toFixed(2) + ' N/mm²';
+  }
   if (v >= 10000) return (v / 1000).toFixed(v >= 100000 ? 0 : 1) + ' GPa';
   if (v >= 1000) return (v / 1000).toFixed(2) + ' GPa';
   if (v >= 100) return v.toFixed(0) + ' MPa';
@@ -361,7 +371,7 @@ export function drawCurve(cv, ctx, t, st, opt) {
     for (const c of curves) for (const [e, s] of c.t.samples) if (e <= xMax) m = Math.max(m, s);
     yMax = m * 1.15 || 1;
   }
-  const useG = yMax >= 5000, yu = useG ? 1000 : 1;
+  const useG = yMax >= 5000, yu = useG ? 1000 : 1;   // big values in GPa or kN/mm²
   const L = 52 * d, Rm = 14 * d, T = 12 * d, B = 34 * d;
   const pw = W - L - Rm, ph = H - T - B;
   const log = opt.log;
@@ -396,7 +406,7 @@ export function drawCurve(cv, ctx, t, st, opt) {
   ctx.fillStyle = C.label; ctx.textAlign = 'center';
   ctx.fillText('Strain ε (%)', L + pw / 2, H - 6 * d);
   ctx.save(); ctx.translate(12 * d, T + ph / 2); ctx.rotate(-Math.PI / 2);
-  ctx.fillText(`Stress σ (${useG ? 'GPa' : 'MPa'})${opt.tru ? ' · dashed = true' : ''}`, 0, 0); ctx.restore();
+  ctx.fillText(`Stress σ (${stressUnit(useG)})${opt.tru ? ' · dashed = true' : ''}`, 0, 0); ctx.restore();
 
   ctx.save(); ctx.beginPath(); ctx.rect(L, T - 4 * d, pw + 6 * d, ph + 4 * d); ctx.clip();
   const line = (c, upTo, col, w, dash) => {

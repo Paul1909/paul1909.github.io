@@ -1,7 +1,7 @@
 {
   "name": "Dog Bone Lab",
   "short_name": "Dog Bone Lab",
-  "description": "Tensile test simulator: pull a dog bone specimen of 54 materials, watch it yield, neck and break, and rank the strongest.",
+  "description": "Tensile test simulator: pull a dog bone specimen of 72 materials, watch it yield, neck and break, and rank the strongest.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
