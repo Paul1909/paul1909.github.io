@@ -475,10 +475,71 @@ function gBody(g, d) {
   const mh = body.querySelector('.gmics');
   for (const [lab, spec] of g.micro) { const w = document.createElement('div'); w.className = 'gmic'; w.appendChild(micro(spec)); const c = document.createElement('div'); c.className = 'miccap'; c.textContent = lab; w.appendChild(c); mh.appendChild(w); }
   const cb = body.querySelector('[data-cool]'); if (cb) cb.onclick = () => coolStart(g.c);
-  body.querySelector('[data-share]').onclick = () => {
+  const img = gradeImage(g);   // built now, so the share sheet opens straight away on tap
+  body.querySelector('[data-share]').onclick = async () => {
     const url = APP_URL + '#grade=' + g.id;
-    shareFile(null, '', `${g.name} (${g.no}${g.us && g.us !== '—' ? ', ' + g.us : ''}): ${g.uses}. Composition, properties, heat treatment and micrograph: ${url}`, g.name + ' · Iron–Carbon Explorer', url);
+    shareFile(await img, `${g.name.replace(/[^\w.-]+/g, '-')}.png`, `${g.name} (${g.no}${g.us && g.us !== '—' ? ', ' + g.us : ''}): ${g.uses}. Composition, properties, heat treatment and micrograph: ${url}`, g.name + ' · Iron–Carbon Explorer', url);
   };
+}
+// picture card for sharing a grade
+function gradeImage(g) {
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d'), F = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', HF = 'Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", sans-serif', M = 'ui-monospace, Menlo, Consolas, monospace';
+  const fam = GFAM[g.fam];
+  const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1a1f27'); bg.addColorStop(1, '#0d1015'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  const gs = x.createLinearGradient(0, 0, W, 0); ['#6a0d05', '#d42a10', '#ff7d22', '#ffd35f', '#fff0b5'].forEach((c, i) => gs.addColorStop(i / 4, c)); x.fillStyle = gs; x.fillRect(0, 0, W, 12);
+  x.fillStyle = '#ff8a3d'; x.font = `800 30px ${HF}`; x.fillText('IRON–CARBON EXPLORER · ALLOY GRADES', 64, 78);
+  // name
+  let fs = 92; x.font = `800 ${fs}px ${HF}`; while (x.measureText(g.name).width > 600 && fs > 50) { fs -= 4; x.font = `800 ${fs}px ${HF}`; }
+  x.fillStyle = '#e9eef4'; x.fillText(g.name, 64, 190);
+  x.fillStyle = '#98a6b6'; x.font = `500 34px ${F}`; x.fillText(`${g.no}${g.us && g.us !== '—' ? '  ·  ' + g.us : ''}`, 64, 245);
+  // family pill
+  x.font = `700 28px ${F}`; const pw = x.measureText(fam.name).width + 74;
+  x.fillStyle = '#1d242d'; x.beginPath(); x.roundRect(64, 278, pw, 54, 27); x.fill();
+  x.fillStyle = fam.col; x.beginPath(); x.arc(96, 305, 11, 0, 7); x.fill();
+  x.fillStyle = '#e9eef4'; x.fillText(fam.name, 118, 315);
+  // micrograph, top right
+  const mc = document.createElement('canvas'); renderMicro(mc, g.micro[0][1]);
+  const cx = 860, cy = 230, r = 170;
+  x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.clip(); x.imageSmoothingQuality = 'high'; x.drawImage(mc, cx - r, cy - r, r * 2, r * 2); x.restore();
+  x.strokeStyle = '#2c3440'; x.lineWidth = 10; x.beginPath(); x.arc(cx, cy, r + 5, 0, 7); x.stroke();
+  x.fillStyle = '#98a6b6'; x.font = `500 24px ${F}`; x.textAlign = 'center'; x.fillText(`micrograph · ${g.micro[0][0]}`, cx, cy + r + 44); x.textAlign = 'left';
+  // composition
+  let y = 470;
+  const head = t => { x.fillStyle = '#98a6b6'; x.font = `800 26px ${HF}`; x.fillText(t, 64, y); y += 46; };
+  head('COMPOSITION, WT%');
+  const cols = 2, cw = (W - 128) / cols;
+  g.comp.forEach(([el, lo, hi], i) => {
+    const cx0 = 64 + (i % cols) * cw, cy0 = y + Math.floor(i / cols) * 58;
+    x.fillStyle = '#ff8a3d'; x.font = `800 34px ${HF}`; x.fillText(el, cx0, cy0 + 12);
+    x.fillStyle = '#0b0e12'; x.beginPath(); x.roundRect(cx0 + 60, cy0 - 8, 200, 16, 8); x.fill();
+    const bw = Math.max(10, Math.sqrt(hi / 25) * 200), bgr = x.createLinearGradient(cx0 + 60, 0, cx0 + 260, 0); bgr.addColorStop(0, '#ff8a3d'); bgr.addColorStop(1, '#ffd35f');
+    x.fillStyle = bgr; x.beginPath(); x.roundRect(cx0 + 60, cy0 - 8, bw, 16, 8); x.fill();
+    x.fillStyle = '#d2dae4'; x.font = `500 30px ${M}`; x.fillText(lo ? `${lo}–${hi}` : `≤ ${hi}`, cx0 + 278, cy0 + 11);
+  });
+  y += Math.ceil(g.comp.length / cols) * 58 + 30;
+  // properties
+  head('TYPICAL PROPERTIES');
+  const rows = [['Condition', g.cond], g.rm && ['Tensile strength', `${g.rm[0]}–${g.rm[1]} MPa`], g.rp && ['Yield strength', `≥ ${g.rp} MPa`], g.a != null && ['Elongation', `${g.a < 1 ? '< 1' : '≥ ' + g.a} %`], ['Hardness', g.hard]].filter(Boolean);
+  for (const [k, v] of rows) {
+    x.fillStyle = '#98a6b6'; x.font = `500 30px ${F}`; x.fillText(k, 64, y);
+    x.fillStyle = '#e9eef4'; x.font = `600 30px ${F}`; let t = v; while (x.measureText(t).width > 600 && t.length > 8) t = t.slice(0, -2); x.fillText(t === v ? t : t.trim() + '…', 400, y);
+    y += 48;
+  }
+  y += 22;
+  // uses, wrapped
+  head('USED FOR');
+  x.fillStyle = '#d2dae4'; x.font = `500 32px ${F}`;
+  const words = g.uses.split(' '); let line = '', lines = 0;
+  for (const w of words) {
+    if (x.measureText(line + w).width > W - 128) { x.fillText(line.trim(), 64, y); y += 44; line = ''; if (++lines >= 3) break; }
+    line += w + ' ';
+  }
+  if (lines < 3 && line) x.fillText(line.trim(), 64, y);
+  // footer
+  x.fillStyle = '#ff8a3d'; x.font = `700 32px ${F}`; x.fillText((APP_URL + '#grade=' + g.id).replace(/^https?:\/\//, ''), 64, H - 70);
+  x.fillStyle = '#6b7887'; x.font = `500 22px ${F}`; x.fillText('Typical values for orientation; check the standard before designing.', 64, H - 32);
+  return new Promise(res => cv.toBlob(res, 'image/png'));
 }
 function steelCon() {
   $('#steelBody').innerHTML = '<div class="grid" id="conGrid"></div>';
