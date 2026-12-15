@@ -421,6 +421,15 @@ def g_fullsteam(k, a):
             f'<line x1="{bx:.1f}" y1="{by:.1f}" x2="{nx:.1f}" y2="{ny:.1f}" {S(k,22)}/><circle cx="256" cy="222" r="26" fill="{k}"/>'
             f'<rect x="128" y="328" width="256" height="126" rx="22" fill="{k}"/>' + cards + f'<line x1="140" y1="391" x2="372" y2="391" {S(k,9)}/>')
 
+def g_dizionario(k, a):
+    """Dictionary with a letter A on the cover, shaking (shake for a word)."""
+    book = (f'<rect x="166" y="126" width="180" height="256" rx="20" fill="{k}"/>'
+            f'<path d="M196 126V344" stroke="{a}" stroke-width="10" fill="none"/>'
+            f'<path d="M166 362a20 20 0 0 1 20-18H346" stroke="{a}" stroke-width="10" fill="none"/>'
+            f'<path d="M224 300L270 178L316 300M241 260H299" stroke="{a}" stroke-width="22" fill="none"/>')
+    waves = (f'<path d="M112 206Q92 256 112 306M400 206Q420 256 400 306" stroke="{k}" stroke-width="20" fill="none"/>')
+    return f'<g transform="rotate(10 256 256)">{book}</g>{waves}'
+
 APPS = [
     ('game-of-life', '#ff7a59', g_life),
     ('glowbox', '#f07a1a', g_glowbox),
@@ -448,6 +457,7 @@ APPS = [
     ('cas-89', '#64748b', g_cas89),
     ('dog-bone-lab', '#f2b705', g_dogbone),
     ('full-steam', '#7f9a8c', g_fullsteam),
+    ('dizionario-ai', '#3f82b3', g_dizionario),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
