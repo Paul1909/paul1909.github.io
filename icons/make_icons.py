@@ -410,6 +410,15 @@ def g_cas89(k, a):
             f'<path d="M210 232C232 232 240 160 256 160S280 232 302 232" fill="none" {S(a,14)}/>'
             f'<path d="M210 196H302" {S(a,6)} stroke-opacity=".55"/>' + keys)
 
+def g_fullsteam(k, a):
+    import math as m
+    t = lambda r, d: (256 + r * m.cos(m.radians(d)), 256 + r * m.sin(m.radians(d)))
+    ticks = ''.join('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" %s/>' % (*t(128, d), *t(102, d), S(k, 16)) for d in (150, 190, 230, 270, 310, 350, 390))
+    nx, ny = t(112, 330); bx, by = t(-42, 330)
+    return (f'<circle cx="256" cy="256" r="172" {T(k)} {S(k,24)}/>' + ticks +
+            f'<line x1="{bx:.1f}" y1="{by:.1f}" x2="{nx:.1f}" y2="{ny:.1f}" {S(k,22)}/><circle cx="256" cy="256" r="30" fill="{k}"/><circle cx="256" cy="256" r="11" fill="{a}"/>'
+            f'<rect x="200" y="322" width="112" height="44" rx="10" fill="{k}"/><path d="M237 334V354M275 334V354" {S(a,9)}/>')
+
 APPS = [
     ('game-of-life', '#ff7a59', g_life),
     ('glowbox', '#f07a1a', g_glowbox),
@@ -436,6 +445,7 @@ APPS = [
     ('iron-carbon', '#e0582c', g_ironcarbon),
     ('cas-89', '#64748b', g_cas89),
     ('dog-bone-lab', '#f2b705', g_dogbone),
+    ('full-steam', '#b06a2c', g_fullsteam),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
