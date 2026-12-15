@@ -1,7 +1,7 @@
-// Iron–Carbon Explorer: procedural "micrographs" and lattice drawings.
+// Iron–Carbon Explorer: procedural optical micrographs (nital-etched look) and lattice drawings.
 'use strict';
 
-const MN = 220;   // micrograph resolution (pixels)
+const MN = 256;   // micrograph resolution (pixels)
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hash2(x, y, s = 0) { let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 function vnoise(x, y, s = 0) {
@@ -19,143 +19,308 @@ function worley(x, y, cell, s) {
   }
   return Math.sqrt(best);
 }
+const fbm = (x, y, s) => vnoise(x, y, s) * 0.55 + vnoise(x * 2.1, y * 2.1, s + 1) * 0.3 + vnoise(x * 4.3, y * 4.3, s + 2) * 0.15;
 
-// ---------- fixed field, computed once ----------
+// Poisson-disk-like seeds: random sizes, no two too close
+function seedsFor(count, minD, r) {
+  const out = []; let tries = 0;
+  while (out.length < count && tries < count * 400) {
+    tries++;
+    const x = r() * MN, y = r() * MN, md = minD * (0.6 + 0.8 * r());
+    if (out.every(s => (s.x - x) ** 2 + (s.y - y) ** 2 > md * md)) out.push({ x, y });
+  }
+  return out;
+}
+// nearest + second-nearest seed with a bucket grid, on warped coordinates
+function voronoi(seeds, X, Y) {
+  const P = MN * MN, id = new Uint16Array(P), gap = new Float32Array(P), d1 = new Float32Array(P);
+  const cs = 24, gw = Math.ceil(MN / cs) + 2, buckets = Array.from({ length: gw * gw }, () => []);
+  seeds.forEach((s, k) => { const bx = clamp(Math.floor(s.x / cs) + 1, 0, gw - 1), by = clamp(Math.floor(s.y / cs) + 1, 0, gw - 1); buckets[by * gw + bx].push(k); });
+  for (let p = 0; p < P; p++) {
+    const x = X[p], y = Y[p], bx = clamp(Math.floor(x / cs) + 1, 0, gw - 1), by = clamp(Math.floor(y / cs) + 1, 0, gw - 1);
+    let a = 1e12, b = 1e12, ai = 0, bi = 0;
+    for (let rad = 1; rad <= 4; rad++) {
+      for (let j = by - rad; j <= by + rad; j++) for (let i = bx - rad; i <= bx + rad; i++) {
+        if (i < 0 || j < 0 || i >= gw || j >= gw || (Math.abs(i - bx) < rad && Math.abs(j - by) < rad && rad > 1)) continue;
+        for (const k of buckets[j * gw + i]) {
+          const s = seeds[k], d = (x - s.x) ** 2 + (y - s.y) ** 2;
+          if (d < a) { b = a; bi = ai; a = d; ai = k; } else if (d < b) { b = d; bi = k; }
+        }
+      }
+      if (b < ((rad - 0.5) * cs) ** 2) break;
+    }
+    const s = seeds[ai], s2 = seeds[bi];
+    id[p] = ai; d1[p] = Math.sqrt(a);
+    gap[p] = (b - a) / (2 * Math.max(1e-6, Math.hypot(s.x - s2.x, s.y - s2.y)));
+  }
+  return { id, gap, d1 };
+}
+
+// ---------- fixed fields, computed once ----------
 let FIELD = null;
 function field() {
   if (FIELD) return FIELD;
-  const r = rng(1909), G = 6, sp = MN / G, seeds = [];
-  for (let j = 0; j < G; j++) for (let i = 0; i < G; i++)
-    seeds.push({ x: (i + 0.15 + 0.7 * r()) * sp, y: (j + 0.15 + 0.7 * r()) * sp, rank: r(), ang: r() * Math.PI, twin: r() < 0.55, toff: r(), ph: r() * 6.28 });
-  // ranks spread evenly so fractions map well to area
-  seeds.slice().sort((a, b) => a.rank - b.rank).forEach((s, k) => { s.rank = (k + 0.5) / seeds.length; });
-  const plates = [];
-  for (let k = 0; k < 11; k++) plates.push({ x: r() * MN, y: r() * MN, a: r() * Math.PI, L: 40 + r() * 55, W: 3.2 + r() * 2.5 });
-  const needles = [];
-  for (let k = 0; k < 340; k++) { const o = Math.floor(r() * 3); needles.push({ x: r() * MN, y: r() * MN, a: o * Math.PI / 3 + (r() - 0.5) * 0.25 + 0.3, L: 5 + r() * 13, W: 0.9 + r() * 1.3 }); }
-  const P = MN * MN, id = new Uint8Array(P), d1 = new Float32Array(P), gap = new Float32Array(P), blob = new Float32Array(P), plate = new Float32Array(P), nz = new Float32Array(P);
+  const r = rng(1909), P = MN * MN;
+  const X = new Float32Array(P), Y = new Float32Array(P), nz = new Float32Array(P), fine = new Float32Array(P), band = new Float32Array(P);
   for (let y = 0; y < MN; y++) for (let x = 0; x < MN; x++) {
-    let a = 1e9, b = 1e9, ai = 0, bi = 0;
-    for (let k = 0; k < seeds.length; k++) {
-      const s = seeds[k], d = (x - s.x) ** 2 + (y - s.y) ** 2;
-      if (d < a) { b = a; bi = ai; a = d; ai = k; } else if (d < b) { b = d; bi = k; }
-    }
-    const p = y * MN + x, s = seeds[ai], s2 = seeds[bi], da = Math.sqrt(a);
-    id[p] = ai; d1[p] = da;
-    gap[p] = (b - a) / (2 * Math.hypot(s.x - s2.x, s.y - s2.y));   // distance to the grain boundary
-    const th = Math.atan2(y - s.y, x - s.x);
-    blob[p] = da / (1 + 0.2 * Math.cos(6 * th + s.ph) + 0.08 * Math.cos(11 * th));
+    const p = y * MN + x;
+    X[p] = x + 9 * (fbm(x / 40, y / 40, 51) - 0.5) + 2.2 * (vnoise(x / 7, y / 7, 52) - 0.5);
+    Y[p] = y + 9 * (fbm(x / 40, y / 40, 53) - 0.5) + 2.2 * (vnoise(x / 7, y / 7, 54) - 0.5);
+    nz[p] = fbm(x / 22, y / 22, 3);
+    fine[p] = vnoise(x / 2.2, y / 2.2, 5);
+    band[p] = vnoise(x / 70, y / 9, 61) * 0.72 + vnoise(x / 20, y / 4.5, 62) * 0.28;
+  }
+  const mk = (n, minD) => {
+    const seeds = seedsFor(n, minD, r);
+    seeds.forEach(s => Object.assign(s, { rank: r(), ang: r() * Math.PI, twin: r() < 0.7, toff: r(), tper: 9 + r() * 14, ph: r() * 6.28, b: (r() - 0.5) * 26 }));
+    seeds.slice().sort((a, b) => a.rank - b.rank).forEach((s, k) => { s.rank = (k + 0.5) / seeds.length; });
+    return { seeds, ...voronoi(seeds, X, Y) };
+  };
+  const coarse = mk(80, 26), small = mk(200, 16);
+  // pearlite colonies
+  const cseeds = seedsFor(420, 9, r);
+  cseeds.forEach(c => { const a = r() * Math.PI; Object.assign(c, { ca: Math.cos(a), sa: Math.sin(a), sp: 2.5 + r() * 1.8, res: r() < 0.62, b: (r() - 0.5) * 30 }); });
+  const col = voronoi(cseeds, X, Y);
+  // solidification shapes (dendritic blobs) and primary cementite plates
+  const blob = new Float32Array(P), plate = new Float32Array(P);
+  const plates = []; for (let k = 0; k < 11; k++) plates.push({ x: r() * MN, y: r() * MN, a: r() * Math.PI, L: 40 + r() * 60, W: 3 + r() * 3 });
+  for (let p = 0; p < P; p++) {
+    const x = p % MN, y = (p / MN) | 0, s = coarse.seeds[coarse.id[p]];
+    const th = Math.atan2(Y[p] - s.y, X[p] - s.x);
+    blob[p] = coarse.d1[p] / (1 + 0.22 * Math.cos(6 * th + s.ph) + 0.08 * Math.cos(13 * th));
     let m = 1e9;
     for (const q of plates) {
-      const dx = x - q.x, dy = y - q.y, u = dx * Math.cos(q.a) + dy * Math.sin(q.a), v = -dx * Math.sin(q.a) + dy * Math.cos(q.a);
-      const mm = Math.max(Math.abs(u) / q.L, Math.abs(v) / q.W); if (mm < m) m = mm;
+      const dx = X[p] - q.x, dy = Y[p] - q.y, u = dx * Math.cos(q.a) + dy * Math.sin(q.a), v = -dx * Math.sin(q.a) + dy * Math.cos(q.a);
+      const mm = Math.max(Math.abs(u) / q.L, Math.abs(v) / (q.W * (1 - 0.6 * (u / q.L) ** 2))); if (mm < m) m = mm;
     }
     plate[p] = m;
-    nz[p] = vnoise(x / 14, y / 14, 3) * 0.65 + vnoise(x / 5, y / 5, 4) * 0.35;
   }
   const sorted = a => Float32Array.from(a).sort();
-  FIELD = { seeds, needles, id, d1, gap, blob, plate, nz, sBlob: sorted(blob), sPlate: sorted(plate), sNz: sorted(nz) };
+  FIELD = { X, Y, nz, fine, band, coarse, small, cseeds, col, blob, plate, sBlob: sorted(blob), sPlate: sorted(plate), sNz: sorted(nz), tex: {} };
   return FIELD;
 }
 const quant = (arr, q) => q <= 0 ? -1 : q >= 1 ? 1e9 : arr[Math.min(arr.length - 1, Math.floor(q * arr.length))];
 
-const TINT = { delta: [176, 124, 255], austenite: [47, 193, 174], ferrite: null };
+// ---------- textures drawn once with canvas primitives ----------
+function canvasTex(draw, bg) {
+  const c = document.createElement('canvas'); c.width = MN; c.height = MN;
+  const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, MN, MN); draw(x);
+  const d = x.getImageData(0, 0, MN, MN).data, out = new Uint8Array(MN * MN);
+  for (let i = 0; i < out.length; i++) out[i] = d[i * 4];
+  return out;
+}
+const grey = v => `rgb(${v | 0},${v | 0},${v | 0})`;
+function tex(name) {
+  const F = field(); if (F.tex[name]) return F.tex[name];
+  const r = rng(name.length * 977 + name.charCodeAt(0));
+  const G = F.coarse, angAt = (x, y) => G.seeds[G.id[clamp(y | 0, 0, MN - 1) * MN + clamp(x | 0, 0, MN - 1)]].ang;
+  let t;
+  if (name === 'mart' || name === 'temper') {
+    t = canvasTex(x => {
+      // lenticular plates, big first, in families at 60° inside each prior austenite grain
+      const sizes = name === 'mart' ? [[24, 40], [15, 160], [9, 520], [5, 1500], [3, 2500]] : [[12, 120], [7, 700], [4, 2600]];
+      for (const [L, n] of sizes) for (let k = 0; k < n; k++) {
+        const px = r() * MN, py = r() * MN, a = angAt(px, py) + Math.floor(r() * 3) * Math.PI / 3 + (r() - 0.5) * 0.18;
+        const len = L * (0.6 + 0.6 * r()), w = Math.max(0.7, len * (0.12 + 0.1 * r()));
+        const gv = name === 'mart' ? 60 + r() * 120 : 38 + r() * 70;
+        x.fillStyle = grey(gv); x.strokeStyle = grey(name === 'mart' ? 40 : 25); x.lineWidth = 0.7;
+        x.beginPath(); x.ellipse(px, py, len, w, a, 0, Math.PI * 2); x.fill(); if (len > 5) x.stroke();
+        if (name === 'mart' && len > 9) { x.strokeStyle = grey(gv * 0.55); x.beginPath(); x.moveTo(px - Math.cos(a) * len * 0.8, py - Math.sin(a) * len * 0.8); x.lineTo(px + Math.cos(a) * len * 0.8, py + Math.sin(a) * len * 0.8); x.stroke(); }
+      }
+    }, name === 'mart' ? '#c8c8c8' : '#5a5a5a');
+  } else if (name === 'bain') {
+    t = canvasTex(x => {
+      for (let k = 0; k < 420; k++) {
+        const px = r() * MN, py = r() * MN, a = angAt(px, py) + (r() - 0.5) * 0.35, n = 5 + r() * 9, len = 8 + r() * 20;
+        for (let i = 0; i < n; i++) {
+          const o = (i - n / 2) * 1.9, ox = px - Math.sin(a) * o, oy = py + Math.cos(a) * o, l = len * (0.5 + 0.5 * r());
+          x.strokeStyle = grey(25 + r() * 45); x.lineWidth = 0.8 + r() * 0.9;
+          x.beginPath(); x.moveTo(ox, oy); x.lineTo(ox + Math.cos(a) * l, oy + Math.sin(a) * l); x.stroke();
+        }
+      }
+    }, '#8a8a8a');
+  } else if (name === 'flake') {
+    t = canvasTex(x => {
+      x.strokeStyle = '#fff'; x.lineCap = 'round';
+      for (let k = 0; k < 70; k++) {
+        let px = r() * MN, py = r() * MN, a = r() * Math.PI * 2; const segs = 3 + (r() * 5 | 0), w = 1.4 + r() * 2.4;
+        for (let i = 0; i < segs; i++) {
+          const l = 6 + r() * 12, nx = px + Math.cos(a) * l, ny = py + Math.sin(a) * l;
+          x.lineWidth = Math.max(0.7, w * (1 - i / segs)); x.beginPath(); x.moveTo(px, py);
+          x.quadraticCurveTo(px + Math.cos(a + 0.5) * l * 0.5, py + Math.sin(a + 0.5) * l * 0.5, nx, ny); x.stroke();
+          if (r() < 0.3) { const b = a + (r() < 0.5 ? 1 : -1) * (0.6 + r() * 0.6); x.lineWidth *= 0.6; x.beginPath(); x.moveTo(nx, ny); x.lineTo(nx + Math.cos(b) * l * 0.7, ny + Math.sin(b) * l * 0.7); x.stroke(); }
+          px = nx; py = ny; a += (r() - 0.5) * 0.9;
+        }
+      }
+    }, '#000');
+  } else if (name === 'nodule') {
+    // nodules: mask + distance to the nearest nodule edge (for ferrite halos)
+    const nod = seedsFor(30, 38, r).map(s => ({ ...s, rr: 5 + r() * 5, ph: r() * 6 }));
+    t = new Uint8Array(MN * MN); const dist = new Float32Array(MN * MN);
+    for (let p = 0; p < t.length; p++) {
+      const px = p % MN, py = (p / MN) | 0; let best = 1e9, inside = 0;
+      for (const n of nod) {
+        const d = Math.hypot(px - n.x, py - n.y), th = Math.atan2(py - n.y, px - n.x), R = n.rr * (1 + 0.05 * Math.sin(3 * th + n.ph) + 0.08 * (vnoise(th * 3 + n.ph * 9, n.rr, 7) - 0.5));
+        if (d < R) { inside = 1 + Math.min(254, (d / R) * 200); } best = Math.min(best, d - R);
+      }
+      t[p] = inside; dist[p] = best;
+    }
+    F.tex.noduleDist = dist;
+  } else if (name === 'carbL') {
+    t = canvasTex(x => {
+      x.fillStyle = '#fff';
+      for (let k = 0; k < 120; k++) {
+        const bandY = (Math.floor(r() * 7) + 0.5) * MN / 7 + (r() - 0.5) * 16, px = r() * MN, py = bandY + (r() - 0.5) * 10, n = 5 + (r() * 3 | 0), R = 2 + r() * 6;
+        x.beginPath();
+        for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + r() * 0.6, rr = R * (0.5 + r() * 0.8); x[i ? 'lineTo' : 'moveTo'](px + Math.cos(a) * rr * 1.5, py + Math.sin(a) * rr); }
+        x.closePath(); x.fill();
+      }
+    }, '#000');
+  } else if (name === 'glob' || name === 'globS') {
+    t = canvasTex(x => {
+      const n = name === 'glob' ? 520 : 2600, rmax = name === 'glob' ? 2.4 : 1.1;
+      for (let k = 0; k < n; k++) { const px = r() * MN, py = r() * MN, rr = 0.6 + r() * rmax; x.fillStyle = '#777'; x.beginPath(); x.arc(px, py, rr + 0.7, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(px, py, rr, 0, 7); x.fill(); }
+    }, '#000');
+  } else if (name === 'carbF') {
+    t = canvasTex(x => { x.fillStyle = '#fff'; for (let k = 0; k < 900; k++) { x.beginPath(); x.arc(r() * MN, r() * MN, 0.6 + r() * 1.1, 0, 7); x.fill(); } }, '#000');
+  } else if (name === 'led') {
+    // ledeburite: rows of dark rods in white cementite, aligned per colony
+    t = canvasTex(x => {
+      x.fillStyle = '#fff';
+      for (let k = 0; k < 1700; k++) {
+        const px = r() * MN, py = r() * MN, c = F.cseeds[F.col.id[(py | 0) * MN + (px | 0)]], a = Math.atan2(c.sa, c.ca);
+        x.beginPath(); x.ellipse(px, py, 1.8 + r() * 2.6, 0.9 + r() * 1.1, a + (r() - 0.5) * 0.3, 0, 7); x.fill();
+      }
+    }, '#000');
+  } else if (name === 'scratch') {
+    t = canvasTex(x => {
+      for (let k = 0; k < 7; k++) { x.strokeStyle = `rgba(255,255,255,${0.15 + r() * 0.25})`; x.lineWidth = 0.6 + r() * 0.8; const a = r() * Math.PI, cx = r() * MN, cy = r() * MN; x.beginPath(); x.moveTo(cx - Math.cos(a) * 400, cy - Math.sin(a) * 400); x.lineTo(cx + Math.cos(a) * 400, cy + Math.sin(a) * 400); x.stroke(); }
+    }, '#000');
+  }
+  F.tex[name] = t; return t;
+}
+
 function grainType(list, rank) {
   let acc = 0;
   for (const [t, f] of list) { acc += f; if (rank < acc + 1e-9) return t; }
   return list.length ? list[list.length - 1][0] : 'ferrite';
 }
 
-// pattern for a solid pixel of a grain type, returns grey value (0–255)
-function pat(type, x, y, s, F) {
-  const n = F.nz[y * MN + x];
+// grey value (0–255) of a grain type at pixel p
+function pat(type, p, s, F) {
+  const x = p % MN, y = (p / MN) | 0, n = F.nz[p], f = F.fine[p];
   switch (type) {
-    case 'ferrite': case 'delta': return 226 + 14 * n - (hash2(x, y, 9) < 0.004 ? 110 : 0);
+    case 'ferrite': case 'delta': return 214 + s.b * 0.6 + 8 * n + 4 * f - (hash2(x, y, 9) < 0.0005 ? 120 : 0);
     case 'austenite': {
-      let v = 220 + 12 * n;
-      if (s.twin) { const u = (x * Math.cos(s.ang) + y * Math.sin(s.ang)) / 22 + s.toff, fr = u - Math.floor(u); if (fr < 0.2) v -= 22; if (Math.abs(fr - 0.2) < 0.03 || fr < 0.03) v = 120; }
+      let v = 206 + s.b * 0.8 + 6 * n;
+      if (s.twin) {
+        const u = (F.X[p] * Math.cos(s.ang) + F.Y[p] * Math.sin(s.ang)) / s.tper + s.toff, k = Math.floor(u), fr = u - k;
+        const w = 0.18 + 0.3 * hash2(k, s.rank * 1000 | 0, 3);
+        const on = hash2(k, 7, s.rank * 999 | 0) < 0.5;
+        if (on && fr < w) v += (s.b > 0 ? -30 : 26);
+        if (on && (fr < 0.03 || Math.abs(fr - w) < 0.03)) v -= 70;
+      }
       return v;
     }
     case 'pearlite': case 'pearlite-fine': {
-      const spc = type === 'pearlite' ? 3.6 : 2.3;
-      const u = (x * Math.cos(s.ang) + y * Math.sin(s.ang)) / spc + 1.6 * vnoise(x / 16, y / 16, 11), fr = u - Math.floor(u);
-      return (fr < 0.42 ? 62 : 200) + 20 * n - (type === 'pearlite-fine' ? 25 : 0);
-    }
-    case 'troostite': { const w = worley(x, y, 9, 21); return w < 4.2 ? 45 + 30 * n : 120 + 60 * vnoise(x / 3, y / 3, 5); }
-    case 'bainite': {
-      const u = x * Math.cos(s.ang) + y * Math.sin(s.ang), v = -x * Math.sin(s.ang) + y * Math.cos(s.ang);
-      const seg = Math.floor(u / 11), fr = ((v / 2.8 + 0.5 * hash2(seg, 1, 3)) % 1 + 1) % 1;
-      return fr < 0.38 ? 48 + 25 * n : 150 + 40 * n;
-    }
-    case 'martensite': {
-      for (const q of F.needles) {
-        const dx = x - q.x, dy = y - q.y; if (dx * dx + dy * dy > q.L * q.L) continue;
-        const u = dx * Math.cos(q.a) + dy * Math.sin(q.a), v = -dx * Math.sin(q.a) + dy * Math.cos(q.a);
-        const w = q.W * (1 - (u / q.L) ** 2);
-        if (Math.abs(u) < q.L && Math.abs(v) < w) return Math.abs(v) > w - 0.7 ? 85 : 222;
+      const c = F.cseeds[F.col.id[p]], finer = type === 'pearlite-fine';
+      if (c.res && !(finer && c.b > -5)) {
+        const sp = (finer ? 0.65 : 0.95) * c.sp, u = (F.X[p] * c.ca + F.Y[p] * c.sa) / sp + 3 * n + 0.8 * vnoise(x / 7, y / 7, 8), fr = u - Math.floor(u);
+        return (fr < 0.45 ? 52 : 158) + c.b * 0.6 + 8 * f - (finer ? 16 : 0);
       }
-      return 120 + 45 * n;
+      return 82 + c.b + 26 * f + 14 * n - (finer ? 14 : 0);
     }
+    case 'troostite': { const m = fbm(x / 9, y / 9, 23); return m > 0.47 ? 38 + 30 * f + 20 * n : 118 + 40 * n + 20 * f; }
+    case 'bainite': return tex('bain')[p] * 0.9 + 6 * f;
+    case 'martensite': return tex('mart')[p] - 6 + 10 * f;
+    case 'temper': return tex('temper')[p] + 10 * f + 10 * n;
     case 'sorbite': case 'spheroid': {
-      const cell = type === 'sorbite' ? 5 : 8.5, rr = type === 'sorbite' ? 1.25 : 2.5, w = worley(x, y, cell, 31);
-      return w < rr ? 250 : w < rr + 0.8 ? 95 : 214 + 12 * n;
+      const t = tex(type === 'sorbite' ? 'globS' : 'glob')[p];
+      if (type === 'sorbite') return t > 200 ? 205 : t > 60 ? 70 : 140 + s.b * 0.5 + 25 * n + 10 * f;
+      return t > 200 ? 236 : t > 60 ? 95 : 208 + s.b * 0.5 + 8 * n;
     }
-    case 'cem': return 248;
+    case 'cem': return 240;
   }
   return 200;
 }
 
-// spec: { liq, prim:'delta'|'gamma'|'cem'|null, g, eut, cold, grains:[[type,f]], net, tert, T }
+// spec: { liq, prim:'delta'|'gamma'|'cem'|null, g, eut, cold, grains:[[type,f]], net, tert, T,
+//         fine (smaller grains), graphite:'flake'|'nodule', halo, carb:{L,F}, duplex }
 function renderMicro(cv, spec) {
   const F = field(), ctx = cv.getContext('2d');
   cv.width = MN; cv.height = MN;
-  const img = ctx.createImageData(MN, MN), D = img.data;
+  const P = MN * MN, V = new Float32Array(P), L = new Uint8Array(P);   // grey + "liquid" flag
+  const G = spec.fine ? F.small : F.coarse;
   const melt = spec.liq || spec.prim || spec.eut;
   const g = spec.g ?? 1, primCem = spec.prim === 'cem';
   const thr = spec.prim ? quant(primCem ? F.sPlate : F.sBlob, g) : -1;
   const eThr = quant(F.sNz, spec.eut || 0);
   const grains = spec.grains || [['ferrite', 1]];
   const net = spec.net || 0, netW = 0.8 + 5.5 * net;
-  const hasM = grains.some(t => t[0] === 'martensite');
-  for (let y = 0; y < MN; y++) for (let x = 0; x < MN; x++) {
-    const p = y * MN + x, s = F.seeds[F.id[p]], gap = F.gap[p];
-    let v, tint = null, rgb = null, kind = 'grain', edge = 99;
+  const led = (melt && spec.eut) ? tex('led') : null;
+  const gr = spec.graphite === 'flake' ? tex('flake') : spec.graphite === 'nodule' ? tex('nodule') : null, nd = spec.graphite === 'nodule' ? F.tex.noduleDist : null;
+  const cL = spec.carb?.L ? tex('carbL') : null, cF = spec.carb?.F ? tex('carbF') : null;
+  for (let p = 0; p < P; p++) {
+    const s = G.seeds[G.id[p]], gap = G.gap[p];
+    let v, kind = 'grain', edge = 99;
     if (melt) {
       const m = primCem ? F.plate[p] : F.blob[p];
       if (spec.prim && m <= thr) { kind = primCem ? 'cem' : 'grain'; edge = (thr - m) * (primCem ? 4 : 1); }
       else if (spec.eut && F.nz[p] <= eThr) kind = 'led';
       else kind = 'liq';
     }
-    if (kind === 'liq') {
-      const n = vnoise(x / 18 + 0.3 * Math.sin(y / 9), y / 22, 41), hot = Math.min(1, Math.max(0, ((spec.T || 1500) - 1100) / 500));
-      rgb = [255, 70 + 90 * n + 60 * hot, 20 + 40 * n + 90 * hot * hot];
-    } else if (kind === 'led') {
-      const w = worley(x * 1.15, y, 6.5, 17);
-      if (w < 2.3) v = spec.cold ? 70 + 60 * vnoise(x / 2, y / 2, 2) : 200, tint = spec.cold ? null : TINT.austenite;
-      else if (w < 3) v = 95; else v = 246;
+    if (kind === 'liq') { L[p] = 1; continue; }
+    if (kind === 'led') {
+      v = led[p] > 120 ? (spec.cold ? 70 + 50 * F.fine[p] : 175) : led[p] > 40 ? 120 : 236 + 8 * F.nz[p];
     } else if (kind === 'cem') {
-      v = edge < 0.9 ? 105 : 248;
+      v = edge < 0.9 ? 100 : 238 + 8 * F.nz[p];
+    } else if (spec.duplex) {
+      const b = F.band[p], aus = b > 0.52;
+      v = aus ? pat('austenite', p, s, F) : 150 + s.b * 0.6 + 10 * F.nz[p];
+      if (Math.abs(b - 0.52) < 0.012) v = 70;
+      else if (!aus && gap < 0.7) v *= 0.5;
     } else {
       const t = grainType(grains, s.rank);
-      v = pat(t, x, y, s, F); tint = TINT[t] || null;
-      if (gap < 0.75) v = Math.min(v, 55);
-      if (net > 0 && t !== 'ferrite' && !melt) { if (gap < netW) v = gap > netW - 0.9 ? 110 : 250, tint = null; }
+      v = pat(t, p, s, F);
+      const bnd = t === 'ferrite' || t === 'delta' || t === 'austenite' || t === 'sorbite' || t === 'spheroid';
+      if (gap < 0.3) v *= bnd ? 0.3 : 0.7; else if (gap < 0.65 && bnd) v *= 0.7;
+      if (net > 0 && t !== 'ferrite' && !melt) { if (gap < netW) v = gap > netW - 0.9 ? 105 : 238 + 6 * F.nz[p]; }
       if (melt && spec.prim && edge < 1.1) v = 70;
-      else if (melt && net > 0 && edge < 1 + netW) { v = edge < 1.9 ? 110 : 250; tint = null; }
-      if (spec.tert && t === 'ferrite' && gap < 1.7) v = gap < 0.6 ? 70 : 248;
+      else if (melt && net > 0 && edge < 1 + netW) v = edge < 1.9 ? 105 : 238;
+      if (spec.tert && t === 'ferrite' && gap < 1.6) v = gap < 0.6 ? 70 : 236;
     }
-    if (!rgb) {
-      rgb = [v, v, v];
-      if (tint) for (let k = 0; k < 3; k++) rgb[k] = v * 0.8 + tint[k] * v / 255 * 0.2;
+    // second phases on top
+    if (cF && cF[p] > 100 && hash2(p, 1, 4) < spec.carb.F * 6) v = 240;
+    if (cL && cL[p] > 100) v = cL[p] > 200 ? 246 : 120;
+    if (gr) { const x = p % MN, y = (p / MN) | 0;
+      if (nd && spec.halo && nd[p] > 0 && nd[p] < 7 + 3 * F.nz[p] && gr[p] === 0) v = 214 + 8 * F.nz[p];
+      if (gr[p] > 0 && spec.graphite === 'nodule') v = 34 + gr[p] * 0.22 + 16 * F.fine[p] + 10 * Math.sin(Math.atan2(y - 128, x - 128) * 9 + gr[p] * 0.2);
+      else if (gr[p] > 60) v = 38 + 14 * F.fine[p];
     }
-    D[p * 4] = rgb[0]; D[p * 4 + 1] = rgb[1]; D[p * 4 + 2] = rgb[2]; D[p * 4 + 3] = 255;
+    V[p] = v;
+  }
+  // soften: 3-tap box blur (optics), solid pixels only
+  const B = new Float32Array(P);
+  for (let y = 0; y < MN; y++) for (let x = 0; x < MN; x++) { const p = y * MN + x; B[p] = (V[p] * 2 + V[x > 0 ? p - 1 : p] + V[x < MN - 1 ? p + 1 : p]) / 4; }
+  for (let y = 0; y < MN; y++) for (let x = 0; x < MN; x++) { const p = y * MN + x; V[p] = (B[p] * 2 + B[y > 0 ? p - MN : p] + B[y < MN - 1 ? p + MN : p]) / 4; }
+  const img = ctx.createImageData(MN, MN), D = img.data, sc = tex('scratch'), hot = Math.min(1, Math.max(0, ((spec.T || 1500) - 1100) / 500));
+  for (let p = 0; p < P; p++) {
+    const x = p % MN, y = (p / MN) | 0;
+    if (L[p]) {
+      const n = vnoise(x / 18 + 0.3 * Math.sin(y / 9), y / 22, 41);
+      D[p * 4] = 255; D[p * 4 + 1] = 70 + 90 * n + 60 * hot; D[p * 4 + 2] = 20 + 40 * n + 90 * hot * hot; D[p * 4 + 3] = 255;
+      continue;
+    }
+    // bright-field illumination: slightly uneven, warm etch tone, film grain, polishing scratches
+    const dx = x / MN - 0.45, dy = y / MN - 0.42, light = 1.03 - 0.22 * (dx * dx + dy * dy);
+    let v = V[p] * light + (hash2(x, y, 13) - 0.5) * 9 + sc[p] * 0.06;
+    v = Math.max(0, Math.min(255, v));
+    D[p * 4] = Math.min(255, v * 1.02 + 2); D[p * 4 + 1] = v * 0.97 + 1; D[p * 4 + 2] = v * 0.86 + 6; D[p * 4 + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
-  // eyepiece vignette
-  const gr = ctx.createRadialGradient(MN / 2, MN / 2, MN * 0.32, MN / 2, MN / 2, MN * 0.5);
-  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.38)');
-  ctx.fillStyle = gr; ctx.fillRect(0, 0, MN, MN);
-  return hasM;
+  const vg = ctx.createRadialGradient(MN / 2, MN / 2, MN * 0.3, MN / 2, MN / 2, MN * 0.5);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.3)');
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, MN, MN);
 }
 
 // ---------- lattice drawings (SVG) ----------

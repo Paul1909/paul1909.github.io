@@ -310,11 +310,11 @@ let steelCur = 'fam';
 function steelSeg(k) {
   steelCur = k;
   document.querySelectorAll('#steelSeg button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
-  ({ fam: steelFam, con: steelCon, iron: steelIron, alloy: steelAlloy }[k])();
+  ({ fam: steelFam, grades: steelGrades, con: steelCon, iron: steelIron, alloy: steelAlloy }[k])();
 }
 function buildSteel() {
   $('#steelPage').innerHTML = `<div class="seg" id="steelSeg">
-    <button class="pill" data-k="fam">Steel & cast iron types</button><button class="pill" data-k="con">Constituents</button>
+    <button class="pill" data-k="fam">Steel & cast iron types</button><button class="pill" data-k="grades">Alloy grades</button><button class="pill" data-k="con">Constituents</button>
     <button class="pill" data-k="iron">Iron & its lattices</button><button class="pill" data-k="alloy">Alloying elements</button></div><div id="steelBody"></div>`;
   $('#steelSeg').onclick = e => { const b = e.target.closest('button'); if (b) steelSeg(b.dataset.k); };
   steelSeg(steelCur);
@@ -384,6 +384,98 @@ function propChart(c) {
   const vals = ser.map(([k, , col, n]) => `<span class="tag" style="font-family:var(--sans)"><span class="sw" style="background:${col}"></span>${n.split(' (')[0]} ≈ <b>${Math.round(linInterp(PROPS.map(p => [-p[0], p[k]]), -c))}</b> ${n.match(/\((.*)\)/)[1]}</span>`).join('');
   return `<h4 style="margin:14px 0 4px;font:700 11.5px var(--head);letter-spacing:.12em;color:var(--dim)">TYPICAL PROPERTIES, SLOW-COOLED PLAIN CARBON STEEL</h4>${s}<div class="tags">${vals}</div>
     <p class="hint" style="font-size:12px;margin:0">Indicative handbook trends. Strength peaks near the eutectoid; beyond it the brittle cementite network takes over.</p>`;
+}
+// ---------- alloy grades ----------
+const gS = { fam: 'all', q: '', open: null };
+function steelGrades() {
+  $('#steelBody').innerHTML = `<div class="card"><h3>Alloy grades</h3>
+    <p class="hint" style="margin:4px 0 10px">${GRADES.length} real steels and cast irons: composition, properties, heat treatment, uses and micrograph. Typical values from EN standards, for orientation only: check the standard before designing.</p>
+    <input id="gq" class="search" type="search" placeholder="Search name, number or use (e.g. 4140, gears, 316)" value="${esc(gS.q)}">
+    <div class="seg" id="gf" style="margin:10px 0 0">${[['all', 'All']].concat(Object.entries(GFAM).map(([k, f]) => [k, f.name])).map(([k, t]) => `<button class="pill sm ${gS.fam === k ? 'on' : ''}" data-f="${k}">${k !== 'all' ? `<span class="sw" style="background:${GFAM[k].col}"></span>` : ''}${t}</button>`).join('')}</div></div>
+    <div class="card"><h3 style="font-size:16px">Strength vs ductility</h3><p class="hint" style="margin:2px 0 6px;font-size:12px">Tensile strength (middle of the range) against elongation at break. Tap a dot.</p><div id="gChart"></div></div>
+    <div id="gList"></div>`;
+  $('#gq').oninput = e => { gS.q = e.target.value; gList(); gChart(); };
+  $('#gf').onclick = e => { const b = e.target.closest('button'); if (!b) return; gS.fam = b.dataset.f; document.querySelectorAll('#gf button').forEach(x => x.classList.toggle('on', x === b)); gList(); gChart(); };
+  gChart(); gList();
+}
+function gFiltered() {
+  const q = gS.q.trim().toLowerCase();
+  return GRADES.filter(g => (gS.fam === 'all' || g.fam === gS.fam) && (!q || [g.name, g.no, g.us, g.uses, GFAM[g.fam].name, g.notes].join(' ').toLowerCase().includes(q)));
+}
+function gChart() {
+  const list = gFiltered().filter(g => g.rm && g.a != null);
+  const W = 360, H = 230, l = 40, r = 10, t = 10, b = 30, X = a => l + a / 50 * (W - l - r), Y = m => t + (1800 - m) / 1800 * (H - t - b);
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" style="max-width:640px"><rect x="${l}" y="${t}" width="${W - l - r}" height="${H - t - b}" fill="#0b0e12" rx="6"/>`;
+  for (const m of [0, 500, 1000, 1500]) s += `<line x1="${l}" x2="${W - r}" y1="${Y(m)}" y2="${Y(m)}" stroke="#fff" stroke-opacity=".06"/><text x="${l - 5}" y="${Y(m) + 4}" text-anchor="end">${m}</text>`;
+  for (const a of [0, 10, 20, 30, 40, 50]) s += `<text x="${X(a)}" y="${H - 14}" text-anchor="middle">${a}</text>`;
+  s += `<text x="${W - r}" y="${H - 2}" text-anchor="end">elongation A, %</text><text x="${l + 4}" y="${t + 12}">Rm, MPa</text>`;
+  // labels only where they don't collide (the open grade first)
+  const boxes = [], pts = list.map(g => ({ g, x: X(g.a), y: Y((g.rm[0] + g.rm[1]) / 2) }));
+  const order = pts.slice().sort((a, b) => (b.g.id === gS.open) - (a.g.id === gS.open));
+  for (const p of pts) boxes.push([p.x - 5, p.y - 5, p.x + 5, p.y + 5]);
+  const lab = {};
+  for (const p of order) {
+    const w = p.g.name.length * 5.3 + 4, h = 11;
+    for (const [lx, anc] of [[p.x + 8, 'start'], [p.x - 8, 'end']]) {
+      const x0 = anc === 'start' ? lx : lx - w, bx = [x0, p.y - 7, x0 + w, p.y - 7 + h];
+      if (bx[0] < l || bx[2] > W - r) continue;
+      if (boxes.some(b => !(bx[2] < b[0] || bx[0] > b[2] || bx[3] < b[1] || bx[1] > b[3]))) continue;
+      boxes.push(bx); lab[p.g.id] = [lx, anc]; break;
+    }
+  }
+  for (const { g, x, y } of pts) {
+    const col = GFAM[g.fam].col, L = lab[g.id];
+    s += `<g class="gdot" data-id="${g.id}" style="cursor:pointer"><line x1="${x}" x2="${x}" y1="${Y(g.rm[0])}" y2="${Y(g.rm[1])}" stroke="${col}" stroke-opacity=".45" stroke-width="3"/><circle cx="${x}" cy="${y}" r="${gS.open === g.id ? 7 : 5}" fill="${col}" stroke="${gS.open === g.id ? '#fff' : '#0b0e12'}" stroke-width="1.5"/>${L ? `<text class="lb" x="${L[0]}" y="${y + 3.5}" text-anchor="${L[1]}" fill="${col}" style="font-size:9.5px">${esc(g.name)}</text>` : ''}<circle cx="${x}" cy="${y}" r="13" fill="transparent"/></g>`;
+  }
+  $('#gChart').innerHTML = s + '</svg>';
+  $('#gChart').onclick = e => { const d = e.target.closest('.gdot'); if (d) gOpen(d.dataset.id, true); };
+}
+function gList() {
+  const list = gFiltered();
+  $('#gList').innerHTML = list.length ? '' : '<p class="hint">No grade matches.</p>';
+  for (const g of list) {
+    const d = document.createElement('div'); d.className = 'card gcard'; d.id = 'g-' + g.id;
+    const f = GFAM[g.fam];
+    const key = g.rm ? `Rm ${g.rm[0]}–${g.rm[1]} MPa${g.a != null ? ` · A ${g.a} %` : ''}` : g.hard;
+    d.innerHTML = `<div class="ctop gtop" style="grid-template-columns:64px 1fr auto"><div class="mh"></div><div><h3 style="font-size:18px">${esc(g.name)}</h3>
+      <div class="hint" style="font-size:12px">${esc(g.no)}${g.us && g.us !== '—' ? ' · ' + esc(g.us) : ''}</div>
+      <div class="tags" style="margin:6px 0 0"><span class="tag" style="font-family:var(--sans)"><span class="sw" style="background:${f.col}"></span>${f.name}</span><span class="tag">${esc(key)}</span></div></div>
+      <div class="chev">${gS.open === g.id ? '▴' : '▾'}</div></div><div class="gbody"></div>`;
+    d.querySelector('.mh').appendChild(micro(g.micro[0][1]));
+    d.querySelector('.gtop').onclick = () => gOpen(g.id);
+    $('#gList').appendChild(d);
+    if (gS.open === g.id) gBody(g, d);
+  }
+}
+function gOpen(id, scroll) {
+  const prev = gS.open; gS.open = prev === id && !scroll ? null : id;
+  for (const pid of [prev, gS.open]) {
+    if (!pid) continue; const d = document.getElementById('g-' + pid); if (!d) continue;
+    const body = d.querySelector('.gbody'), g = GRADES.find(x => x.id === pid);
+    d.querySelector('.chev').textContent = gS.open === pid ? '▴' : '▾';
+    if (gS.open === pid) gBody(g, d); else body.innerHTML = '';
+  }
+  gChart();
+  if (gS.open && scroll) document.getElementById('g-' + gS.open)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function gBody(g, d) {
+  const body = d.querySelector('.gbody');
+  const comp = g.comp.map(([el, lo, hi]) => `<div class="cel"><b>${el}</b><span class="cbar"><i style="width:${Math.max(4, Math.sqrt(hi / 25) * 100)}%"></i></span><span>${lo ? `${lo}–${hi}` : `≤ ${hi}`}</span></div>`).join('');
+  const why = g.comp.filter(([el]) => ELEM[el] && !['P', 'S'].includes(el) && (el !== 'C' || g.comp.length < 4)).map(([el]) => `<li><b>${el}</b>: ${esc(ELEM[el])}</li>`).join('');
+  const rows = [['Condition', g.cond], ['Tensile strength Rm', g.rm ? `${g.rm[0]}–${g.rm[1]} MPa` : '—'], ['Yield strength', g.rp ? `≥ ${g.rp} MPa` : '—'], ['Elongation A', g.a != null ? `${g.a < 1 ? '< 1' : '≥ ' + g.a} %` : '—'], ['Hardness', g.hard]];
+  body.innerHTML = `
+    <div class="sec"><h4 style="margin-top:12px">Composition, wt% (balance iron)</h4><div class="comp">${comp}</div></div>
+    ${why ? `<ul class="dots" style="margin-top:6px">${why}</ul>` : ''}
+    <div class="sec"><h4 style="margin-top:12px">Typical properties</h4><table class="t">${rows.map(r => `<tr><td>${r[0]}</td><td class="n">${esc(r[1])}</td></tr>`).join('')}</table></div>
+    <div class="sec"><h4 style="margin-top:12px">Heat treatment</h4><ol class="steps">${g.ht.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>
+    <p class="txt"><b>Used for:</b> ${esc(g.uses)}</p><p class="txt">${esc(g.notes)}</p>
+    <div class="gmics"></div>
+    <div class="row">${g.fec && g.c <= 2.06 ? `<button class="pill sm acc" data-cool="${g.c}">▶ Cool ${g.c} wt% C on the diagram</button>` : ''}<button class="pill sm" data-share="1">Share ↗</button></div>
+    ${!g.fec ? '<p class="hint" style="font-size:12px">High alloy content: the plain Fe–C diagram no longer applies, because alloying elements shift all its lines.</p>' : g.fam === 'castiron' ? '<p class="hint" style="font-size:12px">Graphite cast irons follow the stable (dashed) Fe–graphite lines: switch on “Graphite lines” on the diagram.</p>' : ''}`;
+  const mh = body.querySelector('.gmics');
+  for (const [lab, spec] of g.micro) { const w = document.createElement('div'); w.className = 'gmic'; w.appendChild(micro(spec)); const c = document.createElement('div'); c.className = 'miccap'; c.textContent = lab; w.appendChild(c); mh.appendChild(w); }
+  const cb = body.querySelector('[data-cool]'); if (cb) cb.onclick = () => coolStart(g.c);
+  body.querySelector('[data-share]').onclick = () => shareFile(null, '', `${g.name} (${g.no}${g.us && g.us !== '—' ? ', ' + g.us : ''}): ${g.uses}. More steels in the Iron–Carbon Explorer: ${APP_URL}`, 'Iron–Carbon Explorer');
 }
 function steelCon() {
   $('#steelBody').innerHTML = '<div class="grid" id="conGrid"></div>';
@@ -862,3 +954,5 @@ $('#shareApp').addEventListener('click', async () => {
 infoIntro();
 dia.cool = { c: coolS.c, T: 1620, idle: true };
 show(store.get('view', 'dia'));
+// warm up the micrograph fields while the user reads the intro
+(window.requestIdleCallback || (f => setTimeout(f, 700)))(() => { try { field(); tex('mart'); tex('temper'); } catch {} });
