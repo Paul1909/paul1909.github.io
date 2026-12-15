@@ -158,13 +158,14 @@ function step() {
 
 /* ================= view ================= */
 let cw = 1, ch = 1, dpr = 1, z = 10, ox = 0, oy = 0;
-const fitZ = () => Math.min(cw / W, ch / H) * 0.96;
-const minZ = () => Math.min(fitZ() * 0.8, 2);
+const fitZ = () => Math.min(cw / W, ch / H);   // the whole board fits the screen
+const minZ = () => fitZ();                       // no point zooming out further than that
 function clampView() {
   z = clamp(z, minZ(), 60);
-  const m = 60;
-  ox = clamp(ox, Math.min(m - W * z, (cw - W * z) / 2), Math.max(cw - m, (cw - W * z) / 2));
-  oy = clamp(oy, Math.min(m - H * z, (ch - H * z) / 2), Math.max(ch - m, (ch - H * z) / 2));
+  // a side that fits on screen stays centred; a side bigger than the screen can't be pulled past its edges
+  const bw = W * z, bh = H * z;
+  ox = bw <= cw + 0.5 ? (cw - bw) / 2 : clamp(ox, cw - bw, 0);
+  oy = bh <= ch + 0.5 ? (ch - bh) / 2 : clamp(oy, ch - bh, 0);
   dirty = true;
 }
 function fit() { z = fitZ(); ox = (cw - W * z) / 2; oy = (ch - H * z) / 2; clampView(); }
@@ -463,7 +464,7 @@ function redrawThumbs() {
   for (const b of strip.querySelectorAll('.chip[data-id]')) drawThumb(b.querySelector('canvas'), oriented(PAT[b.dataset.id]));
 }
 let press = null;
-const wideLayout = () => matchMedia('(min-width: 900px) and (min-aspect-ratio: 1/1)').matches;
+const wideLayout = () => matchMedia('(min-width: 900px) and (min-aspect-ratio: 1/1), (max-height: 520px) and (min-aspect-ratio: 4/3)').matches;
 function trayDrag(b, p) {
   b.addEventListener('pointerdown', e => {
     if (e.button > 0) return;

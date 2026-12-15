@@ -120,8 +120,8 @@
   input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--ink); border: 3px solid var(--mint); }
 
   /* big screens: panel on the right */
-  @media (min-width: 900px) and (min-aspect-ratio: 1/1) {
-    #app { display: grid; grid-template-columns: 1fr 380px; grid-template-rows: auto 1fr; }
+  @media (min-width: 900px) and (min-aspect-ratio: 1/1), (max-height: 520px) and (min-aspect-ratio: 4/3) {
+    #app { display: grid; grid-template-columns: 1fr minmax(300px, 380px); grid-template-rows: auto 1fr; }
     .top { grid-column: 1 / -1; }
     .panel { border-top: 0; border-left: 1px solid var(--line); overflow-y: auto; }
     .tray { flex-direction: column; }
@@ -130,6 +130,11 @@
     .strip { flex-wrap: wrap; overflow: visible; touch-action: none; }
     .chip { touch-action: none; width: calc(25% - 6px); }
     .panel .transport { order: -1; }
+  }
+  @media (max-height: 520px) and (min-aspect-ratio: 4/3) {
+    .top { padding-top: 4px; padding-bottom: 4px; }
+    .chip { height: 70px; } .chip canvas { width: 42px; height: 42px; }
+    .panel { padding: 6px 8px 8px; gap: 6px; }
   }
 
   /* ---------- sheets (rules, lexicon, settings) ---------- */
