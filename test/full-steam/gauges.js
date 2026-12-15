@@ -1,10 +1,12 @@
-// Everything brass: dials, needles, drum counters, pipes, gears, the paper strip. All drawn on canvas,
-// so the same code paints the app and the picture that gets shared.
+// A vintage workshop instrument: tyre pressure gauges in rubber boots, air hose, flip-card counters and a chart
+// recorder on a hammer-painted panel. All drawn on canvas, so the same code paints the app and the shared picture.
 const TAU = Math.PI * 2, A0 = Math.PI * 5 / 6, SWEEP = Math.PI * 4 / 3;   // dial runs from 8 o'clock to 4 o'clock
-const SERIF = '"Besley", "Clarendon", Georgia, serif', SCRIPT = '"Pinyon Script", "Snell Roundhand", cursive';
+const DIAL = '"Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif', CARD = '"Barlow Condensed", "Arial Narrow", Arial, sans-serif', TYPED = '"Courier Prime", "Courier New", monospace';
+export const FONTS = ['600 20px "Barlow Semi Condensed"', '600 20px "Barlow Condensed"', '400 20px "Courier Prime"', '700 20px "Courier Prime"'];
 
-export const SPEED = { stops: [0, 1, 5, 10, 25, 50, 100, 250, 500, 1000], few: [0, 5, 25, 100, 500], unit: 'Mbps', long: 'megabits per second', red: null };
-export const PING = { stops: [0, 10, 20, 50, 100, 200, 500], few: [0, 10, 20, 50, 100, 200, 500], unit: 'ms', long: 'milliseconds', red: 100 };
+// `inner`: the second scale, in red, like the bar/psi pair on a tyre gauge. 8 megabits = 1 megabyte.
+export const SPEED = { stops: [0, 1, 5, 10, 25, 50, 100, 250, 500, 1000], few: [0, 5, 25, 100, 500, 1000], unit: 'Mbps', inner: { unit: 'MB/s', by: 8, marks: [0, 1, 2.5, 5, 10, 25, 50, 100], shown: [1, 5, 10, 25, 50, 100] } };
+export const PING = { stops: [0, 10, 20, 50, 100, 200, 500], few: [0, 10, 20, 50, 100, 200, 500], unit: 'ms', red: 100 };
 
 // Dial position 0..1 for a value; the needle stops on a pin just past the last mark.
 export function fraction(scale, v) {
@@ -18,232 +20,231 @@ let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const at = (cx, cy, r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
 const disc = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); };
+const box = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); };
+const ramp = (g, cols) => { cols.forEach(([p, k]) => g.addColorStop(p, k)); return g; };
 
-function brassRing(c, cx, cy, R, dark = 0) {
-  // polished metal seen from the front: the light catches it in a few places around the ring
-  const g = c.createConicGradient(-2.2, cx, cy);
-  const stops = [['#fff0b8', 0], ['#d9ad55', .07], ['#8a5f22', .2], ['#c99a45', .3], ['#f3d58a', .38], ['#a87832', .47], ['#6d4617', .6], ['#b98838', .7], ['#eac878', .8], ['#93692a', .88], ['#fff0b8', 1]];
-  for (const [col, p] of stops) g.addColorStop(p, col);
-  c.fillStyle = g; disc(c, cx, cy, R); c.fill();
-  if (dark) { c.fillStyle = `rgba(30,16,4,${dark})`; disc(c, cx, cy, R); c.fill(); }
+function chrome(c, cx, cy, R, turn = 0) {               // a polished ring reflects a bright ceiling and a dark floor
+  c.fillStyle = ramp(c.createConicGradient(-2.4 + turn, cx, cy), [[0, '#ffffff'], [.06, '#e3e6e6'], [.15, '#7d8383'], [.24, '#c9cdcd'], [.3, '#f6f7f7'], [.38, '#8d9393'], [.47, '#3c4141'], [.55, '#9aa0a0'], [.62, '#e8eaea'], [.7, '#707676'], [.8, '#b9bebe'], [.9, '#5d6363'], [1, '#ffffff']]);
+  disc(c, cx, cy, R); c.fill();
 }
-
 function screw(c, x, y, r, a) {
-  const g = c.createRadialGradient(x - r * .4, y - r * .4, r * .1, x, y, r);
-  g.addColorStop(0, '#ffeab0'); g.addColorStop(.6, '#b5853a'); g.addColorStop(1, '#4f3210');
-  c.fillStyle = 'rgba(20,10,2,.6)'; disc(c, x, y + r * .15, r * 1.2); c.fill();
-  c.fillStyle = g; disc(c, x, y, r); c.fill();
-  c.strokeStyle = '#3a230a'; c.lineWidth = r * .32; c.beginPath();
-  c.moveTo(x - Math.cos(a) * r * .75, y - Math.sin(a) * r * .75); c.lineTo(x + Math.cos(a) * r * .75, y + Math.sin(a) * r * .75); c.stroke();
+  c.fillStyle = 'rgba(0,0,0,.35)'; disc(c, x, y + r * .18, r * 1.12); c.fill();
+  c.fillStyle = ramp(c.createRadialGradient(x - r * .4, y - r * .45, r * .1, x, y, r), [[0, '#ffffff'], [.5, '#b4b9b8'], [1, '#5c6261']]); disc(c, x, y, r); c.fill();
+  c.strokeStyle = '#2b2f2e'; c.lineWidth = r * .3; c.beginPath();
+  c.moveTo(x - Math.cos(a) * r * .8, y - Math.sin(a) * r * .8); c.lineTo(x + Math.cos(a) * r * .8, y + Math.sin(a) * r * .8); c.stroke();
 }
 
-// The parts of a gauge that never move.
+/* ---------- flip cards ---------- */
+// The counter under a gauge: four black cards and a white one for the tenths.
+const N = 5;
+export const counter = (cx, cy, R) => { const w = R * .255, h = R * .375, gap = R * .022, dot = R * .06; return { w, h, gap, dot, x: cx - (N * w + 3 * gap + dot) / 2, y: cy + R * .69 }; };
+const cardX = (k, i) => k.x + i * (k.w + k.gap) + (i === N - 1 ? k.dot - k.gap : 0);
+export const frameOf = k => { const p = k.w * .24; return { x: k.x - p, y: k.y - p, w: N * k.w + 3 * k.gap + k.dot + 2 * p, h: k.h + 2 * p, p }; };
+
+// One card. `to` and `p` (0..1) describe a flip under way: the top half falls forward and shows the next digit.
+export function drawCard(c, x, y, w, h, ch, white = false, to = ch, p = 0) {
+  const mid = y + h / 2, slit = Math.max(.8, h * .022), r = w * .09;
+  const half = (t, top, sy) => {
+    c.save(); c.translate(0, mid); c.scale(1, sy); c.translate(0, -mid);
+    box(c, x, top ? y : mid, w, h / 2, top ? [r, r, 0, 0] : [0, 0, r, r]); c.clip();
+    const k = white ? (top ? ['#ffffff', '#e9e7df'] : ['#f6f4ec', '#d8d5ca']) : (top ? ['#2d2d2c', '#1b1b1a'] : ['#232322', '#0f0f0f']);
+    c.fillStyle = ramp(c.createLinearGradient(0, top ? y : mid, 0, top ? mid : y + h), [[0, k[0]], [1, k[1]]]); c.fillRect(x, y, w, h);
+    if (t !== ' ') {
+      c.fillStyle = white ? '#141413' : '#f7f5ee';
+      if (t === '–') c.fillRect(x + w * .28, mid - h * .035, w * .44, h * .07);
+      else { c.font = `600 ${h * .94}px ${CARD}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(t, x + w / 2, y + h * .835); }
+    }
+    if (sy < 1) { c.fillStyle = `rgba(0,0,0,${(1 - sy) * .5})`; c.fillRect(x, y, w, h); }
+    c.restore();
+  };
+  half(p > 0 ? to : ch, true, 1); half(ch, false, 1);
+  if (p > 0) p < .5 ? half(ch, true, Math.max(.02, Math.cos(p * Math.PI))) : half(to, false, Math.max(.02, -Math.cos(p * Math.PI)));
+  const tiny = h < 24;                                  // on very small cards a dark slit would turn an 8 into a 0
+  c.fillStyle = `rgba(0,0,0,${tiny ? .35 : .85})`; c.fillRect(x, mid - slit / 2, w, slit); if (tiny) return;
+  c.fillStyle = '#8d9392'; c.fillRect(x, mid - h * .06, w * .045, h * .12); c.fillRect(x + w * .955, mid - h * .06, w * .045, h * .12);   // hinge pins
+}
+const RING = ' 0123456789';
+export const blankCards = () => Array.from({ length: N }, () => ({ ch: ' ', to: ' ', p: 0 }));
+export function wanted(v) {                             // what the five cards should read; null = nothing measured, blank cards
+  if (v == null) return ' '.repeat(N);
+  const t = Math.min(99999, Math.round(v * 10)), s = String(t).padStart(2, '0');
+  return s.slice(0, -1).padStart(4, ' ') + s.slice(-1);
+}
+// Moves the cards on by dt seconds. Like a station board they roll through the digits in between, two at most.
+export function rollCards(cards, v, dt, instant) {
+  const goal = wanted(v); let busy = false;
+  cards.forEach((k, i) => {
+    const g = goal[i]; if (instant) { k.ch = k.to = g; k.p = 0; return; }
+    let left = dt / .1;
+    while (left > 0) {
+      if (k.p === 0) {
+        if (k.ch === g) break;
+        const a = RING.indexOf(k.ch), b = RING.indexOf(g), far = (b - a + RING.length) % RING.length;
+        k.to = RING[(far > 3 ? b - 2 + RING.length : a + 1) % RING.length];
+      }
+      const step = Math.min(left, 1 - k.p); k.p += step; left -= step;
+      if (k.p >= .999) { k.ch = k.to; k.p = 0; }
+    }
+    if (k.ch !== g || k.p) busy = true;
+  });
+  return busy;
+}
+export function drawCards(c, k, cards) {
+  cards.forEach((d, i) => drawCard(c, cardX(k, i), k.y, k.w, k.h, d.ch, i === N - 1, d.to, d.p));
+  c.fillStyle = '#f7f5ee'; disc(c, k.x + 4 * (k.w + k.gap) - k.gap + k.dot / 2, k.y + k.h * .84, k.dot * .27); c.fill();
+}
+// A row of cards that stands still. Returns its width. White cards after a decimal point.
+export function drawText(c, x, y, h, text) {
+  const w = h * .66, x0 = x; let white = false;
+  for (const ch of text) { if (ch === '.') { c.fillStyle = '#141413'; disc(c, x + h * .07, y + h * .84, h * .06); c.fill(); x += h * .16; white = true; } else { drawCard(c, x, y, w, h, ch, white); x += w + h * .06; } }
+  return x - x0;
+}
+
+/* ---------- gauges ---------- */
+const faceR = R => R * .79;
 export function drawDial(c, cx, cy, R, { scale, label, main = false }) {
   seed = 7 + Math.round(R) + label.length * 31;
+  const F = faceR(R), k = counter(cx, cy, R), f = frameOf(k);
   c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.save(); c.shadowColor = 'rgba(0,0,0,.65)'; c.shadowBlur = R * .16; c.shadowOffsetY = R * .07;
-  c.fillStyle = '#3a240c'; disc(c, cx, cy, R); c.fill(); c.restore();
-  brassRing(c, cx, cy, R, .18);
-  if (main) {                                           // knurled rim
-    c.strokeStyle = 'rgba(40,22,6,.55)'; c.lineWidth = R * .008;
-    for (let i = 0; i < 150; i++) { const a = i / 150 * TAU, [x, y] = at(cx, cy, R * .999, a), [u, v] = at(cx, cy, R * .972, a); c.beginPath(); c.moveTo(x, y); c.lineTo(u, v); c.stroke(); }
+  // rubber boot with moulded grip
+  c.save(); c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = R * .17; c.shadowOffsetY = R * .08; c.fillStyle = '#161616'; disc(c, cx, cy, R); c.fill(); c.restore();
+  c.fillStyle = ramp(c.createRadialGradient(cx, cy, R * .84, cx, cy, R), [[0, '#0b0b0b'], [.35, '#3b3b3a'], [.65, '#262626'], [1, '#0d0d0d']]); disc(c, cx, cy, R); c.fill();
+  const ribs = main ? 72 : 48;
+  for (let i = 0; i < ribs; i++) {
+    const a = i / ribs * TAU, [x, y] = at(cx, cy, R * .995, a), [u, v] = at(cx, cy, R * .935, a);
+    c.strokeStyle = 'rgba(0,0,0,.85)'; c.lineWidth = R * .022; c.beginPath(); c.moveTo(x, y); c.lineTo(u, v); c.stroke();
   }
-  c.strokeStyle = 'rgba(30,16,4,.8)'; c.lineWidth = R * .012; disc(c, cx, cy, R * .965); c.stroke();
-  brassRing(c, cx, cy, R * .955);
-  if (main) for (let i = 0; i < 8; i++) { const [x, y] = at(cx, cy, R * .905, (i + .5) / 8 * TAU); screw(c, x, y, R * .026, rnd() * TAU); }
-  const F = R * (main ? .855 : .84);
-  c.fillStyle = '#2b1806'; disc(c, cx, cy, F * 1.022); c.fill();
-  // enamel
-  const e = c.createRadialGradient(cx, cy - F * .2, F * .1, cx, cy, F);
-  e.addColorStop(0, '#f8efd6'); e.addColorStop(.65, '#eddfb9'); e.addColorStop(.92, '#d3bd88'); e.addColorStop(1, '#9d8250');
-  c.fillStyle = e; disc(c, cx, cy, F); c.fill();
-  c.save(); disc(c, cx, cy, F); c.clip();
-  for (let i = 0; i < 70; i++) {                        // foxing
-    const [x, y] = at(cx, cy, F * Math.sqrt(rnd()), rnd() * TAU), r = F * (.004 + rnd() * .012);
-    c.fillStyle = `rgba(120,78,30,${.06 + rnd() * .16})`; disc(c, x, y, r); c.fill();
-  }
-  for (let i = 0; i < 3; i++) {
-    const [x, y] = at(cx, cy, F * (.7 + rnd() * .3), rnd() * TAU), r = F * (.2 + rnd() * .25), s = c.createRadialGradient(x, y, 0, x, y, r);
-    s.addColorStop(0, 'rgba(130,84,32,.16)'); s.addColorStop(1, 'rgba(130,84,32,0)'); c.fillStyle = s; c.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-  c.restore();
+  c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = R * .014; c.beginPath(); c.arc(cx, cy, R * .915, Math.PI * 1.05, Math.PI * 1.7); c.stroke();
+  // chrome bezel, two steps
+  c.fillStyle = '#0a0a0a'; disc(c, cx, cy, R * .88); c.fill();
+  chrome(c, cx, cy, R * .87); c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = R * .006; disc(c, cx, cy, R * .835); c.stroke(); chrome(c, cx, cy, R * .832, 2.6);
+  c.fillStyle = '#1a1b1b'; disc(c, cx, cy, F * 1.012); c.fill();
+  // white-painted tin face, slightly yellowed
+  c.fillStyle = ramp(c.createRadialGradient(cx, cy - F * .15, F * .1, cx, cy, F), [[0, '#fbf9f0'], [.75, '#f3efe0'], [.95, '#e2dbc4'], [1, '#bfb698']]); disc(c, cx, cy, F); c.fill();
+  for (let i = 0; i < 26; i++) { const [x, y] = at(cx, cy, F * Math.sqrt(rnd()) * .98, rnd() * TAU); c.fillStyle = `rgba(110,90,50,${.05 + rnd() * .12})`; disc(c, x, y, F * (.003 + rnd() * .007)); c.fill(); }
   // scale
-  const ink = '#1d1a17', n = scale.stops.length - 1, rT = F * .93;
-  c.strokeStyle = ink; c.lineCap = 'butt';
-  if (scale.red != null) {
-    c.strokeStyle = '#a3241a'; c.lineWidth = F * .055; c.beginPath(); c.arc(cx, cy, F * .905, A0 + SWEEP * fraction(scale, scale.red), A0 + SWEEP); c.stroke(); c.strokeStyle = ink;
-  }
-  c.lineWidth = F * .009; c.beginPath(); c.arc(cx, cy, rT, A0, A0 + SWEEP); c.stroke();
+  const ink = '#151515', red = '#c3271b', n = scale.stops.length - 1, rT = F * .95;
+  const tick = (a, r, len, w) => { c.lineWidth = w; const [x, y] = at(cx, cy, r, a), [u, v] = at(cx, cy, r - len, a); c.beginPath(); c.moveTo(x, y); c.lineTo(u, v); c.stroke(); };
+  if (scale.red != null) { c.strokeStyle = red; c.lineWidth = F * .07; c.beginPath(); c.arc(cx, cy, F * .915, A0 + SWEEP * fraction(scale, scale.red), A0 + SWEEP); c.stroke(); }
+  c.strokeStyle = ink;
   const sub = main ? 10 : 5;
   for (let i = 0; i <= n * sub; i++) {
-    const a = A0 + SWEEP * i / (n * sub), big = i % sub === 0, mid = main && i % 5 === 0;
-    const len = big ? .12 : mid ? .075 : .045;
-    c.lineWidth = F * (big ? .022 : .009) * (main ? 1 : 1.25);
-    const [x, y] = at(cx, cy, rT, a), [u, v] = at(cx, cy, rT - F * len, a); c.beginPath(); c.moveTo(x, y); c.lineTo(u, v); c.stroke();
+    const big = i % sub === 0, mid = main && i % 5 === 0;
+    tick(A0 + SWEEP * i / (n * sub), rT, F * (big ? .13 : mid ? .09 : .055), F * (big ? .032 : mid ? .016 : .01) * (main ? 1 : 1.2));
   }
-  c.fillStyle = ink; c.font = `700 ${F * (main ? .112 : .15)}px ${SERIF}`;
-  const shown = main ? scale.stops : scale.few;
+  c.fillStyle = ink; c.font = `600 ${F * (main ? .15 : .2)}px ${DIAL}`;
   scale.stops.forEach((s, i) => {
-    if (!shown.includes(s) && !(i === n)) return;
-    const a = A0 + SWEEP * i / n, wide = String(s).length, [x, y] = at(cx, cy, F * (main ? .7 : .655) - (wide > 3 ? F * .035 : 0), a);
-    c.fillText(s, x, y + F * .008);
+    if (!main && !scale.few.includes(s)) return;
+    const a = A0 + SWEEP * i / n, [x, y] = at(cx, cy, F * ((main ? .745 : .7) - (main ? .024 : .042) * (String(s).length - 1) * Math.abs(Math.cos(a))), a); c.fillText(s, x, y + F * .01);
   });
+  if (main && scale.inner) {
+    const q = scale.inner, rI = F * .52; c.strokeStyle = c.fillStyle = red;
+    c.lineWidth = F * .012; c.beginPath(); c.arc(cx, cy, rI, A0, A0 + SWEEP * fraction(scale, q.marks.at(-1) * q.by)); c.stroke();
+    c.font = `600 ${F * .085}px ${DIAL}`;
+    for (const m of q.marks) { const a = A0 + SWEEP * fraction(scale, m * q.by); tick(a, rI, F * .05, F * .018); if (q.shown.includes(m)) { const [x, y] = at(cx, cy, F * .41, a); c.fillText(m, x, y + F * .006); } }
+  }
   // lettering
-  if (main) { c.font = `400 ${F * .15}px ${SCRIPT}`; c.fillText('Paolo’s Arcade', cx, cy - F * .4); }
-  c.font = `900 ${F * (main ? .092 : .118)}px ${SERIF}`;
-  spaced(c, label.toUpperCase(), cx, cy - F * (main ? .23 : .29), F * (main ? .012 : .008));
-  c.font = `500 ${F * (main ? .062 : .1)}px ${SERIF}`;
-  c.fillText(main ? scale.long : scale.unit, cx, cy + F * (main ? .8 : .815));
-  // counter window
-  const w = windowBox(cx, cy, F);
-  c.fillStyle = '#7a5520'; round(c, w.x - F * .035, w.y - F * .035, w.w + F * .07, w.h + F * .07, F * .04); c.fill();
-  const b = c.createLinearGradient(0, w.y - F * .035, 0, w.y + w.h + F * .035);
-  b.addColorStop(0, '#5a3a12'); b.addColorStop(.5, '#d7ad5c'); b.addColorStop(1, '#fff0bb');
-  c.strokeStyle = b; c.lineWidth = F * .02; c.stroke();
-  c.fillStyle = '#0c0a08'; c.fillRect(w.x, w.y, w.w, w.h);
-  // pins at both ends of the scale
-  for (const f of [-.035, 1.06]) { const [x, y] = at(cx, cy, F * .8, A0 + SWEEP * f); screw(c, x, y, F * .02, 0); }
+  c.fillStyle = ink; c.font = `600 ${F * (main ? .092 : .15)}px ${DIAL}`;
+  spaced(c, label.toUpperCase(), cx, cy - F * (main ? .19 : .27), F * .004);
+  if (main) {
+    c.font = `600 ${F * .1}px ${DIAL}`; c.fillText(scale.unit, cx - F * .17, cy + F * .26); c.fillStyle = red; c.fillText(scale.inner.unit, cx + F * .17, cy + F * .26);
+  } else { c.font = `600 ${F * .15}px ${DIAL}`; c.fillText(scale.unit, cx, cy + F * .36); }
+  for (const p of [-.04, 1.06]) { const [x, y] = at(cx, cy, F * .84, A0 + SWEEP * p); c.fillStyle = '#333'; disc(c, x, y, F * .016); c.fill(); }
+  // counter housing the gauge is screwed into
+  c.save(); c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = R * .1; c.shadowOffsetY = R * .05; c.fillStyle = '#111'; box(c, f.x, f.y, f.w, f.h, f.p); c.fill(); c.restore();
+  c.fillStyle = ramp(c.createLinearGradient(0, f.y, 0, f.y + f.h), [[0, '#ffffff'], [.07, '#cfd3d2'], [.45, '#8f9594'], [.55, '#5d6362'], [.93, '#b7bcbb'], [1, '#4a4f4e']]); box(c, f.x, f.y, f.w, f.h, f.p); c.fill();
+  const i = f.p * .42; c.fillStyle = '#050505'; box(c, f.x + i, f.y + i, f.w - 2 * i, f.h - 2 * i, f.p * .6); c.fill();
   c.restore();
 }
 function spaced(c, t, x, y, gap) {
   if ('letterSpacing' in c) { c.letterSpacing = gap * 2 + 'px'; c.fillText(t, x + gap, y); c.letterSpacing = '0px'; } else c.fillText(t, x, y);
 }
-function round(c, x, y, w, h, r) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); }
-const faceR = (R, main) => R * (main ? .855 : .84);
-function windowBox(cx, cy, F) { const w = F * .94, h = F * .235; return { x: cx - w / 2, y: cy + F * .45, w, h }; }
-
-// Mechanical counter: four black drums and a white one for the tenths. null = nothing measured: dashes.
-function drums(c, cx, cy, F, value) {
-  const b = windowBox(cx, cy, F), n = 5, dw = b.w / n;
-  c.save(); c.beginPath(); c.rect(b.x, b.y, b.w, b.h); c.clip();
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${b.h * .86}px ${SERIF}`;
-  const t = value == null ? 0 : Math.min(99999, value * 10);
-  for (let i = 0; i < n; i++) {
-    const p = n - 1 - i, tenth = p === 0, x = b.x + i * dw;
-    c.fillStyle = tenth ? '#efe4c8' : '#17130f'; c.fillRect(x + dw * .03, b.y, dw * .94, b.h);
-    c.fillStyle = tenth ? '#a3241a' : '#f4e9cd';
-    const mx = x + dw / 2, my = b.y + b.h * .53;
-    if (value == null) { c.fillRect(mx - dw * .17, my - b.h * .05, dw * .34, b.h * .07); continue; }
-    const step = 10 ** p, q = t / step, d = Math.floor(q + 1e-9) % 10, rest = q + 1e-9 - Math.floor(q + 1e-9);
-    const roll = tenth ? (rest < 1e-6 ? 0 : rest) : Math.max(0, (rest - (1 - 1 / step)) * step);   // a drum only turns while the one to its right goes 9 → 0
-    c.fillText(d, mx, my - roll * b.h); if (roll > .001) c.fillText((d + 1) % 10, mx, my + (1 - roll) * b.h);
-  }
-  const g = c.createLinearGradient(0, b.y, 0, b.y + b.h);
-  g.addColorStop(0, 'rgba(0,0,0,.75)'); g.addColorStop(.3, 'rgba(0,0,0,.05)'); g.addColorStop(.5, 'rgba(255,255,255,.08)'); g.addColorStop(.75, 'rgba(0,0,0,.08)'); g.addColorStop(1, 'rgba(0,0,0,.7)');
-  c.fillStyle = g; c.fillRect(b.x, b.y, b.w, b.h); c.restore();
+// Limits drawing to the part of the face that isn't behind the counter.
+export function clipFace(c, cx, cy, R) {
+  const f = frameOf(counter(cx, cy, R)); c.beginPath(); c.rect(cx - R, cy - R, R * 2, f.y - cy + R); c.clip(); disc(c, cx, cy, faceR(R)); c.clip();
 }
-
-// The moving parts of a gauge: counter, needle, glass.
-export function drawLive(c, cx, cy, R, { main = false }, frac, value) {
-  const F = faceR(R, main), a = A0 + SWEEP * frac;
-  drums(c, cx, cy, F, value);
-  const needle = () => {
-    c.beginPath(); c.moveTo(F * .82, 0); c.lineTo(F * .5, F * .017); c.lineTo(0, F * .036); c.lineTo(-F * .16, F * .022);
-    c.arc(-F * .23, 0, F * .062, .4, TAU - .4); c.lineTo(-F * .16, -F * .022); c.lineTo(0, -F * .036); c.lineTo(F * .5, -F * .017); c.closePath();
-  };
-  c.save(); c.translate(cx + F * .012, cy + F * .035); c.rotate(a); c.fillStyle = 'rgba(40,22,4,.28)'; needle(); c.fill(); c.restore();
-  c.save(); c.translate(cx, cy); c.rotate(a);
-  const g = c.createLinearGradient(0, -F * .036, 0, F * .036);       // blued steel
-  g.addColorStop(0, '#5b7fb0'); g.addColorStop(.48, '#20375c'); g.addColorStop(.52, '#101d35'); g.addColorStop(1, '#1b2d4c');
-  c.fillStyle = g; needle(); c.fill(); c.restore();
-  c.fillStyle = 'rgba(30,16,4,.35)'; disc(c, cx, cy + F * .02, F * .092); c.fill();
-  brassRing(c, cx, cy, F * .085); brassRing(c, cx, cy, F * .055, .12); screw(c, cx, cy, F * .032, a + .6);
-  // glass
-  c.save(); disc(c, cx, cy, F); c.clip();
-  const s = c.createLinearGradient(cx - F, cy - F, cx + F * .2, cy + F * .3);
-  s.addColorStop(0, 'rgba(255,255,255,.34)'); s.addColorStop(.42, 'rgba(255,255,255,.05)'); s.addColorStop(.43, 'rgba(255,255,255,0)');
-  c.fillStyle = s; c.beginPath(); c.arc(cx, cy, F * .98, Math.PI * .92, Math.PI * 1.72); c.quadraticCurveTo(cx - F * .1, cy - F * .42, cx - F * .95, cy + F * .25); c.fill();
-  c.strokeStyle = 'rgba(40,22,4,.4)'; c.lineWidth = F * .03; disc(c, cx, cy, F * .995); c.stroke();
+export function drawNeedle(c, cx, cy, R, frac) {
+  const F = faceR(R), a = A0 + SWEEP * frac;
+  c.save(); clipFace(c, cx, cy, R);
+  const shape = () => { c.beginPath(); c.moveTo(F * .87, 0); c.lineTo(F * .74, F * .02); c.lineTo(0, F * .034); c.lineTo(-F * .27, F * .05); c.lineTo(-F * .27, -F * .05); c.lineTo(0, -F * .034); c.lineTo(F * .74, -F * .02); c.closePath(); };
+  c.save(); c.translate(cx + F * .015, cy + F * .04); c.rotate(a); c.fillStyle = 'rgba(40,30,10,.25)'; shape(); c.fill(); c.restore();
+  c.save(); c.translate(cx, cy); c.rotate(a); c.fillStyle = '#131313'; shape(); c.fill(); c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = F * .008; c.beginPath(); c.moveTo(-F * .25, 0); c.lineTo(F * .8, 0); c.stroke(); c.restore();
+  c.fillStyle = 'rgba(0,0,0,.3)'; disc(c, cx, cy + F * .02, F * .1); c.fill();
+  c.fillStyle = ramp(c.createRadialGradient(cx - F * .04, cy - F * .05, F * .01, cx, cy, F * .1), [[0, '#6a6a69'], [.45, '#242424'], [1, '#0b0b0b']]); disc(c, cx, cy, F * .095); c.fill();
+  // domed glass
+  c.fillStyle = ramp(c.createLinearGradient(cx - F * .7, cy - F, cx + F * .1, cy + F * .1), [[0, 'rgba(255,255,255,.55)'], [.6, 'rgba(255,255,255,.06)'], [1, 'rgba(255,255,255,0)']]);
+  c.beginPath(); c.arc(cx, cy, F * .97, Math.PI * .98, Math.PI * 1.62); c.quadraticCurveTo(cx - F * .25, cy - F * .5, cx - F * .97, cy + F * .06); c.fill();
+  c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = F * .035; disc(c, cx, cy, F * .995); c.stroke();
   c.restore();
 }
 
-// A tube between two points, shaded as a cylinder, with a flange at each end listed in `flanges`.
-export function drawPipe(c, x0, y0, x1, y1, w, flanges = []) {
-  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy);
-  c.save(); c.translate(x0, y0); c.rotate(Math.atan2(dy, dx));
-  const upright = Math.abs(dy) > Math.abs(dx);          // light comes from the top left
-  const tube = (h) => { const g = c.createLinearGradient(0, -h, 0, h); const s = ['#3a1a0b', '#8d4522', '#f0ab7c', '#c06a3c', '#7a3a1c', '#2c1308']; (upright ? s.reverse() : s).forEach((k, i) => g.addColorStop(i / 5, k)); return g; };
-  c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = w * .6; c.shadowOffsetY = w * .25;
-  c.fillStyle = tube(w / 2); c.fillRect(0, -w / 2, L, w);
-  for (const f of flanges) { const p = f * L; c.fillStyle = tube(w * .74); round(c, p - w * .22, -w * .74, w * .44, w * 1.48, w * .08); c.fill(); }
+/* ---------- air hose, panel, chart recorder ---------- */
+// Black rubber hose along a curve [x0,y0, ax,ay, bx,by, x1,y1], with a chrome ferrule at each end.
+export function drawHose(c, p, w) {
+  const [x0, y0, ax, ay, bx, by, x1, y1] = p, path = () => { c.beginPath(); c.moveTo(x0, y0); c.bezierCurveTo(ax, ay, bx, by, x1, y1); };
+  c.save(); c.lineCap = 'butt';
+  c.save(); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = w * .7; c.shadowOffsetY = w * .45; c.strokeStyle = '#111'; c.lineWidth = w; path(); c.stroke(); c.restore();
+  for (const [k, s] of [['#0e0e0e', 1], ['#1e1e1e', .78], ['#2c2c2b', .5]]) { c.strokeStyle = k; c.lineWidth = w * s; path(); c.stroke(); }
+  c.translate(-w * .12, -w * .16); c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = w * .1; path(); c.stroke(); c.translate(w * .12, w * .16);
+  for (const [x, y, u, v] of [[x0, y0, ax, ay], [x1, y1, bx, by]]) {
+    c.save(); c.translate(x, y); c.rotate(Math.atan2(v - y, u - x));
+    c.fillStyle = ramp(c.createLinearGradient(0, -w * .7, 0, w * .7), [[0, '#5d6362'], [.25, '#ffffff'], [.5, '#a5abaa'], [.8, '#4b504f'], [1, '#8d9392']]);
+    box(c, -w * .2, -w * .68, w * 1.15, w * 1.36, w * .12); c.fill(); c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = w * .07; for (const q of [.3, .6]) { c.beginPath(); c.moveTo(w * q, -w * .68); c.lineTo(w * q, w * .68); c.stroke(); }
+    c.restore();
+  }
   c.restore();
 }
 
-export function makeGear(R, teeth, dpr) {
-  const cv = document.createElement('canvas'), S = Math.ceil(R * 2.1 * dpr); cv.width = cv.height = S;
-  const c = cv.getContext('2d'); c.scale(dpr, dpr); c.translate(S / dpr / 2, S / dpr / 2);
-  c.beginPath();
-  for (let i = 0; i < teeth; i++) {
-    const a = i / teeth * TAU, s = TAU / teeth;
-    for (const [r, o] of [[.86, 0], [1, .14], [1, .4], [.86, .54]]) c.lineTo(R * r * Math.cos(a + s * o), R * r * Math.sin(a + s * o));
+// Hammer-finish paint, as on old workshop machines, with a screw in each corner.
+export function drawPanel(c, W, H) {
+  seed = 99; c.fillStyle = '#75867c'; c.fillRect(0, 0, W, H);
+  const T = 180, t = document.createElement('canvas'); t.width = t.height = T * 2; const k = t.getContext('2d'); k.scale(2, 2);
+  for (let i = 0; i < 2600; i++) {                      // small dimples, lit from the top left; wraps round so the tile repeats
+    const x = rnd() * T, y = rnd() * T, r = 1.6 + rnd() * 3.2, l = rnd() > .48;
+    for (const ox of [0, T, -T]) for (const oy of [0, T, -T]) {
+      const u = x + ox, v = y + oy; if (u < -6 || v < -6 || u > T + 6 || v > T + 6) continue;
+      k.fillStyle = l ? 'rgba(214,228,218,.085)' : 'rgba(28,42,35,.085)'; k.beginPath(); k.ellipse(u, v, r * 1.25, r * .8, x, 0, TAU); k.fill();
+    }
   }
-  c.closePath();
-  for (let i = 0; i < 5; i++) {                         // openings between the spokes
-    const a = i / 5 * TAU + .16, b = (i + 1) / 5 * TAU - .16;
-    c.moveTo(R * .68 * Math.cos(a), R * .68 * Math.sin(a)); c.arc(0, 0, R * .68, a, b); c.arc(0, 0, R * .28, b - .12, a + .12, true); c.closePath();
-  }
-  const g = c.createLinearGradient(-R, -R, R, R); g.addColorStop(0, '#a98138'); g.addColorStop(.5, '#6d4b1b'); g.addColorStop(1, '#3f290d');
-  c.fillStyle = g; c.fill('evenodd'); c.strokeStyle = 'rgba(255,224,150,.28)'; c.lineWidth = 1; c.stroke();
-  c.fillStyle = '#2b1a07'; disc(c, 0, 0, R * .1); c.fill();
-  return { cv, size: S / dpr };
-}
-export function drawGear(c, g, x, y, a) { c.save(); c.translate(x, y); c.rotate(a); c.drawImage(g.cv, -g.size / 2, -g.size / 2, g.size, g.size); c.restore(); }
-
-// Riveted boiler plate behind everything.
-export function drawPlate(c, W, H) {
-  seed = 99;
-  const g = c.createLinearGradient(0, 0, W * .4, H); g.addColorStop(0, '#38403e'); g.addColorStop(.45, '#262c2b'); g.addColorStop(1, '#161a1a');
-  c.fillStyle = g; c.fillRect(0, 0, W, H);
-  for (let i = 0; i < W * H / 260; i++) { const l = rnd() > .5; c.fillStyle = l ? `rgba(190,205,195,${rnd() * .07})` : `rgba(0,0,0,${rnd() * .22})`; c.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1 + rnd() * 2); }
-  for (let i = 0; i < 16; i++) {                        // rust runs
-    const x = rnd() * W, y = rnd() * H, h = 40 + rnd() * 160, s = c.createLinearGradient(0, y, 0, y + h);
-    s.addColorStop(0, 'rgba(150,78,34,.16)'); s.addColorStop(1, 'rgba(150,78,34,0)'); c.fillStyle = s; c.fillRect(x, y, 1 + rnd() * 2.5, h);
-  }
-  const v = c.createRadialGradient(W / 2, H * .4, Math.min(W, H) * .3, W / 2, H * .5, Math.hypot(W, H) * .6);
-  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); c.fillStyle = v; c.fillRect(0, 0, W, H);
-  const m = 13, r = 4.2, nx = Math.max(3, Math.round(W / 46)), ny = Math.max(3, Math.round(H / 46));
-  const rivet = (x, y) => {
-    c.fillStyle = 'rgba(0,0,0,.5)'; disc(c, x, y + 1.6, r + 1.2); c.fill();
-    const q = c.createRadialGradient(x - r * .4, y - r * .5, 0, x, y, r); q.addColorStop(0, '#a6b1ab'); q.addColorStop(.5, '#4c5653'); q.addColorStop(1, '#20262a'); c.fillStyle = q; disc(c, x, y, r); c.fill();
-  };
-  for (let i = 0; i <= nx; i++) { const x = m + (W - 2 * m) * i / nx; rivet(x, m); rivet(x, H - m); }
-  for (let j = 1; j < ny; j++) { const y = m + (H - 2 * m) * j / ny; rivet(m, y); rivet(W - m, y); }
+  c.save(); const pat = c.createPattern(t, 'repeat'); c.scale(.5, .5); c.fillStyle = pat; c.fillRect(0, 0, W * 2, H * 2); c.restore();
+  c.fillStyle = ramp(c.createLinearGradient(0, 0, W * .5, H), [[0, 'rgba(255,255,255,.14)'], [.4, 'rgba(255,255,255,0)'], [1, 'rgba(10,20,15,.3)']]); c.fillRect(0, 0, W, H);
+  const e = 5; c.strokeStyle = 'rgba(20,30,25,.5)'; c.lineWidth = 1.5; box(c, e, e, W - 2 * e, H - 2 * e, 12); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 1; box(c, e + 1.5, e + 1.5, W - 2 * e - 3, H - 2 * e - 3, 11); c.stroke();
+  [[17, 17, .5], [W - 17, 17, 2.1], [17, H - 17, 1.2], [W - 17, H - 17, 2.7]].forEach(([x, y, a]) => screw(c, x, y, 5.5, a));
 }
 
-// Chart-recorder strip: the rate at each moment of the run, download then upload.
-const DOWN_INK = '#1c3560', UP_INK = '#9b2a1b';
-export function drawStrip(c, x, y, w, h, trace) {
-  const roll = h * .16, px = x + roll * .7, pw = w - roll * 1.4;
-  c.save(); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 10; c.shadowOffsetY = 4; c.fillStyle = '#eadcb6'; c.fillRect(px, y, pw, h); c.restore();
-  const g = c.createLinearGradient(px, 0, px + pw, 0); g.addColorStop(0, 'rgba(70,44,12,.6)'); g.addColorStop(roll * 1.3 / pw, 'rgba(70,44,12,0)'); g.addColorStop(1 - roll * 1.3 / pw, 'rgba(70,44,12,0)'); g.addColorStop(1, 'rgba(70,44,12,.6)');
-  const edge = Math.max(7, h * .11), top = y + edge, gh = h - 2 * edge, ix = px + roll * .6, iw = pw - roll * 1.2;
-  c.strokeStyle = 'rgba(74,112,84,.38)'; c.lineWidth = .7; c.beginPath();
-  for (let i = 0; i <= 20; i++) { const u = ix + iw * i / 20; c.moveTo(u, top); c.lineTo(u, top + gh); }
-  for (let i = 0; i <= 4; i++) { const v = top + gh * i / 4; c.moveTo(ix, v); c.lineTo(ix + iw, v); }
-  c.stroke();
-  c.fillStyle = '#2a2219'; for (let u = px + 9; u < px + pw - 4; u += 13) { disc(c, u, y + edge * .48, edge * .2); c.fill(); disc(c, u, y + h - edge * .48, edge * .2); c.fill(); }
-  const peak = Math.max(.75, ...trace.down.map(p => p[1]), ...trace.up.map(p => p[1]))  * 1.35, e10 = 10 ** Math.floor(Math.log10(peak)), max = [1, 2, 3, 4, 5, 6, 8, 10].find(m => m * e10 >= peak) * e10;   // round number, with room above the line for the names
-  const fs = Math.max(9, h * .13); c.font = `700 ${fs}px ${SERIF}`; c.textBaseline = 'top';
-  const plot = (pts, off, ink, name) => {
-    const ox = ix + iw * off, halfW = iw / 2;
-    c.fillStyle = ink; c.textAlign = 'left'; c.fillText(name, ox + 7, top + 3);
-    if (!pts.length) return null;
+const DOWN_INK = '#151515', UP_INK = '#c3271b';
+export function drawStrip(c, x, y, w, h, trace) {       // the speed at each moment, download then upload
+  const roll = Math.max(9, h * .17), px = x + roll * .6, pw = w - roll * 1.2, edge = Math.max(6, h * .1), top = y + edge, gh = h - 2 * edge, ix = px + roll * .9, iw = pw - roll * 1.8;
+  c.save(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 8; c.shadowOffsetY = 3; c.fillStyle = '#f5f2e6'; c.fillRect(px, y, pw, h); c.restore();
+  c.strokeStyle = 'rgba(60,130,100,.36)'; c.lineWidth = .7; c.beginPath();
+  for (let i = 0; i <= 40; i++) { const u = ix + iw * i / 40; c.moveTo(u, top); c.lineTo(u, top + gh); }
+  for (let i = 0; i <= 8; i++) { const v = top + gh * i / 8; c.moveTo(ix, v); c.lineTo(ix + iw, v); } c.stroke();
+  c.fillStyle = '#3b4641'; for (let u = px + 9; u < px + pw - 4; u += 11) { disc(c, u, y + edge * .5, edge * .19); c.fill(); disc(c, u, y + h - edge * .5, edge * .19); c.fill(); }
+  const peak = Math.max(.75, ...trace.down.map(p => p[1]), ...trace.up.map(p => p[1])) * 1.5, e10 = 10 ** Math.floor(Math.log10(peak)), max = [1, 2, 3, 4, 5, 6, 8, 10].find(m => m * e10 >= peak) * e10;   // round number, with room above the line for the names
+  const fs = Math.max(10.5, h * .15), clear = (u, v, ww, hh) => { c.fillStyle = '#f5f2e6'; c.fillRect(u, v, ww, hh); };
+  const plot = (pts, off, ink) => {
+    if (!pts.length) return null; const ox = ix + iw * off; let last;
     c.strokeStyle = ink; c.lineWidth = Math.max(1.6, h * .022); c.lineJoin = c.lineCap = 'round'; c.beginPath();
-    let last; pts.forEach(([t, v], i) => { last = [ox + halfW * Math.min(1, t / 10.5), top + gh - gh * v / max]; i ? c.lineTo(...last) : c.moveTo(...last); }); c.stroke(); return last;
+    pts.forEach(([t, v], i) => { last = [ox + iw / 2 * Math.min(1, t / 10.5), top + gh - gh * v / max]; i ? c.lineTo(...last) : c.moveTo(...last); }); c.stroke(); return last;
   };
-  c.strokeStyle = 'rgba(42,34,25,.5)'; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(ix + iw / 2, top); c.lineTo(ix + iw / 2, top + gh); c.stroke(); c.setLineDash([]);
-  const a = plot(trace.down, 0, DOWN_INK, 'Download'), b = plot(trace.up, .5, UP_INK, 'Upload');
-  if (trace.down.length) { c.fillStyle = '#4a3d2a'; c.textAlign = 'right'; c.font = `500 ${fs * .95}px ${SERIF}`; c.fillText(`${max} Mbps`, ix + iw - 4, top + 3); }
-  c.fillStyle = g; c.fillRect(px, y, pw, h);
-  const pen = trace.pen && (trace.up.length ? b : a);
-  if (pen) {
-    c.strokeStyle = '#c99a45'; c.lineWidth = 3; c.beginPath(); c.moveTo(pen[0] + 2, pen[1]); c.lineTo(pen[0] + 16, y - 5); c.stroke();
-    c.fillStyle = '#2a2219'; disc(c, pen[0], pen[1], 3); c.fill();
+  c.strokeStyle = 'rgba(30,30,30,.45)'; c.lineWidth = 1; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(ix + iw / 2, top); c.lineTo(ix + iw / 2, top + gh); c.stroke(); c.setLineDash([]);
+  c.font = `700 ${fs}px ${TYPED}`; c.textBaseline = 'middle'; c.textAlign = 'left';
+  for (const [n, off, ink] of [['Download', 0, DOWN_INK], ['Upload', .5, UP_INK]]) { clear(ix + iw * off + 3, top + 2, c.measureText(n).width + 4, fs * 1.15); c.fillStyle = ink; c.fillText(n, ix + iw * off + 5, top + 2 + fs * .62); }
+  if (trace.down.length) {                              // what the top line stands for
+    const s = max >= 1 ? String(Math.round(max)) : max.toFixed(1), ch = Math.min(fs * 1.5, gh * .34), cw = s.length * ch * .72; c.font = `400 ${fs * .9}px ${TYPED}`; const uw = c.measureText('Mbps').width, x1 = ix + iw - uw - 3;
+    clear(x1 - cw - 5, top + 1, cw + uw + 8, ch + 2); c.fillStyle = '#222'; c.fillText('Mbps', x1, top + 2 + ch / 2); drawText(c, x1 - cw - 2, top + 2, ch, s);
   }
-  for (const rx of [x, x + w - roll * 1.4]) {           // brass rollers
-    const q = c.createLinearGradient(rx, 0, rx + roll * 1.4, 0); ['#4c310f', '#c99a45', '#fff0b8', '#b98838', '#4c310f'].forEach((k, i) => q.addColorStop(i / 4, k));
-    c.fillStyle = q; round(c, rx, y - 5, roll * 1.4, h + 10, 4); c.fill();
-    c.fillStyle = 'rgba(40,22,6,.5)'; c.fillRect(rx, y + 2, roll * 1.4, 1.5); c.fillRect(rx, y + h - 4, roll * 1.4, 1.5);
+  const a = plot(trace.down, 0, DOWN_INK), b = plot(trace.up, .5, UP_INK), pen = trace.pen && (trace.up.length ? b : a);
+  c.fillStyle = ramp(c.createLinearGradient(px, 0, px + pw, 0), [[0, 'rgba(0,0,0,.4)'], [roll * 1.5 / pw, 'rgba(0,0,0,0)'], [1 - roll * 1.5 / pw, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.4)']]); c.fillRect(px, y, pw, h);
+  if (pen) { c.strokeStyle = '#8d9392'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(...pen); c.lineTo(pen[0] + 13, y + h + 5); c.stroke(); c.fillStyle = trace.up.length ? UP_INK : DOWN_INK; disc(c, ...pen, 3); c.fill(); }
+  for (const rx of [x, x + w - roll * 1.2]) {
+    c.fillStyle = ramp(c.createLinearGradient(rx, 0, rx + roll * 1.2, 0), [[0, '#070707'], [.3, '#5a5a59'], [.45, '#3a3a39'], [1, '#050505']]); box(c, rx, y - 4, roll * 1.2, h + 8, 3); c.fill();
+    c.fillStyle = '#c3c8c7'; c.fillRect(rx + roll * .15, y - 4, roll * .9, 2.5); c.fillRect(rx + roll * .15, y + h + 1.5, roll * .9, 2.5);
   }
 }
-export { SERIF, SCRIPT };
+// Engraved plastic label: black with white letters.
+export function drawPlate(c, x, y, w, h) {
+  c.save(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = h * .08; c.shadowOffsetY = h * .03; c.fillStyle = '#f2f0e8'; box(c, x, y, w, h, h * .06); c.fill(); c.restore();
+  const b = Math.max(1.5, h * .018); c.fillStyle = '#191919'; box(c, x + b, y + b, w - 2 * b, h - 2 * b, h * .045); c.fill();
+}
+export { DIAL, CARD, TYPED };

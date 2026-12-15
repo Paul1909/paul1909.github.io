@@ -411,13 +411,15 @@ def g_cas89(k, a):
             f'<path d="M210 196H302" {S(a,6)} stroke-opacity=".55"/>' + keys)
 
 def g_fullsteam(k, a):
+    # tyre pressure gauge standing on a flip-card counter
     import math as m
-    t = lambda r, d: (256 + r * m.cos(m.radians(d)), 256 + r * m.sin(m.radians(d)))
-    ticks = ''.join('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" %s/>' % (*t(128, d), *t(102, d), S(k, 16)) for d in (150, 190, 230, 270, 310, 350, 390))
-    nx, ny = t(112, 330); bx, by = t(-42, 330)
-    return (f'<circle cx="256" cy="256" r="172" {T(k)} {S(k,24)}/>' + ticks +
-            f'<line x1="{bx:.1f}" y1="{by:.1f}" x2="{nx:.1f}" y2="{ny:.1f}" {S(k,22)}/><circle cx="256" cy="256" r="30" fill="{k}"/><circle cx="256" cy="256" r="11" fill="{a}"/>'
-            f'<rect x="200" y="322" width="112" height="44" rx="10" fill="{k}"/><path d="M237 334V354M275 334V354" {S(a,9)}/>')
+    t = lambda r, d: (256 + r * m.cos(m.radians(d)), 222 + r * m.sin(m.radians(d)))
+    ticks = ''.join('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" %s/>' % (*t(116, d), *t(90, d), S(k, 16)) for d in (160, 197, 233, 270, 307, 343, 380))
+    nx, ny = t(98, 325); bx, by = t(-38, 325)
+    cards = ''.join(f'<rect x="{x}" y="352" width="60" height="78" rx="9" fill="{a}"/>' for x in (151, 226, 301))
+    return (f'<circle cx="256" cy="222" r="154" {T(k)} {S(k,30)}/>' + ticks +
+            f'<line x1="{bx:.1f}" y1="{by:.1f}" x2="{nx:.1f}" y2="{ny:.1f}" {S(k,22)}/><circle cx="256" cy="222" r="26" fill="{k}"/>'
+            f'<rect x="128" y="328" width="256" height="126" rx="22" fill="{k}"/>' + cards + f'<line x1="140" y1="391" x2="372" y2="391" {S(k,9)}/>')
 
 APPS = [
     ('game-of-life', '#ff7a59', g_life),
@@ -445,7 +447,7 @@ APPS = [
     ('iron-carbon', '#e0582c', g_ironcarbon),
     ('cas-89', '#64748b', g_cas89),
     ('dog-bone-lab', '#f2b705', g_dogbone),
-    ('full-steam', '#b06a2c', g_fullsteam),
+    ('full-steam', '#7f9a8c', g_fullsteam),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
