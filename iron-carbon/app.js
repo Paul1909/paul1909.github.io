@@ -475,7 +475,10 @@ function gBody(g, d) {
   const mh = body.querySelector('.gmics');
   for (const [lab, spec] of g.micro) { const w = document.createElement('div'); w.className = 'gmic'; w.appendChild(micro(spec)); const c = document.createElement('div'); c.className = 'miccap'; c.textContent = lab; w.appendChild(c); mh.appendChild(w); }
   const cb = body.querySelector('[data-cool]'); if (cb) cb.onclick = () => coolStart(g.c);
-  body.querySelector('[data-share]').onclick = () => shareFile(null, '', `${g.name} (${g.no}${g.us && g.us !== '—' ? ', ' + g.us : ''}): ${g.uses}. More steels in the Iron–Carbon Explorer: ${APP_URL}`, 'Iron–Carbon Explorer');
+  body.querySelector('[data-share]').onclick = () => {
+    const url = APP_URL + '#grade=' + g.id;
+    shareFile(null, '', `${g.name} (${g.no}${g.us && g.us !== '—' ? ', ' + g.us : ''}): ${g.uses}. Composition, properties, heat treatment and micrograph: ${url}`, g.name + ' · Iron–Carbon Explorer', url);
+  };
 }
 function steelCon() {
   $('#steelBody').innerHTML = '<div class="grid" id="conGrid"></div>';
@@ -910,11 +913,11 @@ function buildRecap() {
   x.fillStyle = '#ff8a3d'; x.font = `700 32px ${F}`; x.fillText('Your turn: ' + APP_URL.replace(/^https?:\/\//, ''), 70, H - 70);
   return new Promise(res => cv.toBlob(res, 'image/png'));
 }
-async function shareFile(blob, name, text, title) {
+async function shareFile(blob, name, text, title, url = APP_URL) {
   const file = blob && new File([blob], name, { type: 'image/png' });
   try {
     if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text });
-    if (navigator.share) return await navigator.share({ title, text, url: APP_URL });
+    if (navigator.share) return await navigator.share({ title, text, url });
   } catch (e) { if (e?.name === 'AbortError') return; }
   if (blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); }
   try { await navigator.clipboard.writeText(text); toast('Link copied'); } catch { toast(APP_URL); }
@@ -954,5 +957,16 @@ $('#shareApp').addEventListener('click', async () => {
 infoIntro();
 dia.cool = { c: coolS.c, T: 1620, idle: true };
 show(store.get('view', 'dia'));
+// deep link to a grade: …/iron-carbon/#grade=42crmo4
+function openFromHash() {
+  const m = location.hash.match(/grade=([\w-]+)/), g = m && GRADES.find(x => x.id === m[1].toLowerCase());
+  if (!g) return;
+  Object.assign(gS, { fam: 'all', q: '', open: null });
+  steelCur = 'grades';
+  if (built.steel) { show('steel'); steelSeg('grades'); } else show('steel');
+  setTimeout(() => gOpen(g.id, true), 60);
+}
+openFromHash();
+window.addEventListener('hashchange', openFromHash);
 // warm up the micrograph fields while the user reads the intro
 (window.requestIdleCallback || (f => setTimeout(f, 700)))(() => { try { field(); tex('mart'); tex('temper'); } catch {} });
