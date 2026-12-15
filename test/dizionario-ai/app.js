@@ -84,7 +84,7 @@ function paginaCasa() {
   vista.innerHTML = `
     <a class="foglio giorno" href="${link(w)}"><h2 class="tenue">Parola del giorno</h2><p class="parola">${esc(w)}</p><p class="def">${tip(v[3][0][1][0][1])}</p></a>
     <div class="lancio mt"><button class="btn" id="lancia">Scuoti la parola</button>
-      <label><input type="checkbox" id="soloRicche" ${store.get('soloRicche', false) ? 'checked' : ''}> Pesca solo tra le 200 voci ricche</label></div>
+      <label><input type="checkbox" id="soloRicche" ${store.get('soloRicche', false) ? 'checked' : ''}> Pesca solo tra le ${num(DATI.ricche)} voci ricche</label></div>
     <p class="tenue piccolo mt" id="notaScuoti"></p>
     <div id="offline" class="mt"></div>
     ${rec.length ? `<h2 class="mt">Ultime parole cercate</h2><ul class="elenco" style="margin-top:8px">${rec.map(trova).filter(i => i >= 0).map(i => riga(i)).join('')}</ul>` : ''}
@@ -208,7 +208,7 @@ function paginaInfo() {
   const s = DATI.stat, p = n => Math.round(100 * n / s.lemmi) + '%';
   vista.innerHTML = `<div class="foglio info"><h2>Che cosa c’è dentro</h2>
   <p>${num(s.lemmi)} lemmi e ${num(s.definizioni)} definizioni. Il ${p(s.con_def)} dei lemmi ha almeno una definizione, il ${p(s.etim)} l’etimologia, il ${p(s.sin)} i sinonimi.</p>
-  <p>Le 200 voci ricche, con esempi, modi di dire e storia, sono scritte dall’AI. Le riconosci dal pallino <span class="ricca"></span> negli elenchi. Le altre vengono da dizionari liberi e possono essere incomplete.</p></div>
+  <p>Le ${num(DATI.ricche)} voci ricche, con esempi, modi di dire e storia, sono scritte dall’AI. Coprono le 1.000 parole più usate dell’italiano. Le riconosci dal pallino <span class="ricca"></span> negli elenchi. Le altre vengono da dizionari liberi e possono essere incomplete.</p></div>
   <div class="foglio info mt"><h2>Come si usa</h2><ul><li>Scrivi anche una forma coniugata o un plurale: «andai» porta ad andare.</li><li>Tocca una parola dentro una definizione per aprirla.</li><li>Scuoti il telefono, o tocca «Scuoti», per una parola a caso.</li></ul><div id="offline" class="mt"></div></div>
   <div class="foglio info mt"><h2>Limiti</h2><p>Etimologie e secoli di prima attestazione delle voci scritte dall’AI non sono stati controllati da un lessicografo. Per un uso scolastico o professionale confrontali con un dizionario a stampa.</p></div>
   ${$('#fonti').innerHTML}
