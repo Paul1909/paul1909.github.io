@@ -974,15 +974,56 @@ function buildRecap() {
   x.fillStyle = '#ff8a3d'; x.font = `700 32px ${F}`; x.fillText('Your turn: ' + APP_URL.replace(/^https?:\/\//, ''), 70, H - 70);
   return new Promise(res => cv.toBlob(res, 'image/png'));
 }
+// Phones: the system share sheet. Computers: our own panel, because the Windows/macOS share
+// dialogs often can't hand a picture to a chat app or the clipboard.
+const isDesktop = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
 async function shareFile(blob, name, text, title, url = APP_URL) {
+  if (isDesktop()) return sharePanel(blob, name, text, title, url);
   const file = blob && new File([blob], name, { type: 'image/png' });
   try {
     if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text });
     if (navigator.share) return await navigator.share({ title, text, url });
   } catch (e) { if (e?.name === 'AbortError') return; }
-  if (blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); }
-  try { await navigator.clipboard.writeText(text); toast('Link copied'); } catch { toast(APP_URL); }
+  sharePanel(blob, name, text, title, url);
 }
+function sharePanel(blob, name, text, title, url) {
+  document.querySelector('.shpanel')?.remove();
+  const src = blob ? URL.createObjectURL(blob) : null;
+  const d = document.createElement('div'); d.className = 'shpanel';
+  d.innerHTML = `<div class="shbox" role="dialog" aria-label="Share">
+    <div class="ihead"><h2 style="font-size:20px">Share<small>${esc(title)}</small></h2><button class="pill sm" data-x aria-label="Close">✕</button></div>
+    ${src ? `<img class="shimg" src="${src}" alt="Picture to share">` : ''}
+    <textarea class="shtxt" readonly rows="3">${esc(text)}</textarea>
+    <div class="row">
+      ${src ? '<button class="pill acc" data-a="img">Copy picture</button>' : ''}
+      <button class="pill ${src ? '' : 'acc'}" data-a="txt">Copy text + link</button>
+      ${src ? '<button class="pill" data-a="dl">Download picture</button>' : ''}
+      ${navigator.share ? '<button class="pill" data-a="sys">More…</button>' : ''}
+    </div>
+    <p class="hint" style="font-size:12.5px;margin:4px 0 0">${src ? 'Copy the picture and paste it (Ctrl+V / ⌘V) into WhatsApp, Telegram, Teams or an email, then copy and paste the text with the link.' : 'Copy the text and paste it into a chat or an email.'}</p>
+  </div>`;
+  const close = () => { d.remove(); if (src) setTimeout(() => URL.revokeObjectURL(src), 1000); document.removeEventListener('keydown', esc_); };
+  const esc_ = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', esc_);
+  d.addEventListener('click', async e => {
+    if (e.target === d || e.target.closest('[data-x]')) return close();
+    const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+    if (a === 'img') {
+      try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('Picture copied: paste it in your chat'); }
+      catch { download(blob, name); toast('Couldn’t copy the picture here, so it was downloaded'); }
+    } else if (a === 'txt') {
+      try { await navigator.clipboard.writeText(text); toast('Text and link copied'); }
+      catch { const t = d.querySelector('.shtxt'); t.select(); document.execCommand?.('copy'); toast('Text selected: press Ctrl+C'); }
+    } else if (a === 'dl') { download(blob, name); toast('Picture downloaded'); }
+    else if (a === 'sys') {
+      const file = blob && new File([blob], name, { type: 'image/png' });
+      try { if (file && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text }); else await navigator.share({ title, text, url }); } catch {}
+    }
+  });
+  document.body.appendChild(d);
+  d.querySelector(src ? '[data-a="img"]' : '[data-a="txt"]').focus();
+}
+function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 async function shareQuiz() {
   const blob = recap ? await recap : null;
   shareFile(blob, 'iron-carbon-quiz.png', `I scored ${quiz.score}/${quiz.qs.length} on the ${LEVELS[quiz.lvl]} level of the Iron–Carbon quiz. Your turn: ${APP_URL}`, 'Iron–Carbon Explorer');
