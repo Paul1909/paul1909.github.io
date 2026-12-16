@@ -87,14 +87,12 @@ function paginaCasa() {
     <a class="foglio giorno" href="${link(w)}"><h2 class="tenue">Parola del giorno</h2><p class="parola">${esc(w)}</p><p class="def">${tip(v[3][0][1][0][1])}</p></a>
     <div class="lancio mt"><button class="btn" id="lancia">Scuoti la parola</button>
       <label><input type="checkbox" id="soloRicche" ${store.get('soloRicche', false) ? 'checked' : ''}> Pesca solo tra le ${num(DATI.ricche)} voci ricche</label></div>
-    <p class="tenue piccolo mt" id="notaScuoti"></p>
     <div id="offline" class="mt"></div>
     ${rec.length ? `<h2 class="mt">Ultime parole cercate</h2><ul class="elenco" style="margin-top:8px">${rec.map(trova).filter(i => i >= 0).map(i => riga(i)).join('')}</ul>` : ''}
     <h2 class="mt">Sfoglia il dizionario</h2>
     <div class="lettere">${[...'abcdefghijklmnopqrstuvwxyz'].map(l => `<a href="#/sfoglia/${l}">${l.toUpperCase()}</a>`).join('')}</div>`;
   $('#lancia').onclick = pesca;
   $('#soloRicche').onchange = e => store.set('soloRicche', e.target.checked);
-  $('#notaScuoti').textContent = notaMoto();
   mostraOffline();
 }
 let nric = 0;
@@ -380,9 +378,9 @@ function pesca() {
     else { const i = Math.floor(Math.random() * W.length); w = (FL[i] & 2) && !(FL[i] & 12) && !/[ -]/.test(W[i]) ? W[i] : null; } } while (!w || w === attuale);
   navigator.vibrate?.([25, 40, 25]); scossaOra = true; location.hash = link(w);
 }
-let scossaOra = false, moto = 'no', colpi = [], prec = null;
+let scossaOra = false, colpi = [], prec = null;
 function suMoto(e) {
-  const a = e.accelerationIncludingGravity || e.acceleration; if (!a || a.x === null) return; moto = 'si';
+  const a = e.accelerationIncludingGravity || e.acceleration; if (!a || a.x === null) return;
   if (prec) { const d = Math.abs(a.x - prec.x) + Math.abs(a.y - prec.y) + Math.abs(a.z - prec.z); const t = Date.now();
     if (d > 22) { colpi = colpi.filter(x => t - x < 900); if (!colpi.length || t - colpi[colpi.length - 1] > 70) colpi.push(t);
       if (colpi.length >= 3) { colpi = []; if (!/cruciverba/.test(location.hash) && document.activeElement !== q) pesca(); } } }
@@ -395,7 +393,6 @@ function chiediMoto() {
   DeviceMotionEvent.requestPermission().then(r => { if (r === 'granted') addEventListener('devicemotion', suMoto); }).catch(() => { chiesto = false; });
 }
 if (typeof DeviceMotionEvent !== 'undefined') addEventListener('devicemotion', suMoto);
-const notaMoto = () => 'Oppure scuoti il telefono.' + (serveOk && moto === 'no' ? ' Se non succede nulla, tocca una volta il pulsante e consenti l’uso dei sensori di movimento.' : '');
 $('#scuoti').onclick = pesca;
 
 /* ---------- condividi ---------- */
