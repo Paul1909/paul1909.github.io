@@ -1,11 +1,12 @@
 // Memoria offline. Cambia VERSION a ogni modifica, così le copie installate si aggiornano.
 const APP = 'dizionario-ai';
-const VERSION = APP + '-v5';
+const VERSION = APP + '-v6';
 const DATI_CACHE = APP + '-dati';   // file di dati: hanno un codice nel nome, si scaricano una volta sola (app.js)
 const FILES = [
   './',
   './index.html',
   './stile.css',
+  './tema.js',
   './app.js',
   './carica.js',
   './worker.js',
@@ -18,6 +19,12 @@ const FILES = [
   './icon-maskable-512.png',
   './apple-touch-icon.png',
   './font/bodoni-600.woff2',
+  './font/lora-400.woff2',
+  './font/lora-600.woff2',
+  './font/lora-italic.woff2',
+  './font/atkinson-400.woff2',
+  './font/atkinson-700.woff2',
+  './font/atkinson-italic.woff2',
   './font/titillium-400.woff2',
   './font/titillium-600.woff2',
   './font/gentium-normal.woff2',
@@ -31,7 +38,7 @@ const FILES = [
 const DATI = [/*DATI*/
   './dati/forme.b2a1938b.bin',
   './dati/indice.546dc5b0.bin',
-  './dati/ricche.902aa907.bin',
+  './dati/ricche.8b2a6ab0.bin',
   './dati/voci-00.74d291dd.bin',
   './dati/voci-01.e6fbf736.bin',
   './dati/voci-02.f3c059d8.bin',

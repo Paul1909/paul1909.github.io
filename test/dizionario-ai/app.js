@@ -217,6 +217,23 @@ function paginaInfo() {
   mostraOffline(); $('#condApp').onclick = () => condividi(null);
 }
 
+/* ---------- impostazioni ---------- */
+function paginaImpostazioni() {
+  const A = ASPETTO, a = A.ora, radio = (n, v, s) => `<input type="radio" name="${n}" value="${esc(v)}" ${String(s) === String(v) ? 'checked' : ''}>`;
+  vista.innerHTML = `<div class="foglio prova" aria-label="Anteprima"><p class="parola">pausa</p><p>Breve interruzione di un’attività: <span class="es">Anna, facciamo una pausa caffè?</span></p></div>
+  <form id="aspetto">
+  <fieldset class="gruppo foglio mt"><legend>Colore</legend><div class="tinte">${Object.entries(A.COLORI).map(([k, c]) => `<label>${radio('colore', k, a.colore)}<i style="--c:${c[1]}"></i>${c[0]}</label>`).join('')}<label>${radio('colore', 'mio', a.colore)}<i id="mioTondo" style="--c:${a.mio}"></i>Il tuo</label></div>
+  <label class="mio"><input type="color" id="mio" value="${a.mio}">Scegli il tuo colore</label></fieldset>
+  <fieldset class="gruppo foglio mt"><legend>Chiaro o scuro</legend><div class="fila">${[['auto', 'Come il telefono'], ['chiaro', 'Chiaro'], ['scuro', 'Scuro']].map(([k, t]) => `<label>${radio('modo', k, a.modo)}${t}</label>`).join('')}</div></fieldset>
+  <fieldset class="gruppo foglio mt"><legend>Carattere</legend><div class="tipi">${Object.entries(A.FONT).map(([k, f]) => `<label>${radio('font', k, a.font)}${f[0]}<span style="font-family:${esc(f[1])}">parola, perché</span></label>`).join('')}</div></fieldset>
+  <fieldset class="gruppo foglio mt"><legend>Dimensione del testo</legend><div class="fila">${A.CORPI.map(([k, t]) => `<label>${radio('corpo', k, a.corpo)}${t}</label>`).join('')}</div></fieldset>
+  </form><p class="mt"><button class="btn chiaro" id="azzera">Torna ai colori e al carattere iniziali</button></p>`;
+  $('#aspetto').onsubmit = e => e.preventDefault();
+  $('#aspetto').onchange = e => { const { name: n, value: v } = e.target; if (n) A.cambia({ [n]: n === 'corpo' ? +v : v }); };
+  $('#mio').oninput = e => { A.cambia({ colore: 'mio', mio: e.target.value }); $('#mioTondo').style.setProperty('--c', e.target.value); $('#aspetto').colore.value = 'mio'; };
+  $('#azzera').onclick = () => { A.azzera(); paginaImpostazioni(); avviso('Aspetto iniziale ripristinato'); };
+}
+
 /* ---------- cruciverba ---------- */
 const cr = Object.assign({ scheda: 'schema', n: 5, c: [], con: '', senza: '', flesse: true, propri: false, clue: '', usa: false, ana: '' }, store.get('cruci', {}));
 function paginaCruci() {
@@ -332,21 +349,21 @@ $('#scuoti').onclick = pesca;
 let figura = null;
 async function immagine(v) {
   await Promise.all(['600 100px Bodoni', '400 40px Gentium', 'italic 400 40px Gentium', '600 30px Titillium'].map(f => document.fonts.load(f, 'aè')));
-  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 1080; c.height = 1350;
-  x.fillStyle = '#ff8c1a'; x.fillRect(0, 0, 1080, 1350); x.fillStyle = '#fff'; x.fillRect(48, 150, 984, 1060);
-  x.fillStyle = '#2a1a10'; x.font = '600 46px Bodoni'; x.fillText('Dizionario AI della Lingua Italiana', 56, 102);
+  const C = ASPETTO.chiaro(), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 1080; c.height = 1350;
+  x.fillStyle = C.testa; x.fillRect(0, 0, 1080, 1350); x.fillStyle = '#fff'; x.fillRect(48, 150, 984, 1060);
+  x.fillStyle = C.su; x.font = '600 46px Bodoni'; x.fillText('Dizionario AI della Lingua Italiana', 56, 102);
   x.font = '600 32px Titillium'; x.fillText((casa + '#/v/' + v[0]).replace(/^https?:\/\//, ''), 56, 1282, 968);
   let corpo = 130; do { x.font = `600 ${corpo}px Bodoni`; corpo -= 6; } while (x.measureText(v[0]).width > 880 && corpo > 40);
-  x.fillStyle = '#b84700'; x.fillText(v[0], 100, 310);
+  x.fillStyle = C.voce; x.fillText(v[0], 100, 310);
   let y = 392; const testoT = s => s.replace(/(^|[\s(])'(?=\S)/g, '$1‘').replace(/'/g, '’');
   const scrivi = (s, font, col, alt, max) => { x.font = font; x.fillStyle = col; let r = '', n = 0; const P = testoT(s).split(' ');
     for (let i = 0; i < P.length; i++) { const t = r ? r + ' ' + P[i] : P[i]; if (x.measureText(t).width > 880) { if (++n === max) { while (x.measureText(r + '…').width > 880) r = r.replace(/\s?\S+$/, ''); x.fillText(r.replace(/[,;:.]$/, '') + '…', 100, y); y += alt; return; } x.fillText(r, 100, y); y += alt; r = P[i]; } else r = t; }
     if (r) { x.fillText(r, 100, y); y += alt; } };
-  scrivi((v[1] ? '[' + v[1] + '] ' : '') + (v[3][0]?.[0] || ''), 'italic 400 40px Gentium', '#6f5949', 78, 1);
+  scrivi((v[1] ? '[' + v[1] + '] ' : '') + (v[3][0]?.[0] || ''), 'italic 400 40px Gentium', C.tenue, 78, 1);
   const s = v[3].flatMap(g => g[1]).slice(0, 2);
-  s.forEach((d, i) => { scrivi((s.length > 1 ? (i + 1) + '  ' : '') + d[1], '400 44px Gentium', '#2a1a10', 58, 4); if (d[2][0]) scrivi(d[2].slice(0, 2).join('; '), 'italic 400 40px Gentium', '#96470f', 54, 2); y += 18; });
+  s.forEach((d, i) => { scrivi((s.length > 1 ? (i + 1) + '  ' : '') + d[1], '400 44px Gentium', C.inchiostro, 58, 4); if (d[2][0]) scrivi(d[2].slice(0, 2).join('; '), 'italic 400 40px Gentium', C.esempio, 54, 2); y += 18; });
   const et = Array.isArray(v[4]) ? v[4][0] : v[4];
-  if (et && y < 1010) { x.fillStyle = '#ecdccf'; x.fillRect(100, y - 30, 880, 2); y += 34; scrivi(et, '400 38px Gentium', '#2a1a10', 50, Math.floor((1190 - y) / 50)); }
+  if (et && y < 1010) { x.fillStyle = C.riga; x.fillRect(100, y - 30, 880, 2); y += 34; scrivi(et, '400 38px Gentium', C.inchiostro, 50, Math.floor((1190 - y) / 50)); }
   return new Promise(r => c.toBlob(r, 'image/png'));
 }
 async function condividi(v) {
@@ -371,7 +388,7 @@ async function instrada(indietro) {
   document.querySelectorAll('#barra a').forEach(a => { a.classList.toggle('qui', a.dataset.v === sez); a.dataset.v === sez ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   if (v !== 'cerca' && document.activeElement !== q) { q.value = ''; $('#svuota').hidden = true; }
   const s = scossaOra; scossaOra = false;
-  if (v === 'v') await paginaVoce(x, s); else if (v === 'cruciverba') paginaCruci(); else if (v === 'salvate') paginaSalvate(); else if (v === 'info') paginaInfo();
+  if (v === 'v') await paginaVoce(x, s); else if (v === 'cruciverba') paginaCruci(); else if (v === 'salvate') paginaSalvate(); else if (v === 'info') paginaInfo(); else if (v === 'impostazioni') paginaImpostazioni();
   else if (v === 'sfoglia') paginaSfoglia(x); else if (v === 'cerca') { if (q.value !== x && document.activeElement !== q) { q.value = x; $('#svuota').hidden = !x; } await paginaCerca(x); } else paginaCasa();
   qui = location.hash; vista.scrollTop = indietro ? scroll.get(qui) || 0 : 0;
   document.title = v === 'v' ? x + ' · Dizionario AI' : 'Dizionario AI della Lingua Italiana';
