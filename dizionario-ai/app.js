@@ -128,7 +128,7 @@ function distanza(a, b, max) {
 function simili(n) { const r = []; for (let i = 0; i < N.length; i++) { const d = distanza(n, N[i], 2); if (d < 3) r.push([d + (N[i][0] !== n[0]) * .5 - (FL[i] & 1) * .2, i]); } return r.sort((a, b) => a[0] - b[0]).slice(0, 8).map(x => x[1]); }
 
 /* ---------- voce ---------- */
-const FONTI = { w: 'Wikizionario', i: 'ItalWordNet', m: 'MultiWordNet', a: 'voce redatta dall’AI', b: 'definizione breve scritta dall’AI', r: 'definizione ricavata dalla formazione della parola', s: 'definizione ricavata dai sinonimi o dal nome scientifico' };
+const FONTI = { p: 'parola aggiunta da Paolo', w: 'Wikizionario', i: 'ItalWordNet', m: 'MultiWordNet', a: 'voce redatta dall’AI', b: 'definizione breve scritta dall’AI', r: 'definizione ricavata dalla formazione della parola', s: 'definizione ricavata dai sinonimi o dal nome scientifico' };
 const PERS = ['io', 'tu', 'lui, lei', 'noi', 'voi', 'loro'];
 const TEMPI = { ip: 'Indicativo presente', ii: 'Indicativo imperfetto', ir: 'Passato remoto', if: 'Indicativo futuro', cp: 'Congiuntivo presente', ci: 'Congiuntivo imperfetto', dp: 'Condizionale presente', im: 'Imperativo' };
 const ALTRE = { en: 'con pronome unito', ge: 'gerundio', pr: 'participio presente', prp: 'participio presente plurale', pp: 'participio passato', ppf: 'participio passato femminile', ppp: 'participio passato plurale', ppfp: 'participio passato femminile plurale', p: 'plurale', f: 'femminile', fp: 'femminile plurale' };

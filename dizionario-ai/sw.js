@@ -1,6 +1,6 @@
 // Memoria offline. Cambia VERSION a ogni modifica, così le copie installate si aggiornano.
 const APP = 'dizionario-ai';
-const VERSION = APP + '-v9';
+const VERSION = APP + '-v10';
 const DATI_CACHE = APP + '-dati';   // file di dati: hanno un codice nel nome, si scaricano una volta sola (app.js)
 const FILES = [
   './',
@@ -36,8 +36,8 @@ const FILES = [
 ];
 // Elenco generato da pack.py (dizionario vero e proprio)
 const DATI = [/*DATI*/
-  './dati/forme.b2a1938b.bin',
-  './dati/indice.546dc5b0.bin',
+  './dati/forme.f8dda4cf.bin',
+  './dati/indice.2c2cee9a.bin',
   './dati/ricche.8b2a6ab0.bin',
   './dati/voci-00.74d291dd.bin',
   './dati/voci-01.e6fbf736.bin',
@@ -64,30 +64,30 @@ const DATI = [/*DATI*/
   './dati/voci-22.614390f9.bin',
   './dati/voci-23.49b1741d.bin',
   './dati/voci-24.14e8f4d5.bin',
-  './dati/voci-25.a36143f0.bin',
-  './dati/voci-26.9ed97c5b.bin',
-  './dati/voci-27.f98ce8c6.bin',
-  './dati/voci-28.9d424c8b.bin',
-  './dati/voci-29.83cf6870.bin',
-  './dati/voci-30.38edd9e5.bin',
-  './dati/voci-31.12ac19c1.bin',
-  './dati/voci-32.0ebfc6d4.bin',
-  './dati/voci-33.c7923beb.bin',
-  './dati/voci-34.aa2dbccb.bin',
-  './dati/voci-35.9325a378.bin',
-  './dati/voci-36.9c983805.bin',
-  './dati/voci-37.a75e7072.bin',
-  './dati/voci-38.3145f676.bin',
-  './dati/voci-39.82ae1f33.bin',
-  './dati/voci-40.57005a63.bin',
-  './dati/voci-41.f16c12a1.bin',
-  './dati/voci-42.e6bf1e8d.bin',
-  './dati/voci-43.6c8e7c35.bin',
-  './dati/voci-44.8bc2034c.bin',
-  './dati/voci-45.286ca01f.bin',
-  './dati/voci-46.4a0943ca.bin',
-  './dati/voci-47.e18729d8.bin',
-  './dati/voci-48.d417308e.bin',
+  './dati/voci-25.575e7481.bin',
+  './dati/voci-26.223efd72.bin',
+  './dati/voci-27.605a7767.bin',
+  './dati/voci-28.a7e51821.bin',
+  './dati/voci-29.d094aeaf.bin',
+  './dati/voci-30.0c977a94.bin',
+  './dati/voci-31.97befcf4.bin',
+  './dati/voci-32.80f0207f.bin',
+  './dati/voci-33.28ee2845.bin',
+  './dati/voci-34.e0ef002d.bin',
+  './dati/voci-35.e99dbfb6.bin',
+  './dati/voci-36.38abb658.bin',
+  './dati/voci-37.40481de7.bin',
+  './dati/voci-38.6c59c07e.bin',
+  './dati/voci-39.5c26b75d.bin',
+  './dati/voci-40.f0c3b090.bin',
+  './dati/voci-41.6f19965d.bin',
+  './dati/voci-42.b40823e6.bin',
+  './dati/voci-43.95cbaf58.bin',
+  './dati/voci-44.776223a2.bin',
+  './dati/voci-45.2b73e4c7.bin',
+  './dati/voci-46.1351fa38.bin',
+  './dati/voci-47.d8b5bc0c.bin',
+  './dati/voci-48.15fdbe5e.bin',
 /*FINE*/];
 
 self.addEventListener('install', e => {
