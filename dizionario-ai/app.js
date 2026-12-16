@@ -88,18 +88,12 @@ function paginaCasa() {
     <p class="tenue piccolo mt" id="notaScuoti"></p>
     <div id="offline" class="mt"></div>
     ${rec.length ? `<h2 class="mt">Ultime parole cercate</h2><ul class="elenco" style="margin-top:8px">${rec.map(trova).filter(i => i >= 0).map(i => riga(i)).join('')}</ul>` : ''}
-    <a class="btn mt solo-largo" href="#/sfoglia/a">Sfoglia il dizionario a tutto schermo</a>
-    <h2 class="mt">Sfoglia per lettera</h2>
+    <h2 class="mt">Sfoglia il dizionario</h2>
     <div class="lettere">${[...'abcdefghijklmnopqrstuvwxyz'].map(l => `<a href="#/sfoglia/${l}">${l.toUpperCase()}</a>`).join('')}</div>`;
   $('#lancia').onclick = pesca;
   $('#soloRicche').onchange = e => store.set('soloRicche', e.target.checked);
   $('#notaScuoti').textContent = notaMoto();
   mostraOffline();
-}
-function paginaSfoglia(l) {
-  let i = primo(norma(l || 'a')); vista.innerHTML = `<p class="sopra">Lemmi a partire da «${esc(l)}»</p><ul class="elenco" id="el"></ul><button class="btn chiaro mt" id="altri">Mostra altri</button>`;
-  const agg = () => { let h = ''; for (let k = 0; k < 80 && i < W.length; k++, i++) h += riga(i); $('#el').insertAdjacentHTML('beforeend', h); if (i >= W.length) $('#altri').hidden = true; };
-  agg(); $('#altri').onclick = agg;
 }
 let nric = 0;
 async function paginaCerca(s) {
@@ -211,7 +205,7 @@ function paginaInfo() {
   <p>${num(s.lemmi)} lemmi e ${num(s.definizioni)} definizioni. Il ${p(s.con_def)} dei lemmi ha almeno una definizione, il ${p(s.etim)} l’etimologia, il ${p(s.sin)} i sinonimi.</p>
   <p>Le ${num(DATI.ricche)} voci ricche, con esempi, modi di dire e storia, sono scritte dall’AI. Circa 2.000 sono fra le parole più usate dell’italiano. Le riconosci dal pallino <span class="ricca"></span> negli elenchi. Le altre vengono da dizionari liberi e possono essere incomplete.</p>
   <p>Dove le fonti non avevano una definizione, l’AI ne ha scritte ${num(s.brevi)} brevi. Altre ${num(s.ricavate)} sono ricavate in automatico, dalla formazione della parola o dai sinonimi. In fondo a ogni voce trovi da dove viene. Restano senza definizione ${num(s.lemmi - s.con_def)} lemmi.</p></div>
-  <div class="foglio info mt"><h2>Come si usa</h2><ul><li>Scrivi anche una forma coniugata o un plurale: «andai» porta ad andare.</li><li>Tocca una parola dentro una definizione per aprirla.</li><li>Scuoti il telefono, o tocca «Scuoti», per una parola a caso.</li><li>Al computer, «Sfoglia» apre il dizionario a tutto schermo. Si gira pagina con le frecce o la rotellina; se scrivi, il libro si apre alla parola.</li></ul><div id="offline" class="mt"></div></div>
+  <div class="foglio info mt"><h2>Come si usa</h2><ul><li>Scrivi anche una forma coniugata o un plurale: «andai» porta ad andare.</li><li>Tocca una parola dentro una definizione per aprirla.</li><li>Scuoti il telefono, o tocca «Scuoti», per una parola a caso.</li><li>«Sfoglia» apre il dizionario come un libro. Sul telefono si gira pagina con il dito e si salta a una lettera dal bordo destro. Al computer si usano le frecce o la rotellina; se scrivi, il libro si apre alla parola.</li></ul><div id="offline" class="mt"></div></div>
   <div class="foglio info mt"><h2>Limiti</h2><p>Etimologie e secoli di prima attestazione delle voci scritte dall’AI non sono stati controllati da un lessicografo. Per un uso scolastico o professionale confrontali con un dizionario a stampa.</p></div>
   ${$('#fonti').innerHTML}
   <div class="foglio info mt"><p><button class="btn chiaro" id="condApp">Condividi il dizionario ↗</button></p></div>`;
@@ -409,13 +403,13 @@ const scroll = new Map(); let qui = '';
 async function instrada(indietro) {
   const h = decodeURIComponent(location.hash.slice(2)), [v, ...r] = h.split('/'), x = r.join('/');
   $('#apri').hidden = true; ++nric;
-  const libro = v === 'sfoglia' && Libro.largo.matches; if (!libro) Libro.chiudi();
-  const sez = libro ? 'sfoglia' : v === 'v' || v === 'sfoglia' || v === 'cerca' || !v ? 'home' : v;
+  const libro = v === 'sfoglia'; if (!libro) Libro.chiudi();
+  const sez = libro ? 'sfoglia' : v === 'v' || v === 'cerca' || !v ? 'home' : v;
   document.querySelectorAll('#barra a').forEach(a => { a.classList.toggle('qui', a.dataset.v === sez); a.dataset.v === sez ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   if (v !== 'cerca' && document.activeElement !== q) { q.value = ''; $('#svuota').hidden = true; }
   const s = scossaOra; scossaOra = false;
   if (v === 'v') await paginaVoce(x, s); else if (v === 'cruciverba') paginaCruci(); else if (v === 'salvate') paginaSalvate(); else if (v === 'info') paginaInfo(); else if (v === 'impostazioni') paginaImpostazioni();
-  else if (v === 'sfoglia') { if (libro) { await Libro.apri(x); document.title = 'Sfoglia · Dizionario AI'; return; } paginaSfoglia(x); } else if (v === 'cerca') { if (q.value !== x && document.activeElement !== q) { q.value = x; $('#svuota').hidden = !x; } await paginaCerca(x); } else paginaCasa();
+  else if (v === 'sfoglia') { await Libro.apri(x); document.title = 'Sfoglia · Dizionario AI'; return; } else if (v === 'cerca') { if (q.value !== x && document.activeElement !== q) { q.value = x; $('#svuota').hidden = !x; } await paginaCerca(x); } else paginaCasa();
   qui = location.hash; vista.scrollTop = indietro ? scroll.get(qui) || 0 : 0;
   document.title = v === 'v' ? x + ' · Dizionario AI' : 'Dizionario AI della Lingua Italiana';
 }
@@ -423,8 +417,8 @@ let pop = false; addEventListener('popstate', () => pop = true);
 let daLink = false; document.addEventListener('click', e => { if (e.target.closest('a[href^="#"]')) { daLink = true; q.blur(); } }, true);
 addEventListener('hashchange', () => { const ind = pop && !daLink && !scossaOra; pop = daLink = false; instrada(ind); });
 vista.addEventListener('scroll', () => scroll.set(qui, vista.scrollTop), { passive: true });
-q.oninput = () => { const s = q.value.trim(); $('#svuota').hidden = !q.value; if (Libro.attivo) return presto(() => Libro.cerca(s)); const h = s ? '#/cerca/' + encodeURIComponent(s) : '#/'; try { history[location.hash.startsWith('#/cerca/') ? 'replaceState' : 'pushState'](null, '', h); presto(() => instrada()); } catch { presto(() => location.hash = h); } };
-$('#svuota').onclick = () => { q.value = ''; q.focus(); if (Libro.attivo) $('#svuota').hidden = true; else q.oninput(); };
+q.oninput = () => { const s = q.value.trim(); $('#svuota').hidden = !q.value; if (Libro.attivo && Libro.largo.matches) return presto(() => Libro.cerca(s)); const h = s ? '#/cerca/' + encodeURIComponent(s) : '#/'; try { history[location.hash.startsWith('#/cerca/') ? 'replaceState' : 'pushState'](null, '', h); presto(() => instrada()); } catch { presto(() => location.hash = h); } };
+$('#svuota').onclick = () => { q.value = ''; q.focus(); if (Libro.attivo && Libro.largo.matches) $('#svuota').hidden = true; else q.oninput(); };
 $('#cerca').onsubmit = e => { e.preventDefault(); const s = q.value.trim(); if (!s) return; const i = trova(s); q.blur(); if (i >= 0 && N[i] === norma(s)) location.hash = link(W[i]); else { const a = vista.querySelector('.elenco a'); if (a) location.hash = a.getAttribute('href'); } };
 
 vista.innerHTML = '<p class="foglio">Apro il dizionario…</p>';

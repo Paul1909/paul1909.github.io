@@ -5,7 +5,7 @@ Dizionario italiano che funziona senza internet: 73.300 lemmi da fonti libere, 2
 ## File
 - `index.html`, `stile.css`, `app.js`: la pagina
 - `tema.js`: colori, chiaro o scuro, carattere e dimensione del testo (pagina Impostazioni). Per aggiungere un colore, una riga in `COLORI`
-- `libro.js`: modalità "sfoglia" al computer, a doppia pagina
+- `libro.js`: modalità "sfoglia": doppia pagina al computer, pagina singola da girare col dito sul telefono
 - `worker.js`: forme flesse, cruciverba, ricerca nelle definizioni
 - `carica.js`: lettura dei dati compressi
 - `sigle.js`: targhe, simboli chimici, trucchi dei cruciverba
