@@ -1,6 +1,6 @@
 # Dizionario AI della Lingua Italiana
 
-Dizionario italiano che funziona senza internet: 73.300 lemmi da fonti libere, 1.170 voci ricche scritte dall'AI (tra cui le 1.000 parole più usate), sinonimi e contrari, coniugazioni, aiuto per i cruciverba e "scuoti la parola".
+Dizionario italiano che funziona senza internet: 73.300 lemmi da fonti libere, 1.171 voci ricche scritte dall'AI (tra cui le 1.000 parole più usate), sinonimi e contrari, coniugazioni, aiuto per i cruciverba e "scuoti la parola".
 
 ## File
 - `index.html`, `stile.css`, `app.js`: la pagina

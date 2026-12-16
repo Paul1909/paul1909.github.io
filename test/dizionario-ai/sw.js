@@ -1,6 +1,6 @@
 // Memoria offline. Cambia VERSION a ogni modifica, così le copie installate si aggiornano.
 const APP = 'dizionario-ai';
-const VERSION = APP + '-v3';
+const VERSION = APP + '-v4';
 const DATI_CACHE = APP + '-dati';   // file di dati: hanno un codice nel nome, si scaricano una volta sola (app.js)
 const FILES = [
   './',
@@ -30,8 +30,8 @@ const FILES = [
 // Elenco generato da pack.py (dizionario vero e proprio)
 const DATI = [/*DATI*/
   './dati/forme.b2a1938b.bin',
-  './dati/indice.7a612b82.bin',
-  './dati/ricche.0d7a758f.bin',
+  './dati/indice.546dc5b0.bin',
+  './dati/ricche.902aa907.bin',
   './dati/voci-00.74d291dd.bin',
   './dati/voci-01.e6fbf736.bin',
   './dati/voci-02.f3c059d8.bin',
@@ -65,7 +65,7 @@ const DATI = [/*DATI*/
   './dati/voci-30.38edd9e5.bin',
   './dati/voci-31.12ac19c1.bin',
   './dati/voci-32.0ebfc6d4.bin',
-  './dati/voci-33.feaf9537.bin',
+  './dati/voci-33.d0ccae56.bin',
   './dati/voci-34.aa2dbccb.bin',
   './dati/voci-35.9325a378.bin',
   './dati/voci-36.9c983805.bin',
