@@ -60,7 +60,7 @@ async function scaricaTutto() {
   offline.stato = err ? 'errore' : 'pronto'; mostraOffline();
   if (!err) {
     const buoni = new Set(tutti.map(f => f[0]));
-    for (const r of await c.keys()) if (!buoni.has(r.url.split('/').pop())) c.delete(r);
+    for (const r of await c.keys()) if (!buoni.has(r.url.split('/').pop()) || !r.url.startsWith(new URL('dati/', location.href.split('#')[0]).href)) c.delete(r);
     navigator.storage?.persist?.().catch(() => {});
   }
 }

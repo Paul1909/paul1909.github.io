@@ -1,56 +1,14 @@
 <!DOCTYPE html>
-<html lang="it">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#24506f">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Dizionario">
-<meta name="description" content="Dizionario italiano che funziona senza internet: definizioni, storia delle parole, sinonimi e contrari, aiuto per i cruciverba.">
-<title>Dizionario AI della Lingua Italiana</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/svg+xml" href="icon.svg">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="stile.css">
-<script src="tema.js"></script>
-<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
-</head>
-<body>
-<header id="testata">
-  <div class="dentro">
-    <a class="marchio" href="#/" aria-label="Pagina iniziale">Dizionario <span>AI</span></a>
-    <form id="cerca" role="search" autocomplete="off">
-      <input id="q" type="search" placeholder="Cerca una parola" aria-label="Cerca una parola" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
-      <button type="button" id="svuota" aria-label="Cancella la ricerca" hidden>×</button>
-    </form>
-    <a id="ingranaggio" href="#/impostazioni" data-v="impostazioni" aria-label="Impostazioni: colori e carattere"><svg viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></a>
-  </div>
-</header>
-<main id="vista" tabindex="-1"></main>
-<div id="apri" hidden></div>
-<div id="avviso" role="status" aria-live="polite"></div>
-<nav id="barra" aria-label="Sezioni">
-  <a href="#/" data-v="home"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Cerca</a>
-  <a href="#/cruciverba" data-v="cruciverba"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><path class="pieno" d="M9 9h6v6H9z"/></svg>Cruciverba</a>
-  <button id="scuoti" type="button"><svg viewBox="0 0 24 24"><rect x="7.5" y="3" width="9" height="18" rx="2"/><path d="M4 8v8M20 8v8M1.5 10v4M22.5 10v4"/></svg>Scuoti</button>
-  <a href="#/salvate" data-v="salvate"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>Salvate</a>
-  <a href="#/info" data-v="info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.2v.1"/></svg>Info</a>
-</nav>
-<template id="fonti">
-<div class="foglio info mt"><h2>Fonti e licenze</h2><ul>
-  <li><a href="https://it.wiktionary.org" target="_blank" rel="noopener">Wikizionario</a>, contributori del progetto, CC BY-SA 4.0. Versione di aprile 2024, estratta con italian-wiktionary-parser di C. Ciaccio.</li>
-  <li>ItalWordNet, Istituto di Linguistica Computazionale «A. Zampolli», CNR, ODC-BY 1.0.</li>
-  <li>MultiWordNet, Fondazione Bruno Kessler, CC BY 3.0. Entrambe da <a href="https://github.com/omwn/omw-data" target="_blank" rel="noopener">Open Multilingual Wordnet</a>.</li>
-  <li>Coniugazioni: Morph-it! di M. Baroni ed E. Zanchetta, Università di Bologna, CC BY-SA 2.0, nella versione di italian-verbs-dict di L. Stoecklé.</li>
-  <li>Scelta delle parole più usate: wordfreq di R. Speer, dati CC BY-SA 4.0.</li>
-  <li>Caratteri Bodoni Moda, Titillium Web, Gentium Book Plus, Lora e Atkinson Hyperlegible, SIL Open Font License 1.1.</li></ul>
-  <p>I testi sono stati uniti, ripuliti e in parte modificati. I dati di questo dizionario, comprese le voci scritte dall’AI, sono distribuiti con licenza <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.it" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p></div>
-</template>
-<script src="dati.js"></script>
-<script src="carica.js"></script>
-<script src="sigle.js"></script>
-<script src="app.js"></script>
-</body>
-</html>
+<html lang="it"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il Dizionario AI ha cambiato indirizzo</title>
+<!-- Moved out of the test folder (Dec 2026). Old links and installed test copies land here and are sent on. -->
+<link rel="canonical" href="https://paul1909.github.io/dizionario-ai/">
+<noscript><meta http-equiv="refresh" content="0; url=../../dizionario-ai/"></noscript>
+<script>
+const vai = () => location.replace('../../dizionario-ai/' + location.search + location.hash);
+setTimeout(vai, 1500);
+try { navigator.serviceWorker.getRegistration('./').then(r => r && r.scope.endsWith('/test/dizionario-ai/') && r.unregister()).then(vai, vai); } catch { vai(); }
+</script>
+</head><body style="font-family:system-ui,sans-serif;background:#eef3f7;color:#15212c;padding:24px">
+<p>Il dizionario ora si trova qui: <a href="../../dizionario-ai/">paul1909.github.io/dizionario-ai/</a>.</p>
+</body></html>
