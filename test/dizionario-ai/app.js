@@ -333,20 +333,20 @@ let figura = null;
 async function immagine(v) {
   await Promise.all(['600 100px Bodoni', '400 40px Gentium', 'italic 400 40px Gentium', '600 30px Titillium'].map(f => document.fonts.load(f, 'aè')));
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 1080; c.height = 1350;
-  x.fillStyle = '#24506f'; x.fillRect(0, 0, 1080, 1350); x.fillStyle = '#fff'; x.fillRect(48, 150, 984, 1060);
-  x.fillStyle = '#fff'; x.font = '600 46px Bodoni'; x.fillText('Dizionario AI della Lingua Italiana', 56, 102);
+  x.fillStyle = '#ff8c1a'; x.fillRect(0, 0, 1080, 1350); x.fillStyle = '#fff'; x.fillRect(48, 150, 984, 1060);
+  x.fillStyle = '#2a1a10'; x.font = '600 46px Bodoni'; x.fillText('Dizionario AI della Lingua Italiana', 56, 102);
   x.font = '600 32px Titillium'; x.fillText((casa + '#/v/' + v[0]).replace(/^https?:\/\//, ''), 56, 1282, 968);
   let corpo = 130; do { x.font = `600 ${corpo}px Bodoni`; corpo -= 6; } while (x.measureText(v[0]).width > 880 && corpo > 40);
-  x.fillStyle = '#1d5a85'; x.fillText(v[0], 100, 310);
-  let y = 375; const testoT = s => s.replace(/(^|[\s(])'(?=\S)/g, '$1‘').replace(/'/g, '’');
+  x.fillStyle = '#b84700'; x.fillText(v[0], 100, 310);
+  let y = 392; const testoT = s => s.replace(/(^|[\s(])'(?=\S)/g, '$1‘').replace(/'/g, '’');
   const scrivi = (s, font, col, alt, max) => { x.font = font; x.fillStyle = col; let r = '', n = 0; const P = testoT(s).split(' ');
     for (let i = 0; i < P.length; i++) { const t = r ? r + ' ' + P[i] : P[i]; if (x.measureText(t).width > 880) { if (++n === max) { while (x.measureText(r + '…').width > 880) r = r.replace(/\s?\S+$/, ''); x.fillText(r.replace(/[,;:.]$/, '') + '…', 100, y); y += alt; return; } x.fillText(r, 100, y); y += alt; r = P[i]; } else r = t; }
     if (r) { x.fillText(r, 100, y); y += alt; } };
-  scrivi((v[1] ? '[' + v[1] + '] ' : '') + (v[3][0]?.[0] || ''), 'italic 400 40px Gentium', '#526373', 78, 1);
+  scrivi((v[1] ? '[' + v[1] + '] ' : '') + (v[3][0]?.[0] || ''), 'italic 400 40px Gentium', '#6f5949', 78, 1);
   const s = v[3].flatMap(g => g[1]).slice(0, 2);
-  s.forEach((d, i) => { scrivi((s.length > 1 ? (i + 1) + '  ' : '') + d[1], '400 44px Gentium', '#15212c', 58, 4); if (d[2][0]) scrivi(d[2].slice(0, 2).join('; '), 'italic 400 40px Gentium', '#2a5f86', 54, 2); y += 18; });
+  s.forEach((d, i) => { scrivi((s.length > 1 ? (i + 1) + '  ' : '') + d[1], '400 44px Gentium', '#2a1a10', 58, 4); if (d[2][0]) scrivi(d[2].slice(0, 2).join('; '), 'italic 400 40px Gentium', '#96470f', 54, 2); y += 18; });
   const et = Array.isArray(v[4]) ? v[4][0] : v[4];
-  if (et && y < 1010) { x.fillStyle = '#d3dee7'; x.fillRect(100, y - 30, 880, 2); y += 34; scrivi(et, '400 38px Gentium', '#15212c', 50, Math.floor((1190 - y) / 50)); }
+  if (et && y < 1010) { x.fillStyle = '#ecdccf'; x.fillRect(100, y - 30, 880, 2); y += 34; scrivi(et, '400 38px Gentium', '#2a1a10', 50, Math.floor((1190 - y) / 50)); }
   return new Promise(r => c.toBlob(r, 'image/png'));
 }
 async function condividi(v) {

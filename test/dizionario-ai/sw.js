@@ -1,6 +1,6 @@
 // Memoria offline. Cambia VERSION a ogni modifica, così le copie installate si aggiornano.
 const APP = 'dizionario-ai';
-const VERSION = APP + '-v4';
+const VERSION = APP + '-v5';
 const DATI_CACHE = APP + '-dati';   // file di dati: hanno un codice nel nome, si scaricano una volta sola (app.js)
 const FILES = [
   './',

@@ -457,7 +457,7 @@ APPS = [
     ('cas-89', '#64748b', g_cas89),
     ('dog-bone-lab', '#f2b705', g_dogbone),
     ('full-steam', '#7f9a8c', g_fullsteam),
-    ('dizionario-ai', '#3f82b3', g_dizionario),
+    ('dizionario-ai', '#f07818', g_dizionario),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
