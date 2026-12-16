@@ -155,6 +155,7 @@ function contenuto(v) {
   const coppie = L => L.map(x => `<p>${/^\d+$/.test(x[0]) ? `<span class="n">${x[0]}</span>` : x[0] ? `<span class="tag">${tip(x[0])}</span> ` : ''}${x[1].map(parolaLink).join(', ')}</p>`).join('');
   return `${gruppi.map(g => `${rinvio && !tot ? '' : `<p class="cat">${tip(g[0])}</p>`}${g[1].length ? `<ol class="sensi ${tot > 1 ? '' : 'solo'}">${g[1].map(senso).join('')}</ol>` : ''}`).join('')}
     ${tot ? '' : rinvio ? `<p class="sensi" style="margin-top:10px;font:400 19px/1.5 var(--testo)">Vedi ${parolaLink(rinvio[1])}</p>` : `<p class="sensi tenue" style="margin-top:10px">Definizione non disponibile.${sin.length ? ' Dai sinonimi qui sotto si ricava il significato.' : ''}</p>`}
+    <div class="dopoDef"></div>
     ${modi?.length ? `<section class="sez"><h2>Modi di dire</h2><ul class="modi">${modi.map(m => `<li><b>${tip(m[0])}</b>, ${tip(m[1])}</li>`).join('')}</ul></section>` : ''}
     ${et.length && !(rinvio && !tot) ? `<section class="sez"><h2>Storia della parola</h2>${(ai ? [et] : et).map(e => `<p>${tip(e)}</p>`).join('')}${sec ? `<p class="tenue">Prima attestazione: ${esc(sec)}</p>` : ''}</section>` : ''}
     ${sin.length || con.length ? `<section class="sez sc">${sin.length ? `<h2>Sinonimi</h2>${coppie(sin)}` : ''}${con.length ? `<h2 class="${sin.length ? 'mt' : ''}">Contrari</h2>${coppie(con)}` : ''}</section>` : ''}
@@ -180,7 +181,6 @@ async function paginaVoce(w, scossa) {
     <h1 aria-label="${esc(lem)}">${scossa ? lettere : esc(lem)}</h1>
     <p class="riga1">${sill ? `<b>[${esc(sill)}]</b> ` : ''}${ipa ? `<span class="tenue">/${esc(ipa)}/</span> ` : ''}</p><p class="riga1 tenue" id="plur" hidden></p>
     <div class="azioni"><button id="salva" aria-pressed="false"></button><button id="condividi">Condividi ↗</button></div>
-    ${scelte.length > 1 ? `<fieldset class="gruppo fonti"><legend>Fonte</legend><div class="fila">${scelte.map(f => `<label><input type="radio" name="fonte" value="${f}" ${f === mia ? 'checked' : ''}>${SCELTE[f]}</label>`).join('')}</div></fieldset>` : ''}
     <div id="corpo"></div>
     <section class="sez" id="flex" hidden><details><summary></summary><div class="coniuga"></div></details></section>
     <div class="sez nota" id="nota"></div>
@@ -189,18 +189,23 @@ async function paginaVoce(w, scossa) {
   vista.scrollTop = 0;
   const bs = $('#salva'), agg = () => { const s = store.get('salvate', []).includes(lem); bs.textContent = s ? 'Salvata ✓' : 'Salva'; bs.className = s ? 'si' : ''; bs.setAttribute('aria-pressed', s); };
   agg(); bs.onclick = () => { const s = store.get('salvate', []); store.set('salvate', s.includes(lem) ? s.filter(x => x !== lem) : [lem, ...s]); agg(); };
-  let cv = v;
+  let cv = v; const selettore = document.createElement('div'); selettore.innerHTML = scelte.length > 1 ? `<fieldset class="gruppo fonti"><legend>Fonte</legend><div class="fila">${scelte.map(f => `<label><input type="radio" name="fonte" value="${f}" ${f === mia ? 'checked' : ''}>${SCELTE[f]}</label>`).join('')}</div></fieldset>` : '';
   const disegna = () => {
     const tutte = mia === 't', mostrate = tutte ? scelte.filter(f => f !== 't' && f !== 'u') : [mia]; cv = tutte ? v : aperte?.[mia] || v;
     const di = f => f === 'a' || f === 'u' ? v : aperte[f], sola = FL[i] & 1 && scelte.length < 2;
     $('#corpo').innerHTML = tutte ? `<div class="confronto">${mostrate.map(f => `<section><h2>${SCELTE[f]}</h2>${contenuto(di(f))}</section>`).join('')}</div>` : contenuto(di(mia));
+    // il selettore sta subito dopo le definizioni; nel confronto, in fondo
+    const posto = !tutte && $('#corpo .dopoDef'); posto ? posto.append(selettore) : $('#corpo').append(selettore);
     $('#nota').innerHTML = mostrate.map(f => `<p>${notaFonte(di(f), f)}${sola ? ' Le fonti aperte non hanno questa voce.' : ''}</p>`).join('');
     $('.voce').classList.toggle('larga', tutte); figura = immagine(cv).catch(() => null);
   };
   disegna(); $('#condividi').onclick = () => condividi(cv);
-  for (const r of document.querySelectorAll('input[name=fonte]')) r.onchange = async () => {
-    try { if (r.value !== prima) await carica(); } catch { document.querySelector(`input[name=fonte][value=${mia}]`).checked = true; return avviso('Le altre fonti non sono ancora salvate. Collegati a internet.'); }
-    if (io !== nric || !r.checked) return; mia = fonteScelta = r.value; disegna();
+  for (const r of selettore.querySelectorAll('input')) r.onchange = async () => {
+    try { if (r.value !== prima) await carica(); } catch { selettore.querySelector(`[value=${mia}]`).checked = true; return avviso('Le altre fonti non sono ancora salvate. Collegati a internet.'); }
+    if (io !== nric || !r.checked) return;
+    const y = selettore.getBoundingClientRect().top, salta = 't' === mia || 't' === r.value; mia = fonteScelta = r.value; disegna(); r.focus({ preventScroll: true });
+    // il selettore resta sotto il dito; entrando o uscendo dal confronto si torna all'inizio delle definizioni
+    vista.scrollTop += salta ? $('#corpo').getBoundingClientRect().top - vista.getBoundingClientRect().top - 12 : selettore.getBoundingClientRect().top - y;
   };
   $('#corpo').onclick = toccaParola;
   store.set('recenti', [lem, ...store.get('recenti', []).filter(x => x !== lem)].slice(0, 30));
