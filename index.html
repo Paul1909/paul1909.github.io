@@ -119,6 +119,8 @@
   .card h3 { font-size: 20px; margin-bottom: 6px; }
   .card p { color: var(--muted); font-size: 15px; flex: 1; }
   .meta { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; font-size: 13px; color: var(--muted); }
+  .credit { display: block; margin-top: 8px; font-size: 13px; }
+  .credit a { position: relative; z-index: 1; display: inline-block; padding: 6px 0; margin: -6px 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
   .tags { display: flex; gap: 6px; flex-wrap: wrap; }
   .tag { border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; }
   .play { color: var(--accent, var(--cyan)); font-weight: 600; white-space: nowrap; }
@@ -328,6 +330,8 @@
    - desc_it:  the Italian description (shown when the page is in
             Italian). title_it: only if the name changes in Italian.
             Either one missing = the English text is shown instead.
+   - credit: { name, by, url } = the project it is based on, shown as
+            a small line with a link under the description
    - tags:  written in English; the Italian words come from TAG_IT
             further down (add a line there for a brand-new tag)
    =========================================================== */
@@ -338,6 +342,7 @@ const GAMES = [
     desc: "An endless bullet train ride through golden countryside.",
     desc_it: "Un viaggio senza fine in Shinkansen tra campagne dorate.",
     url: "./golden-shinkansen/",
+    credit: { name: "The Golden Line", by: "StarKnightt", url: "https://github.com/StarKnightt/golden-line" },
     added: "2026-12-16",
     tags: ["3D", "relax", "offline"],
     color: "#e8912a"
@@ -781,7 +786,7 @@ const UI = {
     latest: "Latest", liked: "Most liked", clicked: "Most clicked", az: "A–Z",
     log: "Growth log", footer: "Built by Paolo · hosted on GitHub Pages",
     play: "Play ▶", soon: "Coming soon", badgeNew: "NEW", badgeSoon: "SOON",
-    views: "views", share: "Share", like: "Like", shareTip: "Share with a friend",
+    views: "views", share: "Share", like: "Like", shareTip: "Share with a friend", basedOn: "Based on", by: "by",
     shareText: t => `Try ${t} on Paolo's Arcade 🕹️`, shareSplit: t => `${t} on Paolo's Arcade 🕹️`,
     copied: "Link copied, paste it to a friend",
     noCounts: "Counts aren't available right now, so this is still the latest first.",
@@ -800,7 +805,7 @@ const UI = {
     latest: "Recenti", liked: "Più amati", clicked: "Più cliccati", az: "A–Z",
     log: "Diario di bordo", footer: "Fatto da Paolo · ospitato su GitHub Pages",
     play: "Gioca ▶", soon: "In arrivo", badgeNew: "NUOVO", badgeSoon: "PRESTO",
-    views: "visualizzazioni", share: "Condividi", like: "Mi piace:", shareTip: "Condividi con un amico",
+    views: "visualizzazioni", share: "Condividi", like: "Mi piace:", shareTip: "Condividi con un amico", basedOn: "Basato su", by: "di",
     shareText: t => `Prova ${t} su Paolo's Arcade 🕹️`, shareSplit: t => `${t} su Paolo's Arcade 🕹️`,
     copied: "Link copiato, incollalo a un amico",
     noCounts: "I conteggi non sono disponibili al momento, quindi restano prima i più recenti.",
@@ -958,7 +963,7 @@ const card = g => g.split ? splitCard(g) : `
     ${g.soon ? `<span class="badge" style="background:#9a92c4">${L().badgeSoon}</span>` : isNew(g) ? `<span class="badge">${L().badgeNew}</span>` : ""}
     ${iconBox(g)}
     <div class="card-head"><h3>${g.soon ? esc(T(g, "title")) : `<a class="stretch" href="${esc(g.url)}">${esc(T(g, "title"))}</a>`}</h3>${g.soon ? "" : plays([g])}</div>
-    <p>${esc(T(g, "desc"))}</p>
+    <p>${esc(T(g, "desc"))}${g.credit ? `<span class="credit">${L().basedOn} <a href="${esc(g.credit.url)}" target="_blank" rel="noopener">${esc(g.credit.name)}</a> ${L().by} ${esc(g.credit.by)}</span>` : ""}</p>
     ${g.inside ? `<div class="inside">${g.inside.map(h => `<a href="${esc(h.url)}" title="${esc(T(h, "title"))}">${iconImg(h, "mini")}</a>`).join("")}</div>` : ""}
     <div class="meta">
       ${tagsHtml(g)}
