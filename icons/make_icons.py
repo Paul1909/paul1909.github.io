@@ -430,6 +430,16 @@ def g_dizionario(k, a):
     waves = (f'<path d="M112 206Q92 256 112 306M400 206Q420 256 400 306" stroke="{k}" stroke-width="20" fill="none"/>')
     return f'<g transform="rotate(10 256 256)">{book}</g>{waves}'
 
+def g_shinkansen(k, a):
+    # bullet train nose running out of a low sun
+    body = 'M76 218H252C330 218 388 262 428 306Q440 322 418 326H76Z'
+    wins = ''.join(f'<rect x="{x}" y="244" width="30" height="26" rx="8" fill="{a}"/>' for x in (100, 146, 192))
+    return (f'<circle cx="262" cy="222" r="112" {T(k,.24)}/>'
+            f'<path d="{body}" fill="{k}" {S(k,10)}/>' + wins +
+            f'<path d="M262 244H276C306 246 326 258 342 272H262Q250 272 250 260V256Q250 244 262 244Z" fill="{a}"/>'
+            f'<path d="M76 296H388" {S(a,15)} fill="none" stroke-linecap="butt"/>'
+            f'<path d="M96 368H416M150 402H362" {S(k,18)}/>')
+
 APPS = [
     ('game-of-life', '#ff7a59', g_life),
     ('glowbox', '#f07a1a', g_glowbox),
@@ -458,6 +468,7 @@ APPS = [
     ('dog-bone-lab', '#f2b705', g_dogbone),
     ('full-steam', '#7f9a8c', g_fullsteam),
     ('dizionario-ai', '#3f82b3', g_dizionario),
+    ('golden-shinkansen', '#e8912a', g_shinkansen),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
