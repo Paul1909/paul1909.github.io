@@ -2,7 +2,7 @@
 // its traffic runs over WebSockets and an uncached request to M-Lab, which this file doesn't intercept.
 // Change VERSION whenever any file changes, so installed copies update.
 const APP = 'full-steam';
-const VERSION = APP + '-v2';
+const VERSION = APP + '-v3';
 const FILES = [
   './',
   './index.html',
@@ -12,10 +12,8 @@ const FILES = [
   './speed.js',
   './ndt7-download-worker.js',
   './ndt7-upload-worker.js',
-  './fonts/barlow-condensed-600.woff2',
-  './fonts/barlow-semi-condensed-600.woff2',
-  './fonts/courier-prime-400.woff2',
-  './fonts/courier-prime-700.woff2',
+  './fonts/mansalva.woff2',
+  './fonts/scribe-signs.woff2',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',

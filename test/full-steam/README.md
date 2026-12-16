@@ -1,8 +1,11 @@
-# Line Pressure
+# Nilometer
 
-(First version: "Full Steam"; the folder keeps that name.)
+(Earlier versions: "Full Steam", "Line Pressure"; the folder keeps the first name.)
 
-A real internet speed test on vintage tyre gauges with flip-card counters, for Paolo's Arcade: download, upload and ping.
+A real internet speed test, drawn with a reed pen on papyrus, for Paolo's Arcade: download, upload and ping. A nilometer was the gauge the Egyptians used to read the level of the Nile.
+
+- Boat = travel downstream (download), ship under sail = travel upstream (upload), legs going out and coming back = ping.
+- The red signs are Egyptian numerals: stroke 1, hobble 10, coil of rope 100, lotus 1000. Under each pointer they repeat the reading, rounded to a whole number; zero is the sign nefer, as in account books.
 
 ## How it measures
 
@@ -11,8 +14,7 @@ GitHub Pages only delivers the page. The test traffic runs straight between the 
 - **Download**: average over the run, counted by the phone.
 - **Upload**: average over the run, counted by the server.
 - **Ping**: lowest TCP round trip the server saw. "Ping while downloading" is the median round trip during the download.
-- The red inner scale on the big gauge shows the same speed in megabytes per second (8 megabits = 1 megabyte).
-- The needles and flip cards show the average so far. The paper strip shows the speed at each moment.
+- The pointers and numbers show the average so far. The paper strip shows the speed at each moment.
 
 It uses a single connection, so on very fast lines (about 1 Gbps and up) it can read lower than tests that open many connections at once. A browser or a weak phone can also be the limit there.
 
@@ -32,9 +34,9 @@ M-Lab's rules: at most 40 tests a day per connection, consent before testing, a 
 |---|---|
 | `speed.js` | finds a server, runs the test, reads the numbers |
 | `ndt7-download-worker.js`, `ndt7-upload-worker.js` | M-Lab's own code, unmodified, from `@m-lab/ndt7` 0.1.5 (Apache 2.0) |
-| `gauges.js` | draws gauges, flip cards, hoses, panel and the chart strip |
+| `gauges.js` | draws the papyrus, dials, numbers and chart |
 | `app.js`, `style.css`, `index.html` | layout, logbook, data notice, sharing |
-| `fonts/` | Barlow and Courier Prime (OFL), subset |
+| `fonts/` | Mansalva, and Scribe Signs made from Noto Sans Egyptian Hieroglyphs (OFL), subset |
 | `sw.js` | caches the app itself, never the test (bump `VERSION` on every change) |
 
 ## Install on a phone

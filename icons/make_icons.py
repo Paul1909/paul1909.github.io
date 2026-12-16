@@ -411,15 +411,15 @@ def g_cas89(k, a):
             f'<path d="M210 196H302" {S(a,6)} stroke-opacity=".55"/>' + keys)
 
 def g_fullsteam(k, a):
-    # tyre pressure gauge standing on a flip-card counter
+    # papyrus scroll with a hand-drawn dial and water below
     import math as m
-    t = lambda r, d: (256 + r * m.cos(m.radians(d)), 222 + r * m.sin(m.radians(d)))
-    ticks = ''.join('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" %s/>' % (*t(116, d), *t(90, d), S(k, 16)) for d in (160, 197, 233, 270, 307, 343, 380))
-    nx, ny = t(98, 325); bx, by = t(-38, 325)
-    cards = ''.join(f'<rect x="{x}" y="352" width="60" height="78" rx="9" fill="{a}"/>' for x in (151, 226, 301))
-    return (f'<circle cx="256" cy="222" r="154" {T(k)} {S(k,30)}/>' + ticks +
-            f'<line x1="{bx:.1f}" y1="{by:.1f}" x2="{nx:.1f}" y2="{ny:.1f}" {S(k,22)}/><circle cx="256" cy="222" r="26" fill="{k}"/>'
-            f'<rect x="128" y="328" width="256" height="126" rx="22" fill="{k}"/>' + cards + f'<line x1="140" y1="391" x2="372" y2="391" {S(k,9)}/>')
+    t = lambda r, d: (256 + r * m.cos(m.radians(d)), 272 + r * m.sin(m.radians(d)))
+    ticks = ''.join('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" %s/>' % (*t(100, d), *t(80, d), S(a, 15)) for d in (180, 216, 252, 288, 324, 360))
+    nx, ny = t(74, 306)
+    return (f'<rect x="124" y="90" width="264" height="304" fill="{k}"/><rect x="94" y="62" width="324" height="56" rx="28" fill="{k}"/><rect x="94" y="366" width="324" height="56" rx="28" fill="{k}"/>'
+            f'<path d="M126 90H386M126 394H386" {S(a,9)}/>' + ticks +
+            f'<line x1="256" y1="272" x2="{nx:.1f}" y2="{ny:.1f}" {S(a,18)}/><circle cx="256" cy="272" r="22" fill="{a}"/>'
+            f'<path d="M160 334l24 -16 24 16 24 -16 24 16 24 -16 24 16 24 -16 24 16" fill="none" {S(a,12)}/>')
 
 def g_dizionario(k, a):
     """Dictionary with a letter A on the cover, shaking (shake for a word)."""
@@ -466,7 +466,7 @@ APPS = [
     ('iron-carbon', '#e0582c', g_ironcarbon),
     ('cas-89', '#64748b', g_cas89),
     ('dog-bone-lab', '#f2b705', g_dogbone),
-    ('full-steam', '#7f9a8c', g_fullsteam),
+    ('full-steam', '#a8552f', g_fullsteam),
     ('dizionario-ai', '#3f82b3', g_dizionario),
     ('golden-shinkansen', '#e8912a', g_shinkansen),
 ]

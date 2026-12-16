@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#75867c">
-<meta name="description" content="A real internet speed test on vintage tyre gauges: download, upload and ping, measured against M-Lab's servers.">
+<meta name="theme-color" content="#24170c">
+<meta name="description" content="A real internet speed test handwritten on papyrus: download, upload and ping, measured against M-Lab's servers.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Line Pressure">
-<title>Line Pressure: internet speed test</title>
+<meta name="apple-mobile-web-app-title" content="Nilometer">
+<title>Nilometer: internet speed test</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -22,23 +22,23 @@
 <div id="boot" hidden>Couldn’t load the app. Check your connection. <button onclick="location.reload()">Retry</button></div>
 <main>
   <header>
-    <h1><span>Line Pressure</span><small>Internet speed test</small></h1>
-    <button class="tag" id="share">Share ↗</button>
+    <h1><i class="sign" aria-hidden="true">&#x13080;</i><span>Nilometer</span><small>Internet speed test</small></h1>
+    <button class="tag" id="share">Share</button>
   </header>
   <div id="stage"><canvas id="engine" role="img" aria-label="Three gauges: download, upload and ping. Nothing measured yet."></canvas></div>
   <p id="say" role="status" aria-live="polite"><b>Ready when you are.</b><span></span></p>
-  <button id="go"><i class="lamp" aria-hidden="true"></i><span>Start the test</span></button>
+  <button id="go"><span>Start the test</span></button>
   <footer><button class="link" id="openLog">Logbook</button><button class="link" id="openData">Your data</button></footer>
 </main>
 
 <dialog id="data" aria-labelledby="dataT">
   <h2 id="dataT">Before the first test</h2>
-  <p><b>Every result is published, with your IP address.</b> The test runs against servers of Measurement Lab (M-Lab), an open research project. It puts each result in a public dataset that anyone can search: your public IP address, the date and time, the speeds and connection details such as the browser type. Results can’t be left out of it.</p>
-  <p><b>It uses a lot of data.</b> About <i class="num">10</i> seconds at full speed in each direction: roughly <i class="num">250</i> MB in total on a <i class="num">100</i> Mbps line, <i class="num">2.5</i> GB on a <i class="num">1</i> Gbps line. Mind that on a mobile plan.</p>
-  <p>M-Lab allows <i class="num">40</i> tests a day from one connection.</p>
+  <p><b>Every result is published, with your IP address.</b> The test runs against servers of Measurement Lab (M-Lab), an open research project. It puts each result in a public dataset that anyone can search: your public IP address, the date and time, the speeds and connection details such as the browser type. Results can’t be left out of it, and M-Lab keeps them indefinitely.</p>
+  <p><b>It uses a lot of data.</b> About <span class="num">10</span> seconds at full speed in each direction: roughly <span class="num">250</span> MB in total on a <span class="num">100</span> Mbps line, <span class="num">2.5</span> GB on a <span class="num">1</span> Gbps line. Mind that on a mobile plan.</p>
+  <p>M-Lab allows <span class="num">40</span> tests a day from one connection.</p>
   <details><summary>The details</summary>
     <p>The figures go straight from your device to M-Lab. This app has no server and gets no copy. M-Lab decides how the data is used and kept: read its <a href="https://www.measurementlab.net/privacy/" target="_blank" rel="noopener">privacy policy</a>. To ask about your data or your rights under the GDPR, such as access or erasure, write to <a href="mailto:privacy@measurementlab.net">privacy@measurementlab.net</a>.</p>
-    <p>The test runs only if you agree here, and you can withdraw that at any time under “Your data”. That stops new tests. It doesn’t remove results already published.</p>
+    <p>The test runs only if you agree here, and you can withdraw that at any time under “Your data”. That stops new tests. It doesn’t remove results already published. On request, M-Lab makes a result anonymous if you can prove that the IP address was yours at the time, for example with a confirmation from your internet provider.</p>
     <p>The logbook stays on this device. Visits to this page are counted with <a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener">GoatCounter</a>. The app is one of <a href="https://paul1909.github.io/">Paolo’s Arcade</a>; questions about it go to its <a href="https://github.com/Paul1909/paul1909.github.io/issues" target="_blank" rel="noopener">GitHub page</a>.</p>
   </details>
   <div class="row"><button class="key" id="agree">I agree, start the test</button><button class="plain" id="notNow">Not now</button></div>
