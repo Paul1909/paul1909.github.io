@@ -370,12 +370,36 @@ async function condividi(v) {
   const url = v ? casa + '#/v/' + encodeURIComponent(v[0]) : casa;
   const d = v && v[3].flatMap(g => g[1])[0], text = v ? `${v[0]}${d ? ': ' + d[1] : ''}\n${url}` : `Dizionario AI della Lingua Italiana, funziona anche senza internet: ${url}`;
   const blob = v && figura ? await figura : null, file = blob && new File([blob], 'dizionario-' + (norma(v[0]) || 'voce') + '.png', { type: 'image/png' });
+  // Sul telefono la finestra di condivisione del sistema; al computer un pannello nostro,
+  // perché quella di Windows e macOS perde il testo e spesso non sa a chi dare l'immagine.
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) return pannello(file, text, v ? v[0] : 'Dizionario AI', url);
   try {
     if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text });
     if (navigator.share) return await navigator.share({ title: 'Dizionario AI della Lingua Italiana', text: v ? v[0] : '', url });
   } catch (e) { if (e?.name === 'AbortError') return; }
-  if (file) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
-  try { await navigator.clipboard.writeText(text); avviso('Testo e link copiati'); } catch { avviso(url); }
+  pannello(file, text, v ? v[0] : 'Dizionario AI', url);
+}
+function pannello(file, text, titolo, url) {
+  $('#pannello')?.close();
+  const src = file && URL.createObjectURL(file), d = document.createElement('dialog'); d.id = 'pannello'; d.setAttribute('aria-labelledby', 'pTit');
+  d.innerHTML = `<div class="testa"><h2 id="pTit">Condividi «${esc(titolo)}»</h2><button type="button" data-a="chiudi" aria-label="Chiudi">×</button></div>
+  ${src ? `<img src="${src}" alt="Immagine della voce ${esc(titolo)}">` : ''}
+  <textarea readonly rows="3" aria-label="Testo da condividere">${esc(text)}</textarea>
+  <div class="tasti">${src ? '<button type="button" class="btn" data-a="img">Copia immagine</button>' : ''}<button type="button" class="btn ${src ? 'chiaro' : ''}" data-a="txt">Copia testo e link</button>${src ? '<button type="button" class="btn chiaro" data-a="salva">Scarica immagine</button>' : ''}${navigator.share ? '<button type="button" class="btn chiaro" data-a="altro">Altro…</button>' : ''}</div>
+  <p class="tenue piccolo" role="status">${src ? 'Copia l’immagine e incollala (Ctrl+V, su Mac ⌘V) in WhatsApp, Teams o in una mail. Poi fai lo stesso con il testo e il link.' : 'Copia il testo e incollalo in una chat o in una mail.'}</p>`;
+  const dillo = t => d.querySelector('[role=status]').textContent = t;
+  const scarica = () => { const a = document.createElement('a'); a.href = src; a.download = file.name; document.body.append(a); a.click(); a.remove(); };
+  d.onclose = () => { d.remove(); if (src) setTimeout(() => URL.revokeObjectURL(src), 5000); };
+  d.onclick = async e => {
+    if (e.target === d) return d.close();
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    if (a === 'chiudi') d.close();
+    else if (a === 'img') { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': file })]); dillo('Immagine copiata. Ora incollala nella chat.'); } catch { scarica(); dillo('Qui non si può copiare l’immagine, quindi l’ho scaricata.'); } }
+    else if (a === 'txt') { try { await navigator.clipboard.writeText(text); dillo('Testo e link copiati.'); } catch { d.querySelector('textarea').select(); dillo('Testo selezionato: premi Ctrl+C per copiarlo.'); } }
+    else if (a === 'salva') { scarica(); dillo('Immagine scaricata.'); }
+    else if (a === 'altro') { try { await navigator.share(file && navigator.canShare?.({ files: [file] }) ? { files: [file], text } : { title: titolo, text, url }); } catch {} }
+  };
+  document.body.append(d); d.showModal(); d.querySelector('.tasti button').focus();
 }
 let ta; function avviso(t) { const a = $('#avviso'); a.textContent = t; a.classList.add('su'); clearTimeout(ta); ta = setTimeout(() => a.classList.remove('su'), 2600); }
 
