@@ -406,14 +406,30 @@ async function immagine(v) {
   let corpo = 130; do { x.font = `600 ${corpo}px Bodoni`; corpo -= 6; } while (x.measureText(v[0]).width > 880 && corpo > 40);
   x.fillStyle = C.voce; x.fillText(v[0], 100, 310);
   let y = 392; const testoT = s => s.replace(/(^|[\s(])'(?=\S)/g, '$1‘').replace(/'/g, '’');
-  const scrivi = (s, font, col, alt, max) => { x.font = font; x.fillStyle = col; let r = '', n = 0; const P = testoT(s).split(' ');
-    for (let i = 0; i < P.length; i++) { const t = r ? r + ' ' + P[i] : P[i]; if (x.measureText(t).width > 880) { if (++n === max) { while (x.measureText(r + '…').width > 880) r = r.replace(/\s?\S+$/, ''); x.fillText(r.replace(/[,;:.]$/, '') + '…', 100, y); y += alt; return; } x.fillText(r, 100, y); y += alt; r = P[i]; } else r = t; }
-    if (r) { x.fillText(r, 100, y); y += alt; } };
-  scrivi((v[1] ? '[' + v[1] + '] ' : '') + (v[3][0]?.[0] || ''), 'italic 400 40px Gentium', C.tenue, 78, 1);
-  const s = v[3].flatMap(g => g[1]).slice(0, 2);
-  s.forEach((d, i) => { scrivi((s.length > 1 ? (i + 1) + '  ' : '') + d[1], '400 44px Gentium', C.inchiostro, 58, 4); if (d[2][0]) scrivi(d[2].slice(0, 2).join('; '), 'italic 400 40px Gentium', C.esempio, 54, 2); y += 18; });
+  const righe = (s, font) => { x.font = font; const R = []; let r = ''; for (const p of testoT(s).split(' ')) { const t = r ? r + ' ' + p : p; if (r && x.measureText(t).width > 880) { R.push(r); r = p; } else r = t; } if (r) R.push(r); return R; };
+  const G = v[3].filter(g => g[1].length), tot = G.reduce((n, g) => n + g[1].length, 0);
+  x.font = 'italic 400 40px Gentium'; x.fillStyle = C.tenue; x.fillText((v[1] ? '[' + v[1] + '] ' : '') + (v[3][0]?.[0] || ''), 100, y, 880); y += 78;
   const et = Array.isArray(v[4]) ? v[4][0] : v[4];
-  if (et && y < 1010) { x.fillStyle = C.riga; x.fillRect(100, y - 30, 880, 2); y += 34; scrivi(et, '400 38px Gentium', C.inchiostro, 50, Math.floor((1190 - y) / 50)); }
+  // Le definizioni non si tagliano mai: se non ci stanno si riduce il carattere, poi si tolgono esempi, storia e ultimi significati.
+  const componi = (n, es, k, et) => {
+    const O = []; let h = y, i = 0;
+    const metti = (s, st, col, px, alt) => { const f = `${st}400 ${Math.round(px * k)}px Gentium`; for (const r of righe(s, f)) { O.push([r, f, col, h]); h += alt * k; } };
+    G.forEach((g, gi) => g[1].forEach((d, di) => { if (++i > n) return;
+      if (gi && !di) metti(g[0], 'italic ', C.tenue, 40, 60);
+      metti((tot > 1 ? i + '  ' : '') + d[1], '', C.inchiostro, 44, 58); if (es && d[2][0]) metti(d[2].slice(0, es).join('; '), 'italic ', C.esempio, 40, 54); h += 18 * k; }));
+    if (n < tot) metti(tot - n === 1 ? 'e un altro significato' : `e altri ${tot - n} significati`, 'italic ', C.tenue, 38, 54);
+    if (et) { O.push([null, '', C.riga, h - 30 * k]); h += 34 * k; metti(et, '', C.inchiostro, 38, 50); }
+    return h - 40 * k <= 1190 && O;
+  };
+  const prove = function* () {
+    if (et) for (const es of [2, 1]) for (const k of [1, .9, .8]) yield [tot, es, k, et];
+    for (const es of [2, 1, 0]) for (const k of [1, .9, .8, .7]) yield [tot, es, k];
+    for (let n = tot - 1; n > 0; n--) for (const es of [1, 0]) for (const k of [1, .9, .8]) yield [n, es, k];
+    for (let k = .7; k > .2; k -= .05) yield [Math.min(1, tot), 0, k];
+  };
+  let reso = false; for (const p of prove()) { const O = componi(...p); if (!O) continue;
+    for (const [r, f, col, h] of O) { x.fillStyle = col; if (r === null) x.fillRect(100, h, 880, 2); else { x.font = f; x.fillText(r, 100, h); } } reso = true; break; }
+  if (tot && !reso) console.error('immagine: non ci sta', v[0]);
   return new Promise(r => c.toBlob(r, 'image/png'));
 }
 async function condividi(v) {
