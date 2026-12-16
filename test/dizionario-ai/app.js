@@ -128,10 +128,10 @@ function distanza(a, b, max) {
 function simili(n) { const r = []; for (let i = 0; i < N.length; i++) { const d = distanza(n, N[i], 2); if (d < 3) r.push([d + (N[i][0] !== n[0]) * .5 - (FL[i] & 1) * .2, i]); } return r.sort((a, b) => a[0] - b[0]).slice(0, 8).map(x => x[1]); }
 
 /* ---------- voce ---------- */
-const FONTI = { w: 'Wikizionario', i: 'ItalWordNet', m: 'MultiWordNet', a: 'voce redatta dall’AI', b: 'definizione breve scritta dall’AI', r: 'definizione ricavata dalla formazione della parola' };
+const FONTI = { w: 'Wikizionario', i: 'ItalWordNet', m: 'MultiWordNet', a: 'voce redatta dall’AI', b: 'definizione breve scritta dall’AI', r: 'definizione ricavata dalla formazione della parola', s: 'definizione ricavata dai sinonimi o dal nome scientifico' };
 const PERS = ['io', 'tu', 'lui, lei', 'noi', 'voi', 'loro'];
 const TEMPI = { ip: 'Indicativo presente', ii: 'Indicativo imperfetto', ir: 'Passato remoto', if: 'Indicativo futuro', cp: 'Congiuntivo presente', ci: 'Congiuntivo imperfetto', dp: 'Condizionale presente', im: 'Imperativo' };
-const ALTRE = { ge: 'gerundio', pr: 'participio presente', prp: 'participio presente plurale', pp: 'participio passato', ppf: 'participio passato femminile', ppp: 'participio passato plurale', ppfp: 'participio passato femminile plurale', p: 'plurale', f: 'femminile', fp: 'femminile plurale' };
+const ALTRE = { en: 'con pronome unito', ge: 'gerundio', pr: 'participio presente', prp: 'participio presente plurale', pp: 'participio passato', ppf: 'participio passato femminile', ppp: 'participio passato plurale', ppfp: 'participio passato femminile plurale', p: 'plurale', f: 'femminile', fp: 'femminile plurale' };
 const ORD = ['1ª sing.', '2ª sing.', '3ª sing.', '1ª plur.', '2ª plur.', '3ª plur.'];
 const nomeForma = c => ALTRE[c] || (TEMPI[c.slice(0, 2)] ? ORD[+c[2] - 1] + ' ' + TEMPI[c.slice(0, 2)].toLowerCase() : '');
 const parolaLink = x => { const p = x.replace(/\s*\(.*?\)/g, '').trim(), i = trova(p); return i >= 0 && W[i].toLowerCase() === p.toLowerCase() ? `<a href="${link(W[i])}">${tip(x)}</a>` : tip(x); };
@@ -143,7 +143,7 @@ async function paginaVoce(w, scossa) {
   if (io !== nric) return;
   const [lem, sill, ipa, gruppi, et, sin, con, fonti, sec, modi, fam] = v, ai = fonti === 'a';
   const rinvio = !ai && (et[0] || '').match(/^Vedi ([a-zàèéìòù]+)$/); let k = 0; const tot = gruppi.reduce((a, g) => a + g[1].length, 0);
-  const senso = s => { k++; const mista = fonti.length > 1 && s[3] && s[3] !== 'a';
+  const senso = s => { k++; const mista = fonti.length > 1 && tot > 1 && s[3] && s[3] !== 'a';
     return `<li>${tot > 1 ? `<span class="n">${k}</span>` : ''}${s[0].length ? `<span class="tag">${s[0].map(tip).join(', ')}</span> ` : ''}${tip(senzaTag(s[1]))}${s[2].length ? `: <span class="es">${s[2].map(tip).join('; ')}</span>` : ''}${mista ? ` <span class="fonte">${FONTI[s[3]]}</span>` : ''}</li>`; };
   const coppie = L => L.map(x => `<p>${ai && x[0] ? `<span class="n">${esc(x[0])}</span>` : x[0] ? `<span class="tag">${tip(x[0])}</span> ` : ''}${x[1].map(parolaLink).join(', ')}</p>`).join('');
   const salvate = store.get('salvate', []);
@@ -208,7 +208,8 @@ function paginaInfo() {
   const s = DATI.stat, p = n => Math.round(100 * n / s.lemmi) + '%';
   vista.innerHTML = `<div class="foglio info"><h2>Che cosa c’è dentro</h2>
   <p>${num(s.lemmi)} lemmi e ${num(s.definizioni)} definizioni. Il ${p(s.con_def)} dei lemmi ha almeno una definizione, il ${p(s.etim)} l’etimologia, il ${p(s.sin)} i sinonimi.</p>
-  <p>Le ${num(DATI.ricche)} voci ricche, con esempi, modi di dire e storia, sono scritte dall’AI. Coprono le 1.000 parole più usate dell’italiano. Le riconosci dal pallino <span class="ricca"></span> negli elenchi. Le altre vengono da dizionari liberi e possono essere incomplete.</p></div>
+  <p>Le ${num(DATI.ricche)} voci ricche, con esempi, modi di dire e storia, sono scritte dall’AI. Comprendono le 1.000 parole più usate dell’italiano. Le riconosci dal pallino <span class="ricca"></span> negli elenchi. Le altre vengono da dizionari liberi e possono essere incomplete.</p>
+  <p>Dove le fonti non avevano una definizione, l’AI ne ha scritte ${num(s.brevi)} brevi. Altre ${num(s.ricavate)} sono ricavate in automatico, dalla formazione della parola o dai sinonimi. In fondo a ogni voce trovi da dove viene. Restano senza definizione ${num(s.lemmi - s.con_def)} lemmi.</p></div>
   <div class="foglio info mt"><h2>Come si usa</h2><ul><li>Scrivi anche una forma coniugata o un plurale: «andai» porta ad andare.</li><li>Tocca una parola dentro una definizione per aprirla.</li><li>Scuoti il telefono, o tocca «Scuoti», per una parola a caso.</li></ul><div id="offline" class="mt"></div></div>
   <div class="foglio info mt"><h2>Limiti</h2><p>Etimologie e secoli di prima attestazione delle voci scritte dall’AI non sono stati controllati da un lessicografo. Per un uso scolastico o professionale confrontali con un dizionario a stampa.</p></div>
   ${$('#fonti').innerHTML}

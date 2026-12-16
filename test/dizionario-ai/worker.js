@@ -21,6 +21,23 @@ function prepara() {
     orfane = righe.slice(W.length + 1).filter(Boolean);
   })();
 }
+// "farlo", "dimmelo", "guardandosi" -> verbo + pronome
+const ENC = /^(.+?)(glie(?:lo|la|li|le|ne)|(?:me|te|ce|ve|se)(?:lo|la|li|le|ne)|mi|ti|si|ci|vi|lo|la|li|le|ne|gli)$/;
+const CORTI = { di: 'dire', da: 'dare', fa: 'fare', sta: 'stare', va: 'andare' };
+let indN, indF;
+function enclitici(n, q) {
+  if (!indN) { indN = new Map(); N.forEach((x, i) => { if (!indN.has(x) && !(FL[i] & 8)) indN.set(x, i); }); indF = new Map(); formaN.forEach((x, k) => { if (/^(im|ge|pp|pr)/.test(codice[k]) && !indF.has(x)) indF.set(x, deForma[k]); }); }
+  const prova = (r, p) => {
+    if (/r$/.test(r)) for (const x of [r + 'e', r + 're', r + 'si']) if (indN.has(x)) return [indN.get(x), p];
+    if (r.length > 3 && indF.has(r)) return [indF.get(r), p];
+    const c = r.slice(0, -1); if (r.length > 2 && r.at(-1) === p[0] && CORTI[c]) return [indN.get(CORTI[c]), p];
+  };
+  for (let k = n.length - 2; k >= 2 && k >= n.length - 6; k--) {
+    const r = n.slice(0, k), p = n.slice(k); if (!ENC.test('x' + p) || ENC.exec('x' + p)[1] !== 'x') continue;
+    const t = prova(r, p); if (t && t[0] !== undefined) return [[t[0], q, ['en']]];
+  }
+  return [];
+}
 const ordina = s => [...s].sort().join('');
 
 const azioni = {
@@ -30,7 +47,8 @@ const azioni = {
       const k = deForma[i] + '|' + forme[i]; if (!out.has(k)) out.set(k, [deForma[i], forme[i], []]);
       out.get(k)[2].push(codice[i]);
     }
-    return [...out.values()];
+    if (out.size) return [...out.values()];
+    return enclitici(n, q);
   },
   async flessione(i) {                   // tutte le forme di un lemma
     let a = 0, b = deForma.length; while (a < b) { const m = (a + b) >> 1; deForma[m] < i ? a = m + 1 : b = m; }
