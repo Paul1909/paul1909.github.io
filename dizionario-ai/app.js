@@ -133,12 +133,12 @@ const ORD = ['1ª sing.', '2ª sing.', '3ª sing.', '1ª plur.', '2ª plur.', '3
 const nomeForma = c => ALTRE[c] || (TEMPI[c.slice(0, 2)] ? ORD[+c[2] - 1] + ' ' + TEMPI[c.slice(0, 2)].toLowerCase() : '');
 const parolaLink = x => { const p = x.replace(/\s*\(.*?\)/g, '').trim(), i = trova(p); return i >= 0 && W[i].toLowerCase() === p.toLowerCase() ? `<a href="${link(W[i])}">${tip(x)}</a>` : tip(x); };
 
-/* Le fonti di una voce. a: AI, u: fonti aperte unite, w i m: una fonte sola, t: tutte affiancate */
-const SCELTE = { a: 'AI', u: 'Insieme', w: 'Wikizionario', i: 'ItalWordNet', m: 'MultiWordNet', t: 'Confronta' };
+/* Le fonti di una voce. a: AI, u: fonti aperte unite, w i m: una fonte sola */
+const SCELTE = { a: 'AI', u: 'Insieme', w: 'Wikizionario', i: 'ItalWordNet', m: 'MultiWordNet' };
 let fonteScelta = '';                       // resta da una voce all'altra, fino alla chiusura dell'app
 function fontiDi(i) {
   const f = ['w', 'i', 'm'].filter((_, k) => FL[i] & 16 << k), p = FL[i] & 1 ? 'a' : 'u';
-  return f.length ? [p, ...f, 't'] : [p];
+  return [p, ...f];
 }
 function separa(v, x) {                     // la voce com'è in ciascuna fonte, nello stesso formato delle altre
   const o = {}, fa = (f, g, et, sin, con) => o[f] = [v[0], v[1], v[2], g, et, sin, con, f];
@@ -161,12 +161,6 @@ function contenuto(v) {
     ${sin.length || con.length ? `<section class="sez sc">${sin.length ? `<h2>Sinonimi</h2>${coppie(sin)}` : ''}${con.length ? `<h2 class="${sin.length ? 'mt' : ''}">Contrari</h2>${coppie(con)}` : ''}</section>` : ''}
     ${fam?.length ? `<section class="sez"><h2>Della stessa famiglia</h2><p class="fam">${fam.map(parolaLink).join(', ')}</p></section>` : ''}`;
 }
-function notaFonte(v, f) {
-  if (f === 'a') return 'Fonte: voce redatta dall’AI, non ancora rivista da un lessicografo: etimologie e date vanno prese con cautela.';
-  if (f === 'w') return `Fonte: <a href="https://it.wiktionary.org/wiki/${encodeURIComponent(v[0])}" target="_blank" rel="noopener">Wikizionario</a>, versione di aprile 2024.`;
-  return `Fonte: ${[...v[7]].map(k => FONTI[k]).filter(Boolean).join(', ') || 'Wikizionario'}.`;
-}
-
 async function paginaVoce(w, scossa) {
   const i = trova(w), io = ++nric;
   if (i < 0) { vista.innerHTML = `<p class="foglio">«${esc(w)}» non è nel dizionario.</p>`; return; }
@@ -183,7 +177,7 @@ async function paginaVoce(w, scossa) {
     <div class="azioni"><button id="salva" aria-pressed="false"></button><button id="condividi">Condividi ↗</button></div>
     <div id="corpo"></div>
     <section class="sez" id="flex" hidden><details><summary></summary><div class="coniuga"></div></details></section>
-    <div class="sez nota" id="nota"></div>
+    ${scelte.length > 1 ? '' : `<p class="sez nota">Fonte: ${[...v[7]].map(f => FONTI[f]).filter(Boolean).join(', ') || 'Wikizionario'}${v[7] === 'a' ? ': etimologie e date vanno prese con cautela' : ''}.</p>`}
   </article>
   <nav class="gira" aria-label="Lemmi vicini">${i ? `<a href="${link(W[i - 1])}">‹ ${esc(W[i - 1])}</a>` : '<span></span>'}${i < W.length - 1 ? `<a href="${link(W[i + 1])}">${esc(W[i + 1])} ›</a>` : ''}</nav>`;
   vista.scrollTop = 0;
@@ -191,21 +185,17 @@ async function paginaVoce(w, scossa) {
   agg(); bs.onclick = () => { const s = store.get('salvate', []); store.set('salvate', s.includes(lem) ? s.filter(x => x !== lem) : [lem, ...s]); agg(); };
   let cv = v; const selettore = document.createElement('div'); selettore.innerHTML = scelte.length > 1 ? `<fieldset class="gruppo fonti"><legend>Fonte</legend><div class="fila">${scelte.map(f => `<label><input type="radio" name="fonte" value="${f}" ${f === mia ? 'checked' : ''}>${SCELTE[f]}</label>`).join('')}</div></fieldset>` : '';
   const disegna = () => {
-    const tutte = mia === 't', mostrate = tutte ? scelte.filter(f => f !== 't' && f !== 'u') : [mia]; cv = tutte ? v : aperte?.[mia] || v;
-    const di = f => f === 'a' || f === 'u' ? v : aperte[f], sola = FL[i] & 1 && scelte.length < 2;
-    $('#corpo').innerHTML = tutte ? `<div class="confronto">${mostrate.map(f => `<section><h2>${SCELTE[f]}</h2>${contenuto(di(f))}</section>`).join('')}</div>` : contenuto(di(mia));
-    // il selettore sta subito dopo le definizioni; nel confronto, in fondo
-    const posto = !tutte && $('#corpo .dopoDef'); posto ? posto.append(selettore) : $('#corpo').append(selettore);
-    $('#nota').innerHTML = mostrate.map(f => `<p>${notaFonte(di(f), f)}${sola ? ' Le fonti aperte non hanno questa voce.' : ''}</p>`).join('');
-    $('.voce').classList.toggle('larga', tutte); figura = immagine(cv).catch(() => null);
+    cv = mia === prima ? v : aperte[mia];
+    $('#corpo').innerHTML = contenuto(cv);
+    $('#corpo .dopoDef').append(selettore);   // subito dopo le definizioni
+    figura = immagine(cv).catch(() => null);
   };
   disegna(); $('#condividi').onclick = () => condividi(cv);
   for (const r of selettore.querySelectorAll('input')) r.onchange = async () => {
     try { if (r.value !== prima) await carica(); } catch { selettore.querySelector(`[value=${mia}]`).checked = true; return avviso('Le altre fonti non sono ancora salvate. Collegati a internet.'); }
     if (io !== nric || !r.checked) return;
-    const y = selettore.getBoundingClientRect().top, salta = 't' === mia || 't' === r.value; mia = fonteScelta = r.value; disegna(); r.focus({ preventScroll: true });
-    // il selettore resta sotto il dito; entrando o uscendo dal confronto si torna all'inizio delle definizioni
-    vista.scrollTop += salta ? $('#corpo').getBoundingClientRect().top - vista.getBoundingClientRect().top - 12 : selettore.getBoundingClientRect().top - y;
+    const y = selettore.getBoundingClientRect().top; mia = fonteScelta = r.value; disegna(); r.focus({ preventScroll: true });
+    vista.scrollTop += selettore.getBoundingClientRect().top - y;   // il selettore resta sotto il dito
   };
   $('#corpo').onclick = toccaParola;
   store.set('recenti', [lem, ...store.get('recenti', []).filter(x => x !== lem)].slice(0, 30));
@@ -247,8 +237,8 @@ function paginaInfo() {
   vista.innerHTML = `<div class="foglio info"><h2>Che cosa c’è dentro</h2>
   <p>${num(s.lemmi)} lemmi e ${num(s.definizioni)} definizioni. Il ${p(s.con_def)} dei lemmi ha almeno una definizione, il ${p(s.etim)} l’etimologia, il ${p(s.sin)} i sinonimi.</p>
   <p>Le ${num(DATI.ricche)} voci ricche, con esempi, modi di dire e storia, sono scritte dall’AI. Circa 3.000 sono fra le parole più usate dell’italiano, altre 200 sono latinismi. Le riconosci dal pallino <span class="ricca"></span> negli elenchi. Le altre vengono da dizionari liberi e possono essere incomplete.</p>
-  <p>Dove le fonti non avevano una definizione, l’AI ne ha scritte ${num(s.brevi)} brevi. Altre ${num(s.ricavate)} sono ricavate in automatico, dalla formazione della parola o dai sinonimi. In fondo a ogni voce trovi da dove viene. Restano senza definizione ${num(s.lemmi - s.con_def)} lemmi.</p></div>
-  <div class="foglio info mt"><h2>Come si usa</h2><ul><li>Scrivi anche una forma coniugata o un plurale: «andai» porta ad andare.</li><li>Tocca una parola dentro una definizione per aprirla.</li><li>Con «Fonte» passi dalla voce dell’AI a quelle di Wikizionario, ItalWordNet e MultiWordNet. «Confronta» le mostra tutte insieme. ${num(s.confronto)} voci ricche su ${num(DATI.ricche)} hanno anche una fonte aperta.</li><li>Scuoti il telefono, o tocca «Scuoti», per una parola a caso.</li><li>«Sfoglia» apre il dizionario come un libro. Sul telefono si gira pagina con il dito e si salta a una lettera dal bordo destro. Al computer si usano le frecce o la rotellina; se scrivi, il libro si apre alla parola.</li></ul><div id="offline" class="mt"></div></div>
+  <p>Dove le fonti non avevano una definizione, l’AI ne ha scritte ${num(s.brevi)} brevi. Altre ${num(s.ricavate)} sono ricavate in automatico, dalla formazione della parola o dai sinonimi. Ogni voce dice da dove viene. Restano senza definizione ${num(s.lemmi - s.con_def)} lemmi.</p></div>
+  <div class="foglio info mt"><h2>Come si usa</h2><ul><li>Scrivi anche una forma coniugata o un plurale: «andai» porta ad andare.</li><li>Tocca una parola dentro una definizione per aprirla.</li><li>Con «Fonte» passi dalla voce dell’AI a quelle di Wikizionario, ItalWordNet e MultiWordNet. ${num(s.confronto)} voci ricche su ${num(DATI.ricche)} hanno anche una fonte aperta.</li><li>Scuoti il telefono, o tocca «Scuoti», per una parola a caso.</li><li>«Sfoglia» apre il dizionario come un libro. Sul telefono si gira pagina con il dito e si salta a una lettera dal bordo destro. Al computer si usano le frecce o la rotellina; se scrivi, il libro si apre alla parola.</li></ul><div id="offline" class="mt"></div></div>
   <div class="foglio info mt"><h2>Limiti</h2><p>Etimologie e secoli di prima attestazione delle voci scritte dall’AI non sono stati controllati da un lessicografo. Per un uso scolastico o professionale confrontali con un dizionario a stampa.</p></div>
   ${$('#fonti').innerHTML}
   <div class="foglio info mt"><p><button class="btn chiaro" id="condApp">Condividi il dizionario ↗</button></p></div>`;
