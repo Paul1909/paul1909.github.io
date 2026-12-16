@@ -32,7 +32,9 @@ function trova(w) {                        // indice del lemma, o -1
   return alt;
 }
 async function voce(i) {
-  const w = W[i]; if (FL[i] & 1) return ricche.get(w);
+  return FL[i] & 1 ? ricche.get(W[i]) : rigaDati(i);
+}
+async function rigaDati(i) {
   const b = Math.floor(i / DATI.blocco);
   if (!blocchi.has(b)) { if (blocchi.size > 4) blocchi.delete(blocchi.keys().next().value); blocchi.set(b, testo(DATI.voci[b][0]).then(t => t.split('\n'))); }
   try { return JSON.parse((await blocchi.get(b))[i % DATI.blocco]); } catch (e) { blocchi.delete(b); throw e; }
@@ -131,39 +133,75 @@ const ORD = ['1ª sing.', '2ª sing.', '3ª sing.', '1ª plur.', '2ª plur.', '3
 const nomeForma = c => ALTRE[c] || (TEMPI[c.slice(0, 2)] ? ORD[+c[2] - 1] + ' ' + TEMPI[c.slice(0, 2)].toLowerCase() : '');
 const parolaLink = x => { const p = x.replace(/\s*\(.*?\)/g, '').trim(), i = trova(p); return i >= 0 && W[i].toLowerCase() === p.toLowerCase() ? `<a href="${link(W[i])}">${tip(x)}</a>` : tip(x); };
 
+/* Le fonti di una voce. a: AI, u: fonti aperte unite, w i m: una fonte sola, t: tutte affiancate */
+const SCELTE = { a: 'AI', u: 'Insieme', w: 'Wikizionario', i: 'ItalWordNet', m: 'MultiWordNet', t: 'Confronta' };
+let fonteScelta = '';                       // resta da una voce all'altra, fino alla chiusura dell'app
+function fontiDi(i) {
+  const f = ['w', 'i', 'm'].filter((_, k) => FL[i] & 16 << k), p = FL[i] & 1 ? 'a' : 'u';
+  return f.length ? [p, ...f, 't'] : [p];
+}
+function separa(v, x) {                     // la voce com'è in ciascuna fonte, nello stesso formato delle altre
+  const o = {}, fa = (f, g, et, sin, con) => o[f] = [v[0], v[1], v[2], g, et, sin, con, f];
+  if (Array.isArray(x.w)) fa('w', ...x.w);
+  else if ('w' in x) fa('w', v[3].map(g => [g[0], g[1].filter(s => !s[3])]).filter(g => g[1].length), v[4], x.w ? v[5] : [], v[6]);
+  for (const f of ['i', 'm']) if (x[f]) fa(f, x[f][0], [], x[f][1], []);
+  return o;
+}
+function contenuto(v) {
+  const [, , , gruppi, et, sin, con, fonti, sec, modi, fam] = v, ai = fonti === 'a';
+  const rinvio = !ai && (et[0] || '').match(/^Vedi ([a-zàèéìòù]+)$/); let k = 0; const tot = gruppi.reduce((a, g) => a + g[1].length, 0);
+  const senso = s => { k++; const mista = fonti.length > 1 && tot > 1 && s[3] && s[3] !== 'a';
+    return `<li>${tot > 1 ? `<span class="n">${k}</span>` : ''}${s[0].length ? `<span class="tag">${s[0].map(tip).join(', ')}</span> ` : ''}${tip(senzaTag(s[1]))}${s[2].length ? `: <span class="es">${s[2].map(tip).join('; ')}</span>` : ''}${mista ? ` <span class="fonte">${FONTI[s[3]]}</span>` : ''}</li>`; };
+  const coppie = L => L.map(x => `<p>${/^\d+$/.test(x[0]) ? `<span class="n">${x[0]}</span>` : x[0] ? `<span class="tag">${tip(x[0])}</span> ` : ''}${x[1].map(parolaLink).join(', ')}</p>`).join('');
+  return `${gruppi.map(g => `${rinvio && !tot ? '' : `<p class="cat">${tip(g[0])}</p>`}${g[1].length ? `<ol class="sensi ${tot > 1 ? '' : 'solo'}">${g[1].map(senso).join('')}</ol>` : ''}`).join('')}
+    ${tot ? '' : rinvio ? `<p class="sensi" style="margin-top:10px;font:400 19px/1.5 var(--testo)">Vedi ${parolaLink(rinvio[1])}</p>` : `<p class="sensi tenue" style="margin-top:10px">Definizione non disponibile.${sin.length ? ' Dai sinonimi qui sotto si ricava il significato.' : ''}</p>`}
+    ${modi?.length ? `<section class="sez"><h2>Modi di dire</h2><ul class="modi">${modi.map(m => `<li><b>${tip(m[0])}</b>, ${tip(m[1])}</li>`).join('')}</ul></section>` : ''}
+    ${et.length && !(rinvio && !tot) ? `<section class="sez"><h2>Storia della parola</h2>${(ai ? [et] : et).map(e => `<p>${tip(e)}</p>`).join('')}${sec ? `<p class="tenue">Prima attestazione: ${esc(sec)}</p>` : ''}</section>` : ''}
+    ${sin.length || con.length ? `<section class="sez sc">${sin.length ? `<h2>Sinonimi</h2>${coppie(sin)}` : ''}${con.length ? `<h2 class="${sin.length ? 'mt' : ''}">Contrari</h2>${coppie(con)}` : ''}</section>` : ''}
+    ${fam?.length ? `<section class="sez"><h2>Della stessa famiglia</h2><p class="fam">${fam.map(parolaLink).join(', ')}</p></section>` : ''}`;
+}
+function notaFonte(v, f) {
+  if (f === 'a') return 'Fonte: voce redatta dall’AI, non ancora rivista da un lessicografo: etimologie e date vanno prese con cautela.';
+  if (f === 'w') return `Fonte: <a href="https://it.wiktionary.org/wiki/${encodeURIComponent(v[0])}" target="_blank" rel="noopener">Wikizionario</a>, versione di aprile 2024.`;
+  return `Fonte: ${[...v[7]].map(k => FONTI[k]).filter(Boolean).join(', ') || 'Wikizionario'}.`;
+}
+
 async function paginaVoce(w, scossa) {
   const i = trova(w), io = ++nric;
   if (i < 0) { vista.innerHTML = `<p class="foglio">«${esc(w)}» non è nel dizionario.</p>`; return; }
   let v; try { v = await voce(i); } catch { if (io === nric) vista.innerHTML = '<p class="foglio">Questa pagina del dizionario non è ancora sul telefono. Collegati a internet per completare il download.</p>'; return; }
   if (io !== nric) return;
-  const [lem, sill, ipa, gruppi, et, sin, con, fonti, sec, modi, fam] = v, ai = fonti === 'a';
-  const rinvio = !ai && (et[0] || '').match(/^Vedi ([a-zàèéìòù]+)$/); let k = 0; const tot = gruppi.reduce((a, g) => a + g[1].length, 0);
-  const senso = s => { k++; const mista = fonti.length > 1 && tot > 1 && s[3] && s[3] !== 'a';
-    return `<li>${tot > 1 ? `<span class="n">${k}</span>` : ''}${s[0].length ? `<span class="tag">${s[0].map(tip).join(', ')}</span> ` : ''}${tip(senzaTag(s[1]))}${s[2].length ? `: <span class="es">${s[2].map(tip).join('; ')}</span>` : ''}${mista ? ` <span class="fonte">${FONTI[s[3]]}</span>` : ''}</li>`; };
-  const coppie = L => L.map(x => `<p>${ai && x[0] ? `<span class="n">${esc(x[0])}</span>` : x[0] ? `<span class="tag">${tip(x[0])}</span> ` : ''}${x[1].map(parolaLink).join(', ')}</p>`).join('');
-  const salvate = store.get('salvate', []);
+  const [lem, sill, ipa] = v, scelte = fontiDi(i), prima = scelte[0]; let aperte = null, mia = scelte.includes(fonteScelta) ? fonteScelta : prima;
+  const carica = async () => aperte ||= separa(v, FL[i] & 1 ? (await rigaDati(i))[1] : v[11]);
+  if (mia !== prima) { try { await carica(); } catch { mia = prima; } if (io !== nric) return; }
   const lettere = [...lem].map((c, n) => c === ' ' ? ' ' : `<i style="--n:${Math.min(n, 16)};--r:${(n * 47) % 70 - 35}deg">${esc(c)}</i>`).join('');
   vista.innerHTML = `
   <article class="voce ${scossa ? 'scossa' : ''}" lang="it">
     <h1 aria-label="${esc(lem)}">${scossa ? lettere : esc(lem)}</h1>
     <p class="riga1">${sill ? `<b>[${esc(sill)}]</b> ` : ''}${ipa ? `<span class="tenue">/${esc(ipa)}/</span> ` : ''}</p><p class="riga1 tenue" id="plur" hidden></p>
     <div class="azioni"><button id="salva" aria-pressed="false"></button><button id="condividi">Condividi ↗</button></div>
-    <div id="corpo">
-    ${gruppi.map(g => `${rinvio && !tot ? '' : `<p class="cat">${tip(g[0])}</p>`}${g[1].length ? `<ol class="sensi ${tot > 1 ? '' : 'solo'}">${g[1].map(senso).join('')}</ol>` : ''}`).join('')}
-    ${tot ? '' : rinvio ? `<p class="sensi" style="margin-top:10px;font:400 19px/1.5 var(--testo)">Vedi ${parolaLink(rinvio[1])}</p>` : `<p class="sensi tenue" style="margin-top:10px">Definizione non ancora disponibile.${sin.length ? ' Dai sinonimi qui sotto si ricava il significato.' : ''}</p>`}
-    ${modi?.length ? `<section class="sez"><h2>Modi di dire</h2><ul class="modi">${modi.map(m => `<li><b>${tip(m[0])}</b>, ${tip(m[1])}</li>`).join('')}</ul></section>` : ''}
-    ${et.length && !(rinvio && !tot) ? `<section class="sez"><h2>Storia della parola</h2>${(ai ? [et] : et).map(e => `<p>${tip(e)}</p>`).join('')}${sec ? `<p class="tenue">Prima attestazione: ${esc(sec)}</p>` : ''}</section>` : ''}
-    </div>
-    ${sin.length || con.length ? `<section class="sez sc">${sin.length ? `<h2>Sinonimi</h2>${coppie(sin)}` : ''}${con.length ? `<h2 class="${sin.length ? 'mt' : ''}">Contrari</h2>${coppie(con)}` : ''}</section>` : ''}
-    ${fam?.length ? `<section class="sez"><h2>Della stessa famiglia</h2><p class="fam">${fam.map(parolaLink).join(', ')}</p></section>` : ''}
+    ${scelte.length > 1 ? `<fieldset class="gruppo fonti"><legend>Fonte</legend><div class="fila">${scelte.map(f => `<label><input type="radio" name="fonte" value="${f}" ${f === mia ? 'checked' : ''}>${SCELTE[f]}</label>`).join('')}</div></fieldset>` : ''}
+    <div id="corpo"></div>
     <section class="sez" id="flex" hidden><details><summary></summary><div class="coniuga"></div></details></section>
-    <p class="fonte sez" style="white-space:normal;line-height:1.5">Fonte: ${[...fonti].map(f => FONTI[f]).filter(Boolean).join(', ') || 'Wikizionario'}${ai ? ', non ancora rivista da un lessicografo: etimologie e date vanno prese con cautela' : ''}.</p>
+    <div class="sez nota" id="nota"></div>
   </article>
   <nav class="gira" aria-label="Lemmi vicini">${i ? `<a href="${link(W[i - 1])}">‹ ${esc(W[i - 1])}</a>` : '<span></span>'}${i < W.length - 1 ? `<a href="${link(W[i + 1])}">${esc(W[i + 1])} ›</a>` : ''}</nav>`;
   vista.scrollTop = 0;
   const bs = $('#salva'), agg = () => { const s = store.get('salvate', []).includes(lem); bs.textContent = s ? 'Salvata ✓' : 'Salva'; bs.className = s ? 'si' : ''; bs.setAttribute('aria-pressed', s); };
   agg(); bs.onclick = () => { const s = store.get('salvate', []); store.set('salvate', s.includes(lem) ? s.filter(x => x !== lem) : [lem, ...s]); agg(); };
-  $('#condividi').onclick = () => condividi(v); figura = immagine(v).catch(() => null);
+  let cv = v;
+  const disegna = () => {
+    const tutte = mia === 't', mostrate = tutte ? scelte.filter(f => f !== 't' && f !== 'u') : [mia]; cv = tutte ? v : aperte?.[mia] || v;
+    const di = f => f === 'a' || f === 'u' ? v : aperte[f], sola = FL[i] & 1 && scelte.length < 2;
+    $('#corpo').innerHTML = tutte ? `<div class="confronto">${mostrate.map(f => `<section><h2>${SCELTE[f]}</h2>${contenuto(di(f))}</section>`).join('')}</div>` : contenuto(di(mia));
+    $('#nota').innerHTML = mostrate.map(f => `<p>${notaFonte(di(f), f)}${sola ? ' Le fonti aperte non hanno questa voce.' : ''}</p>`).join('');
+    $('.voce').classList.toggle('larga', tutte); figura = immagine(cv).catch(() => null);
+  };
+  disegna(); $('#condividi').onclick = () => condividi(cv);
+  for (const r of document.querySelectorAll('input[name=fonte]')) r.onchange = async () => {
+    try { if (r.value !== prima) await carica(); } catch { document.querySelector(`input[name=fonte][value=${mia}]`).checked = true; return avviso('Le altre fonti non sono ancora salvate. Collegati a internet.'); }
+    if (io !== nric || !r.checked) return; mia = fonteScelta = r.value; disegna();
+  };
   $('#corpo').onclick = toccaParola;
   store.set('recenti', [lem, ...store.get('recenti', []).filter(x => x !== lem)].slice(0, 30));
   chiedi('flessione', i).then(F => { if (io === nric) mostraForme(F, lem); }).catch(() => {});
@@ -205,7 +243,7 @@ function paginaInfo() {
   <p>${num(s.lemmi)} lemmi e ${num(s.definizioni)} definizioni. Il ${p(s.con_def)} dei lemmi ha almeno una definizione, il ${p(s.etim)} l’etimologia, il ${p(s.sin)} i sinonimi.</p>
   <p>Le ${num(DATI.ricche)} voci ricche, con esempi, modi di dire e storia, sono scritte dall’AI. Circa 3.000 sono fra le parole più usate dell’italiano, altre 200 sono latinismi. Le riconosci dal pallino <span class="ricca"></span> negli elenchi. Le altre vengono da dizionari liberi e possono essere incomplete.</p>
   <p>Dove le fonti non avevano una definizione, l’AI ne ha scritte ${num(s.brevi)} brevi. Altre ${num(s.ricavate)} sono ricavate in automatico, dalla formazione della parola o dai sinonimi. In fondo a ogni voce trovi da dove viene. Restano senza definizione ${num(s.lemmi - s.con_def)} lemmi.</p></div>
-  <div class="foglio info mt"><h2>Come si usa</h2><ul><li>Scrivi anche una forma coniugata o un plurale: «andai» porta ad andare.</li><li>Tocca una parola dentro una definizione per aprirla.</li><li>Scuoti il telefono, o tocca «Scuoti», per una parola a caso.</li><li>«Sfoglia» apre il dizionario come un libro. Sul telefono si gira pagina con il dito e si salta a una lettera dal bordo destro. Al computer si usano le frecce o la rotellina; se scrivi, il libro si apre alla parola.</li></ul><div id="offline" class="mt"></div></div>
+  <div class="foglio info mt"><h2>Come si usa</h2><ul><li>Scrivi anche una forma coniugata o un plurale: «andai» porta ad andare.</li><li>Tocca una parola dentro una definizione per aprirla.</li><li>Con «Fonte» passi dalla voce dell’AI a quelle di Wikizionario, ItalWordNet e MultiWordNet. «Confronta» le mostra tutte insieme. ${num(s.confronto)} voci ricche su ${num(DATI.ricche)} hanno anche una fonte aperta.</li><li>Scuoti il telefono, o tocca «Scuoti», per una parola a caso.</li><li>«Sfoglia» apre il dizionario come un libro. Sul telefono si gira pagina con il dito e si salta a una lettera dal bordo destro. Al computer si usano le frecce o la rotellina; se scrivi, il libro si apre alla parola.</li></ul><div id="offline" class="mt"></div></div>
   <div class="foglio info mt"><h2>Limiti</h2><p>Etimologie e secoli di prima attestazione delle voci scritte dall’AI non sono stati controllati da un lessicografo. Per un uso scolastico o professionale confrontali con un dizionario a stampa.</p></div>
   ${$('#fonti').innerHTML}
   <div class="foglio info mt"><p><button class="btn chiaro" id="condApp">Condividi il dizionario ↗</button></p></div>`;
@@ -363,7 +401,7 @@ async function immagine(v) {
 }
 async function condividi(v) {
   const url = v ? casa + '#/v/' + encodeURIComponent(v[0]) : casa;
-  const d = v && v[3].flatMap(g => g[1])[0], text = v ? `${v[0]}${d ? ': ' + d[1] : ''}\n${url}` : `Dizionario AI della Lingua Italiana, funziona anche senza internet: ${url}`;
+  const d = v && v[3].flatMap(g => g[1])[0], text = v ? `${v[0]}${d ? ': ' + d[1] + (/^[wim]$/.test(v[7]) ? ` (${SCELTE[v[7]]})` : '') : ''}\n${url}` : `Dizionario AI della Lingua Italiana, funziona anche senza internet: ${url}`;
   const blob = v && figura ? await figura : null, file = blob && new File([blob], 'dizionario-' + (norma(v[0]) || 'voce') + '.png', { type: 'image/png' });
   // Sul telefono la finestra di condivisione del sistema; al computer un pannello nostro,
   // perché quella di Windows e macOS perde il testo e spesso non sa a chi dare l'immagine.

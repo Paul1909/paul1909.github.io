@@ -96,7 +96,7 @@ const azioni = {
       const righe = (await testo(DATI.voci[b][0])).split('\n');
       for (let k = 0; k < righe.length; k++) {
         const i = b * DATI.blocco + k; if (re && !re.test(N[i])) continue;
-        let v = JSON.parse(righe[k]); if (v.length === 1) v = ric.get(v[0]);
+        const v = FL[i] & 1 ? ric.get(W[i]) : JSON.parse(righe[k]);
         prova(v, i);
       }
       postMessage({ id, passo: (b + 1) / DATI.voci.length });

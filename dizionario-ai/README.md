@@ -9,11 +9,13 @@ Dizionario italiano che funziona senza internet: 73.500 lemmi da fonti libere, 3
 - `worker.js`: forme flesse, cruciverba, ricerca nelle definizioni
 - `carica.js`: lettura dei dati compressi
 - `sigle.js`: targhe, simboli chimici, trucchi dei cruciverba
-- `dati.js` e `dati/`: il dizionario compresso (circa 7 MB)
+- `dati.js` e `dati/`: il dizionario compresso (circa 8 MB)
 - `sw.js`: copia offline
 
 ## Aggiornare
 Cambia i file, aumenta `VERSION` in `sw.js`, pubblica. I file in `dati/` hanno un codice nel nome: il telefono riscarica solo quelli cambiati. Le voci ricche stanno tutte in un unico file (circa 550 KB).
+
+Ogni voce conserva anche il testo delle singole fonti aperte, per il selettore "Fonte". Sta nei file `voci-*` (ultimo elemento della riga).
 
 ## Installare
 - Android: apri l'indirizzo in Chrome, menu ⋮, **Aggiungi a schermata Home**, **Installa**.
