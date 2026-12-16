@@ -1,6 +1,6 @@
 # Dizionario AI della Lingua Italiana
 
-Dizionario italiano che funziona senza internet: 73.300 lemmi da fonti libere, 1.171 voci ricche scritte dall'AI (tra cui le 1.000 parole più usate), sinonimi e contrari, coniugazioni, aiuto per i cruciverba e "scuoti la parola".
+Dizionario italiano che funziona senza internet: 73.300 lemmi da fonti libere, 2.171 voci ricche scritte dall'AI (tra cui circa 2.000 fra le parole più usate), sinonimi e contrari, coniugazioni, aiuto per i cruciverba e "scuoti la parola".
 
 ## File
 - `index.html`, `stile.css`, `app.js`: la pagina
@@ -13,7 +13,7 @@ Dizionario italiano che funziona senza internet: 73.300 lemmi da fonti libere, 1
 - `sw.js`: copia offline
 
 ## Aggiornare
-Cambia i file, aumenta `VERSION` in `sw.js`, pubblica. I file in `dati/` hanno un codice nel nome: il telefono riscarica solo quelli cambiati. Le voci ricche stanno tutte in un unico file (circa 290 KB).
+Cambia i file, aumenta `VERSION` in `sw.js`, pubblica. I file in `dati/` hanno un codice nel nome: il telefono riscarica solo quelli cambiati. Le voci ricche stanno tutte in un unico file (circa 410 KB).
 
 ## Installare
 - Android: apri l'indirizzo in Chrome, menu ⋮, **Aggiungi a schermata Home**, **Installa**.
