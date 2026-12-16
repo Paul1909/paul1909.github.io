@@ -1,6 +1,6 @@
 // Memoria offline. Cambia VERSION a ogni modifica, così le copie installate si aggiornano.
 const APP = 'dizionario-ai';
-const VERSION = APP + '-v22';
+const VERSION = APP + '-v23';
 const DATI_CACHE = APP + '-dati';   // file di dati: hanno un codice nel nome, si scaricano una volta sola (app.js)
 const FILES = [
   './',
@@ -37,8 +37,8 @@ const FILES = [
 ];
 // Elenco generato da pack.py (dizionario vero e proprio)
 const DATI = [/*DATI*/
-  './dati/forme.6e9d5ad7.bin',
-  './dati/indice.71cd1db7.bin',
+  './dati/forme.2f5cd501.bin',
+  './dati/indice.245c8099.bin',
   './dati/ricche.67fbe5e1.bin',
   './dati/voci-00.f01e4e57.bin',
   './dati/voci-01.6e48adad.bin',
@@ -76,19 +76,19 @@ const DATI = [/*DATI*/
   './dati/voci-33.781dbd96.bin',
   './dati/voci-34.bfe3a5cc.bin',
   './dati/voci-35.3135b55d.bin',
-  './dati/voci-36.889e962f.bin',
-  './dati/voci-37.5899ab10.bin',
-  './dati/voci-38.0c5ea785.bin',
-  './dati/voci-39.4cb087ce.bin',
-  './dati/voci-40.cf208a8c.bin',
-  './dati/voci-41.a6c0150e.bin',
-  './dati/voci-42.0d2d5f63.bin',
-  './dati/voci-43.5f9d76d4.bin',
-  './dati/voci-44.b7bc085a.bin',
-  './dati/voci-45.0f1b199a.bin',
-  './dati/voci-46.636f6c17.bin',
-  './dati/voci-47.3d11159c.bin',
-  './dati/voci-48.18db97be.bin',
+  './dati/voci-36.f8eed26a.bin',
+  './dati/voci-37.7406d8f9.bin',
+  './dati/voci-38.6c1c1bce.bin',
+  './dati/voci-39.4ac96796.bin',
+  './dati/voci-40.574cf1fd.bin',
+  './dati/voci-41.2cea7073.bin',
+  './dati/voci-42.8b4da2b8.bin',
+  './dati/voci-43.872e0368.bin',
+  './dati/voci-44.c9e03a8b.bin',
+  './dati/voci-45.20604d55.bin',
+  './dati/voci-46.65ac07fe.bin',
+  './dati/voci-47.96bbb8fb.bin',
+  './dati/voci-48.9880e344.bin',
 /*FINE*/];
 
 self.addEventListener('install', e => {
