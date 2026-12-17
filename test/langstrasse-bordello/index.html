@@ -225,10 +225,11 @@ window.onerror=function(msg,src,line,col,err){
 };
 
 </script>
+<script src="sfx.js?v=1"></script>
 <script src="assets/atlas.js"></script>
 <script src="crew.js?v=38-1"></script>
 <script src="jukebox.js?v=38-1"></script>
-<script src="tunes.js?v=38-1"></script>
+<script src="tunes.js?v=38-2"></script>
 <script src="bus.js?v=38-1"></script>
 <script src="cast.js?v=38-1"></script>
 <script src="entrances.js?v=38-1"></script>
@@ -248,9 +249,9 @@ window.onerror=function(msg,src,line,col,err){
 <script src="railscape.js?v=38-1"></script>
 <script src="carriages.js?v=38-1"></script>
 <script src="inspectors.js?v=38-1"></script>
-<script src="train-sound.js?v=38-1"></script>
+<script src="train-sound.js?v=38-2"></script>
 <script src="train.js?v=38-1"></script>
-<script src="soundstage.js?v=38-1"></script>
+<script src="soundstage.js?v=38-2"></script>
 <script>
 
 
@@ -453,6 +454,7 @@ const AudioFX = (() => {
           limiter.release.value = 0.18;
           master.connect(limiter); limiter.connect(ac.destination);
         } else master.connect(ac.destination);
+        SFX.load(ac);
       }
       if (ac && ac.state === 'suspended') { try { ac.resume(); } catch (e) {} }
       return ac;
@@ -481,6 +483,12 @@ const AudioFX = (() => {
     const g = a.createGain(); g.gain.value = vol;
     s.connect(g); g.connect(master); s.start();
   }
+  // Plays a sample on the effects bus. True when handled (also while muted), false to fall back.
+  function hit(name, vol=1, vary=.04, rate=1) {
+    if (muted) return true;
+    const a = ensure(); if (!a || !master) return true;
+    return !!SFX.play(name, master, {vol, vary, rate});
+  }
   return {
     ensure, rescueVoicePath,
     toggleMute() {
@@ -495,40 +503,49 @@ const AudioFX = (() => {
       return level;
     },
     getLevel() { return level; },
-    ui() { beep(660, 0.05, 'square', 0.25); },
-    shoot() { beep(880, 0.05, 'square', 0.2, -400); },
-    slash() { noise(0.075, 0.13); },
+    // New punchy samples (sfx.js). Each falls back to the original synth until it has loaded.
+    ui() { hit('ui',.55,0) || beep(660, 0.05, 'square', 0.25); },
+    shoot() { hit('shoot',.7) || beep(880, 0.05, 'square', 0.2, -400); },
+    slash() { hit('slash',.9) || noise(0.075, 0.13); },
     melee(kick) {
+      if (hit(kick?'kick':'punch',1.15,.06)) return;
       noise(kick ? .065 : .04, .19);
       beep(kick ? 136 : 205, kick ? .16 : .09, 'sine', .53, kick ? -90 : -126);
       beep(kick ? 292 : 398, .045, 'triangle', .19, -196);
     },
-    heavy() { beep(220, 0.08, 'sawtooth', 0.25, -80); noise(0.05, 0.15); },
-    rocket() { beep(140, 0.16, 'sawtooth', 0.3, 220); noise(0.1, 0.2); },
-    jump() { beep(420, 0.08, 'square', 0.15, 180); },
-    airJump() { beep(630, 0.12, 'triangle', 0.3, 460); },
+    heavy() { hit('heavy',1.1) || (beep(220, 0.08, 'sawtooth', 0.25, -80), noise(0.05, 0.15)); },
+    rocket() { hit('rocket',1) || (beep(140, 0.16, 'sawtooth', 0.3, 220), noise(0.1, 0.2)); },
+    jump() { hit('jump',.6) || beep(420, 0.08, 'square', 0.15, 180); },
+    airJump() { hit('airJump',.7) || beep(630, 0.12, 'triangle', 0.3, 460); },
     glass() {
+      if (hit('glass',.8,.08)) return;
       noise(.046,.12);
       beep(828,.10,'sine',.14);
       beep(2012,.072,'sine',.10);
       beep(3254,.14,'sine',.045);
     },
-    land() { beep(120, 0.05, 'triangle', 0.15); },
-    grenade() { beep(300, 0.1, 'triangle', 0.18, -100); },
+    land() { hit('land',.7) || beep(120, 0.05, 'triangle', 0.15); },
+    grenade() { hit('grenade',.8) || beep(300, 0.1, 'triangle', 0.18, -100); },
     explode(intensity=1) {
       const power=clamp(Number(intensity)||1,0.65,1.45);
-      noise(0.18+power*0.05, 0.30+power*0.10);
-      beep(96-power*8, 0.16+power*0.05, 'sawtooth', 0.22+power*0.06, -45);
+      if (!hit(power>1.15?'explode2':'explode1',.9+power*.45,.08)) {
+        noise(0.18+power*0.05, 0.30+power*0.10);
+        beep(96-power*8, 0.16+power*0.05, 'sawtooth', 0.22+power*0.06, -45);
+      }
       try { Music.duck(power>1.15?0.66:0.76,power>1.15?0.38:0.24); } catch (e) {}
     },
     rescue() { return false; },
-    hurt() { beep(160,0.1,'sawtooth',0.25,-40); },
-    die() { beep(110,0.25,'sawtooth',0.3,-70); noise(0.2,0.25); },
-    pickup() { beep(640,0.06,'square',0.2); beep(960,0.08,'square',0.18); },
-    engine() { beep(70,0.05,'sawtooth',0.05); },
-    siren(high) { beep(high?735:550,.36,'triangle',.29); beep(high?1470:1100,.24,'sine',.055); },
-    dent() { noise(.06,.14); beep(154,.10,'triangle',.32,-75); beep(826,.08,'sine',.07,-320); },
+    hurt() { hit('hurt',1.1) || beep(160,0.1,'sawtooth',0.25,-40); },
+    die() { hit('die',1.2,0) || (beep(110,0.25,'sawtooth',0.3,-70), noise(0.2,0.25)); },
+    pickup() { hit('pickup',.75,0) || (beep(640,0.06,'square',0.2), beep(960,0.08,'square',0.18)); },
+    engine() { hit('engine',.25) || beep(70,0.05,'sawtooth',0.05); },
+    siren(high) { hit(high?'siren-hi':'siren-lo',.55,0) || (beep(high?735:550,.36,'triangle',.29), beep(high?1470:1100,.24,'sine',.055)); },
+    dent() { hit('dent',.9) || (noise(.06,.14), beep(154,.10,'triangle',.32,-75), beep(826,.08,'sine',.07,-320)); },
     smash(kind) {
+      const sample=['jukebox','speaker','amp','boombox','pinball'].includes(kind) ? 'smash-elec' :
+        ['vending','cocktail','crates'].includes(kind) ? 'smash-glass' :
+        kind==='flowers' || kind==='kebab' ? 'smash-soft' : 'smash-metal';
+      if (hit(sample,1.1,.05,kind==='post'?1.3:1)) return;
       if (['jukebox','speaker','amp','boombox','pinball'].includes(kind)) {
         noise(.12,.18); beep(660,.22,'square',.11,-550); beep(331,.26,'triangle',.23,-260);
       } else if (['vending','cocktail','crates'].includes(kind)) {
@@ -541,12 +558,13 @@ const AudioFX = (() => {
       }
     },
     collapse(big) {
+      if (hit(big?'collapse-big':'collapse',1.2,.05)) return;
       noise(big ? .5 : .29, big ? .36 : .25);
       beep(142,big ? .54 : .32,'triangle',big ? .58 : .4,-98);
       beep(331,.17,'sawtooth',.068,-280);
     },
-    alarm() { beep(540,0.12,'square',0.2); setTimeout(()=>beep(360,0.12,'square',0.2),140); },
-    clear() { beep(523,0.1,'square',0.2); setTimeout(()=>beep(659,0.1,'square',0.2),100); setTimeout(()=>beep(784,0.16,'square',0.22),200); }
+    alarm() { hit('alarm',.5,0) || (beep(540,0.12,'square',0.2), setTimeout(()=>beep(360,0.12,'square',0.2),140)); },
+    clear() { hit('clear',.8,0) || (beep(523,0.1,'square',0.2), setTimeout(()=>beep(659,0.1,'square',0.2),100), setTimeout(()=>beep(784,0.16,'square',0.22),200)); }
   };
 })();
 

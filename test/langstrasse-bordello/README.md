@@ -6,6 +6,7 @@ Changed here:
 
 - **Fullscreen mode** (`fullscreen.js`, plus the `full` lines in `applyScale()` in `index.html`): button in the top-left corner or **F**. The game fills the screen, Android turns sideways by itself, and leaving fullscreen mid-fight pauses. In Chrome and Edge, Esc still pauses and holding it leaves fullscreen. iPhones have no fullscreen in the browser: use Share → Add to Home Screen.
 - **Share** on the receipt now sends a picture, the text and the link, with the arcade's own panel on computers (`receipt.js`).
+- **New voices and sound effects** (`sfx.js`, `assets/audio/sfx/`, `assets/audio/voices/crew/`, `assets/audio/new/`): every character line, announcer call and sound effect was replaced. Lucky speaks English, Uli German, Grande Drago and Bibini Italian. The music is unchanged. See [AUDIO_CREDITS.md](AUDIO_CREDITS.md).
 - PNG icons and the arcade's GoatCounter tag.
 
 Left out: `tests/`, `tools/`, `social-card.png` and `sw.js` (the original page never registers it, so the game needs a connection). The rest is unchanged. When a `.js` file changes, raise its `?v=` in `index.html`.

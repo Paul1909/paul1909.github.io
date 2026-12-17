@@ -78,13 +78,18 @@ const RailAudio = (() => {
       return;
     }
     if(!wheels) {
-      const src=ac.createBufferSource(), gain=ac.createGain();
-      src.buffer=rolling; src.loop=true; gain.gain.value=0;
-      src.connect(gain);gain.connect(bus);
-      src.onended=()=>gain.disconnect();
-      if(src.playbackRate) src.playbackRate.value=.28+.82*speed;
-      src.start(0,(ride.t||0)%2);
-      wheels={src,gain};
+      // The new wheel loop (sfx.js) when it has loaded, else the original rendering.
+      const sample=SFX.play('rail-loop',bus,{vol:0,rate:.28+.82*speed,vary:0,loop:true,offset:(ride.t||0)%2});
+      if(sample) wheels={src:sample,gain:sample.gain};
+      else {
+        const src=ac.createBufferSource(), gain=ac.createGain();
+        src.buffer=rolling; src.loop=true; gain.gain.value=0;
+        src.connect(gain);gain.connect(bus);
+        src.onended=()=>gain.disconnect();
+        if(src.playbackRate) src.playbackRate.value=.28+.82*speed;
+        src.start(0,(ride.t||0)%2);
+        wheels={src,gain};
+      }
     }
     if(wheels.speed!==speed) {
       if(wheels.src.playbackRate) smooth(wheels.src.playbackRate,.28+.82*speed);
@@ -117,6 +122,10 @@ const RailAudio = (() => {
   }
   function cue(event) {
     if(!ready()) return;
+    const sample={station:'rail-station',arrival:'rail-arrival',jump:'rail-door',depart:'rail-depart',
+      inspection:'rail-inspect',shove:'rail-shove',brake:'rail-brake',fall:'rail-fall'}[event];
+    const level={station:.4,arrival:.4,jump:.22,depart:.45,inspection:.3,shove:.6,brake:.35,fall:.45}[event];
+    if(sample && SFX.play(sample,bus,{vol:level,vary:.02})) return;
     if(event==='station' || event==='arrival') {
       // A fourth, a step, and an answering note on arrival.
       const notes=event==='station' ? [494,659,740] : [740,659,494,587];

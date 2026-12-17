@@ -3,9 +3,8 @@
 // position of the next Klaus laser when Neonsturm fades away.
 const SoundStage = (() => {
   const band = ['singer','guitar','drums','bass','sax'].map(s=>'roxy-'+s);
-  const voices = ['rage','combo5','combo9','combo13','combo17','low','low-bibi',
-    'kebab','kebab-bibi','laugh','laugh-bibi',
-    ...['lucky','uli','marco','bibi'].flatMap(id=>['victory-'+id,'perfect-'+id])];
+  const voices = ['rage','combo5','combo9','combo13','combo17',
+    ...['lucky','uli','marco','bibi'].flatMap(id=>['victory-'+id,'perfect-'+id,'low-'+id,'kebab-'+id,'laugh-'+id])];
   const url = key => key==='neonsturm' ? 'assets/audio/neonsturm.wav' : 'assets/audio/new/'+key+'.wav';
   const extraKey='langstrasse.extraVoices';
   let extra=true;
@@ -169,6 +168,10 @@ const SoundStage = (() => {
     if(audio?.state!=='running') return;
     if(!fx) { fx=audio.createGain(); fx.connect(audio.destination); }
     fx.gain.value=AudioFX.getLevel();
+    // New samples (sfx.js); the pings below remain as the fallback while they load.
+    const rate=event==='combo' ? 2**(Math.min(14,State.combo-2)/12) : 1;
+    const level={perfect:.32,counter:.42,finish:.45,rage:.4,low:.4,hurt:.3,combo:.22,victory:.32}[event]??.35;
+    if(SFX.play('acc-'+event,fx,{vol:level,rate,vary:event==='combo'?0:.03})) return;
     const ping=(from,to,dur,vol,delay=0,shape='sine')=>{
       const src=audio.createOscillator(),env=audio.createGain();
       const t=audio.currentTime+delay+.004;
@@ -212,13 +215,13 @@ const SoundStage = (() => {
     };
     switch(event) {
       case 'rage': ask('rage',4); break;
-      case 'low': if(free(event,10)) ask(bibi?'low-bibi':'low',2); break;
-      case 'kebab': if(free(event,9)) ask(bibi?'kebab-bibi':'kebab',1); break;
+      case 'low': if(free(event,10)) ask('low-'+id,2); break;
+      case 'kebab': if(free(event,9)) ask('kebab-'+id,1); break;
       case 'perfect': if(free(event,8)) ask('perfect-'+id,2); break;
       case 'victory': ask('victory-'+id,5,.23); break;
       case 'combo':
         if(State.combo===5 && free('five',5)) {
-          ask((fifths++)%2 ? 'combo5' : bibi?'laugh-bibi':'laugh',2);
+          ask((fifths++)%2 ? 'combo5' : 'laugh-'+id,2);
         } else if([9,13,17].includes(State.combo)) ask('combo'+State.combo,3);
         break;
     }

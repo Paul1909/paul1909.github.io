@@ -31,38 +31,28 @@ const Tunes = (() => {
       calls: ['DE FINKE!', 'HOPP, WÜRSTLI!']
     }
   };
+  // New lines in this fork: Lucky speaks English, Uli German, Grande Drago and Bibini Italian.
   const lines = {
-    lucky: {attack:'Tortello, tortello!', special:null},
-    marco: {attack:'A Bombazza', special:'Grande Drago'},
-    bibi:  {attack:'Miao Miao', special:'Ottini'},
-    uli:   {attack:'Cento Percento', special:'Dio Kan'}
+    lucky: {attack:'Hit it!', special:null},
+    marco: {attack:'Brucia!', special:'Il drago si sveglia!'},
+    bibi:  {attack:'Ciabatta volante!', special:'Ottini, attacca!'},
+    uli:   {attack:'Flaschenpost!', special:'Jetzt knallt es!'}
   };
   // [regular, special] in seconds. Used while decoding and for file: playback
   // where a media element may have no metadata when the attack begins.
   const defaultBank='announcer';
-  const lengths={
-    announcer:{lucky:[2.247], uli:[2.240,2.197], marco:[2.189,2.194]},
-    original:{lucky:[1.144,1.480], uli:[.848,1.152], marco:[1.246,1.539], bibi:[.698,.993]},
-    clean:   {lucky:[.955], uli:[.882,.822], marco:[1.133,1.486], bibi:[.682,.941]},
-    synth:   {lucky:[1.18], uli:[.999,.899], marco:[1.056,1.107], bibi:[.990,.843]}
-  };
-  const answers = {
-    marco: {attack:[50,57], special:[57,62,69]},
-    bibi:  {attack:[78,81,86], special:[81,74,78]},
-    uli:   {attack:[66,69,74], special:[74,69,62]}
-  };
+  // One set of recordings now serves every voice bank. [regular, special] in seconds.
+  const crew={lucky:[.538,1.5], uli:[.851,1.212], marco:[.752,1.333], bibi:[1.212,1.213]};
+  const lengths={announcer:crew, original:crew, clean:crew, synth:crew, crew};
+  // The instrumental answers after each line are replaced by the new attack samples.
+  const answers = {};
   const clips=new Map();
   let speaking=null, nextCall=0, regularAt=0, gameBank=defaultBank, reviewBank=defaultBank;
   const bank=()=>State.mode==='CREW' ? reviewBank : gameBank;
-  const line=(id,event)=>id==='lucky' && event==='attack' && bank()==='synth' ? 'AHAHAHHA' : lines[id]?.[event];
+  const line=(id,event)=>lines[id]?.[event];
   // Voice comparisons never change the instrumental wave.
   const isWave=(id,event)=>id==='lucky' && event==='special';
-  function sourceBank(id,event,version=bank()) {
-    // The new set only replaces five lines. Share the original clips and
-    // their timing for Bibini and the instrumental Synth Wave.
-    if (isWave(id,event) || (version==='announcer' && id==='bibi')) return 'original';
-    return version;
-  }
+  function sourceBank() { return 'crew'; }
   const keyFor=(id,event,version)=>sourceBank(id,event,version)+'/'+id+'-'+event;
   const duration=(id,event)=>clips.get(keyFor(id,event))?.buffer?.duration ||
     lengths[sourceBank(id,event)][id][event==='special'?1:0];
@@ -74,7 +64,7 @@ const Tunes = (() => {
       for (const event of ['attack','special']) {
         const key=keyFor(id,event,version);
         if (clips.has(key)) continue;
-        const folder={announcer:'announcer/', original:'play/', clean:'clean/', synth:''}[sourceBank(id,event,version)];
+        const folder='crew/';
         const url='assets/audio/voices/'+folder+id+'-'+event+'.wav';
         const clip={url};
         clips.set(key,clip);
@@ -256,6 +246,10 @@ const Tunes = (() => {
       }
       return;
     }
+    // Punchy per-hero samples. Lucky's regular hits still climb his four piano notes.
+    const sampleVolume={attack:.35, hit:.7, special:.75, specialHit:.85}[event]*(hit && speaking ? .5 : 1);
+    const rate=heroId==='lucky' && event==='attack' ? 2**((voice.attack[attackStep++ % voice.attack.length]-69)/12) : 1;
+    if (SFX.play(heroId+'-'+event, effects, {vol:sampleVolume, rate, vary:heroId==='lucky'?0:.05})) return;
     const melody = voice[event];
     if (event === 'attack') {
       const pitch = melody[attackStep++ % melody.length];
