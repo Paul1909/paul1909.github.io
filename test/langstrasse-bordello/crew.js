@@ -15,7 +15,7 @@ const Crew = (() => {
   group.src = 'assets/friends.png';
   const friends = [
     {id:'lucky', name:'NORA', color:'#ff9455', height:36, sheet:noraSheet,
-     faceSheet:luckyFace, face:[183,123,590,590], attack:'Cowbell', special:'Yodel Wave',
+     faceSheet:luckyFace, face:[110,123,590,590], attack:'Cowbell', special:'Yodel Wave',
      // Ready, two strides, cowbell swing, yodel, crouched (all on assets/nora.png).
      frames:[[16,18,190,354,105],[222,17,228,355,117],[466,18,226,354,115],
              [708,23,312,349,99],[1036,16,252,356,121],[1304,88,250,284,144]],
@@ -387,7 +387,7 @@ const Crew = (() => {
       box(x+7,167,20,20,active?ink:swatch);
       text(key,x+17,181,12,active?swatch:ink,'center');
       text(move,x+34,173,9,active?ink:pale,'left',138);
-      text(line?'«'+line+'»':'«Jetz tschäderets!»',x+34,189,11,active?ink:swatch,'left',138);
+      text(line?'«'+line+'»':'«Jetzt scheppert es!»',x+34,189,11,active?ink:swatch,'left',138);
       if (active) box(x,194,Math.round(177*age/length),2,cream);
     }
     text('←    '+hero.name+'    →',101,214,10,swatch,'center');
