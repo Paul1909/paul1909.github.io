@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="{{THEME_COLOR}}">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="{{SHORT_NAME}}">
+<title>{{APP_NAME}}</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- Libraries, pinned to exact versions. Remove the import map if the app uses none. -->
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" } }
+</script>
+<style>
+  html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #net { position: fixed; top: env(safe-area-inset-top); left: 0; right: 0; padding: 8px; text-align: center; background: #b33; color: #fff; z-index: 10; }
+  [hidden] { display: none !important; }
+</style>
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+  <div id="net" hidden>You're offline. This app needs an internet connection.</div>
+  <div id="boot" hidden>Couldn't load the app. Check your connection. <button onclick="location.reload()">Retry</button></div>
+  <!-- the app goes here -->
+  <!-- If the module never starts (library blocked or no signal on first open), show the retry message instead of a blank page. -->
+  <script>setTimeout(() => { if (!window.appStarted) document.getElementById('boot').hidden = false; }, 8000);</script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

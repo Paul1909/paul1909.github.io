@@ -1,0 +1,8 @@
+#sharePanel{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:20px;border:0;border-radius:12px;background:var(--panel,#fff);color:var(--text,#111)}
+#sharePanel::backdrop{background:rgb(0 0 0/.6)}
+#sharePanel header{display:flex;justify-content:space-between;align-items:center}
+#sharePanel h2{margin:0}
+#sharePanel img{display:block;max-width:100%;max-height:42vh;margin:14px auto 0}
+#sharePanel textarea{display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:10px;font:inherit;color:inherit;background:transparent;border:1px solid;border-radius:6px;resize:none}
+#sharePanel div{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#sharePanel button{min-height:44px;padding:0 16px}
