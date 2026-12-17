@@ -12,7 +12,7 @@ const store = {
 
 /* ---------------- data ---------------- */
 const META = window.WR_META, GEO = window.WR_GEO, FX = window.WR_FLAGEXT || {};
-const ORDER = ['CH', 'IT', 'NL', 'LT', 'US', 'AR', 'ES', 'CL'];
+const ORDER = ['CH', 'IT', 'NL', 'LT', 'US', 'AR', 'ES', 'CL', 'PT'];
 const WATER = '#d4ebfa', Y = '#ffd400', NEIGH = '#f0f0f2';
 
 // Path2D from rings of integer coordinates (x10)
@@ -52,7 +52,7 @@ function prepCountry(code) {
   });
   const land = new Path2D(); Object.values(F).forEach(f => land.addPath(f.path));
   const P = { code, M, C, F, IDS: Object.keys(F), QUIZ: M.r.map(r => C[r[0]]),
-    land, neigh: toPath(G.n), frames: G.frames.map(f => f.map(v => v / 10)), MW: G.w / 10, MH: G.h / 10 };
+    land, neigh: toPath(G.n), frames: G.frames.map(f => f.map(v => v / 10)), fr: G.fr || [], MW: G.w / 10, MH: G.h / 10 };
   PREP[code] = P;
   return P;
 }
@@ -259,6 +259,10 @@ function pick(x, y) {
     if (size(id) * s > 24) continue;
     const [px, py] = toScreen(F[id].c[0], F[id].c[1]), d = Math.hypot(px - x, py - y);
     if (d < nd) { nd = d; near = id; }
+  }
+  if (!hit) {                           // a tap anywhere in an island box picks that box's region
+    const k = P.frames.findIndex(([fx, fy, fw, fh]) => mx >= fx && mx <= fx + fw && my >= fy && my <= fy + fh);
+    if (k >= 0 && P.fr[k] && F[P.fr[k]]) return P.fr[k];
   }
   if (near && near !== hit && (!hit && nd < 22 || nd < 10 && size(near) * s < 10)) return near;
   return hit;

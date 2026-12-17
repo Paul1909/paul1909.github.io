@@ -1,6 +1,6 @@
 # Wire Regions
 
-Wire Atlas for the inside of a country: Swiss cantons, Italian regions, Dutch provinces, Lithuanian counties, US states, Argentine provinces, Spanish autonomous communities and Chilean regions.
+Wire Atlas for the inside of a country: Swiss cantons, Italian regions, Dutch provinces, Lithuanian counties, US states, Argentine provinces, Spanish autonomous communities, Chilean regions and Portuguese districts.
 
 - The first page asks for a country. The game then stays inside it (the flag button on the map goes back).
 - Flat grey-line map, same colours as Wire Atlas. Drag, pinch or +/- to zoom, tap a region: it turns yellow and the card shows name, capital, flag and shape.
