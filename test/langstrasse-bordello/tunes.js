@@ -31,9 +31,9 @@ const Tunes = (() => {
       calls: ['DE FINKE!', 'HOPP, WÜRSTLI!']
     }
   };
-  // New lines in this fork: Lucky speaks English, Uli German, Grande Drago and Bibini Italian.
+  // New lines in this fork: Nora (internal id 'lucky') speaks Swiss German, Uli German, Grande Drago and Bibini Italian.
   const lines = {
-    lucky: {attack:'Hit it!', special:null},
+    lucky: {attack:'Hopp, hopp!', special:null},
     marco: {attack:'Brucia!', special:'Il drago si sveglia!'},
     bibi:  {attack:'Ciabatta volante!', special:'Ottini, attacca!'},
     uli:   {attack:'Flaschenpost!', special:'Jetzt knallt es!'}
@@ -42,7 +42,7 @@ const Tunes = (() => {
   // where a media element may have no metadata when the attack begins.
   const defaultBank='announcer';
   // One set of recordings now serves every voice bank. [regular, special] in seconds.
-  const crew={lucky:[.538,1.5], uli:[.851,1.212], marco:[.752,1.333], bibi:[1.212,1.213]};
+  const crew={lucky:[.558,1.5], uli:[.851,1.212], marco:[.752,1.333], bibi:[1.212,1.213]};
   const lengths={announcer:crew, original:crew, clean:crew, synth:crew, crew};
   // The instrumental answers after each line are replaced by the new attack samples.
   const answers = {};
@@ -246,7 +246,7 @@ const Tunes = (() => {
       }
       return;
     }
-    // Punchy per-hero samples. Lucky's regular hits still climb his four piano notes.
+    // Punchy per-hero samples. Nora's cowbell climbs the four-note pattern.
     const sampleVolume={attack:.35, hit:.7, special:.75, specialHit:.85}[event]*(hit && speaking ? .5 : 1);
     const rate=heroId==='lucky' && event==='attack' ? 2**((voice.attack[attackStep++ % voice.attack.length]-69)/12) : 1;
     if (SFX.play(heroId+'-'+event, effects, {vol:sampleVolume, rate, vary:heroId==='lucky'?0:.05})) return;

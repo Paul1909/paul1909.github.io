@@ -8,7 +8,7 @@ const Moves = (() => {
     bibi:  {speed:285, delay:.17, damage:1, color:'#ff92bf'}
   };
   const names = {
-    lucky: ['Piano Note', 'Harmony', 'Triad', 'Rising Octave'],
+    lucky: ['Cowbell', 'Ding Dong', 'Triple Ding', 'Alpine High'],
     uli:   ['Bottle Throw', 'Quick Throw', 'Glass Shards', 'Shard Shower'],
     marco: ['Mind Blast', 'Rapid Pulse', 'Homing Pulse', 'Piercing Pulse'],
     bibi:  ['Slipper Toss', 'Spin', 'Boomerang', 'Ricochet']

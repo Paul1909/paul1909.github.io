@@ -7,7 +7,7 @@ const Cast = (() => {
   };
   const idle = load('patrons-a'), action = load('patrons-b'), acts = load('artists');
   const doors=load('doors'), thugs=load('thugs');
-  const melee=load('melee'), duo=load('duo'), mcs=load('gotthard');
+  const melee=load('melee'), duo=load('duo'), mcs=load('gotthard'), nora=load('nora');
   // Tight source bounds measured from the silhouette, without the atlas gutters.
   // Fit the body at the boots, independently of the actor's collision rectangle.
   const standing = 36, guardHeight = 38;
@@ -82,9 +82,10 @@ const Cast = (() => {
   // Guard, straight punch, front kick. Each pivot keeps the supporting
   // foot under the character and the fist/toe at the gameplay reach.
   const fighters={
-    lucky:[pose(duo,360,326,230,303,28,40,.50,.67),
-           pose(duo,626,330,295,299,37,39,.42),
-           pose(duo,990,326,249,302,32,40,.30)],
+    // Nora (internal id 'lucky'): guard, punch, kick from assets/nora.png.
+    lucky:[pose(nora,16,393,264,455,20,34,.52,.65),
+           pose(nora,296,394,318,454,24,34,.44,.65),
+           pose(nora,630,388,347,460,26,35,.22,.65)],
     uli:[pose(duo,330,942,242,305,26,35,.50,.65),
          pose(duo,610,942,293,305,36,35,.41),
          pose(duo,986,937,244,310,29,35,.28)],

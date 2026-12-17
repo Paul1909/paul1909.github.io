@@ -4,11 +4,8 @@
 const Wardrobe=(()=>{
   const store='langstrasse.wardrobe.1';
   const closet={
-    lucky:[
-      ['Mozart','4 K.O. streak',s=>s.maxCombo>=4],
-      ['Heavy Metal','Smash 10 props',s=>s.sceneryDestroyed>=10],
-      ['Organist','Rank A or S',()=>['A','S'].includes(State.missionResult?.rank)]
-    ],
+    // Nora has no unlockable outfits yet (Lucky's were drawn for his sprites).
+    lucky:[],
     uli:[
       ['Milano','3 bottles',s=>s.drinks>=3],
       ['Südkurve','1× Bordello',s=>s.rages>=1],
@@ -26,7 +23,7 @@ const Wardrobe=(()=>{
     ]
   };
   const unlocked={}, worn={};
-  const isOpen=(id,n)=>n===0 || !!(unlocked[id] & (1<<n));
+  const isOpen=(id,n)=>n===0 || n<=closet[id].length && !!(unlocked[id] & (1<<n));
   function load(){
     try {
       const data=JSON.parse(localStorage.getItem(store)||'{}');
@@ -64,7 +61,9 @@ const Wardrobe=(()=>{
     return viewing?.n ?? worn[hero.id] ?? 0;
   }
   function cycle(hero,dir=1){
-    const id=hero.id,n=(shown(hero)+dir+4)%4;
+    const count=closet[hero.id].length+1;
+    if(count<2){ AudioFX.ui(); return 0; }
+    const id=hero.id,n=(shown(hero)+dir+count)%count;
     viewing={id,n};
     if(isOpen(id,n)){
       worn[id]=n;
@@ -443,7 +442,7 @@ const Wardrobe=(()=>{
       sprite(hero,frame,0,0,hero.height,1);
       draw({},hero,0,0,hero.height,1,{frame},n);
       ctx.restore();
-      for(let i=0;i<4;i++)box(12+i*8,28,6,3,i===n?color:isOpen(id,i)?white:'#675b75');
+      for(let i=0;i<=closet[id].length;i++)box(12+i*8,28,6,3,i===n?color:isOpen(id,i)?white:'#675b75');
     }
     const top=n?122:130;
     box(6,top,157,147-top,ink);
@@ -452,7 +451,7 @@ const Wardrobe=(()=>{
       box(x,top+2,26,143-top,'#342a48');
       label(key,x+13,(top+148)/2,11,color,22);
     }
-    label(n?name:'Outfit · Original',84,n?130:139,10,white,96);
+    label(n?name:closet[id].length?'Outfit · Original':'No outfits yet',84,n?130:139,10,white,96);
     if(!open){
       box(37,139,6,5,gold);box(38,136,4,3,gold);box(39,137,2,2,ink);box(39,140,2,2,ink);
       label(task,88,141,8.6,gold,85);
