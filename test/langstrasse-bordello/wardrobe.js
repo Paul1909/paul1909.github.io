@@ -4,8 +4,12 @@
 const Wardrobe=(()=>{
   const store='langstrasse.wardrobe.1';
   const closet={
-    // Nora has no unlockable outfits yet (Lucky's were drawn for his sprites).
-    lucky:[],
+    // Nora's outfits swap her whole sprite sheet (see Crew looks and Cast noraLooks).
+    lucky:[
+      ['Alpaufzug','4 K.O. streak',s=>s.maxCombo>=4],
+      ['Après-Ski','Smash 10 props',s=>s.sceneryDestroyed>=10],
+      ['Street Parade','Rank A or S',()=>['A','S'].includes(State.missionResult?.rank)]
+    ],
     uli:[
       ['Milano','3 bottles',s=>s.drinks>=3],
       ['Südkurve','1× Bordello',s=>s.rages>=1],
@@ -361,7 +365,7 @@ const Wardrobe=(()=>{
   }
   const dress={lucky,uli,marco:drago,bibi:bibini};
   function draw(p,hero,x,feet,height,facing,pose={},n=worn[hero.id]){
-    if(!n)return;
+    if(!n || hero.looks)return;
     const id=hero.id,close=pose.close, crouch=p.alive!==false&&p.crouch;
     const k=close ? close.frame : crouch&&hero.frames[5]?5:pose.frame||0;
     const frame=close ? closePins[id][k] : hero.frames[k];
@@ -460,5 +464,9 @@ const Wardrobe=(()=>{
     }
     ctx.restore();
   }
-  return {draw,select,pointer,input,cycle,award};
+  // Which outfit to draw: the one being browsed on the select screen, otherwise the one worn.
+  function look(id){
+    return State.mode==='SELECT' && viewing?.id===id ? viewing.n : worn[id]||0;
+  }
+  return {draw,select,pointer,input,cycle,award,look};
 })();

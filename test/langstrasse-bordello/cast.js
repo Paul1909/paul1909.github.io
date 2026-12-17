@@ -8,6 +8,7 @@ const Cast = (() => {
   const idle = load('patrons-a'), action = load('patrons-b'), acts = load('artists');
   const doors=load('doors'), thugs=load('thugs');
   const melee=load('melee'), duo=load('duo'), mcs=load('gotthard'), nora=load('nora');
+  const nora1=load('nora-1'), nora2=load('nora-2'), nora3=load('nora-3');
   // Tight source bounds measured from the silhouette, without the atlas gutters.
   // Fit the body at the boots, independently of the actor's collision rectangle.
   const standing = 36, guardHeight = 38;
@@ -96,6 +97,17 @@ const Cast = (() => {
           pose(melee,335,1092,380,348,37,33,.43),
           pose(melee,741,1086,311,354,31,34,.32)]
   };
+  // Nora's outfits (index = outfit number). Index 0 is fighters.lucky above.
+  const noraLooks = [null,
+    [pose(nora1,16,403,261,475,19,34,0.49,0.65),
+           pose(nora1,293,403,318,475,23,34,0.41,0.65),
+           pose(nora1,627,397,341,481,25,35,0.24,0.65)],
+    [pose(nora2,16,403,265,474,19,34,0.5,0.65),
+           pose(nora2,297,404,319,473,23,34,0.43,0.65),
+           pose(nora2,632,398,348,479,25,35,0.23,0.65)],
+    [pose(nora3,16,402,265,483,19,34,0.49,0.65),
+           pose(nora3,297,402,316,483,22,34,0.42,0.65),
+           pose(nora3,629,399,350,486,25,34,0.24,0.65)]];
   const rats = [
     [pose(idle,75,822,635,202,22,7,.37),pose(action,88,766,597,216,20,7,.37)],
     [pose(idle,805,816,660,204,22,7,.37),pose(action,804,770,649,216,21,7,.37)]
@@ -175,7 +187,8 @@ const Cast = (() => {
   }
 
   function drawFighter(id,index,x,foot,dir,crouch=false,stride=0) {
-    const f=fighters[id]?.[index];
+    const n=id==='lucky' && typeof Wardrobe!=='undefined' ? Wardrobe.look(id) : 0;
+    const f=(noraLooks[n] || fighters[id])?.[index];
     if (!f || !f.art.complete || !f.art.naturalWidth) return false;
     ctx.save();
     ctx.translate(x,foot);

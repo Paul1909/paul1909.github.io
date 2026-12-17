@@ -6,6 +6,7 @@ const Crew = (() => {
   // Nora replaces Lucky in this fork. Her internal id stays 'lucky' so saves, moves and sounds keep working.
   const noraSheet = new Image(), luckyFace = new Image(), uliFace = new Image();
   noraSheet.src = 'assets/nora.png';
+  const outfit = n => { const img = new Image(); img.src = 'assets/nora-'+n+'.png'; return img; };
   luckyFace.src = 'assets/nora-portrait.png';
   uliFace.src = 'assets/uli-portrait.png';
   portraits.src = 'assets/portraits.png';
@@ -17,7 +18,12 @@ const Crew = (() => {
      faceSheet:luckyFace, face:[0,0,880,880], attack:'Cowbell', special:'Yodel Wave',
      // Ready, two strides, cowbell swing, yodel, crouched (all on assets/nora.png).
      frames:[[16,18,190,354,105],[222,17,228,355,117],[466,18,226,354,115],
-             [708,23,312,349,99],[1036,16,252,356,121],[1304,88,250,284,144]]},
+             [708,23,312,349,99],[1036,16,252,356,121],[1304,88,250,284,144]],
+     // Her outfits are whole sprite sheets (made with Grok): Alpaufzug, Après-Ski, Street Parade.
+     looks:[null,
+       {sheet:outfit(1),frames:[[16,20,190,361,108],[222,16,223,365,120],[461,16,222,365,118],[699,27,307,354,103],[1022,20,239,361,112],[1277,92,248,289,151]]},
+       {sheet:outfit(2),frames:[[16,21,194,361,107],[226,20,229,362,119],[471,20,227,362,117],[714,20,309,362,96],[1039,16,247,366,116],[1302,85,251,297,147]]},
+       {sheet:outfit(3),frames:[[16,17,189,366,107],[221,19,230,364,118],[467,16,228,367,117],[711,27,305,356,92],[1032,19,225,364,100],[1273,89,248,294,145]]}]},
     {id:'uli', name:'ULI', color:'#54f2db', height:35, sheet:duo,
      faceSheet:uliFace, face:[0,0,1254,1254], attack:'Bottle Throw', special:'Bomb Barrage',
      frames:[[85,631,176,296,81],[341,632,250,295,119],[643,636,248,289,121],
@@ -131,14 +137,16 @@ const Crew = (() => {
   }
 
   function sprite(hero,frame,x,feet,height,facing,portrait=false,crouch=false) {
-    if (crouch && hero.frames[5]) {
+    const look=hero.looks && typeof Wardrobe!=='undefined' ? hero.looks[Wardrobe.look(hero.id)] : null;
+    const frames=look ? look.frames : hero.frames;
+    if (crouch && frames[5]) {
       frame=5;
       height*=.72;
       crouch=false;
     }
-    const [sx,sy,sw,sh,anchor]=hero.frames[frame];
-    const ratio=height/(frame===5 ? sh : hero.frames[0][3]);
-    const sheet=frame===5 ? crouchingLucky : hero.sheet || group;
+    const [sx,sy,sw,sh,anchor]=frames[frame];
+    const ratio=height/(frame===5 ? sh : frames[0][3]);
+    const sheet=look ? look.sheet : frame===5 ? crouchingLucky : hero.sheet || group;
     const xScale=ratio;
     const width=sw*xScale, h=sh*ratio;
     const left=portrait? -width/2 : -anchor*xScale;
