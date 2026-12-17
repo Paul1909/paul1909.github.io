@@ -11,7 +11,7 @@ export function createCameras({ world, train }) {
   const n1 = (t, k) => noise.noise1(t, k);
   const lineAt = (s) => terrain.lineStateAt(track.zOfS(s));
   const tunnelWithin = (a, b) => { for (let s = a; s <= b; s += 22) if (lineAt(s).tunnel) return true; return false; };
-  const canopy = (z) => { const b = terrain.biomeAt(z); return Math.max(b.pine, b.tunnel * 0.8) * 13; };
+  const canopy = (z) => { const b = terrain.biomeAt(z); return Math.max(b.pine, b.tunnel * 0.8) * 19; };
   const groundAt = (p) => {
     const w = terrain.waterLevelAt(p.x, p.z), h = terrain.height(p.x, p.z, false);
     return w === null ? h : Math.max(h, w);
@@ -31,13 +31,14 @@ export function createCameras({ world, train }) {
         return { update(c, t, dt, o, look) {
           const yaw = a0 + da * Math.sin(t * 0.11) + look.yaw, dist = d0 * (1 + 0.1 * Math.sin(t * 0.07 + 1)) / look.zoom, rise = clamp(r0 + 0.03 * Math.sin(t * 0.13) + look.pitch, 0.03, 1.3);
           // ahead of the nose, off to one side: the train runs back diagonally through the frame
-          const ahead = Math.sin(yaw) * dist * Math.cos(rise * 0.7), across = Math.cos(yaw) * dist * Math.cos(rise * 0.7);
+          const ahead = Math.sin(yaw) * dist * Math.cos(rise * 0.7), deep = canopy(track.zOfS(c.s - 10)) / 19,
+            across = Math.cos(yaw) * dist * Math.cos(rise * 0.7) * (1 - 0.72 * deep);        // in the woods, keep over the cutting
           train.pointAlong(c.s, 14, 0, 2.2, o.target);
           train.pointAlong(c.s + ahead, 14, side * across, 2 + dist * Math.sin(rise), o.pos);
           if (Math.abs(t - checked) > 0.12 || dt === 0) {
             checked = t;
             let need = 0;
-            for (const k of [0, 0.35, 0.7]) { const p = V().lerpVectors(o.pos, o.target, k); need = Math.max(need, groundAt(p) + (k ? 1.5 : 3) + canopy(p.z) * (k < 0.6 ? 1 : 0.2) - p.y); }
+            for (const k of [0, 0.35, 0.7]) { const p = V().lerpVectors(o.pos, o.target, k); need = Math.max(need, groundAt(p) + (k ? 1.5 : 3) + Math.max(canopy(p.z), canopy(p.z + c.v * 1.4)) * (k < 0.5 ? 1 : 0.4) - p.y); }
             this.need = need;
           }
           const want = Math.max(0, this.need);

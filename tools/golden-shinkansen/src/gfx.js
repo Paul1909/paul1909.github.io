@@ -22,6 +22,7 @@ export const U = {
   uNoise: u(blank([128, 128, 128, 128])), uSlope: u(blank([128, 128, 128, 128])),
   uSh0: u(null), uSh1: u(null), uShM0: u(new THREE.Matrix4()), uShM1: u(new THREE.Matrix4()), uShOn: u(0), uShT: u(1 / 1536),
   uTunIn: u(1e7), uTunOut: u(1e7 + 1), uInside: u(0), uPix: u(0.001), uHead: u(new THREE.Vector3(0, -1000, 0)), uHeadDir: u(new THREE.Vector3(0, 0, 1)), uHeadOn: u(0),
+  uSnow: u(0),      // Christmas mode, 0..1: snow on the land and every light switched on
 };
 
 const f2 = (x) => x.toFixed(6);
@@ -32,12 +33,16 @@ precision highp sampler2DArray;
 precision highp sampler2DShadow;
 #define PI_ 3.14159265
 #define SUNF vec2(${f2(SUN_FLAT[0])}, ${f2(SUN_FLAT[1])})
-uniform float uTime, uSunTan, uSunVis, uFogD, uValD, uValB, uValF, uHaze, uCloudA, uStars, uLamps, uFill, uShOn, uShT, uTunIn, uTunOut, uInside, uPix, uHeadOn;
+uniform float uTime, uSunTan, uSunVis, uFogD, uValD, uValB, uValF, uHaze, uCloudA, uStars, uLamps, uFill, uShOn, uShT, uTunIn, uTunOut, uInside, uPix, uHeadOn, uSnow;
 uniform vec3 uSunDir, uLDir, uSunC, uZen, uMid, uHorS, uHorA, uGlow, uFogS, uFogA, uCloudL, uCloudS, uHemiS, uHemiG, uEnvU, uEnvD, uGround, uBounce, uHead, uHeadDir;
 uniform vec2 uCloudSh;
 uniform sampler2D uNoise, uSlope;
 float sat(float x){ return clamp(x, 0., 1.); }
 vec3 lin(vec3 c){ return c * c * (c * .305306 + .682171) + c * .012523; }
+const vec3 SNOW = vec3(.69, .735, .82);
+/** How much snow lies here: on whatever faces the sky, ragged at the rim. */
+float snowOn(vec3 n, vec3 w){ return uSnow * smoothstep(.34, .62, n.y + (textureLod(uNoise, w.xz / 3. + w.y * .21, 0.).g - .5) * .4); }
+vec3 bulbColour(float h){ return h < .24 ? vec3(1., .07, .04) : h < .46 ? vec3(1., .5, .1) : h < .66 ? vec3(.08, .85, .16) : h < .82 ? vec3(.1, .3, 1.) : vec3(1., .78, .46); }
 float horizonVis(float h){ return smoothstep(h - .014, h + .03, uSunTan); }
 `;
 
@@ -179,7 +184,7 @@ function towardSun(elevation, out) {
 }
 
 /** Copy one moment of the time-of-day track into the shared uniforms. */
-export function applyHour(p) {
+export function applyHour(p, snow = 0) {
   towardSun(p.sunElevation, dir);
   U.uSunDir.value.copy(dir);
   towardSun(Math.max(p.sunElevation, 1.8), U.uLDir.value);
@@ -201,4 +206,14 @@ export function applyHour(p) {
   U.uEnvD.value.copy(U.uGround.value).multiplyScalar(0.55);
   U.uBounce.value.copy(p.sunColor).multiplyScalar(p.sunIntensity * 0.036 * U.uSunVis.value);
   U.uFill.value = p.groundFill;
+  U.uSnow.value = snow;
+  if (snow > 0) {                                  // white land throws the sky back up; the air fills with flakes
+    const h = U.uHemiS.value, g = h.r * 0.3 + h.g * 0.5 + h.b * 0.2;      // a colder dusk: less violet in the shade
+    h.lerp(t.setRGB(g * 0.8, g * 0.98, g * 1.3), snow * 0.6);
+    U.uHemiG.value.lerp(t.copy(U.uHemiS.value).multiplyScalar(0.62), snow * 0.75);
+    U.uGround.value.lerp(t.copy(U.uHemiS.value).multiplyScalar(0.36), snow * 0.8);
+    U.uEnvD.value.lerp(t.copy(e).multiplyScalar(0.6), snow * 0.7);
+    U.uFogD.value *= 1 + snow * 0.7; U.uCloudA.value = Math.min(0.9, U.uCloudA.value + snow * 0.12);
+    U.uLamps.value = Math.max(U.uLamps.value, snow * 0.42);
+  }
 }

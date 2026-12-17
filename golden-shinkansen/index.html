@@ -65,6 +65,13 @@
   #tools { top: calc(var(--t) + 8px); right: calc(var(--r) + 8px); display: flex; }
   #tools button { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; }
   #tools svg, #horn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 5px rgb(20 17 12 / .6)); }
+  #xmas .star, #xmas0 .star { stroke: none; fill: currentColor; }
+  #xmas[aria-pressed=true] path, #xmas0[aria-pressed=true] path { stroke: #7fdc8f; } #xmas[aria-pressed=true] .star, #xmas0[aria-pressed=true] .star { fill: #ffd25e; stroke: none; }
+  #xmas0 { display: flex; align-items: center; gap: 10px; margin: 18px auto 0; min-height: 48px; padding: 0 14px; font-size: 17px; font-weight: 700; text-shadow: 0 1px 10px rgb(20 17 12 / .8); }
+  #xmas0 svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+  #xmas0 i { position: relative; width: 44px; height: 26px; border-radius: 99px; background: rgb(20 17 12 / .55); border: 1px solid rgb(248 238 218 / .5); transition: background .25s; }
+  #xmas0 i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink); transition: transform .25s; }
+  #xmas0[aria-pressed=true] i { background: #b3202a; border-color: #ffd25e; } #xmas0[aria-pressed=true] i::after { transform: translateX(18px); }
   .muted .waves, body:not(.muted) .cross { display: none; }
   #foot { left: 0; right: 0; bottom: calc(var(--b) + 10px); }
   #info { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 0 calc(var(--r) + 14px) 12px calc(var(--l) + 20px); }
@@ -127,6 +134,7 @@
   <div id="hud">
     <div id="when"><div id="clock">18:30</div><div id="sky">Golden hour</div></div>
     <div id="tools">
+      <button id="xmas" type="button" aria-label="Christmas mode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 5.5 7.5 11H10l-4.5 5.5h13L14 11h2.5zM12 16.5V21"/><path class="star" d="m12 1.2.9 1.7 1.9.3-1.4 1.3.3 1.9L12 5.5l-1.7.9.3-1.9-1.4-1.3 1.9-.3z"/></svg></button>
       <button id="snd" type="button" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="cross" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
       <button id="share" type="button" aria-label="Share a postcard"><svg viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 12.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6.5"/></svg></button>
       <button id="gear" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h3m5 0h8"/><circle cx="15.5" cy="7" r="2.4"/><circle cx="9.5" cy="17" r="2.4"/></svg></button>
@@ -162,6 +170,7 @@
       <div class="line"><svg viewBox="0 0 132 15" aria-hidden="true"><path d="M0 1h100c12 0 22 6 32 12v2H0z" fill="#f8eeda"/><path d="M0 10h118l14 3.5V15H0z" fill="#1d46a8"/><path d="M0 9h114" stroke="#f0b04a" stroke-width="1"/><path d="M102 2.5c6 .6 10 2.4 13 4.5h-11z" fill="#14110c"/><path d="M4 5.5h88" stroke="#14110c" stroke-width="2.6" stroke-dasharray="4 2.6"/></svg></div>
       <p id="stage" role="status">Getting ready</p><p id="why"></p>
       <button id="board" class="gold" type="button" hidden>Board the train</button>
+      <button id="xmas0" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5 7.5 11H10l-4.5 5.5h13L14 11h2.5zM12 16.5V21"/><path class="star" d="m12 1.2.9 1.7 1.9.3-1.4 1.3.3 1.9L12 5.5l-1.7.9.3-1.9-1.4-1.3 1.9-.3z"/></svg><span>Christmas mode</span><i aria-hidden="true"></i></button>
       <button id="again" class="gold" type="button" hidden>Try again</button>
     </div>
   </div>
@@ -170,10 +179,11 @@
     <header><h2>Settings</h2><button type="button" data-close aria-label="Close">✕</button></header>
     <div class="row"><label for="hour">Time of day <output id="hourv">18:30</output></label><input id="hour" type="range" min="0" max="1" step="0.005"></div>
     <div class="row"><label for="flow">Let the evening pass <input id="flow" type="checkbox"></label></div>
+    <div class="row"><label for="xmas1">Christmas mode <input id="xmas1" type="checkbox"></label><p>Snow, lights on the train and the trees, and Santa out on his rounds.</p></div>
     <div class="row"><b>Picture</b>
       <div id="quality"><button type="button" data-q="auto">Auto</button><button type="button" data-q="0">Light</button><button type="button" data-q="1">Medium</button><button type="button" data-q="2">Full</button></div>
       <p>Auto keeps the ride smooth. Light saves battery.</p></div>
-    <div class="row keys"><b>Keys</b><p>1 to 6 and C change camera, D director, W and S speed, B horn, M sound, H hides the controls.</p></div>
+    <div class="row keys"><b>Keys</b><p>1 to 6 and C change camera, D director, W and S speed, B horn, M sound, X Christmas, H hides the controls.</p></div>
     <div class="row"><b>You have ridden <output><span id="odo">0</span> km</output></b>
       <p>Tap Window seat again to cross the aisle. The countryside comes from <a href="https://github.com/StarKnightt/golden-line" target="_blank" rel="noopener">The Golden Line</a> by Prasenjit (StarKnightt), MIT licence. New train, new engine for phones.</p></div>
   </dialog>

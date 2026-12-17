@@ -7,6 +7,7 @@ import { createFoliageAtlas, createBarkTexture } from './line/vegetation/texture
 import { PALETTES, SPECIES_PROTOS } from './line/vegetation/palette.js';
 import { terrainSampler } from './line/vegetation/ground.js';
 import { CASTER } from './shadow.js';
+import { hash32 } from './line/core/rng.js';
 
 const VIEWS = 8, CW = 128, CH = 192, TILT = THREE.MathUtils.degToRad(9);
 
@@ -23,9 +24,23 @@ void leafColours(int p, float tint, float rnd, vec2 at, out vec3 A, out vec3 B){
   float br = (fract(rnd * 29.37) * .34 + .82) * ((d.g - .5) * .9 + 1.);
   vec3 w = (1. + vec3(.3, .1, -.12) * (d.r - .5)) * br;
   A *= w; B *= w;
+  // winter: firs and pines deepen, broad-leaved trees stand white with hoar frost
+  float f2 = p >= 4 ? 1. : 0.;
+  A = mix(A, mix(A * vec3(.85, 1.25, 1.2), vec3(.26, .29, .35) * (br * .5 + .5), f2), uSnow);
+  B = mix(B, mix(B * vec3(.75, 1.15, 1.1), vec3(.5, .55, .64) * (br * .5 + .5), f2), uSnow);
 }
 `;
 const LEAFLIT = /* glsl */`
+/** Fairy lights: one bulb per cell of the foliage, never smaller than a pixel. */
+vec3 fairy(vec2 q, float seed, float dist){
+  vec2 g = q / .78, id = floor(g);
+  vec2 h = fract(sin(vec2(dot(id + seed * 61., vec2(127.1, 311.7)), dot(id + seed * 61., vec2(269.5, 183.3)))) * 43758.5453);
+  float d = length(g - id - .14 - h * .72) * .78, px = dist * uPix, r = max(.075, px * 1.1);
+  if (fract(h.x * 91.7) < .34) return vec3(0.);
+  float tw = .72 + .28 * sin(uTime * (2. + h.x * 3.) + h.y * 40.);
+  float k = smoothstep(r, r * .25, d) * min(1., .16 / px) * 5.5 + exp(d * d * -22.) * .3;
+  return bulbColour(fract(h.x * 7.3 + h.y * 3.1)) * k * tw * (.45 + uLamps * .75) * uSnow;
+}
 vec3 leafLight(vec3 alb, vec3 n, float ao, float outer, float hz){
   float sh = hz > .004 ? hz * shadowAt(vW + uLDir * .8, n) : 0.;
   vec3 rd = normalize(vW - cameraPosition);
@@ -111,31 +126,33 @@ export function createTrees({ renderer, scene, origin, world }) {
     uniforms: { ...palette, uAlb: { value: target.textures[0] }, uNor: { value: target.textures[1] }, uFrame: { value: frames }, uNear: near },
     vs: PALETTE + /* glsl */`
       attribute vec4 iA, iB; uniform vec3 uFrame[10]; uniform vec4 uNear;
-      varying vec2 vUv, vRot; varying vec3 vCA, vCB; varying float vHz, vTop;
+      varying vec2 vUv, vRot; varying vec3 vCA, vCB, vFx; varying float vHz, vTop;
       void main(){
         vec3 base = (modelMatrix * vec4(iA.xyz, 1.)).xyz;
         int p = int(iB.z); float rnd = fract(iB.z);
         vec3 f = uFrame[p];
         vec2 to = cameraPosition.xz - base.xz;
         vec3 q = base - uNear.xyz; q.y *= .3;
-        if (iA.w < .01 || length(q) < uNear.w) { gl_Position = vec4(0., 0., -9., 1.); return; }
+        float flag = floor(iB.x / 10. + .01), yaw = iB.x - flag * 10.;      // 1: wears lights, 2: stands only at Christmas
+        if (iA.w < .01 || length(q) < uNear.w || (flag > 1.5 && uSnow < .02)) { gl_Position = vec4(0., 0., -9., 1.); return; }
         vec2 d = normalize(to);
         float wide = fract(rnd * 7.31) * .24 + .88;
         // the photograph taken from nearest to where we stand
-        float head = atan(d.x, d.y) - iB.x;
+        float head = atan(d.x, d.y) - yaw;
         float view = mod(floor(head / 6.28318 * 8. + .5), 8.);
         vec3 right = vec3(d.y, 0., -d.x);
-        vW = base + right * position.x * f.x * iA.w * wide + vec3(0., (position.y * f.y + f.z) * iA.w, 0.);
+        vW = base + right * position.x * f.x * iA.w * wide + vec3(0., (position.y * f.y + f.z) * iA.w * (flag > 1.5 ? uSnow : 1.), 0.);
         vN = vec3(d.x, 0., d.y);
         vUv = vec2((view + (position.x * .5 + .5) * .97 + .015) / 8., (float(p) + (position.y * .5 + .5) * .98 + .01) / 10.);
-        vRot = vec2(cos(iB.x), sin(iB.x));
+        vRot = vec2(cos(yaw), sin(yaw));
+        vFx = vec3(position.x * f.x * iA.w * wide, (position.y * f.y + f.z) * iA.w, flag > .5 ? rnd + 1. : 0.);
         vHz = iB.w; vTop = position.y * .5 + .5;
         leafColours(p, iB.y, rnd, base.xz, vCA, vCB);
         gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.);
       }`,
     fs: LEAFLIT + /* glsl */`
       uniform sampler2D uAlb, uNor;
-      varying vec2 vUv, vRot; varying vec3 vCA, vCB; varying float vHz, vTop;
+      varying vec2 vUv, vRot; varying vec3 vCA, vCB, vFx; varying float vHz, vTop;
       void main(){
         vec4 t = texture(uAlb, vUv);
         float lod = max(0., log2(max(length(dFdx(vUv) * vec2(1024., 1920.)), length(dFdy(vUv) * vec2(1024., 1920.))))) ;
@@ -145,7 +162,9 @@ export function createTrees({ renderer, scene, origin, world }) {
         vec3 n = normalize(vec3(nt.x * vRot.x + nt.z * vRot.y, nt.y, nt.z * vRot.x - nt.x * vRot.y));
         vec3 leaf = mix(vCA, vCB, t.g) * t.r * 2.;
         vec3 c = mix(leaf, vec3(.1, .075, .052) * t.r * 2., t.b);
+        c = mix(c, SNOW * (t.r * .5 + .62), uSnow * smoothstep(.18, .62, n.y + (t.r - .5) * .5) * .88);
         vec3 o = leafLight(c, n, clamp(t.r * 1.6, .25, 1.), 1. - t.b, horizonVis(vHz));
+        if (vFx.z > .5 && uSnow > .01) o += fairy(vFx.xy, vFx.z, length(vW - cameraPosition)) * (1. - t.b * .7);
         gl_FragColor = vec4(fogged(o), 1.);
         /*OUT*/
       }`,
@@ -156,9 +175,11 @@ export function createTrees({ renderer, scene, origin, world }) {
     side: THREE.DoubleSide, uniforms: { ...palette, uTex: { value: foliage } },
     vs: PALETTE + /* glsl */`
       attribute vec4 aData, iT; attribute vec3 aColor;
-      varying vec2 vUv; varying vec4 vD; varying vec3 vCA, vCB, vJ; varying float vHz;
+      varying vec2 vUv; varying vec4 vD; varying vec3 vCA, vCB, vJ, vFx; varying float vHz;
       void main(){
         vUv = uv; vD = aData; vJ = aColor; vHz = iT.w;
+        float sc = length(instanceMatrix[1].xyz);
+        vFx = vec3(atan(position.x, position.z) * (1.2 + length(position.xz) * .5) * sc, position.y * sc, fract(iT.x) > .25 ? iT.z + 1. : 0.);
         mat4 m = modelMatrix * instanceMatrix;
         vec3 w = (m * vec4(position, 1.)).xyz;
         float ph = iT.z * 40. + w.x * .13 + w.z * .17;
@@ -170,15 +191,20 @@ export function createTrees({ renderer, scene, origin, world }) {
       }`,
     fs: LEAFLIT + /* glsl */`
       uniform sampler2D uTex;
-      varying vec2 vUv; varying vec4 vD; varying vec3 vCA, vCB, vJ; varying float vHz;
+      varying vec2 vUv; varying vec4 vD; varying vec3 vCA, vCB, vJ, vFx; varying float vHz;
       void main(){
         vec4 t = texture(uTex, vUv);
         if (t.a < .45) discard;
+        float lens = length(vW - cameraPosition);                                            // twigs right at the lens dissolve
+        if (lens < 6. && smoothstep(2.6, 6., lens) < fract(dot(floor(gl_FragCoord.xy), vec2(.7548, .5698)))) discard;
         vec3 leaf = mix(vCA, vCB, clamp(t.g + vJ.x * .2, 0., 1.)) * (t.r * 1.55 + .14 + vJ.y * .07);
         vec3 c = mix(leaf, vec3(.075, .05, .03) * (t.r * 1.4 + .2), step(.5, t.b));
         c = mix(c, vJ * (t.r * .9 + .45), vD.w);
         c *= mix(.5, 1., vD.x);
-        vec3 o = leafLight(c, normalize(vN), vD.x, vD.z * (1. - vD.w), horizonVis(vHz));
+        vec3 nw = normalize(vN);
+        c = mix(c, SNOW * (t.r * .45 + .6), uSnow * smoothstep(.2, .66, nw.y + (t.r - .5) * .45) * mix(.9, .5, vD.w));
+        vec3 o = leafLight(c, nw, vD.x, vD.z * (1. - vD.w), horizonVis(vHz));
+        if (vFx.z > .5 && uSnow > .01) o += fairy(vFx.xy, vFx.z, length(vW - cameraPosition)) * (1. - vD.w);
         gl_FragColor = vec4(fogged(o), 1.);
         /*OUT*/
       }`,
@@ -213,14 +239,46 @@ export function createTrees({ renderer, scene, origin, world }) {
     if (a !== undefined) { const t = mesh.geometry.attributes.iT.array; t[i * 4] = a; t[i * 4 + 1] = b; t[i * 4 + 2] = c; t[i * 4 + 3] = d; }
   }
 
+  /** Christmas trees of our own planting: beside the line, between the houses, and a tall one facing every station. */
+  function festive(data, height) {
+    const out = [], { track, terrain, layout } = world, z1 = data.z0 + 200;
+    const place = (d, z, scale, r) => {
+      if (z < data.z0 || z >= z1 || Math.abs(d) > 120) return;
+      const x = track.X(z) + d, y = height(d, z - data.z0), w = terrain.waterLevelAt(x, z);
+      if (w !== null && y < w + 0.3) return;
+      out.push({ x, y: y - 0.1, z, d, scale, r, horizon: -0.1 });
+    };
+    const rand = (i) => (hash32(data.index & 0xffff, i) >>> 0) / 4294967296;
+    let town = null;
+    for (const s of layout.inRange(data.z0 - 260, z1 + 260)) if (s.type === 'town') town = terrain.features(s).plan;
+    for (let i = 0; i < 4; i++) {
+      const z = data.z0 + 14 + i * 50 + rand(i) * 22, side = rand(i + 9) < 0.5 ? -1 : 1, d = side * (12.5 + rand(i + 20) * 11);
+      const st = terrain.lineStateAt(z);
+      if (st.tunnel || st.bridge || (town && Math.abs(z - town.zc) < 150)) continue;
+      const rise = height(d, z - data.z0) - track.Y(z);
+      if (rise > 7 || rise < -7) continue;
+      place(d, z, 0.38 + rand(i + 30) * 0.34, rand(i + 40));
+    }
+    if (town) {
+      place(-town.side * 13.5, town.zc + 8, 0.92, 0.3);
+      town.houses.forEach((h, i) => { const n = town.houses[i + 1]; if (n && i % 2 === 0 && Math.abs(h.d - n.d) < 2.5 && Math.abs(h.z - n.z) > 11 && Math.abs(h.z - n.z) < 19) place((h.d + n.d) / 2, (h.z + n.z) / 2, 0.24 + h.tint * 0.1, h.tint); });
+    }
+    return out;
+  }
+
   return {
     material: farMat,
     protos,
     settings: { near: 62, cast: 170 },
     add(data) {
-      const src = data.trees.data, height = terrainSampler(data), n0 = src.length / 8;
-      const A = new Float32Array(n0 * 4), B = new Float32Array(n0 * 4);
+      const src = data.trees.data, height = terrainSampler(data), n0 = src.length / 8, extra = festive(data, height), room = n0 + extra.length;
+      const A = new Float32Array(room * 4), B = new Float32Array(room * 4);
       let n = 0, lo = 1e9, hi = -1e9;
+      // ours come first, so the lighter settings never thin them out
+      for (const e of extra) {
+        const k = n++;
+        A.set([e.x, e.y, e.z - data.z0, e.scale], k * 4); B.set([e.r * 6 + 20, 0.1, (e.r > 0.5 ? 1 : 0) + ((e.r * 17.3) % 1) * 0.985, e.horizon], k * 4);
+      }
       for (const cell of data.trees.cells) {
         for (let s = 0; s < 5; s++) {
           const [first, share] = SPECIES_PROTOS[s], start = cell.ranges[s * 2], count = cell.ranges[s * 2 + 1];
@@ -235,13 +293,13 @@ export function createTrees({ renderer, scene, origin, world }) {
             // scattered through the list, so a shortened list thins the woods evenly
             const k = n++;
             A[k * 4] = x; A[k * 4 + 1] = y; A[k * 4 + 2] = zl; A[k * 4 + 3] = scale;
-            B[k * 4] = src[o + 4] % (Math.PI * 2); B[k * 4 + 1] = src[o + 5]; B[k * 4 + 2] = proto + ((seed * 17.31) % 1) * 0.985; B[k * 4 + 3] = src[o + 7];
+            B[k * 4] = (src[o + 4] % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) + (proto < 4 && d < 70 && (seed * 37.7) % 1 < 0.16 ? 10 : 0); B[k * 4 + 1] = src[o + 5]; B[k * 4 + 2] = proto + ((seed * 17.31) % 1) * 0.985; B[k * 4 + 3] = src[o + 7];
             if (y < lo) lo = y; if (y > hi) hi = y;
           }
         }
       }
-      for (let i = n - 1; i > 0; i--) {
-        const j = (Math.imul(i, 48271) >>> 0) % (i + 1);
+      for (let i = n - 1; i > extra.length; i--) {
+        const j = extra.length + (Math.imul(i, 48271) >>> 0) % (i + 1 - extra.length);
         for (let k = 0; k < 4; k++) { let t = A[i * 4 + k]; A[i * 4 + k] = A[j * 4 + k]; A[j * 4 + k] = t; t = B[i * 4 + k]; B[i * 4 + k] = B[j * 4 + k]; B[j * 4 + k] = t; }
       }
       const g = new THREE.InstancedBufferGeometry();
@@ -253,7 +311,7 @@ export function createTrees({ renderer, scene, origin, world }) {
       mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 4;
       origin.anchor(mesh, data.z0);
       scene.add(mesh);
-      chunks.set(data.index, { mesh, n, z0: data.z0, A: g.attributes.iA.array, B: g.attributes.iB.array });
+      chunks.set(data.index, { extra, mesh, n, z0: data.z0, A: g.attributes.iA.array, B: g.attributes.iB.array });
       dirty = true;
     },
     remove(index) {
@@ -298,21 +356,23 @@ export function createTrees({ renderer, scene, origin, world }) {
         const { A, B, n } = c;
         for (let i = 0; i < n; i++) {
           const o = i * 4, x = A[o], z = A[o + 2] + c.z0;
+          const flag = B[o] >= 20 ? 2 : B[o] >= 10 ? 1 : 0, yaw = B[o] - flag * 10;
+          if (flag === 2 && !this.fest) continue;
           const ex = x - cx, ez = z - cz, ey = (A[o + 1] - cy) * 0.3, d2 = ex * ex + ez * ez + ey * ey;
           const p = B[o + 2] | 0, rnd = B[o + 2] - p, wide = ((rnd * 7.31) % 1) * 0.24 + 0.88;
           if (d2 < R * R) {
             const k = counts[p][0];
             if (k < CAP) {
               const s = sets[p];
-              put(s.mid, k, x, A[o + 1], z - originZ, B[o], A[o + 3] * wide, A[o + 3], p, B[o + 1], rnd, B[o + 3]);
-              put(s.cast, k, x, A[o + 1], z - originZ, B[o], A[o + 3] * wide, A[o + 3]);
+              put(s.mid, k, x, A[o + 1], z - originZ, yaw, A[o + 3] * wide, A[o + 3], p + (flag ? 0.5 : 0), B[o + 1], rnd, B[o + 3]);
+              put(s.cast, k, x, A[o + 1], z - originZ, yaw, A[o + 3] * wide, A[o + 3]);
               counts[p][0]++;
               continue;
             }
           }
           const fx = x - sx, fzz = z - sz;
           if (fx * fx + fzz * fzz < C * C && counts[p][1] < FARCAP && (p < 8 || fx * fx + fzz * fzz < 6400)) {
-            put(sets[p].coarse, counts[p][1]++, x, A[o + 1], z - originZ, B[o], A[o + 3] * wide, A[o + 3]);
+            put(sets[p].coarse, counts[p][1]++, x, A[o + 1], z - originZ, yaw, A[o + 3] * wide, A[o + 3]);
           }
         }
       }
@@ -324,5 +384,9 @@ export function createTrees({ renderer, scene, origin, world }) {
       near.value.set(cx, cy, cz - originZ, limit);
     },
     density: 1,
+    fest: false,
+    refresh() { dirty = true; },
+    /** The Christmas trees near a place, for their stars. */
+    festive(z0, z1) { const out = []; for (const c of chunks.values()) for (const e of c.extra) if (e.z > z0 && e.z < z1) out.push(e); return out; },
   };
 }

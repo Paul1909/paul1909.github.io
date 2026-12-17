@@ -106,6 +106,8 @@ export function createMaterials(ctx, surf, ivyTexture, signs) {
         c *= wx * p2.w + 1.;
         vec3 n = bumped(b.xy, p2.x);
         float tun = vDat.z;
+        float sn = (k == 6 || k == 11 || k == 16) ? 0. : snowOn(normalize(vN), vW) * (1. - tun) * (k == 9 ? .7 : 1.);
+        c = mix(c, SNOW, sn * .95); n = normalize(mix(n, normalize(vN), sn * .8));
         float ao = 1. - tun * .9;
         vec3 o = lit(c, n, ao, horizonVis(vDat.y) * (1. - tun), 0.);
         if (tun > .01) o += c * (boreSpill(vW.z) * .55 * tun + tun * .011);
@@ -138,6 +140,7 @@ export function createMaterials(ctx, surf, ivyTexture, signs) {
         float wound = texture(uNoise, vUv * vec2(1.7, .23) + vec2(vDat.x, vDat.x * 3.7)).b;
         float cl = texture(uNoise, vUv * vec2(.55, .4) + vec2(vDat.x * 5.1, vDat.x)).g;
         vec3 c = vCol * ((wound - .5) * 1.25 + 1.) * ((cl - .5) * .55 + 1.) * ((fract(vDat.x * 13.7) - .5) * .3 + 1.);
+        c = mix(c, SNOW, snowOn(n, vW));
         float hz = horizonVis(vDat.y);
         vec3 o = lit(c, n, 1., hz, .05);
         float gr = 1. - abs(dot(n, V)); gr *= gr;
@@ -215,6 +218,8 @@ export function createMaterials(ctx, surf, ivyTexture, signs) {
         c = mix(c, vec3(.012, .011, .01), clamp(vS.w * (mid * .7 + .5) * .6, 0., .9));
         c *= vS.z;
         vec3 n = bumped(b.xy, rubble ? .5 : pitched ? .62 : 1.15);
+        c = mix(c, SNOW, snowOn(normalize(vN), vW) * (deck ? .6 : .95));
+        if (pitched) c = mix(c, SNOW, uSnow * smoothstep(.42, .6, a.b * .5 + mid * .5) * .7);
         vec3 o = lit(c, n, vS.z, reveal ? 0. : horizonVis(vWl.y), 0.);
         gl_FragColor = vec4(fogged(o), 1.);
         /*OUT*/
@@ -260,6 +265,8 @@ export function createMaterials(ctx, surf, ivyTexture, signs) {
           float ph = vUv.x / .65, bl = fwidth(ph);
           float bar = mix(step(fract(ph), .39), .39, smoothstep(.18, .55, bl));
           c = mix(c, ${v3(0x77746d)}, bar * step(abs(d), 1.28) * smoothstep(300., 380., dist));
+          float lies = smoothstep(.3, .5, dr.g * .5 + broad * .3 + a.r * .25 + smoothstep(1., 2.6, abs(d)) * .25 - smoothstep(.25, .0, abs(abs(d) - .75)) * .3);
+          c = mix(c, SNOW, uSnow * lies * (1. - smoothstep(.0, .25, tun)) * .9);
           float face = clamp((b.x - .5) * 1.5 + (b.z - .5) * .7 + .46, .04, .9) * (1. - tun);
           o = lit(c, bumped(b.xy, 1.2), ao * (uFill * .7 + .3), hz, face);
           if (tun > .001) o += c * (boreSpill(vW.z) * .6 + .006) * tun;
@@ -383,6 +390,7 @@ export function createMaterials(ctx, surf, ivyTexture, signs) {
         if (t.a < .45) discard;
         vec3 g = mix(vec3(.62, .68, .55), vec3(1.14, .93, .56), clamp(vL.x, 0., 1.));
         vec3 c = t.rgb * mix(g, vec3(1.75, .76, .32), clamp(vL.x - 1., 0., 1.)) * .7;
+        c = mix(c, SNOW * .7, uSnow * smoothstep(.3, .7, t.g * 2.5) * .5);
         float hz = horizonVis(vL.y), into = pow(max(dot(normalize(vW - cameraPosition), uSunDir), 0.), 4.);
         vec3 o = lit(c, normalize(vN), 1., hz, .08) + c * vec3(1.4, 1.05, .35) * uSunC * (into * .75 + .02) * .3 * uSunVis * hz;
         gl_FragColor = vec4(fogged(o), 1.);
@@ -395,7 +403,7 @@ export function createMaterials(ctx, surf, ivyTexture, signs) {
     fs: /* glsl */`
       varying vec4 vS; varying float vA;
       void main(){
-        vec3 c = clamp(vS.rgb, 0., 1.);
+        vec3 c = mix(clamp(vS.rgb, 0., 1.), SNOW * .8, uSnow * .6);
         float hz = horizonVis(vS.w), into = pow(max(dot(normalize(vW - cameraPosition), uSunDir), 0.), 3.);
         vec3 o = lit(c, normalize(vN), 1., hz, .1) + c * uSunC * (into * .9 + .04) * clamp(vA, 0., 1.) * .3 * uSunVis * hz;
         gl_FragColor = vec4(fogged(o), 1.);
@@ -415,6 +423,7 @@ export function createMaterials(ctx, surf, ivyTexture, signs) {
         vec3 c = mix(${v3(0x2e2314)}, ${v3(0x7c6836)}, smoothstep(.34, .66, mid + (th.b - .5) * .5));
         c = mix(c, mix(${v3(0x1c2610)}, ${v3(0x56602a)}, th.b), smoothstep(.47, .6, broad + (mid - .5) * .45));
         c *= ((th.b - .5) * .35 + 1.) * (smoothstep(.05, .75, th.a) * .75 + .5);
+        c = mix(c, SNOW, uSnow * smoothstep(.3, .5, mid + (th.a - .5) * .3) * .9);
         vec3 o = lit(c, bumped(texture(uSlope, bent / 1.3).xy, 1.1), 1., horizonVis(vT.y), .1);
         gl_FragColor = vec4(fogged(o), 1.);
         /*OUT*/

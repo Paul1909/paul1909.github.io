@@ -33,9 +33,11 @@ canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ride = 
 const size = () => [innerWidth, innerHeight];
 addEventListener('resize', () => { if (ride) { ride.resize(...size()); if (!boarded) ride.draw(0); } });
 
+const DUSK = 0.56;                                       // when the lights look their best
+let xmas = q.has('xmas') ? q.get('xmas') !== '0' : store.get('xmas', false);
 createRide({
-  canvas, quality: level(),
-  start: { time: q.has('time') ? +q.get('time') : 0.1, shot: q.get('cam') || undefined },
+  canvas, quality: level(), christmas: xmas,
+  start: { time: q.has('time') ? +q.get('time') : xmas ? DUSK : 0.1, shot: q.get('cam') || undefined },
   progress(p, text) { $('#load').style.setProperty('--p', p.toFixed(3)); $('#stage').textContent = text; },
 }).then((r) => {
   ride = r;
@@ -45,7 +47,7 @@ createRide({
   mark(r.state.shotId);
   r.draw(0);
   $('#load').classList.add('ready');
-  $('#board').hidden = false; if (!touch) $('#board').focus({ preventScroll: true });
+  $('#board').hidden = $('#xmas0').hidden = false; paintXmas(); r.draw(0); if (!touch) $('#board').focus({ preventScroll: true });
   if (q.has('debug')) window.ride = r;
   requestAnimationFrame(loop);
 }).catch((e) => {
@@ -64,6 +66,22 @@ $('#board').onclick = () => {
   if (store.get('tips', 0) < 2) { store.set('tips', store.get('tips', 0) + 1); say(touch ? 'Drag to look around. Tap the view to hide the controls.' : 'Drag to look around. Click the view to hide the controls.', 5200); }
 };
 
+// ---------------------------------------------------------------- Christmas
+function paintXmas() { for (const id of ['#xmas', '#xmas0']) $(id).setAttribute('aria-pressed', String(xmas)); $('#xmas1').checked = xmas; }
+let dusk = null;
+function christmas(on) {
+  if (!ride) return;
+  xmas = on; store.set('xmas', on); paintXmas();
+  ride.setChristmas(on, !boarded);
+  const t = ride.tod.t;
+  if (on && t < DUSK) { if (boarded) dusk = { from: t, p: 0 }; else ride.tod.set(DUSK); }
+  if (!on && !boarded) ride.tod.set(0.1);
+  if (!on) dusk = null;
+  if (boarded) { say(on ? 'Merry Christmas! Look up: someone is keeping us company.' : 'The snow melts.', 3600); if (on) { sound?.sleigh(); setTimeout(() => sound?.chime(true), 900); } }
+}
+$('#xmas').onclick = $('#xmas0').onclick = () => christmas(!xmas);
+$('#xmas1').onchange = (e) => christmas(e.target.checked);
+
 // ---------------------------------------------------------------- loop
 const hud = { clock: $('#clock'), sky: $('#sky'), stop: $('#stop'), dist: $('#dist'), kmh: $('#kmh') };
 const put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
@@ -76,6 +94,7 @@ function loop(now) {
   if (!ride || document.hidden) { last = now; return; }
   const dt = Math.min(0.25, (now - last) / 1000 || 0); last = now;
   if (travelling || $('#sharePanel')) return;            // the world waits while you write your postcard
+  if (dusk) { dusk.p = Math.min(1, dusk.p + dt / 2.6); const k = dusk.p * dusk.p * (3 - 2 * dusk.p); ride.tod.set(dusk.from + (DUSK - dusk.from) * k); if (dusk.p >= 1) dusk = null; }
   ride.step(boarded ? dt : Math.min(dt, 0.04));
   const s = ride.state, v = s.v;
   if (boarded) { km += (v * Math.min(dt, 0.08)) / 1000; adapt(dt, now); }
@@ -86,7 +105,7 @@ function loop(now) {
     put(hud.clock, clockAt(t)); put(hud.sky, ride.inTunnel() && s.inside > 0.1 ? 'In the tunnel' : skyAt(t)); put(hud.stop, n.name); put(hud.dist, dist); put(hud.kmh, String(kmh));
     ride.cabin.sign(n.metres < 2600 ? `Next: ${n.name}` : `${kmh} km/h  ·  ${n.name} ${dist}`);
     if (s.shotId === 'cab') ride.cabin.instruments({ kmh, max: MAX_KMH, next: n.name, dist, clock: clockAt(t) });
-    if (n.metres < v * 16 && chimed !== n.name) { chimed = n.name; if (s.shotId === 'seat' || s.shotId === 'station') sound?.chime(); }
+    if (n.metres < v * 16 && chimed !== n.name) { chimed = n.name; if (s.shotId === 'seat' || s.shotId === 'station') sound?.chime(xmas); }
     if (Math.random() < 0.02) store.set('km', Math.round(km * 10) / 10);
   }
   if (sound && boarded) {
@@ -96,7 +115,7 @@ function loop(now) {
     const closing = prevD === null || dt === 0 ? 0 : Math.max(-95, Math.min(95, (prevD - d) / Math.max(dt, 0.008)));
     prevD = d;
     const inside = s.shotId === 'seat' ? 1 : s.shotId === 'cab' ? 2 : 0, bore = ride.inTunnel();
-    sound.update(dt, { v, near: Math.min(1, 14 / (d + 8)) * (bore && !inside && s.inside < 0.1 ? 0.35 : 1), inside, bore: bore && (inside > 0 || s.inside > 0.1), closing: inside || s.shotId === 'drone' ? 0 : closing, night: ride.tod.params.lamps, bridge: ride.onBridge() });
+    sound.update(dt, { v, near: Math.min(1, 14 / (d + 8)) * (bore && !inside && s.inside < 0.1 ? 0.35 : 1), inside, bore: bore && (inside > 0 || s.inside > 0.1), closing: inside || s.shotId === 'drone' ? 0 : closing, night: ride.tod.params.lamps, bridge: ride.onBridge(), winter: s.snow, santa: ride.xmas.santa.group.visible ? Math.min(1, 24 / (ride.camera.position.distanceTo(ride.xmas.santa.where) + 4)) : 0 });
   }
 }
 
@@ -190,7 +209,7 @@ addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase(), cams = { 1: 'drone', 2: 'track', 3: 'bridge', 4: 'seat', 5: 'tunnel', 6: 'station', c: 'cab', d: 'auto' };
   if (cams[k]) pick(cams[k]);
   else if (k === 'w' || k === 'arrowup') speed(10); else if (k === 's' || k === 'arrowdown') speed(-10);
-  else if (k === 'm') $('#snd').click(); else if (k === 'h') { if (uiOff) showUi(); else hideUi(); } else if (k === 'b') $('#horn').click();
+  else if (k === 'm') $('#snd').click(); else if (k === 'x') christmas(!xmas); else if (k === 'h') { if (uiOff) showUi(); else hideUi(); } else if (k === 'b') $('#horn').click();
 });
 
 // ---------------------------------------------------------------- sound, settings
@@ -229,17 +248,18 @@ function postcard() {
   x.fillStyle = '#f6eedd'; x.fillRect(0, 0, W, H);
   const k = Math.max(pw / canvas.width, ph / canvas.height), sw = pw / k, sh = ph / k;
   x.drawImage(canvas, (canvas.width - sw) / 2, (canvas.height - sh) * 0.5, sw, sh, m, m, pw, ph);
-  x.fillStyle = '#12307a'; x.fillRect(m, m + ph + 26, pw, 16); x.fillStyle = '#c98a1e'; x.fillRect(m, m + ph + 18, pw, 4);
+  x.fillStyle = xmas ? '#a51c26' : '#12307a'; x.fillRect(m, m + ph + 26, pw, 16); x.fillStyle = '#c98a1e'; x.fillRect(m, m + ph + 18, pw, 4);
   const font = (w, s) => `${w} ${s}px "Zen Kaku Gothic New", system-ui, sans-serif`;
-  x.fillStyle = '#14182a'; x.textBaseline = 'alphabetic'; x.font = font(900, 62); x.fillText('Golden Shinkansen', m, 1178);
+  x.fillStyle = '#14182a'; x.textBaseline = 'alphabetic'; x.font = font(900, 62); x.fillText(xmas ? 'Merry Christmas!' : 'Golden Shinkansen', m, 1178);
   const t = ride.tod.t, kmh = Math.round(ride.state.v * 3.6);
   x.font = font(500, 34); x.fillStyle = '#4a4c5a';
   x.fillText(`${clockAt(t)}, ${skyAt(t).toLowerCase()} by ${PLACE[ride.place()] ?? 'the line'}, ${kmh} km/h`, m, 1232, pw);
   x.fillText(GAME_URL.replace(/^https?:\/\//, '').replace(/\/$/, ''), m, 1296, pw - 200);
-  x.textAlign = 'right'; x.font = font(700, 46); x.fillStyle = '#12307a'; x.fillText('黄昏', W - m, 1296);
+  x.textAlign = 'right'; x.font = font(700, 46); x.fillStyle = xmas ? '#a51c26' : '#12307a'; if (xmas) x.font = font(700, 30); x.fillText(xmas ? 'メリークリスマス' : '黄昏', W - m, 1296);
   return new Promise((r, j) => c.toBlob((b) => (b ? r(b) : j(new Error('no picture'))), onComputer() ? 'image/png' : 'image/jpeg', 0.92));
 }
-const words = () => `I'm riding the Golden Shinkansen at ${Math.round(ride.state.v * 3.6)} km/h, next stop ${ride.nextStation().name}. Hop on: ${GAME_URL}`;
+const link = () => GAME_URL + (xmas ? '?xmas=1' : '');
+const words = () => xmas ? `Merry Christmas from the Golden Shinkansen! ${Math.round(ride.state.v * 3.6)} km/h through the snow, and Santa is flying alongside. Hop on: ${link()}` : `I'm riding the Golden Shinkansen at ${Math.round(ride.state.v * 3.6)} km/h, next stop ${ride.nextStation().name}. Hop on: ${GAME_URL}`;
 
 $('#share').onclick = async () => {
   if (!ride) return;
@@ -264,7 +284,7 @@ function sharePanel(file, text) {
   const save = () => { const a = document.createElement('a'); a.href = src; a.download = file.name; document.body.append(a); a.click(); a.remove(); };
   const system = async () => {
     if (file && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text });
-    else await navigator.share({ title: 'Golden Shinkansen', text, url: GAME_URL });
+    else await navigator.share({ title: 'Golden Shinkansen', text, url: link() });
   };
   d.onclose = () => { d.remove(); if (src) setTimeout(() => URL.revokeObjectURL(src), 5000); };
   d.onclick = async (e) => {

@@ -48,6 +48,11 @@ export function createSound() {
     const pan = ac.createStereoPanner?.(); if (pan) { pan.pan.value = Math.random() * 1.6 - 0.8; pan.connect(out); }
     for (let i = 0; i < n; i++) { const o = ping(f * (0.9 + Math.random() * 0.25), t, 0.11, level, 'sine', pan ?? out, 0.15); o.frequency.exponentialRampToValueAtTime(f * (0.75 + Math.random() * 0.7), t + 0.1); t += 0.09 + Math.random() * 0.11; }
   }
+  function bells(at, level) {
+    const pan = ac.createStereoPanner?.(); if (pan) { pan.pan.value = Math.random() * 0.8 - 0.4; pan.connect(out); }
+    for (let i = 0; i < 5; i++) ping(3100 + Math.random() * 3900, at + Math.random() * 0.035, 0.1 + Math.random() * 0.16, level * (0.005 + Math.random() * 0.008), 'sine', pan ?? out, 0.25);
+  }
+  let trot = 0;
   let joint = 0, wasBore = false, nextBird = 2, on = true;
 
   return {
@@ -63,12 +68,18 @@ export function createSound() {
         o.connect(lp).connect(g); g.connect(tone); g.connect(hall); o.start(t); o.stop(t + 1.4);
       }
     },
-    chime() {
+    /** A shake of sleigh bells. */
+    sleigh() { const t = ac.currentTime + 0.05; for (let i = 0; i < 6; i++) bells(t + i * 0.2, 0.9); },
+    chime(christmas) {
       const t = ac.currentTime + 0.1;
+      if (christmas) {                                          // "Jingle Bells", James Lord Pierpont, 1857
+        [[7, 0], [7, 1], [7, 2], [7, 4], [7, 5], [7, 6], [7, 8], [10, 9], [3, 10], [5, 11.5], [7, 12]].forEach(([n, b]) => { const f = 392 * 2 ** ((n + 2) / 12), d = t + b * 0.2; ping(f, d, 1.1, 0.045, 'sine'); ping(f * 2, d, 0.6, 0.016, 'sine'); ping(f * 5.4, d, 0.12, 0.005, 'sine'); });
+        return;
+      }
       [[587.3, 0], [880, 0.32], [740, 0.64], [987.8, 0.96], [880, 1.44]].forEach(([f, d]) => { ping(f, t + d, 1.5, 0.05, 'sine'); ping(f * 2, t + d, 0.8, 0.014, 'sine'); ping(f * 3.01, t + d, 0.3, 0.006, 'sine'); });
     },
     /** v m/s; near 0..1 how close the lens is to the train; inside: 0 outdoors, 1 saloon, 2 cab; bore: train in a tunnel with us; doppler: closing speed m/s; night 0..1 */
-    update(dt, { v, near, inside, bore, closing, night, bridge }) {
+    update(dt, { v, near, inside, bore, closing, night, bridge, winter = 0, santa = 0 }) {
       if (!on) return;
       const k = clamp(v / 88, 0, 1.1), indoors = inside > 0, dop = clamp(343 / (343 - closing), 0.75, 1.35);
       set(tone.frequency, inside === 1 ? 900 : inside === 2 ? 2200 : 2500 + near * 9000);
@@ -85,8 +96,10 @@ export function createSound() {
       joint += v * dt;
       if (joint > 50 && v > 3) { joint %= 50; const t = ac.currentTime, l = (indoors ? 0.07 : 0.05 * near) * (0.5 + k * 0.5); for (const d of [0, 2.5 / v]) { const o = ping(74, t + d, 0.09, l, 'triangle', train, 0); o.frequency.exponentialRampToValueAtTime(46, t + d + 0.08); } }
       const quiet = indoors ? 0 : (1 - near) * (1 - k * 0.2) * (bore ? 0.2 : 1);
-      set(cricket.gain, quiet * night * 0.02, 0.6);
-      if ((nextBird -= dt) < 0) { nextBird = 1.4 + Math.random() * 5; if (quiet > 0.25 && night < 0.5 && ac.state === 'running') bird(); }
+      set(cricket.gain, quiet * night * 0.02 * (1 - winter), 0.6);
+      // the harness bells, two to every stride
+      if (santa > 0.02 && ac.state === 'running' && (trot -= dt) < 0) { trot = 0.212; bells(ac.currentTime + 0.02, santa * (indoors ? 0.35 : 0.95) * (bore ? 0.2 : 1)); }
+      if ((nextBird -= dt) < 0) { nextBird = 1.4 + Math.random() * 5; if (quiet > 0.25 && winter < 0.5 && night < 0.5 && ac.state === 'running') bird(); }
     },
   };
 }

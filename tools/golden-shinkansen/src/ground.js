@@ -70,18 +70,30 @@ export function createGround(scene, origin) {
         c = mix(c, vec3(.055, .037, .013) * (n2.b + .55), smoothstep(.45, .9, wheat) * (1. - cinder) * smoothstep(80., 30., dist) * .75);
         c *= 1. - vE.y * .42;
 
+        // snow: deep on the fields, trodden on the roads, thin on the cinders, blown off the rock
+        float sn = uSnow * smoothstep(.62, .86, vN.y + (n8.g - .5) * .16 + uSnow * .1) * (1. - rock * .75);
+        sn *= 1. - forest * smoothstep(.45, .75, n2.g) * .55;
+        sn *= 1. - cinder * smoothstep(.36, .6, n2.a) * .8;
+        sn *= 1. - vE.z * smoothstep(.4, .62, n8.b * .6 + n2.r * .4) * .6;
+        sn *= 1. - shown * (1. - straw) * .34 - steep * smoothstep(.5, .7, n8.b) * .5;
+        c = mix(c, SNOW * ((n32.g - .5) * .12 + (n8.r - .5) * .08 + 1.) * (1. - vE.y * .2), sn);
+
         vec2 a = texture(uSlope, xz / 8.).xy - .5, b = texture(uSlope, xz / 64.).xy - .5;
         float rough = .55 + rock * 1.4 - vE.x * .4;
         vec3 n = normalize(vN) + vec3(a.x, 0., a.y) * smoothstep(320., 30., dist) * rough + vec3(b.x, 0., b.y) * rough * .55;
-        n += vec3(SUNF.x, 0., SUNF.y) * (wheat * .85 + grass * .55) * .6;
+        n = mix(n, normalize(vN) + vec3(b.x, 0., b.y) * .7 + vec3(a.x, 0., a.y) * .22 * smoothstep(120., 20., dist), sn);
+        n += vec3(SUNF.x, 0., SUNF.y) * (wheat * .85 + grass * .55) * .6 * (1. - sn);
         n = normalize(n);
         float cover = min(max(grass, wheat) * .85 + rows * .6, 1.);
         float lift = (mix(.13, .46, cover) + vE.x * ((n2.a - .5) * .5 + .2)) * (1. - rock) * (1. - forest * .8) * (1. - vE.y * .6);
+        lift = mix(lift, .1, sn);
         float hz = horizonVis(vF.x);
-        vec3 o = lit(c, n, uFill, hz, lift);
+        vec3 o = lit(c, n, mix(uFill, 1., sn * .6), hz, lift);
+        float spark = texture(uNoise, xz * 1.7).b * texture(uNoise, xz * 2.9 + cameraPosition.xz * .013).a;      // crystals
+        o += (uSunC * hz * .5 + uLamps * .25) * smoothstep(.62, .78, spark) * sn * smoothstep(45., 6., dist);
         // toward the sun, crops and grass glow along their edges
         float mu = max(dot(to / dist, uSunDir), 0.);
-        o += c * uSunC * pow(mu, 5.) * cover * .34 * uSunVis * hz;
+        o += c * uSunC * pow(mu, 5.) * cover * .34 * uSunVis * hz * (1. - sn);
         gl_FragColor = vec4(fogged(o), 1.);
         /*OUT*/
       }`,

@@ -49,6 +49,12 @@ function section(s) {
   return out;
 }
 
+/** A point on the left flank: s 0..1 along the nose, t 0 (waist) .. 1 (top of the roof). */
+export function trainSkin(s, t) {
+  const a = (t * Math.PI) / 2, n = power(s), yw = waist(s);
+  return [half(s) * Math.cos(a) ** (2 / n), yw + (flank(s) - yw) * Math.sin(a) ** (2 / n)];
+}
+
 /** Skin stretched over sections at the given [z, s, scale] stations. */
 function loft(stations, cap) {
   const pos = [], idx = [], nor = [];

@@ -65,6 +65,7 @@ export function createGrass(scene) {
           bool wheat = crop.r > .35 && r3 < crop.r * 1.15;
           bool grass = !wheat && r4 < crop.g * 1.05;
           if (!wheat && !grass) return;
+          if (wheat ? r1 < uSnow * 1.01 : fract(r1 * 7.7) < uSnow * .965) return;             // under the snow
           if (!wheat && abs(d) > 13. && cameraPosition.y - y > 5. + r1 * 3.) return;       // turf seen from the air is the ground's own texture
           float kind = floor(crop.b * 255. / 40. + .5);
           float s = uReach.z;
@@ -75,7 +76,7 @@ export function createGrass(scene) {
             float verge = smoothstep(16., 4., abs(d));
             tall = mix(.22, .62, verge) * (.6 + r1 * .9) * (kind == 4. ? 1.35 : 1.) + .06; wide = s * (.75 + r2 * .4); rc = ${rect(GRASS_CELLS.grassCard)};
           }
-          tall *= mix(.7, 1., fade);
+          tall *= mix(.7, 1., fade) * (1. - uSnow * .35);
           float an = r2 * 6.283 + position.z * 1.6;
           vec3 dir = vec3(cos(an), 0., sin(an));
           float part = (.5 + floor(s * 1.2)) * .0 + min(.9, s * .42);
@@ -110,6 +111,7 @@ export function createGrass(scene) {
             c = mix(vC, vec3(.4, .3, .12), vK.z * .55 * smoothstep(.2, .9, y) + t.g * .4) * (t.r * 1.5 + .2) * mix(.45, 1.15, y);
             if (vK.w > .965 && y > .72) c = vK.z > .5 ? vec3(.55, .05, .03) : vec3(.75, .72, .62);
           }
+          c = mix(c, SNOW * (t.r * .5 + .7), uSnow * mix(.6, .9, y));
           float hz = horizonVis(vHz);
           vec3 n = normalize(vec3(SUNF.x * .55, 1., SUNF.y * .55));
           float sh = hz > .004 ? hz * shadowAt(vW, n) : 0.;

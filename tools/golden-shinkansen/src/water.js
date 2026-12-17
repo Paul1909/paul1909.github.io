@@ -47,6 +47,21 @@ export function createWater(scene, origin, world) {
         float fac = pow(texture(uNoise, xz / 2. + vec2(.05, .08) * uTime).b * texture(uNoise, xz / 1.3 - vec2(.07, .03) * uTime).b * 2.4, 4.);
         float up = smoothstep(-.008, .028, uSunDir.y) * uSunVis * hz;
         o += min(uSunC * lobe * (fac * 1.6 + .25) * up * .55, vec3(14.));
+        // the lake is frozen, half under snow; the river only at its edges
+        float still = uSnow * (1. - smoothstep(.05, .35, length(vA.yz)) * smoothstep(.3, 1.1, depth));
+        if (still > .01) {
+          float drift = texture(uNoise, xz / 32.).g * .55 + texture(uNoise, xz / 8.).r * .3 + texture(uNoise, xz / 2.).b * .15;
+          float lie = smoothstep(.43, .56, drift + smoothstep(.8, .1, depth) * .2);
+          vec3 up = vec3(0., 1., 0.);
+          float sh = hz * shadowAt(vW, up);
+          vec3 L = uSunC * max(uLDir.y, 0.) * sh / PI_ + amb(up);
+          float fi = .05 + .95 * pow(1. - V.y, 5.);
+          vec3 Ri = normalize(vec3(-V.x, V.y, -V.z) + vec3(a.x, 0., a.y) * .03);
+          float crack = smoothstep(.035, .0, abs(texture(uNoise, xz / 21. + .3).g - .5)) * .3;
+          vec3 ice = (vec3(.1, .19, .24) + crack) * L + mix(haze(Ri) * vec3(.5, .52, .55), skyBase(Ri), smoothstep(.0, .12, Ri.y)) * fi * .75;
+          o = mix(o, mix(ice, SNOW * L, lie), still);
+          through = mix(through, 0., still);
+        }
         float shore = smoothstep(.0, .22, depth + (texture(uNoise, xz / 8.).g - .5) * .1);
         float alpha = (1. - (1. - fr) * through * .74) * shore;
         gl_FragColor = vec4(fogged(o), alpha);

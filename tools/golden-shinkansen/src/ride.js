@@ -10,6 +10,7 @@ import { createShadows } from './shadow.js';
 import { createTrain, CABIN } from './train.js';
 import { createCabin } from './cabin.js';
 import { createCatenary } from './catenary.js';
+import { createChristmas } from './christmas.js';
 import { createCameras } from './cameras.js';
 import { createStreamer } from './streamer.js';
 import { createWorld } from './line/world/world.js';
@@ -22,7 +23,7 @@ import { clamp, lerp, smoothstep } from './line/core/math.js';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export const MAX_KMH = 320;
 
-export async function createRide({ canvas, quality = 1, view = null, workerUrl = 'worker.js', start = {}, progress = () => {} }) {
+export async function createRide({ canvas, quality = 1, christmas = false, workerUrl = 'worker.js', start = {}, progress = () => {} }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
   if (!renderer.capabilities.isWebGL2 && renderer.capabilities.isWebGL2 !== undefined) throw new Error('WebGL 2');
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -76,6 +77,7 @@ export async function createRide({ canvas, quality = 1, view = null, workerUrl =
   };
   const structures = createStructures(ctx);
   const catenary = createCatenary({ scene, origin, world, materials: ctx.materials, helpers: ctx.helpers });
+  const xmas = createChristmas({ scene, origin, world, train, cabin, trees, helpers: ctx.helpers });
   const cams = createCameras({ world, train });
 
   streamer.onChunk({
@@ -87,7 +89,7 @@ export async function createRide({ canvas, quality = 1, view = null, workerUrl =
   // ------------------------------------------------------------------ state
   const state = {
     s: s0, v: (start.kmh ?? 210) / 3.6, want: (start.kmh ?? 210) / 3.6, time: 0, shot: null, shotId: 'drone', shotTime: 0, cut: 0, rig: null,
-    auto: false, next: 0, busy: false, level: -1, scale: 1, eye: 1, snap: true, valley: null, stall: 0, inside: 0, frames: 0,
+    auto: false, next: 0, busy: false, level: -1, scale: 1, eye: 1, snap: true, valley: null, stall: 0, inside: 0, frames: 0, christmas, snow: christmas ? 1 : 0,
   };
   const out = { pos: new THREE.Vector3(), target: new THREE.Vector3(0, 0, 1), up: new THREE.Vector3(0, 1, 0), fov: 40, near: 0.3, roll: 0, shadow: { half: [26, 150], at: 0.9 }, held: false, free: false };
   const look = { yaw: 0, pitch: 0, zoom: 1, ty: 0, tp: 0, tz: 1, idle: 0 };
@@ -99,7 +101,7 @@ export async function createRide({ canvas, quality = 1, view = null, workerUrl =
     if (level === state.level) return;
     state.level = level;
     trees.settings.near = [38, 58, 78][level]; trees.settings.cast = [95, 150, 200][level]; trees.density = [0.6, 0.85, 1][level];
-    grass.build(level);
+    grass.build(level); xmas.quality(level);
   }
   applyQuality(quality);
 
@@ -209,7 +211,7 @@ export async function createRide({ canvas, quality = 1, view = null, workerUrl =
     state.inside = inside;
     if (tod.wantsNewDay && inside > 0.9) tod.newDay();
     const p = tod.params;
-    applyHour(p);
+    applyHour(p, state.snow);
     U.uTime.value = state.time;
     const base = track.Y(trainZ) - 33;
     state.valley = state.valley === null || frame.jumped ? base : state.valley + (base - state.valley) * (1 - Math.exp(-dt * 0.4));
@@ -228,7 +230,7 @@ export async function createRide({ canvas, quality = 1, view = null, workerUrl =
 
     // lamps and the light they throw
     const bore = train.vehicles[0].position.z > U.uTunIn.value + origin.z && train.vehicles[0].position.z < U.uTunOut.value + origin.z ? 1 : 0;
-    const lamps = Math.max(p.lamps, bore * 0.8);
+    const lamps = Math.max(p.lamps, bore * 0.8, state.snow * 0.35);
     train.shared.uBeam.value += (lamps - train.shared.uBeam.value) * (dt ? 1 - Math.exp(-dt * 4) : 1);
     U.uHeadOn.value = train.shared.uBeam.value * 0.75;
     U.uHeadDir.value.set(0, -0.045, 1).normalize().applyQuaternion(train.vehicles[0].quaternion);
@@ -239,6 +241,7 @@ export async function createRide({ canvas, quality = 1, view = null, workerUrl =
     // fine detail nobody can see from a moving train is left to the bigger machines
     if (state.frames % 24 === 0) for (const o of scene.children) if (o.name === 'rail-fittings' || o.name === 'ballast-grit-far' || o.name === 'ballast-toe-far') o.layers[state.level > 1 ? 'enable' : 'disable'](0);
     catenary.update(cam.z, origin.z, frame.jumped);
+    xmas.update(frame, { dt, snow: state.snow, time: state.time, s: state.s, v: state.v, shot: state.shotId, shotTime: state.shotTime, side: c.side ?? -1, cam, inside });
     sky.update(dt, cam, camera, size.h * renderer.getPixelRatio());
     const X = track.X(cam.z);
     grass.update(cam, camera, origin.z, X, cam.y - track.Y(cam.z) < 60 && inside < 0.5);
@@ -279,6 +282,8 @@ export async function createRide({ canvas, quality = 1, view = null, workerUrl =
     if (state.v > 0.5 && !streamer.isReady(z, 0, 260 + state.v * 1.2)) { state.stall = Math.min(1, state.stall + dt * 2); } else state.stall = Math.max(0, state.stall - dt);
     state.s += state.v * (1 - state.stall * 0.97) * dt;
     state.shotTime += dt;
+    const winter = state.christmas ? 1 : 0;
+    if (state.snow !== winter) { state.snow = clamp(state.snow + Math.sign(winter - state.snow) * dt / 2.6, 0, 1); }
     tod.update(dt);
     if ((focusClock -= dt) < 0) { focusClock = 0.3; streamer.setFocus(track.zOfS(state.s)); }
     streamer.apply(1);
@@ -312,6 +317,9 @@ export async function createRide({ canvas, quality = 1, view = null, workerUrl =
   return {
     renderer, scene, camera, state, tod, look, train, cabin, world, cams, events, frame, out, c, streamer, structures,
     step, draw, show, cutTo, travel, resize, applyQuality, settle,
+    xmas,
+    /** Christmas on or off; `now` skips the snowfall that brings it in. */
+    setChristmas(on, now) { state.christmas = !!on; if (now) state.snow = on ? 1 : 0; },
     setScale(x) { state.scale = x; resize(size.w, size.h, size.dpr); },
     nextStation() { const z = track.zOfS(state.s), g = layout.nextOfType('town', z); return { name: g.town.name, metres: track.sOfZ(g.town.z) - state.s }; },
     inTunnel: () => lineDark(state.s - 40),
