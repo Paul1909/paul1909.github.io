@@ -440,6 +440,16 @@ def g_shinkansen(k, a):
             f'<path d="M76 296H388" {S(a,15)} fill="none" stroke-linecap="butt"/>'
             f'<path d="M96 368H416M150 402H362" {S(k,18)}/>')
 
+def g_tictactoe(k, a):
+    # 3x3 grid with a winning diagonal of X's and two O's
+    grid = (f'<path d="M211 124V388M301 124V388M124 211H388M124 301H388" '
+            f'fill="none" {S(k,14)} stroke-opacity=".46"/>')
+    xs = ''.join(f'<path d="M{cx-22} {cy-22}L{cx+22} {cy+22}M{cx+22} {cy-22}L{cx-22} {cy+22}" fill="none" {S(k,20)}/>'
+                 for cx, cy in ((166, 166), (256, 256), (346, 346)))
+    os_ = ''.join(f'<circle cx="{cx}" cy="{cy}" r="23" fill="none" {S(k,18)}/>'
+                  for cx, cy in ((346, 166), (166, 346)))
+    return grid + xs + os_
+
 APPS = [
     ('game-of-life', '#ff7a59', g_life),
     ('glowbox', '#f07a1a', g_glowbox),
@@ -469,6 +479,7 @@ APPS = [
     ('full-steam', '#a8552f', g_fullsteam),
     ('dizionario-ai', '#3f82b3', g_dizionario),
     ('golden-shinkansen', '#e8912a', g_shinkansen),
+    ('tic-tac-toe', '#20a496', g_tictactoe),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
