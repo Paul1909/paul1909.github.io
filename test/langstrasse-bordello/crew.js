@@ -31,8 +31,8 @@ const Crew = (() => {
      face:[638,636,608,608], attack:'Slipper Toss', special:'Dachshund Attack',
      frames:[[1149,29,198,264,99],[1147,319,212,251,109],[1142,586,210,251,109],[1125,860,257,251,103]]},
     {id:'nora', name:'NORA', color:'#ff9455', height:36, sheet:noraSheet, crouch:noraSheet,
-     faceSheet:noraFace, face:[209,170,600,600], attack:'Cowbell', special:'Yodel Wave',
-     // Ready, two strides, cowbell swing, yodel, crouched (all on assets/nora.png).
+     faceSheet:noraFace, face:[209,170,600,600], attack:'Cowbell Swing', special:'Deadly Cow',
+     // Ready, two strides, cowbell swing, calling Berta, crouched (all on assets/nora.png).
      frames:[[16,18,190,354,105],[222,17,228,355,117],[466,18,226,354,115],
              [708,23,312,349,99],[1036,16,252,356,121],[1304,88,250,284,144]],
      // Her outfits are whole sprite sheets (made with Grok): Alpaufzug, Après-Ski, Street Parade.
@@ -187,7 +187,7 @@ const Crew = (() => {
     let frame=moving?[1,0,2,0][stride]:0;
     if (!p.onGround) frame=p.vy<0?1:2;
     if (p.specialT>0) frame=hero.frames[4] ? 4 : 3;
-    else if (p.attackT>(moving && (hero.id==='lucky' || hero.id==='nora') ? .33 : .082)) frame=3;
+    else if (p.attackT>(moving && hero.id==='lucky' ? .33 : .082)) frame=3;
     const x=Math.round(p.x+p.w/2), foot=Math.round(p.y+p.h);
     const bob=moving && stride%2===0 && p.onGround ? 1 : 0;
     ctx.save();
@@ -404,7 +404,7 @@ const Crew = (() => {
       box(x+7,167,20,20,active?ink:swatch);
       text(key,x+17,181,12,active?swatch:ink,'center');
       text(move,x+34,173,9,active?ink:pale,'left',138);
-      text(line?'«'+line+'»':hero.id==='nora'?'«Jetzt scheppert es!»':'♪  Synth-Bass',x+34,189,11,active?ink:swatch,'left',138);
+      text(line?'«'+line+'»':'♪  Synth-Bass',x+34,189,11,active?ink:swatch,'left',138);
       if (active) box(x,194,Math.round(177*age/length),2,cream);
     }
     text('←    '+hero.name+'    →',101,214,10,swatch,'center');

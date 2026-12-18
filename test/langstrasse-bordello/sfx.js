@@ -9,7 +9,7 @@ const SFX = (() => {
     'acc-perfect','acc-counter','acc-finish','acc-rage','acc-low','acc-hurt','acc-combo','acc-victory',
     'rail-loop','rail-station','rail-arrival','rail-door','rail-depart','rail-inspect','rail-shove','rail-brake','rail-fall',
     ...['lucky','nora','uli','marco','bibi'].flatMap(id=>[id+'-attack',id+'-hit',id+'-special',id+'-specialHit'])
-      .filter(n=>!/^(lucky|nora)-special/.test(n))
+      .filter(n=>!/^lucky-special/.test(n))
   ];
   const buffers = new Map();
   let ac = null;
