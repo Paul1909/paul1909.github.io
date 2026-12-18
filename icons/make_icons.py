@@ -458,6 +458,19 @@ def g_frostfire(k, a):
             f'<ellipse cx="256" cy="252" rx="13" ry="28" fill="{a}"/>'
             f'<path d="M238 382L256 410L274 382Z" fill="{k}" fill-opacity=".55"/>')
 
+def g_teleretro(k, a):
+    """Old TV with rabbit ears, a teletext page on screen (cut-out bars and blocks)."""
+    bars = (f'<rect x="170" y="196" width="128" height="22" rx="6" fill="{a}"/>'
+            f'<rect x="170" y="236" width="92" height="16" rx="6" fill="{a}"/><rect x="274" y="236" width="40" height="16" rx="6" fill="{a}"/>'
+            f'<rect x="170" y="266" width="144" height="16" rx="6" fill="{a}"/>'
+            f'<rect x="170" y="296" width="64" height="16" rx="6" fill="{a}"/><rect x="246" y="296" width="68" height="16" rx="6" fill="{a}"/>')
+    return (f'<path d="M206 150L162 92M306 150L350 92" fill="none" {S(k,18)}/><circle cx="162" cy="92" r="14" fill="{k}"/><circle cx="350" cy="92" r="14" fill="{k}"/>'
+            f'<rect x="100" y="150" width="312" height="220" rx="36" {T(k)} {S(k,22)}/>'
+            f'<rect x="146" y="178" width="192" height="160" rx="22" fill="{k}"/>' + bars +
+            f'<circle cx="374" cy="204" r="13" fill="{k}"/><circle cx="374" cy="244" r="13" fill="{k}"/>'
+            f'<path d="M362 290H386M362 316H386" {S(k,12)}/>'
+            f'<path d="M160 372L146 404M352 372L366 404" {S(k,20)}/>')
+
 APPS = [
     ('game-of-life', '#ff7a59', g_life),
     ('glowbox', '#f07a1a', g_glowbox),
@@ -489,6 +502,7 @@ APPS = [
     ('golden-shinkansen', '#e8912a', g_shinkansen),
     ('tic-tac-toe', '#20a496', g_tictactoe),
     ('frostfire', '#e5302c', g_frostfire),
+    ('teleretro', '#2b4fd6', g_teleretro),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):

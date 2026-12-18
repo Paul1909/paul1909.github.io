@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TeleRetro">
+<title>TeleRetro</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  @font-face { font-family: "VT323"; src: url(fonts/vt323-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+  :root {
+    --plastic: #2b2724; --plastic-hi: #3d3833; --plastic-lo: #171412;
+    --key: #5a544d; --key-hi: #777067; --key-lo: #2e2a26; --label: #efe6d2;
+    --stripe1: #e8452c; --stripe2: #f39a1d; --stripe3: #f6d23a;
+    --k: 46px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; overflow: hidden;
+    font-family: "Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #app { height: 100%; display: flex; flex-direction: column; }
+  @media (min-aspect-ratio: 11/10) { #app { flex-direction: row; } }
+
+  /* ---------- the TV ---------- */
+  #tv { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; background: #000; overflow: hidden; }
+  #crt { position: relative; border-radius: 3% / 4%; overflow: hidden; background: #000;
+    box-shadow: 0 0 0 2px #111, 0 0 40px rgba(120,160,255,.08) inset; }
+  #crt canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: auto; }
+  #screen { touch-action: pan-y; cursor: pointer; }
+  #glow { filter: blur(5px) saturate(1.3); opacity: .55; mix-blend-mode: screen; pointer-events: none; }
+  #crt::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,.28) 0 1px, transparent 1px 3px); }
+  #crt::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+    background: radial-gradient(ellipse at center, transparent 62%, rgba(0,0,0,.55) 100%); }
+  #hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 5; padding: 6px 12px;
+    font: 20px "VT323", monospace; background: #00f; color: #ff0; opacity: 0; transition: opacity .4s; pointer-events: none; white-space: nowrap; }
+  #hint.show { opacity: 1; }
+
+  /* ---------- the remote control ---------- */
+  #remote { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; padding: 12px 14px 14px;
+    background: linear-gradient(180deg, var(--plastic-hi), var(--plastic) 30%, var(--plastic-lo));
+    border-top: 2px solid #4a443d; box-shadow: inset 0 2px 0 rgba(255,255,255,.06); }
+  @media (min-aspect-ratio: 11/10) and (min-height: 700px) { :root { --k: 54px; } .key.num { font-size: 34px; } }
+  @media (min-aspect-ratio: 11/10) {
+    #remote { width: clamp(320px, 38vw, 420px); border-top: 0; border-left: 2px solid #4a443d; align-content: center; overflow-y: auto; }
+  }
+  body.tvonly #remote { display: none; }
+  .col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .plate { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .brand { font-style: italic; font-weight: 800; letter-spacing: .06em; font-size: 15px; color: #d9d2c3; line-height: 1; }
+  .stripes { height: 6px; background: linear-gradient(90deg, var(--stripe1) 0 33%, var(--stripe2) 33% 66%, var(--stripe3) 66%); border-radius: 1px; margin-top: 4px; }
+  .led-box { display: flex; align-items: center; gap: 6px; }
+  #led { width: 78px; height: 34px; padding: 3px 5px; background: #1a0303; border: 2px solid #0b0b0b; border-radius: 3px;
+    box-shadow: inset 0 0 8px #000, 0 1px 0 rgba(255,255,255,.08); }
+  #led svg { width: 100%; height: 100%; display: block; }
+  #lamp { width: 8px; height: 8px; border-radius: 50%; background: #4a0b0b; box-shadow: inset 0 1px 2px #000; }
+  #lamp.on { background: #ff3b2f; box-shadow: 0 0 8px #ff3b2f; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .key { position: relative; height: var(--k); min-width: 0; border: 0; padding: 0 4px; border-radius: 9px 9px 12px 12px;
+    background: linear-gradient(180deg, var(--key-hi), var(--key) 55%, #4b453f);
+    box-shadow: 0 4px 0 var(--key-lo), 0 6px 8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.25);
+    color: var(--label); font: 700 13px/1 "Arial Narrow", "Roboto Condensed", Arial, sans-serif; letter-spacing: .05em; text-transform: uppercase; cursor: pointer;
+    transition: transform .05s, box-shadow .05s; }
+  .key.num { font: 400 30px/1 "VT323", monospace; letter-spacing: 0; color: #fff; }
+  .key.big { font-size: 20px; }
+  .key:active, .key.pressed { transform: translateY(3px); box-shadow: 0 1px 0 var(--key-lo), 0 2px 3px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.2); }
+  .key:focus-visible { outline: 2px solid var(--stripe3); outline-offset: 2px; }
+  .grid2 .key { font-size: 12px; letter-spacing: .03em; }
+  .key small { display: block; font-size: 9px; opacity: .75; margin-top: 3px; letter-spacing: .08em; }
+  .fast { border-radius: 50% / 46%; color: #111; font-size: 11px; }
+  .fast.r { background: linear-gradient(180deg, #ff6a5c, #d8261a); box-shadow: 0 4px 0 #6d120b, 0 6px 8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.4); }
+  .fast.g { background: linear-gradient(180deg, #6fe27a, #1e9e33); box-shadow: 0 4px 0 #0d4a17, 0 6px 8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.4); }
+  .fast.y { background: linear-gradient(180deg, #ffe877, #e2b911); box-shadow: 0 4px 0 #6b5606, 0 6px 8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.4); }
+  .fast.c { background: linear-gradient(180deg, #7ff0f2, #19aeb8); box-shadow: 0 4px 0 #0a5258, 0 6px 8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.4); }
+  .fast span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 19px/1 "VT323", monospace; letter-spacing: .02em; }
+  .fastgrid .key { height: calc(var(--k) * .78); }
+  .key.cream { background: linear-gradient(180deg, #f2ead6, #d8ccae 60%, #c4b793); color: #2b2724; box-shadow: 0 4px 0 #6f6650, 0 6px 8px rgba(0,0,0,.55), inset 0 1px 0 #fff; }
+  .key.on { color: #ff4a3a; text-shadow: 0 0 6px #ff3b2f; }
+  .label { font-size: 9px; letter-spacing: .16em; color: #a99f8c; text-transform: uppercase; text-align: center; margin: 2px 0 -3px; }
+  @media (max-aspect-ratio: 11/10) and (max-height: 700px) { :root { --k: 40px; } .key.num { font-size: 26px; } }
+  @media (min-aspect-ratio: 11/10) and (max-height: 520px) { :root { --k: 33px; } #led { height: 28px; width: 70px; } .key.cream { font-size: 10px; letter-spacing: 0; } .key small { display: none; } .fast span { font-size: 16px; } .grid2 .key { font-size: 11px; } .key.num { font-size: 24px; } #remote { gap: 6px 10px; padding: 8px 10px; } .col { gap: 5px; } .label { display: none; } }
+
+  /* ---------- banners ---------- */
+  #net { position: fixed; top: env(safe-area-inset-top); left: 0; right: 0; padding: 6px; text-align: center; background: #b00; color: #fff; z-index: 20;
+    font: 20px "VT323", monospace; letter-spacing: .04em; }
+  #boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #000; color: #ff0;
+    font: 24px "VT323", monospace; z-index: 30; text-align: center; padding: 20px; }
+  #boot button { font: 22px "VT323", monospace; padding: 8px 18px; background: #00f; color: #fff; border: 0; }
+  [hidden] { display: none !important; }
+
+  /* ---------- share panel ---------- */
+  #sharePanel{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:20px;border:3px solid #00f;border-radius:4px;background:#000;color:#fff;font:22px "VT323",monospace}
+  #sharePanel::backdrop{background:rgb(0 0 0/.7)}
+  #sharePanel header{display:flex;justify-content:space-between;align-items:center}
+  #sharePanel h2{margin:0;font-weight:400;color:#ff0;font-size:32px}
+  #sharePanel img{display:block;max-width:100%;max-height:42vh;margin:14px auto 0;border:2px solid #333}
+  #sharePanel textarea{display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:10px;font:inherit;font-size:20px;color:#0ff;background:transparent;border:1px solid #0ff;border-radius:0;resize:none}
+  #sharePanel div{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  #sharePanel button{min-height:44px;padding:0 16px;font:22px "VT323",monospace;background:#00f;color:#fff;border:0;cursor:pointer}
+  #sharePanel button[data-a=close]{background:#f00;min-width:44px}
+  #sharePanel p{color:#0f0;margin:0;font-size:20px}
+</style>
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+  <div id="net" hidden>SENZA CONNESSIONE · sei offline</div>
+  <div id="boot" hidden>NESSUN SEGNALE<br>Impossibile avviare TeleRetro. Controlla la connessione.<button onclick="location.reload()">RIPROVA</button></div>
+  <div id="app">
+    <div id="tv">
+      <div id="crt">
+        <canvas id="screen" width="1000" height="750" aria-label="Schermo TeleRetro"></canvas>
+        <canvas id="glow" width="500" height="375" aria-hidden="true"></canvas>
+      </div>
+      <div id="hint">Tocca lo schermo per il telecomando</div>
+    </div>
+    <div id="remote" aria-label="Telecomando">
+      <div class="plate">
+        <div><div class="brand">TELERETRO</div><div class="stripes"></div></div>
+        <div class="led-box"><span id="lamp"></span><div id="led" aria-live="polite"></div></div>
+      </div>
+      <div class="col">
+        <div class="grid3">
+          <button class="key num" data-k="1">1</button><button class="key num" data-k="2">2</button><button class="key num" data-k="3">3</button>
+          <button class="key num" data-k="4">4</button><button class="key num" data-k="5">5</button><button class="key num" data-k="6">6</button>
+          <button class="key num" data-k="7">7</button><button class="key num" data-k="8">8</button><button class="key num" data-k="9">9</button>
+          <button class="key big" data-k="pminus" aria-label="Pagina precedente">P−</button><button class="key num" data-k="0">0</button><button class="key big" data-k="pplus" aria-label="Pagina successiva">P+</button>
+        </div>
+      </div>
+      <div class="col">
+        <div class="label">sottopagina</div>
+        <div class="grid3">
+          <button class="key big" data-k="subprev" aria-label="Sottopagina precedente">◀</button>
+          <button class="key cream" data-k="index">Indice<small>100</small></button>
+          <button class="key big" data-k="subnext" aria-label="Sottopagina successiva">▶</button>
+        </div>
+        <div class="label">fastext</div>
+        <div class="grid2 fastgrid">
+          <button class="key fast r" data-k="f0"><span>—</span></button>
+          <button class="key fast g" data-k="f1"><span>—</span></button>
+          <button class="key fast y" data-k="f2"><span>—</span></button>
+          <button class="key fast c" data-k="f3"><span>—</span></button>
+        </div>
+        <div class="grid2">
+          <button class="key" data-k="hold" id="kHold">Hold</button>
+          <button class="key big" data-k="reveal" id="kReveal" aria-label="Rivela">?</button>
+          <button class="key" data-k="size" id="kSize">Size</button>
+          <button class="key" data-k="mute" id="kMute">Mute</button>
+        </div>
+        <div class="grid2">
+          <button class="key cream" data-k="share">Condividi</button>
+          <button class="key" data-k="tvonly">Solo TV</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>setTimeout(() => { if (!window.appStarted) document.getElementById('boot').hidden = false; }, 8000);</script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
