@@ -17,9 +17,10 @@ const Venues = (() => {
   }
   const clubs=atlas('clubs',true), bars=atlas('locales',true);
   const west=atlas('links-a',true), east=atlas('links-b',true);
-  // Smash pages with an in-between: 0 Bus 31, 1 Döner, 2 Olé, 3 Laundromat, 9 Viadukt,
-  // 10 Gotthard, 11 Flower shop, 13 House of Klaus front (only seen in the Tour).
-  const mids=new Set([0,1,2,3,9,10,11,13]);
+  // Smash pages with an in-between: 0 Bus 31, 1 Döner, 2 Olé, 3 Laundromat, 4 Gonzo,
+  // 5 Roxy Tickets, 6 Roxy Bar, 7 Backstage, 8 Lambada, 9 Viadukt, 10 Gotthard,
+  // 11 Flower shop, 13 House of Klaus front (only seen in the Tour). Still missing: 12 Klaus room.
+  const mids=new Set([0,1,2,3,4,5,6,7,8,9,10,11,13]);
   // The in-between is complete after the first ~30% of the collapse, then the ruin breaks through.
   const split=.3;
   const streets=['DÖNER','LAUNDROMAT','ROXY TICKETS','BACKSTAGE','VIADUKT','FLOWER SHOP'];
