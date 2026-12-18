@@ -207,7 +207,7 @@ function buildChunk(k) {
       }
       const jit = 0.92 + 0.14 * hash2(i * 3.1, Math.floor(s));
       col[o] = _c1.r * jit; col[o + 1] = _c1.g * jit; col[o + 2] = _c1.b * jit;
-      if (TRACK.deco !== false && r % 3 === 1 && j >= 3 && j <= 9 && hash2(s * 0.37, i * 1.7) < lerp(0.05, 0.16, c)) deco.push([px, py, -nx, -ny, s, j]);
+      if (TRACK.deco === true && r % 3 === 1 && j >= 3 && j <= 9 && hash2(s * 0.37, i * 1.7) < lerp(0.05, 0.16, c)) deco.push([px, py, -nx, -ny, s, j]);
     }
   }
   const idx = [];
@@ -882,7 +882,11 @@ function fire() {
   const x0 = game.x + sd * 2.35 * Math.cos(roll), y0 = game.y + sd * 2.35 * Math.sin(roll), s0 = game.s + 1.5, vs = game.speed + 700;
   b.live = true; b.s = s0; b.x = x0; b.y = y0; b.vs = vs; b.life = 0.7;
   b.tgt = pickTarget(game.s, game.x, game.y); if (b.tgt) b.tgt.pend++;
-  const t = 170 / vs; b.vx = (game.x - x0) / t + game.vx * 0.3 + sd * 6; b.vy = (game.y - y0) / t + game.vy * 0.3 + 4;
+  if (b.tgt) { const t = 170 / vs; b.vx = (game.x - x0) / t + game.vx * 0.3 + sd * 6; b.vy = (game.y - y0) / t + game.vy * 0.3 + 4; }
+  else { // nothing to hit: the pulse dives into the ground ahead
+    const t = R(140, 200) / vs, gy = FLOOR + (TRACK.water ? WATER_Y : 0) - 0.3;
+    b.vx = (game.x - x0) / t + game.vx * 0.3 + R(-4, 4); b.vy = (gy - y0) / t;
+  }
   b.g.visible = true;
   for (let i = 0; i < 4; i++) emit(FX, s0 + 0.5, x0, y0, game.speed + R(20, 60), R(-3, 3), R(-3, 3), 0.07, R(1.2, 1.8), 0.3, 0, COL.laser0, COL.laser1, 1, 0);
   SFX.laser(sd * 0.5);
@@ -909,7 +913,9 @@ function updateBolts(dt) {
     }
     if (hit) { b.s = hit.s; hitObs(hit, b); killBolt(b); continue; }
     const W = halfW(b.s), c = closureAt(b.s);
-    if (b.y < FLOOR || Math.abs(b.x) > halfX(b.y, W, c) + 0.5 || (c > 0.5 && b.y > roofAt(b.x, W))) {
+    const gy = FLOOR + (TRACK.water ? WATER_Y : 0);
+    if (b.y < gy) { groundHit(b, gy); killBolt(b); continue; }
+    if (Math.abs(b.x) > halfX(b.y, W, c) + 0.5 || (c > 0.5 && b.y > roofAt(b.x, W))) {
       for (let i = 0; i < 6; i++) emit(FX, b.s, b.x, b.y, game.speed * 0.4, R(-8, 8), R(-4, 10), R(0.2, 0.4), 0.45, 0.05, 14, COL.spark0, COL.spark1, 1, 1);
       killBolt(b); continue;
     }
@@ -919,6 +925,14 @@ function updateBolts(dt) {
     _v2.set(dPX(b.s) + b.vx / b.vs, dPY(b.s) + b.vy / b.vs, -1).normalize();
     b.g.lookAt(_v3.copy(b.g.position).add(_v2));
   }
+}
+function groundHit(b, gy) {
+  const vs = game.speed * 0.35, near = nearCam(b.s);
+  emit(FX, b.s, b.x, gy + 0.3, vs, 0, 0, 0.1, 2.2, 3.5, 0, COL.laser0, COL.laser1, 0.9, 0);
+  for (let i = 0; i < 10; i++) emit(FX, b.s, b.x, gy + 0.2, vs, R(-9, 9), R(4, 16), R(0.25, 0.5), 0.4, 0.05, 22, COL.spark0, COL.spark1, 1, 1);
+  for (let i = 0; i < 4; i++) emit(SMK, b.s, b.x + R(-0.6, 0.6), gy + 0.4, vs * 0.5, R(-2, 2), R(1, 4), R(0.5, 0.9), 0.9, 3, -1, COL.snow0, COL.snow1, 0.45, 1.5);
+  if (TRACK.water) for (let i = 0; i < 8; i++) emit(FX, b.s, b.x, gy, vs, R(-4, 4), R(6, 14), R(0.3, 0.55), 0.35, 0.1, 26, [0.9, 0.97, 1], [0.5, 0.75, 1], 0.8, 0.8);
+  if (near > 0.5 && Math.random() < 0.5) noiseBurst(0.12, 0.08, 'lowpass', 1600, 300);
 }
 function killBolt(b) { if (b.tgt) b.tgt.pend = Math.max(0, b.tgt.pend - 1); b.tgt = null; b.live = false; b.g.visible = false; }
 function clearBolts() { for (const b of bolts) { b.live = false; b.g.visible = false; b.tgt = null; } }
