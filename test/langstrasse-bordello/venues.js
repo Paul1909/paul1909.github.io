@@ -15,10 +15,13 @@ const Venues = (() => {
     if (mid) mid.src='assets/'+name+'-mid.png';
     return {intact,wreck,mid};
   }
-  const clubs=atlas('clubs',true), bars=atlas('locales');
-  const west=atlas('links-a'), east=atlas('links-b',true);
-  const mids=new Set([0,9]); // Smash pages with an in-between: 0 = Bus 31, 9 = Viadukt
-  const split=.47;           // first the in-between breaks through, then the ruin
+  const clubs=atlas('clubs',true), bars=atlas('locales',true);
+  const west=atlas('links-a',true), east=atlas('links-b',true);
+  // Smash pages with an in-between: 0 Bus 31, 1 Döner, 2 Olé, 3 Laundromat, 9 Viadukt,
+  // 10 Gotthard, 11 Flower shop, 13 House of Klaus front (only seen in the Tour).
+  const mids=new Set([0,1,2,3,9,10,11,13]);
+  // The in-between is complete after the first ~30% of the collapse, then the ruin breaks through.
+  const split=.3;
   const streets=['DÖNER','LAUNDROMAT','ROXY TICKETS','BACKSTAGE','VIADUKT','FLOWER SHOP'];
   const ready=img=>img.complete && img.naturalWidth>0;
   const progress=(sheet,page)=>ready(sheet.wreck) ? Smash.progress(page) : 0;
