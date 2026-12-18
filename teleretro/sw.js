@@ -1,7 +1,7 @@
 // App shell + font cached for fast opens. Live data (weather, rates, earthquakes, Wikipedia) always goes to the network.
 // Change VERSION whenever any file changes, so installed copies update.
 const APP = 'teleretro';
-const VERSION = APP + '-v1';
+const VERSION = APP + '-v2';
 const FILES = [
   './',
   './index.html',

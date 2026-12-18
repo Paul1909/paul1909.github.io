@@ -577,20 +577,45 @@ const QUIZ = [
   ["In che anno fu proclamata la Repubblica Italiana?", ['1946', '1948', '1861'], 0, 'Referendum del 2 giugno 1946.'],
   ['Quante ossa ha circa un adulto?', ['106', '206', '306'], 1, 'Circa 206.'],
 ];
+let quizAns = (() => { const q = store.get('quiz', null), day = Math.floor(Date.now() / 864e5); return q && q.day === day ? q.ans : {}; })();
+function quizAnswer(i) {
+  if (cur?.page !== 700 || quizAns[sub] !== undefined) return;
+  quizAns[sub] = i; store.set('quiz', { day: Math.floor(Date.now() / 864e5), ans: quizAns });
+  cur.subs = PAGES[700].build().subs; draw(); scheduleRecap();
+}
+function quizNext() { if (cur?.page === 700) subStep(1); }
+function quizScore() { const ord = quizOrder(); let ok = 0, n = 0; for (const k in quizAns) { n++; if (QUIZ[ord[k]][2] === quizAns[k]) ok++; } return [ok, n]; }
+function quizOrder() { const day = Math.floor(Date.now() / 864e5); return QUIZ.map((q, i) => i).sort((a, b) => ((a * 7919 + day * 104729) % 97) - ((b * 7919 + day * 104729) % 97)); }
 page(700, 'TELEQUIZ', () => {
-  const day = Math.floor(Date.now() / 864e5), order = QUIZ.map((q, i) => i).sort((a, b) => ((a * 7919 + day * 104729) % 97) - ((b * 7919 + day * 104729) % 97));
-  const subs = order.map((qi, k) => {
-    const [q, opts, ok, why] = QUIZ[qi], s = new Screen();
+  const [pts, done] = quizScore();
+  const subs = quizOrder().map((qi, k) => {
+    const [q, opts, ok, why] = QUIZ[qi], s = new Screen(), ans = quizAns[k];
     s.bar(1, 0, COLS, 'm', 2); s.put(1, 1, 'TELEQUIZ', 'y', { dh: true, dw: true }); s.right(1, `DOMANDA ${k + 1} `, 'w');
+    if (done) s.right(2, `PUNTI ${pts}/${done} `, 'y');
     wrap(q, 38).forEach((l, i) => s.put(5 + i * 2, 1, l, 'w', { dh: true }));
-    opts.forEach((o, i) => { s.bar(11 + i * 2, 2, 30, 'b'); s.put(11 + i * 2, 3, 'ABC'[i] + '  ' + o, 'y'); });
-    s.put(18, 1, 'Premi ? per la risposta', 'c');
-    s.bar(20, 0, COLS, 'g'); s.put(20, 1, `RISPOSTA ${'ABC'[ok]}: ${opts[ok]}`.slice(0, 38), 'k', { conceal: true });
-    s.put(21, 1, why.slice(0, 38), 'g', { conceal: true });
-    footer(s, '◀ ▶ altre domande, ordine nuovo ogni di\'', 'w');
+    opts.forEach((o, i) => {
+      const r = 11 + i * 2, key = 'rgy'[i];
+      let bg = 'b', fg = 'y';
+      if (ans !== undefined && i === ok) { bg = 'g'; fg = 'k'; } else if (ans === i) { bg = 'r'; fg = 'w'; }
+      s.bar(r, 0, 2, key); s.bar(r, 2, 30, bg); s.put(r, 3, 'ABC'[i] + '  ' + o, fg);
+      if (ans !== undefined && (i === ok || ans === i)) s.put(r, 34, i === ok ? 'OK' : 'NO', i === ok ? 'g' : 'r');
+      s.link(r, 0, 34, () => quizAnswer(i));
+    });
+    if (ans === undefined) {
+      s.put(18, 1, 'Scegli con i tasti colorati:', 'c'); s.put(19, 1, 'ROSSO A  VERDE B  GIALLO C', 'w');
+      s.put(19, 1, 'ROSSO', 'r'); s.put(19, 10, 'VERDE', 'g'); s.put(19, 19, 'GIALLO', 'y');
+      s.put(20, 1, 'oppure tocca la risposta.', 'c');
+    } else {
+      s.bar(18, 0, COLS, ans === ok ? 'g' : 'r', 2);
+      s.center(18, ans === ok ? 'GIUSTO!' : 'SBAGLIATO', ans === ok ? 'k' : 'w', { dh: true, dw: true });
+      s.put(20, 1, why.slice(0, 38), 'g');
+      s.put(21, 1, 'BLU: prossima domanda', 'c');
+    }
+    footer(s, `◀ ▶ altre domande · ? svela`, 'w');
+    if (ans === undefined) { s.bar(22, 0, COLS, 'k'); s.put(22, 1, `RISPOSTA ${'ABC'[ok]}: ${opts[ok]}`.slice(0, 38), 'g', { conceal: true }); }
     return s;
   });
-  return { subs, fast: [['INDICE', 100], ['OGGI', 101], ['PROVA', 800], ['GUIDA', 199]] };
+  return { subs, fast: [['A', () => quizAnswer(0)], ['B', () => quizAnswer(1)], ['C', () => quizAnswer(2)], ['AVANTI', quizNext]] };
 }, { noRotate: true });
 
 // 800 — test page
@@ -792,7 +817,7 @@ function press(k) {
   if (k === 'subnext') return subStep(1);
   if (k === 'subprev') return subStep(-1);
   if (k === 'index') return go(100);
-  if (/^f\d$/.test(k)) { const f = cur?.fast?.[+k[1]]; if (f) go(f[1]); return; }
+  if (/^f\d$/.test(k)) { const f = cur?.fast?.[+k[1]]; if (f) typeof f[1] === 'function' ? f[1]() : go(f[1]); return; }
   if (k === 'hold') { hold = !hold; store.set('hold', hold); }
   if (k === 'reveal') reveal = !reveal;
   if (k === 'size') size = (size + 1) % 3;
@@ -825,7 +850,7 @@ scr.addEventListener('pointerup', e => {
   let cx = (e.clientX - rect.left) / rect.width * COLS, cy = (e.clientY - rect.top) / rect.height * ROWS;
   if (size === 1) cy = cy / 2; else if (size === 2) cy = ROWS / 2 + cy / 2;
   const z = cur?.drawn?.cell(Math.floor(cy), Math.floor(cx));
-  if (z?.link) { lamp(); go(z.link); return; }
+  if (z?.link) { lamp(); typeof z.link === 'function' ? z.link() : go(z.link); return; }
   if (document.body.classList.contains('tvonly')) history.back();
 });
 scr.addEventListener('mousemove', e => {
@@ -863,7 +888,8 @@ function scheduleRecap() {
 }
 async function share() {
   const link = GAME_URL + '#' + (cur?.page || 100);
-  const text = `Pagina ${cur?.page || 100} di TeleRetro, il teletext del Paolo's Arcade: ${link}`;
+  const [qp, qn] = quizScore();
+  const text = cur?.page === 700 && qn ? `Ho fatto ${qp} su ${qn} al TeleQuiz di TeleRetro. Prova anche tu: ${link}` : `Pagina ${cur?.page || 100} di TeleRetro, il teletext del Paolo's Arcade: ${link}`;
   const blob = recap ? await recap.catch(() => null) : null;
   const file = blob && new File([blob], `teleretro-${cur?.page || 100}.png`, { type: 'image/png' });
   if (onComputer()) return sharePanel(file, text, link);
