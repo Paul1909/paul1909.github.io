@@ -24,6 +24,7 @@ const Smash = (() => {
   const doorway = places.length;
   const entrance = [null,null,'#ffa55d',[[242,111],[173,82],[303,75]]];
   const hits=[.04,.23,.46];
+  const seconds=2.6;   // length of a building collapse (was 1 s)
   const design=page=>page===doorway ? entrance : places[page];
   const origin = page => Math.min(page,doorway-1)*W;
   const palette = {
@@ -123,7 +124,7 @@ const Smash = (() => {
   }
   function advance(page,dt) {
     const {timers}=current();
-    const last=timers[page], t=timers[page]=Math.min(1,last+dt);
+    const last=timers[page], t=timers[page]=Math.min(1,last+dt/seconds);
     const shown=inRoom(page,Claus.active());
     const [, ,tint,points]=design(page);
     if (shown) {
@@ -135,6 +136,7 @@ const Smash = (() => {
         const big=!walking.has(page) && page!==doorway;
         if (!i) AudioFX.collapse(big);
         else if (i===1) AudioFX.glass();
+        else AudioFX.collapse(false);   // the second stage: the ruin breaks through
         State.shake=Math.max(State.shake,i ? 2 : big ? 5 : 3);
         scatter(x,y,tint,15,page===3?'washer':page===11?'flowers':null,page===12);
       }

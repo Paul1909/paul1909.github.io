@@ -21,8 +21,8 @@ const Venues = (() => {
   // 5 Roxy Tickets, 6 Roxy Bar, 7 Backstage, 8 Lambada, 9 Viadukt, 10 Gotthard,
   // 11 Flower shop, 12 Klaus room (boss fight), 13 House of Klaus front (only seen in the Tour).
   const mids=new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,13]);
-  // The in-between is complete after the first ~30% of the collapse, then the ruin breaks through.
-  const split=.3;
+  // The in-between breaks through first (done at ~28%), holds briefly, then the ruin breaks through.
+  const split=.3, hold=.44;
   const streets=['DÖNER','LAUNDROMAT','ROXY TICKETS','BACKSTAGE','VIADUKT','FLOWER SHOP'];
   const ready=img=>img.complete && img.naturalWidth>0;
   const progress=(sheet,page)=>ready(sheet.wreck) ? Smash.progress(page) : 0;
@@ -30,7 +30,9 @@ const Venues = (() => {
   // [from, to, local progress] for a collapse in progress.
   function stage(sheet,page,t) {
     if (!hasMid(sheet,page)) return [sheet.intact,sheet.wreck,t];
-    return t<split ? [sheet.intact,sheet.mid,t/split] : [sheet.mid,sheet.wreck,(t-split)/(1-split)];
+    if (t<split) return [sheet.intact,sheet.mid,t/split];
+    if (t<hold) return [sheet.mid,sheet.mid,1];
+    return [sheet.mid,sheet.wreck,(t-hold)/(1-hold)];
   }
 
   // Keep the original 1536 × 1024 atlas coordinates even for a replacement
