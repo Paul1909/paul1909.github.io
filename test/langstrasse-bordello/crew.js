@@ -15,7 +15,7 @@ const Crew = (() => {
   group.src = 'assets/friends.png';
   const friends = [
     {id:'lucky', name:'NORA', color:'#ff9455', height:36, sheet:noraSheet,
-     faceSheet:luckyFace, face:[110,123,590,590], attack:'Cowbell', special:'Yodel Wave',
+     faceSheet:luckyFace, face:[209,170,600,600], attack:'Cowbell', special:'Yodel Wave',
      // Ready, two strides, cowbell swing, yodel, crouched (all on assets/nora.png).
      frames:[[16,18,190,354,105],[222,17,228,355,117],[466,18,226,354,115],
              [708,23,312,349,99],[1036,16,252,356,121],[1304,88,250,284,144]],
