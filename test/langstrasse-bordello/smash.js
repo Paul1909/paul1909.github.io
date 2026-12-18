@@ -24,7 +24,11 @@ const Smash = (() => {
   const doorway = places.length;
   const entrance = [null,null,'#ffa55d',[[242,111],[173,82],[303,75]]];
   const hits=[.04,.23,.46];
-  const seconds=2.6;   // length of a building collapse (was 1 s)
+  const seconds=2.6;   // pace of the collapse timeline
+  // The collapse follows the damage done to the scene's two objects:
+  // at half the damage it runs to `hold` (the in-between wipes in on hits[0], then waits);
+  // once both objects are broken it runs on to 1 (the ruin wipes in on hits[2]).
+  const half=.5, hold=.4;
   const design=page=>page===doorway ? entrance : places[page];
   const origin = page => Math.min(page,doorway-1)*W;
   const palette = {
@@ -42,7 +46,8 @@ const Smash = (() => {
           hp:max,max,flash:0,meter:0});
       }
     });
-    return {props, pending:new Set(), timers:Array(places.length+1).fill(null), fragments:[],
+    return {props, pending:new Set(), timers:Array(places.length+1).fill(null),
+      caps:Array(places.length+1).fill(0), fragments:[],
       preview: State.mode==='TOUR' && new URLSearchParams(location.search).get('ruins')==='1'};
   }
   const current=()=>State.level.smash;
@@ -72,9 +77,17 @@ const Smash = (() => {
     }
   }
 
+  // Share of the scene's total durability that has been knocked off (0..1).
+  function wear(page) {
+    let hp=0,max=0;
+    for (const p of current().props) if (p.page===page) { hp+=p.hp; max+=p.max; }
+    return max ? 1-hp/max : 0;
+  }
   function damage(p,amount) {
     if (!(amount>0) || !p.hp) return;
     p.hp=Math.max(0,p.hp-amount);
+    // Only the player's hits move a building towards collapse.
+    current().pending.add(p.page);
     p.flash=.10;
     p.meter=.74;
     const x=p.x+p.w/2, y=p.y+p.h*.48, tint=palette[p.kind];
@@ -86,9 +99,6 @@ const Smash = (() => {
     State.missionStats.sceneryDestroyed++;
     addScore(50*p.max,x-9,p.y-6);
     AudioFX.smash(p.kind);
-    // Only the player breaking the last object can earn a collapse.
-    const {props,pending}=current();
-    if (!props.some(other=>other.page===p.page && other.hp>0)) pending.add(p.page);
     scatter(x,y,tint,14,p.kind,p.page===12);
     burst(x,y,6,tint);
     State.shake=Math.max(State.shake,1.6);
@@ -123,8 +133,8 @@ const Smash = (() => {
     return walking.has(page) || page < State.level.route.next*2;
   }
   function advance(page,dt) {
-    const {timers}=current();
-    const last=timers[page], t=timers[page]=Math.min(1,last+dt/seconds);
+    const {timers,caps}=current();
+    const last=timers[page], t=timers[page]=Math.min(caps[page],last+dt/seconds);
     const shown=inRoom(page,Claus.active());
     const [, ,tint,points]=design(page);
     if (shown) {
@@ -143,17 +153,19 @@ const Smash = (() => {
     }
   }
   function update(dt) {
-    const {timers,props,fragments,pending}=current();
+    const {timers,caps,props,fragments,pending}=current();
     for (const page of pending) {
       if (!ready(page)) continue;
-      timers[page]=0;
+      const done=wear(page);
+      if (done>=half && timers[page]===null) timers[page]=0;
+      caps[page]=Math.max(caps[page], done>=1 ? 1 : done>=half ? hold : 0);
       pending.delete(page);
     }
     for(const p of props) {
       if(p.flash>0) p.flash-=dt;
       if(p.meter>0) p.meter-=dt;
     }
-    for(let i=0;i<timers.length;i++) if (timers[i]!==null && timers[i]<1) advance(i,dt);
+    for(let i=0;i<timers.length;i++) if (timers[i]!==null && timers[i]<caps[i]) advance(i,dt);
     for(let i=fragments.length-1;i>=0;i--) {
       const f=fragments[i];
       f.t-=dt;
