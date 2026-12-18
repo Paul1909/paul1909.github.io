@@ -887,8 +887,7 @@ function fire() {
     const t = R(140, 200) / vs, gy = FLOOR + (TRACK.water ? WATER_Y : 0) - 0.3;
     b.vx = (game.x - x0) / t + game.vx * 0.3 + R(-4, 4); b.vy = (gy - y0) / t;
   }
-  b.g.visible = true;
-  for (let i = 0; i < 4; i++) emit(FX, s0 + 0.5, x0, y0, game.speed + R(20, 60), R(-3, 3), R(-3, 3), 0.07, R(1.2, 1.8), 0.3, 0, COL.laser0, COL.laser1, 1, 0);
+  b.g.visible = false;
   SFX.laser(sd * 0.5);
 }
 function updateBolts(dt) {
@@ -914,14 +913,15 @@ function updateBolts(dt) {
     if (hit) { b.s = hit.s; hitObs(hit, b); killBolt(b); continue; }
     const W = halfW(b.s), c = closureAt(b.s);
     const gy = FLOOR + (TRACK.water ? WATER_Y : 0);
-    if (b.y < gy) { groundHit(b, gy); killBolt(b); continue; }
+    if (b.y < gy) { if (b.s - game.s > 35) groundHit(b, gy); killBolt(b); continue; }
     if (Math.abs(b.x) > halfX(b.y, W, c) + 0.5 || (c > 0.5 && b.y > roofAt(b.x, W))) {
-      for (let i = 0; i < 6; i++) emit(FX, b.s, b.x, b.y, game.speed * 0.4, R(-8, 8), R(-4, 10), R(0.2, 0.4), 0.45, 0.05, 14, COL.spark0, COL.spark1, 1, 1);
+      if (b.s - game.s > 35) for (let i = 0; i < 6; i++) emit(FX, b.s, b.x, b.y, game.speed * 0.4, R(-8, 8), R(-4, 10), R(0.2, 0.4), 0.45, 0.05, 14, COL.spark0, COL.spark1, 1, 1);
       killBolt(b); continue;
     }
     if (b.life <= 0) { killBolt(b); continue; }
     wpos(b.s, b.x, b.y, b.g.position);
-    emit(FX, b.s - 3, b.x, b.y, game.speed * 0.6, 0, 0, 0.14, 0.7, 0.1, 0, COL.laser0, COL.laser1, 0.8, 0);
+    const ahead = b.s - game.s; b.g.visible = ahead > 22;   // no glare right in front of the ship
+    if (ahead > 40) emit(FX, b.s - 3, b.x, b.y, game.speed * 0.6, 0, 0, 0.14, 0.7, 0.1, 0, COL.laser0, COL.laser1, 0.8, 0);
     _v2.set(dPX(b.s) + b.vx / b.vs, dPY(b.s) + b.vy / b.vs, -1).normalize();
     b.g.lookAt(_v3.copy(b.g.position).add(_v2));
   }
@@ -963,7 +963,7 @@ function updateShip(dt, inp) {
   game.scrape = touching ? 1 : 0;
   if (touching && game.state === 'play') {
     if (!game.wasTouching) game.trauma = Math.min(1, game.trauma + clamp(hitV / 60, 0.05, 0.3));
-    for (let i = 0; i < 3; i++) emit(FX, game.s + 1, game.x + Math.sign(game.x) * 1.8, game.y, game.speed * 0.75, R(-6, 6), R(-2, 9), R(0.2, 0.5), 0.45, 0.05, 20, COL.spark0, COL.spark1, 1, 1);
+    if (Math.random() < 0.6) emit(FX, game.s - 1.5, game.x + Math.sign(game.x) * 1.8, game.y, game.speed * 0.8, R(-5, 5), R(-2, 7), R(0.15, 0.3), 0.22, 0.04, 20, COL.spark0, COL.spark1, 0.6, 1);
   }
   game.wasTouching = touching;
   // skimming
@@ -974,7 +974,7 @@ function updateShip(dt, inp) {
     if (!game.boosting) { const before = game.boost; game.boost = Math.min(1, game.boost + k * 0.3 * dt); if (before < 0.25 && game.boost >= 0.25) SFX.ready(); }
     game.pts += k * 70 * dt * game.mult;
     const side = (hx - Math.abs(game.x)) < (game.y - floor) ? Math.sign(game.x) * 2.4 : 0, sy = side ? 0 : -1.2;
-    if (Math.random() < k * 1.2) emit(FX, game.s - 1, game.x + side, game.y + sy, game.speed * 0.8, side * 2, R(0, 4), R(0.15, 0.35), 0.6, 0.1, 6, COL.ice0, COL.ice1, 0.8, 1);
+    if (Math.random() < k * 0.6) emit(FX, game.s - 1, game.x + side, game.y + sy, game.speed * 0.8, side * 2, R(0, 4), R(0.12, 0.25), 0.25, 0.05, 6, COL.ice0, COL.ice1, 0.35, 1);
   }
   // hull regenerates slowly
   if (game.t - game.lastHit > 3 && game.hull > 0) game.hull = Math.min(100, game.hull + 4 * dt);
@@ -1066,10 +1066,10 @@ function placeShip(dt) {
   ship.nozzleMat.color.setRGB(lerp(1.6, 1.1, b * 2), lerp(0.55, 1.4, b * 2), lerp(0.2, 2, b * 2));
   if (ship.root.visible) {
     const boosting = game.boostMul > 1.05;
-    for (const sd of [-1, 1]) emit(FX, s - 2.0, game.x + sd * 0.62 * Math.cos(ship.model.rotation.z), game.y - 0.08 + sd * 0.62 * Math.sin(ship.model.rotation.z), game.speed * 0.88, R(-0.3, 0.3), R(-0.3, 0.3), boosting ? 0.16 : 0.08, boosting ? 0.32 : 0.18, 0.04, 0, boosting ? COL.engB0 : COL.eng0, boosting ? COL.engB1 : COL.eng1, 0.25, 0);
+    if (boosting) for (const sd of [-1, 1]) emit(FX, s - 2.0, game.x + sd * 0.62 * Math.cos(ship.model.rotation.z), game.y - 0.08 + sd * 0.62 * Math.sin(ship.model.rotation.z), game.speed * 0.88, R(-0.3, 0.3), R(-0.3, 0.3), boosting ? 0.16 : 0.08, boosting ? 0.32 : 0.18, 0.04, 0, boosting ? COL.engB0 : COL.eng0, boosting ? COL.engB1 : COL.eng1, 0.25, 0);
     if (hurt > 0.3 && Math.random() < hurt) emit(SMK, s - 1.5, game.x, game.y + 0.3, game.speed * 0.8, R(-1, 1), R(1, 3), R(0.5, 0.9), 0.8, 3, -1, COL.smoke0, COL.smoke1, 0.6, 1);
   }
-  wpos(s + 18, game.x, game.y + 1, headLight.position);
+  wpos(s + 30, game.x * 0.3, Math.min(game.y, 2) + 2, headLight.position);   // kept near the middle so it never hot-spots a wall
 }
 function updateCamera(dt, rdt) {
   const st = game.state;
@@ -1087,6 +1087,8 @@ function updateCamera(dt, rdt) {
     const back = dying ? 13 + Math.min(10, game.deadT * 4) : lerp(8.6, 11, b * 2), up = dying ? 3.5 + game.deadT * 1.5 : 2.3;
     cam.x = lerp(cam.x, game.x * 0.82, 1 - Math.exp(-dt * 9)); cam.y = lerp(cam.y, game.y * 0.78, 1 - Math.exp(-dt * 9));
     const cs = s - back;
+    { const cW = halfW(cs), cc = closureAt(cs), lim = Math.max(0, halfX(cam.y + up, cW, cc) - 2.2); cam.x = clamp(cam.x, -lim, lim);
+      if (cc > 0.5) cam.y = Math.min(cam.y, roofAt(cam.x, cW) - up - 1.2); }
     camera.position.set(PX(cs) + cam.x, PY(cs) + cam.y + up, -cs);
     const ls = dying ? s + 6 : s + 40;
     _look.set(PX(ls) + game.x * 0.6, PY(ls) + game.y * 0.6 + (dying ? 0 : 1.1), -ls);
@@ -1150,7 +1152,7 @@ function updateDomHud(rdt) {
   el.boostBar.classList.toggle('ready', ready); el.boostBar.classList.toggle('on', game.boosting);
   el.boostBtn.classList.toggle('ready', ready); el.boostBtn.classList.toggle('on', game.boosting);
   const sk = game.skimK > 0.05 ? game.skimK : 0, left = game.x < 0;
-  el.skimL.style.opacity = left ? sk * 0.8 : 0; el.skimR.style.opacity = left ? 0 : sk * 0.8;
+  el.skimL.style.opacity = left ? sk * 0.35 : 0; el.skimR.style.opacity = left ? 0 : sk * 0.35;
   if (bannerT > 0) { bannerT -= rdt; if (bannerT <= 0) el.banner.classList.remove('show'); }
   if (game.tipT > 0) { game.tipT -= rdt; if (game.tipT <= 0) el.tip.style.opacity = 0; }
 }
