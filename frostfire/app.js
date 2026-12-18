@@ -36,7 +36,7 @@ const ddPY = s => -10 / 310 / 310 * Math.sin(s / 310 + 0.7) - 4 / 123 / 123 * Ma
 const wpos = (s, x, y, v) => v.set(PX(s) + x, PY(s) + y, -s);
 
 const FLOOR = -6, WALL_M = 2.0, SHIP_R = 1.4;
-const diff = s => clamp(s / 26000, 0, 1);
+const diff = s => clamp(s / 40000, 0, 1);
 const halfW = s => Math.max(8, lerp(14.5, 10.5, diff(s)) + 2.8 * vnoise(s * 0.0045) + 1.4 * Math.sin(s * 0.0023));
 const ceilY = c => lerp(15, 8.4, c);            // highest the ship may fly (canyon rim / cave roof)
 function halfX(y, W, c) {                        // free half-width of the canyon at height y
@@ -79,7 +79,7 @@ const PR_MAX = isTouch ? 1.6 : 2;
 let pixelRatio = Math.min(devicePixelRatio || 1, PR_MAX);
 renderer.setPixelRatio(pixelRatio);
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xc4dff3, 150, 660);
+scene.fog = null;   // no fog: see the whole canyon
 const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.3, 2400);
 scene.add(camera);
 const hemi = new THREE.HemisphereLight(0xe4f3ff, 0x5d80a6, 1.2); scene.add(hemi);
@@ -184,10 +184,10 @@ function buildChunk(k) {
   return group;
 }
 function updateChunks(s) {
-  const k0 = Math.floor((s - 60) / CH), k1 = Math.floor((s + 760) / CH);
+  const k0 = Math.floor((s - 60) / CH), k1 = Math.floor((s + 1150) / CH);
   for (const [k, g] of chunks) if (k < k0 || k > k1 + 1) { scene.remove(g); g.traverse(o => o.geometry?.dispose()); chunks.delete(k); }
   let built = 0;
-  for (let k = k0; k <= k1; k++) if (!chunks.has(k)) { chunks.set(k, buildChunk(k)); if (++built >= 3 && chunks.size > 4) break; }
+  for (let k = k0; k <= k1; k++) if (!chunks.has(k)) { chunks.set(k, buildChunk(k)); if (++built >= 3 && chunks.size > 6) break; }
 }
 function clearChunks() { for (const [, g] of chunks) { scene.remove(g); g.traverse(o => o.geometry?.dispose()); } chunks.clear(); }
 
@@ -224,6 +224,7 @@ const MAT = {
   wreck: new THREE.MeshStandardMaterial({ color: 0x3b424c, metalness: 0.6, roughness: 0.55, flatShading: true }),
   rust: new THREE.MeshStandardMaterial({ color: 0x8a3320, metalness: 0.3, roughness: 0.7, flatShading: true }),
   snow: new THREE.MeshStandardMaterial({ color: 0xf4f8fc, roughness: 0.85, flatShading: true }),
+  rock: new THREE.MeshStandardMaterial({ color: 0x7d8fa6, emissive: 0x0a1a2c, roughness: 0.75, metalness: 0.05, flatShading: true }),
 };
 
 /* ============================== the red starship ============================== */
@@ -485,6 +486,7 @@ const SFX = {
     for (let i = 0; i < 7; i++) noiseBurst(0.05, 0.22 * v, 'highpass', 2600, 1500, R(0.08, 0.7));
   },
   tink() { tone('sine', 3400, 2600, 0.07, 0.05); noiseBurst(0.05, 0.08, 'highpass', 5000, 3000); },
+  rumble() { noiseBurst(0.9, 0.35, 'lowpass', 500, 90); tone('sine', 70, 40, 0.8, 0.25); },
   hit() { tone('square', 95, 38, 0.3, 0.32); noiseBurst(0.3, 0.6, 'lowpass', 1100, 160); },
   boost() { noiseBurst(1.1, 0.5, 'bandpass', 280, 3400, 0, 1.3); tone('sawtooth', 70, 340, 0.9, 0.12); },
   alarm() { tone('square', 880, 880, 0.1, 0.05); tone('square', 660, 660, 0.1, 0.05, 0.14); },
@@ -499,7 +501,7 @@ function setEngine(dt) {
   AU.jF.frequency.setTargetAtTime(450 + 1300 * f + 1200 * b, t, 0.1);
   AU.jG.gain.setTargetAtTime(run ? (game.state === 'menu' ? 0.03 : 0.07 + 0.25 * b) : 0, t, 0.15);
   AU.wG.gain.setTargetAtTime(game.state === 'play' ? game.skimK * 0.22 : 0, t, 0.05);
-  AU.sG.gain.setTargetAtTime(game.state === 'play' && game.scrape > 0 ? 0.35 : 0, t, 0.03);
+  AU.sG.gain.setTargetAtTime(game.state === 'play' && game.scrape > 0 ? 0.12 : 0, t, 0.03);
   void dt;
 }
 // Music: a small synth loop (kick, snare, hats, bass, arpeggio) in C minor.
@@ -571,18 +573,19 @@ function mineMesh() {
 
 /* ---------- spawning ---------- */
 const PATTERNS = [
-  { crystals: 3, boulders: 2, pillars: 2, arch: 1.4, mines: 1, wall: 0.7 },
-  { crystals: 3, icicles: 2.4, pillars: 1.6, mines: 1.3, wall: 1.1, boulders: 0.6 },
-  { crystals: 2, boulders: 2, pillars: 2, arch: 1.4, mines: 2.3, wall: 0.7 },
-  { wreck: 2.6, boulders: 1.6, mines: 1.7, crystals: 1.5, pillars: 1, wall: 0.7 },
+  { crystals: 3, boulders: 2, pillars: 2, arch: 1.4, mines: 1, wall: 0.7, rocks: 2 },
+  { crystals: 3, icicles: 2.4, pillars: 1.6, mines: 1.3, wall: 1.1, boulders: 0.6, rocks: 1.5 },
+  { crystals: 2, boulders: 2, pillars: 2, arch: 1.4, mines: 2.3, wall: 0.7, rocks: 1.5 },
+  { wreck: 2.6, boulders: 1.6, mines: 1.7, crystals: 1.5, pillars: 1, wall: 0.7, rocks: 2 },
 ];
 function pickPattern(s) {
   const c = closureAt(s), bi = biomeAt(s), early = s - game.startS;
   const w = Object.assign({}, PATTERNS[bi]);
   if (c > 0.05 && c < 0.95) { for (const k of ['pillars', 'arch', 'wall', 'wreck', 'icicles']) delete w[k]; }
   if (c > 0.5) delete w.arch;
-  if (early < 700) { delete w.pillars; delete w.arch; delete w.wall; delete w.wreck; }
-  if (early < 1500) delete w.wall;
+  if (early < 1300) { delete w.pillars; delete w.arch; delete w.wreck; }
+  if (early < 900) { delete w.mines; delete w.rocks; }
+  if (early < 2600) delete w.wall;
   let tot = 0; for (const k in w) tot += w[k];
   let r = Math.random() * tot; for (const k in w) { r -= w[k]; if (r <= 0) return k; }
   return 'crystals';
@@ -604,13 +607,21 @@ function floatBoulder(s, W, c) {
   return addObs({ type: 'boulder', s, x: R(-W + 3.5, W - 3.5), y: R(-3.5, Math.min(top, 7)), r: r + 0.2, hp: r > 2.3 ? 3 : 2, destr: true, mesh: m,
     spin: [R(-1, 1), R(-1, 1)], drift: [R(-1.5, 1.5), R(-0.6, 0.6)] });
 }
+function fallingRock(s, W, c) {
+  const r = R(1.8, 2.8), m = new THREE.Mesh(GEO.boulder, MAT.rock); m.scale.setScalar(r); m.rotation.set(R(0, 6), R(0, 6), 0);
+  const sd = Math.random() < 0.5 ? -1 : 1, cave = c > 0.5;
+  const y0 = cave ? 8.2 - r * 0.4 : R(17, 24), x0 = cave ? R(-W * 0.4, W * 0.4) : sd * (halfX(y0, W, c) - r * 0.4);
+  const xEnd = R(-W + 4, W - 4), tF = Math.sqrt(2 * (y0 - (FLOOR + r)) / 34);
+  return addObs({ type: 'rock', s, x: x0, y: y0, r: r + 0.2, hp: 2, destr: true, mesh: m, falling: false, vy: 0, vxF: (xEnd - x0) / tF,
+    tFall: Math.sqrt(2 * Math.max(1, y0 - 0.5) / 34) * 1.05, land: FLOOR + r * 0.8, spin: [0, 0] });
+}
 function mine(s, x, y) { return addObs({ type: 'mine', s, x, y, r: 1.7, hp: 1, destr: true, mesh: mineMesh(), spin: [R(-1.5, 1.5), R(-1.5, 1.5)], bob: R(0, 6) }); }
 
 function spawnPattern(s) {
   const W = halfW(s), c = closureAt(s), top = ceilY(c), d = diff(s), kind = pickPattern(s);
   let len = 0;
   if (kind === 'crystals') {
-    const n = RI(2, 4);
+    const n = s - game.startS < 1500 ? RI(1, 2) : RI(2, 4);
     for (let i = 0; i < n; i++) {
       const ss = s + R(-12, 12), r = Math.random();
       if (c > 0.6 && r < 0.3) ceilCrystal(ss, W); else if (r < 0.62) floorCrystal(ss, W); else wallCrystal(ss, W, c);
@@ -664,6 +675,8 @@ function spawnPattern(s) {
     BLK.im.instanceMatrix.needsUpdate = true;
     game.warn.push({ s, text: 'ICE WALL · BLAST THROUGH' });
     len = 60;
+  } else if (kind === 'rocks') {
+    const n = RI(1, 2 + Math.round(d * 2)); for (let i = 0; i < n; i++) fallingRock(s + i * R(20, 38), W, c); len = n * 28;
   } else if (kind === 'wreck') {
     const sd = Math.random() < 0.5 ? -1 : 1, wid = W * R(0.85, 1.05), r = wid / 2, cx = sd * (W - r + 1), g = new THREE.Group();
     const hull = new THREE.Mesh(GEO.hull, MAT.wreck); hull.scale.set(r, r * 0.8, 26); hull.rotation.z = R(-0.3, 0.3); g.add(hull);
@@ -680,9 +693,9 @@ function spawnPattern(s) {
   return len;
 }
 function spawnAhead() {
-  while (game.nextSpawn < game.s + 720) {
-    const s = game.nextSpawn, len = spawnPattern(s) || 0, d = diff(s);
-    game.nextSpawn += len + lerp(150, 82, d) * R(0.75, 1.25);
+  while (game.nextSpawn < game.s + 950) {
+    const s = game.nextSpawn, len = spawnPattern(s) || 0, d = diff(s), early = s - game.startS < 2000 ? 1.35 : 1;
+    game.nextSpawn += len + lerp(230, 95, d) * early * R(0.8, 1.2);
   }
 }
 
@@ -716,7 +729,8 @@ function fireBoom(s, x, y, size = 1, vsB = game.speed * 0.45, debrisCol = METAL)
 }
 function flash(a) { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = Math.min(0.85, a); requestAnimationFrame(() => { f.style.transition = 'opacity .35s'; f.style.opacity = 0; }); }
 
-const POINTS = { crystal: 100, icicle: 100, boulder: 150, mine: 250, block: 40 };
+const POINTS = { crystal: 100, icicle: 100, boulder: 150, rock: 150, mine: 250, block: 40 };
+const ROUND = { crystal: 1, icicle: 1, boulder: 1, mine: 1, rock: 1 };
 const popups = [];
 function destroy(o, how = 'laser') {
   if (o.dead) return; o.dead = true; removeObsMesh(o);
@@ -730,7 +744,7 @@ function destroy(o, how = 'laser') {
   } else if (o.type === 'block') {
     iceBoom(o, 0.6);
   } else {
-    iceBoom(o, o.type === 'boulder' ? 1.15 : 1);
+    iceBoom(o, o.type === 'boulder' || o.type === 'rock' ? 1.15 : 1);
     if (how !== 'chain') game.freeze = Math.max(game.freeze, 0.03);
     vibrate(12);
   }
@@ -779,24 +793,12 @@ function die() {
 }
 
 /* ---------- fire ---------- */
-function pickLock() {
-  let best = null, bv = 1e9;
-  for (const o of obs) {
-    if (o.dead || !o.destr || o.pend >= o.hp) continue;
-    const ds = o.s - game.s; if (ds < 18 || ds > 430) continue;
-    const lat = Math.hypot(o.x - game.x, o.y - game.y), cone = 3 + ds * 0.05;
-    if (lat > cone) continue;
-    const v = lat / cone + ds * 0.0012; if (v < bv) { bv = v; best = o; }
-  }
-  return best;
-}
 function fire() {
   const b = bolts.find(q => !q.live); if (!b) return;
   game.cannon = -game.cannon; const sd = game.cannon, roll = ship.model.rotation.z;
   const x0 = game.x + sd * 2.35 * Math.cos(roll), y0 = game.y + sd * 2.35 * Math.sin(roll), s0 = game.s + 1.5, vs = game.speed + 700;
-  b.live = true; b.s = s0; b.x = x0; b.y = y0; b.vs = vs; b.life = 0.62; b.tgt = game.lock;
-  if (game.lock) { const t = Math.max(0.02, (game.lock.s - s0) / vs); b.vx = (game.lock.x - x0) / t; b.vy = (game.lock.y - y0) / t; game.lock.pend++; }
-  else { const t = 170 / vs; b.vx = (game.x - x0) / t + game.vx * 0.3; b.vy = (game.y - y0) / t + game.vy * 0.3; }
+  b.live = true; b.s = s0; b.x = x0; b.y = y0; b.vs = vs; b.life = 0.62; b.tgt = null;
+  const t = 170 / vs; b.vx = (game.x - x0) / t + game.vx * 0.3; b.vy = (game.y - y0) / t + game.vy * 0.3;
   b.g.visible = true;
   for (let i = 0; i < 4; i++) emit(FX, s0 + 0.5, x0, y0, game.speed + R(20, 60), R(-3, 3), R(-3, 3), 0.07, R(1.2, 1.8), 0.3, 0, COL.laser0, COL.laser1, 1, 0);
   SFX.laser(sd * 0.5);
@@ -809,8 +811,8 @@ function updateBolts(dt) {
     let hit = null, hs = 1e9;
     for (const o of obs) {
       if (o.dead || o.s + o.hz < s0 || o.s - o.hz > b.s) continue;
-      const f = clamp((o.s - s0) / (b.s - s0 || 1), 0, 1), bx = x0 + (b.x - x0) * f, by = y0 + (b.y - y0) * f, pad = o === b.tgt ? 1.1 : 0.55;
-      const inside = o.type === 'crystal' || o.type === 'icicle' || o.type === 'boulder' || o.type === 'mine'
+      const f = clamp((o.s - s0) / (b.s - s0 || 1), 0, 1), bx = x0 + (b.x - x0) * f, by = y0 + (b.y - y0) * f, pad = 1.0;
+      const inside = ROUND[o.type]
         ? Math.hypot(bx - o.x, by - o.y) < o.r + pad : Math.abs(bx - o.x) < o.hx + pad * 0.5 && Math.abs(by - o.y) < o.hy + pad * 0.5;
       if (inside && o.s < hs) { hs = o.s; hit = o; }
     }
@@ -837,7 +839,7 @@ function updateShip(dt, inp) {
     if (game.boost <= 0) { game.boost = 0; game.boosting = false; }
   }
   game.boostMul = lerp(game.boostMul, game.boosting ? 1.45 : 1, 1 - Math.exp(-dt * (game.boosting ? 3 : 1.4)));
-  game.speed = lerp(172, 272, d) * game.boostMul;
+  game.speed = lerp(160, 272, d) * game.boostMul;
   game.topKmh = Math.max(game.topKmh, game.speed * 3.6);
   const tvx = inp.x * 25, tvy = inp.y * 17;
   game.vx += (tvx - game.vx) * Math.min(1, dt * 7); game.vy += (tvy - game.vy) * Math.min(1, dt * 7);
@@ -854,15 +856,13 @@ function updateShip(dt, inp) {
   if (Math.abs(game.x) > hx) { const sg = Math.sign(game.x); hitV = Math.max(hitV, game.vx * sg); game.x = sg * hx; game.vx = -sg * Math.abs(game.vx) * 0.35; touching = true; }
   game.scrape = touching ? 1 : 0;
   if (touching && game.state === 'play') {
-    if (!game.wasTouching) damage(6 + Math.max(0, hitV) * 0.7);
-    else { game.hull -= 14 * dt; game.lastHit = game.t; if (game.hull <= 0) die(); }
-    game.trauma = Math.min(1, game.trauma + dt * 2);
+    if (!game.wasTouching) game.trauma = Math.min(1, game.trauma + clamp(hitV / 60, 0.05, 0.3));
     for (let i = 0; i < 3; i++) emit(FX, game.s + 1, game.x + Math.sign(game.x) * 1.8, game.y, game.speed * 0.75, R(-6, 6), R(-2, 9), R(0.2, 0.5), 0.45, 0.05, 20, COL.spark0, COL.spark1, 1, 1);
   }
   game.wasTouching = touching;
   // skimming
   const dist = Math.min(hx - Math.abs(game.x), game.y - floor, c > 0.5 ? top - game.y : 99);
-  const k = touching ? 0 : clamp(1 - dist / 3.2, 0, 1);
+  const k = touching ? 1 : clamp(1 - dist / 3.2, 0, 1);
   game.skimK = lerp(game.skimK, k, 1 - Math.exp(-dt * 10));
   if (game.state === 'play' && k > 0) {
     if (!game.boosting) { const before = game.boost; game.boost = Math.min(1, game.boost + k * 0.3 * dt); if (before < 0.25 && game.boost >= 0.25) SFX.ready(); }
@@ -878,15 +878,15 @@ function shipCollisions() {
     if (o.dead || o.hitShip) continue;
     if (o.s + o.hz < game.prevS - 0.5 || o.s - o.hz > game.s + 0.5) continue;
     let inside;
-    if (o.type === 'crystal' || o.type === 'icicle' || o.type === 'boulder' || o.type === 'mine') inside = Math.hypot(game.x - o.x, game.y - o.y) < o.r + SHIP_R;
+    if (ROUND[o.type]) inside = Math.hypot(game.x - o.x, game.y - o.y) < o.r + SHIP_R;
     else inside = Math.abs(game.x - o.x) < o.hx + (o.type === 'block' ? 0.9 : SHIP_R) && Math.abs(game.y - o.y) < o.hy + (o.type === 'block' ? 0.9 : SHIP_R * 0.8);
     if (!inside) continue;
     o.hitShip = true;
     if (o.destr) {
       if (game.boosting) { destroy(o, 'ram'); game.trauma = Math.min(1, game.trauma + 0.3); }
-      else { destroy(o, 'crash'); damage(o.type === 'mine' ? 18 : o.type === 'block' ? 24 : 30); }
+      else { destroy(o, 'crash'); damage(o.type === 'mine' ? 18 : o.type === 'block' ? 18 : 22); }
     } else {
-      damage(55);
+      damage(40);
       const sg = Math.sign(game.x - o.x) || 1;
       if (o.type === 'arch') game.vy = (game.y > o.y ? 1 : -1) * 14; else game.vx = sg * 22;
       fireBoom(game.s + 2, game.x, game.y, 0.5, game.speed * 0.6, ICE_COL);
@@ -901,10 +901,23 @@ function updateObs(dt) {
     if (o.dead || o.s < game.s - 40) { if (!o.dead) removeObsMesh(o); obs.splice(i, 1); continue; }
     if (!o.mesh) continue;
     if (o.drift) { o.x += o.drift[0] * dt; o.y += o.drift[1] * dt; }
+    if (o.type === 'rock') {
+      if (!o.falling && game.state === 'play' && o.s - game.s < game.speed * o.tFall) {
+        o.falling = true; o.spin = [R(-4, 4), R(-4, 4)];
+        for (let k = 0; k < 8; k++) emit(SMK, o.s, o.x, o.y, 0, R(-3, 3), R(-1, 3), R(0.8, 1.4), 2, 6, -1, COL.snow0, COL.snow1, 0.5, 1.2);
+        if (nearCam(o.s) > 0.1) SFX.rumble();
+      }
+      if (o.falling) {
+        o.vy -= 34 * dt; o.y += o.vy * dt; o.x += o.vxF * dt;
+        if (Math.random() < 0.5) emit(SMK, o.s, o.x, o.y + 1, 0, R(-1, 1), R(0, 2), 0.6, 1.2, 3, 0, COL.snow0, COL.snow1, 0.35, 1);
+        if (o.y <= o.land) { o.dead = true; removeObsMesh(o); iceBoom(o, 0.75); continue; }
+      }
+      wpos(o.s, o.x, o.y, o.mesh.position);
+    }
     if (o.type === 'mine') { o.y += Math.sin(t * 2 + o.bob) * dt * 0.8; }
     if (o.spin) { o.mesh.rotation.x += o.spin[0] * dt; o.mesh.rotation.y += o.spin[1] * dt; }
     if (o.drift || o.type === 'mine') wpos(o.s, o.x + (o.meshOff?.[0] || 0), o.y + (o.meshOff?.[1] || 0), o.mesh.position);
-    if (o.punch > 0) { o.punch = Math.max(0, o.punch - dt * 6); const sc = (o.type === 'boulder' ? o.r - 0.2 : 1) * (1 + o.punch * 0.18); o.mesh.scale.setScalar(sc); }
+    if (o.punch > 0) { o.punch = Math.max(0, o.punch - dt * 6); const sc = (o.type === 'boulder' || o.type === 'rock' ? o.r - 0.2 : 1) * (1 + o.punch * 0.18); o.mesh.scale.setScalar(sc); }
   }
   MAT.eye.color.setRGB((Math.sin(t * 9) > 0 ? 7 : 1.5), 0.3, 0.12);
   MAT.crystal.emissiveIntensity = (0.45 + 0.25 * Math.sin(t * 4)) * envGlow;
@@ -916,7 +929,6 @@ let envGlow = 1;
 const _fogC = new THREE.Color();
 function updateEnv(s, t) {
   const z = zoneInfo(s), A = BIOMES[z.a], B = BIOMES[z.b], k = z.t, L = (p) => lerp(A[p], B[p], k);
-  scene.fog.color.copy(A.fog).lerp(B.fog, k); scene.fog.near = L('fogNear'); scene.fog.far = L('fogFar');
   skyMat.uniforms.top.value.copy(A.skyTop).lerp(B.skyTop, k); skyMat.uniforms.hor.value.copy(A.skyHor).lerp(B.skyHor, k);
   skyMat.uniforms.aurora.value = L('aurora'); skyMat.uniforms.stars.value = L('stars'); skyMat.uniforms.time.value = t;
   hemi.color.copy(A.hemiSky).lerp(B.hemiSky, k); hemi.groundColor.copy(A.hemiGnd).lerp(B.hemiGnd, k); hemi.intensity = L('hemiI');
@@ -996,26 +1008,11 @@ function drawHud(rdt) {
   hctx.setTransform(hudPR, 0, 0, hudPR, 0, 0); hctx.clearRect(0, 0, hudW, hudH);
   if (game.state !== 'play' && game.state !== 'dying') { popups.length = 0; return; }
   if (game.state === 'play') {
-    // crosshair, where the lasers go when nothing is locked
+    // crosshair: where the lasers converge
     if (project(game.s + 170, game.x, game.y, _p)) {
       hctx.strokeStyle = 'rgba(255,90,70,.85)'; hctx.lineWidth = 2;
       hctx.beginPath(); hctx.arc(_p.x, _p.y, 9, 0, 6.283); hctx.stroke();
       hctx.beginPath(); for (const [a, b] of [[-18, -12], [12, 18]]) { hctx.moveTo(_p.x + a, _p.y); hctx.lineTo(_p.x + b, _p.y); hctx.moveTo(_p.x, _p.y + a); hctx.lineTo(_p.x, _p.y + b); } hctx.stroke();
-    }
-    // target brackets
-    let n = 0;
-    for (const o of obs) {
-      if (o.dead || !o.destr || o.type === 'block') continue;
-      const ds = o.s - game.s; if (ds < 15 || ds > 420) continue;
-      if (!project(o.s, o.x, o.y, _p)) continue;
-      const locked = o === game.lock, sz = clamp(1400 / ds, 10, 42) * (hudH / 800) + 6;
-      hctx.strokeStyle = locked ? 'rgba(255,60,40,.95)' : o.type === 'mine' ? 'rgba(255,170,60,.65)' : 'rgba(150,235,255,.45)';
-      hctx.lineWidth = locked ? 2.5 : 1.5;
-      const c = sz * 0.4; hctx.beginPath();
-      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const px = _p.x + sx * sz, py = _p.y + sy * sz; hctx.moveTo(px, py - sy * c); hctx.lineTo(px, py); hctx.lineTo(px - sx * c, py); }
-      hctx.stroke();
-      if (locked) { hctx.fillStyle = 'rgba(255,60,40,.95)'; hctx.font = '700 10px system-ui,sans-serif'; hctx.textAlign = 'center'; hctx.fillText(Math.round(ds) + ' m', _p.x, _p.y + sz + 13); }
-      if (++n > 10) break;
     }
   }
   // score popups
@@ -1132,7 +1129,7 @@ function menuText() {
   $('controlsTxt').innerHTML = (desk
     ? '<b>WASD / arrows</b> steer · <b>Space</b> or <b>click</b> fire · <b>Shift</b> boost · <b>P</b> pause'
     : '<b>Drag</b> anywhere on the left to steer · hold <b>FIRE</b> · tap <b>BOOST</b>')
-    + '<br>Blast the <b>glowing ice</b> and red <b>mines</b>. Dodge the <b>dark ice</b>, bridges and wrecks. Fly close to the walls to charge your boost; boosting smashes through small ice.';
+    + '<br>Blast the <b>glowing ice</b>, red <b>mines</b> and <b>falling rocks</b>. Dodge the <b>dark ice</b>, bridges and wrecks. Brushing the walls is safe and charges your boost; boosting smashes through small ice.';
   const best = store.get('best', 0);
   $('bestTxt').textContent = best ? `BEST ${best.toLocaleString('en-US')}` : '';
 }
@@ -1148,9 +1145,9 @@ function startRun() {
   audioInit(); setLevels();
   resetWorld(); clearChunks();
   Object.assign(game, { state: 'play', s: 0, startS: 0, prevS: 0, x: 0, y: 0, vx: 0, vy: 0, hull: 100, boost: 0.25, boosting: false, boostMul: 1, pts: 0, kills: 0,
-    combo: 0, lastKill: -9, mult: 1, bestCombo: 0, topKmh: 0, lastHit: -9, fireCd: 0, freeze: 0, slow: 1, trauma: 0, nextSpawn: 380, biome: 0, zone: 0,
+    combo: 0, lastKill: -9, mult: 1, bestCombo: 0, topKmh: 0, lastHit: -9, fireCd: 0, freeze: 0, slow: 1, trauma: 0, nextSpawn: 650, biome: 0, zone: 0,
     deadT: 0, skimK: 0, scrape: 0, wasTouching: false, lock: null, snap: null, snapAt: -1, maxZone: 0, tipT: 7, lowAlarm: 0, fireHeld: false });
-  game.speed = 172; ship.root.visible = true; cam.x = cam.y = 0;
+  game.speed = 160; ship.root.visible = true; cam.x = cam.y = 0;
   show(null); hudVisible(true); updateChunks(0);
   const desk = document.body.classList.contains('desk');
   el.tip.innerHTML = desk ? '<b>WASD</b> steer · <b>Space</b>/click fire · skim the walls, then <b>Shift</b> to boost'
@@ -1311,9 +1308,9 @@ function step(dt, rdt) {
     updateShip(dt, inp);
     if (game.state === 'play') {
       spawnAhead();
-      game.lock = pickLock();
+      game.lock = null;
       game.fireCd -= dt;
-      const wantFire = inp.fire || (settings.auto && (game.lock || obs.some(o => !o.dead && o.type === 'block' && o.s - game.s < 260 && o.s > game.s)));
+      const wantFire = inp.fire || (settings.auto && obs.some(o => !o.dead && o.destr && o.s - game.s > 15 && o.s - game.s < 420 && Math.abs(o.x - game.x) < 5 && Math.abs(o.y - game.y) < 5));
       if (wantFire && game.fireCd <= 0) { fire(); game.fireCd = 0.082; }
       shipCollisions();
       // zone changes + warnings
@@ -1366,4 +1363,4 @@ applyQuality(2);
 refreshToggles(); menuText(); updateChunks(0);
 requestAnimationFrame(frame);
 // for automated checks
-window.__ff = { game, obs, startRun, destroy, fire, BIOMES, toMenu, damage, die, applyQuality };
+window.__ff = { game, obs, fallingRock, startRun, destroy, fire, BIOMES, toMenu, damage, die, applyQuality };
