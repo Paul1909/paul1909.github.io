@@ -15,9 +15,9 @@ const Venues = (() => {
     if (mid) mid.src='assets/'+name+'-mid.png';
     return {intact,wreck,mid};
   }
-  const clubs=atlas('clubs'), bars=atlas('locales');
+  const clubs=atlas('clubs',true), bars=atlas('locales');
   const west=atlas('links-a'), east=atlas('links-b',true);
-  const mids=new Set([9]);   // Smash pages with an in-between: 9 = Viadukt
+  const mids=new Set([0,9]); // Smash pages with an in-between: 0 = Bus 31, 9 = Viadukt
   const split=.47;           // first the in-between breaks through, then the ruin
   const streets=['DÖNER','LAUNDROMAT','ROXY TICKETS','BACKSTAGE','VIADUKT','FLOWER SHOP'];
   const ready=img=>img.complete && img.naturalWidth>0;
