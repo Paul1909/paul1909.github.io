@@ -57,42 +57,38 @@ const TRACKS = {
   { name: 'GLACIER GORGE', closure: 0, skyTop: '#3f7fd0', skyHor: '#d6ecfb', fog: '#c4dff3', fogNear: 150, fogFar: 660, sun: '#fff2dc', sunI: 2.4,
     hemiSky: '#e4f3ff', hemiGnd: '#5d80a6', hemiI: 1.2, wallA: '#f4fbff', wallB: '#8cc3ea', wallC: '#3a6fa6', glow: '#081626', aurora: 0, stars: 0,
     head: 0, streak: '#ffffff', streakA: 0.32, crystal: 0.5 },
-  { name: 'CRYSTAL CAVES', closure: 1, skyTop: '#06122a', skyHor: '#0d2a50', fog: '#061a36', fogNear: 30, fogFar: 380, sun: '#9fdcff', sunI: 0.5,
-    hemiSky: '#3d85c6', hemiGnd: '#040b18', hemiI: 0.65, wallA: '#5fa8dc', wallB: '#22568f', wallC: '#0c2448', glow: '#08284a', aurora: 0, stars: 0,
-    head: 1, streak: '#7fe3ff', streakA: 0.4, crystal: 1.8 },
-  { name: 'AURORA RIFT', closure: 0, skyTop: '#020617', skyHor: '#0f3152', fog: '#0c2443', fogNear: 90, fogFar: 580, sun: '#a9d0ff', sunI: 1.3,
-    hemiSky: '#4a7db0', hemiGnd: '#040a16', hemiI: 0.95, wallA: '#c8e0f5', wallB: '#5a8abc', wallC: '#1f3b66', glow: '#081830', aurora: 1, stars: 1,
-    head: 0.55, streak: '#a9ffd9', streakA: 0.3, crystal: 1.3 },
+  { name: 'BLUE ICE CAVES', closure: 1, skyTop: '#9fd0f0', skyHor: '#e0f4ff', sun: '#e8f8ff', sunI: 1.0, hemiSky: '#c4ecff', hemiGnd: '#3a6a98', hemiI: 1.0, wallA: '#c4e6fa', wallB: '#6eaedc', wallC: '#3a74ae', glow: '#0c2440', aurora: 0, stars: 0, head: 0.3, streak: '#ffffff', streakA: 0.35, crystal: 1.2 },
+  { name: 'SUNLIT ICEFALL', closure: 0, skyTop: '#2a6fd0', skyHor: '#e6f4ff', sun: '#fff6e6', sunI: 2.5, hemiSky: '#eaf6ff', hemiGnd: '#6a90b6', hemiI: 1.25, wallA: '#ffffff', wallB: '#a4d4f4', wallC: '#5a8ec4', glow: '#0a1a2c', aurora: 0, stars: 0, head: 0, streak: '#ffffff', streakA: 0.3, crystal: 0.6, wm: 1.1 },
   { name: 'FROZEN GRAVEYARD', closure: 0, skyTop: '#8e9cab', skyHor: '#dfe5ea', fog: '#cfd7de', fogNear: 55, fogFar: 440, sun: '#ffffff', sunI: 1.4,
     hemiSky: '#f2f6fa', hemiGnd: '#5c6876', hemiI: 1.2, wallA: '#f5f7fa', wallB: '#aab9c8', wallC: '#5a6c80', glow: '#0a0f16', aurora: 0, stars: 0,
     head: 0.1, streak: '#ffffff', streakA: 0.75, crystal: 0.6 },
     ] },
-  river: { id: 'river', label: 'River', place: 'river gorge', wallName: 'LOG DAM', archName: 'STONE BRIDGE', water: true,
+  river: { id: 'river', label: 'River', place: 'river gorge', wallName: 'LOG DAM', archName: 'STONE BRIDGE', water: true, deco: false, pods: true,
     mat: { crystal: [0x9affe6, 0x16c8a0], boulder: [0x8c969e, 0x0a1418], pillar: [0x4a535c, 0x05080a], block: [0x8a5a30, 0x1a0c04], rock: [0x6e747c, 0x06080a], cap: 0x4f8a3a, deco: [0x6aa04a, 0x0f3a14] },
     shard: ['#8c969e', '#8a5a30'], glit: [[0.85, 1, 1], [0.3, 0.7, 0.95]], puff: [[0.85, 0.95, 1], [0.95, 0.98, 1]],
     zones: [
       { name: 'RAPIDS GORGE', closure: 0, skyTop: '#3f86d4', skyHor: '#cfe8f2', sun: '#fff3dc', sunI: 2.3, hemiSky: '#e2f0ff', hemiGnd: '#3d5646', hemiI: 1.15, wallA: '#7c9c5a', wallB: '#72808a', wallC: '#3e4850', glow: '#05090a', aurora: 0, stars: 0, head: 0, streak: '#e8f6ff', streakA: 0.3, crystal: 0.6 },
-      { name: 'WATERFALL CAVES', closure: 1, skyTop: '#06141c', skyHor: '#0d2a34', sun: '#9fe8e0', sunI: 0.5, hemiSky: '#4f9fae', hemiGnd: '#04090c', hemiI: 0.75, wallA: '#4f7e66', wallB: '#2f4c54', wallC: '#152a30', glow: '#082a2e', aurora: 0, stars: 0, head: 1, streak: '#bff4ff', streakA: 0.4, crystal: 1.6 },
-      { name: 'SUNSET BEND', closure: 0, skyTop: '#3b3f8c', skyHor: '#ff9e5e', sun: '#ffb070', sunI: 2.1, hemiSky: '#ffd2a8', hemiGnd: '#3a3040', hemiI: 1.05, wallA: '#8e9c5c', wallB: '#9c7c6a', wallC: '#4c3c42', glow: '#0a0604', aurora: 0, stars: 0.3, head: 0.2, streak: '#ffe2c0', streakA: 0.3, crystal: 1.0, wm: 1.1 },
-      { name: 'NIGHT RIVER', closure: 0, skyTop: '#020617', skyHor: '#123049', sun: '#a9c8ff', sunI: 1.2, hemiSky: '#4a7090', hemiGnd: '#04080e', hemiI: 0.9, wallA: '#5c7c6c', wallB: '#405262', wallC: '#1c2a36', glow: '#060c14', aurora: 0.4, stars: 1, head: 0.55, streak: '#cfe8ff', streakA: 0.3, crystal: 1.3 },
+      { name: 'GROTTO FALLS', closure: 1, skyTop: '#a8dcd8', skyHor: '#e6f8f4', sun: '#e8fff8', sunI: 1.0, hemiSky: '#ccf2ee', hemiGnd: '#3a6a60', hemiI: 1.0, wallA: '#94c0a4', wallB: '#6a9092', wallC: '#3c5c62', glow: '#0a2428', aurora: 0, stars: 0, head: 0.3, streak: '#e8ffff', streakA: 0.35, crystal: 1.1 },
+      { name: 'SUNSET BEND', closure: 0, skyTop: '#3b3f8c', skyHor: '#ff9e5e', sun: '#ffb070', sunI: 2.1, hemiSky: '#ffd2a8', hemiGnd: '#3a3040', hemiI: 1.05, wallA: '#8e9c5c', wallB: '#9c7c6a', wallC: '#4c3c42', glow: '#0a0604', aurora: 0, stars: 0, head: 0.2, streak: '#ffe2c0', streakA: 0.3, crystal: 1.0, wm: 1.1 },
+      { name: 'GOLDEN RAPIDS', closure: 0, skyTop: '#3a86d8', skyHor: '#ffeac0', sun: '#fff0c8', sunI: 2.4, hemiSky: '#fff4dc', hemiGnd: '#5a6a40', hemiI: 1.2, wallA: '#a4b46a', wallB: '#a08a6e', wallC: '#5e5446', glow: '#0a0804', aurora: 0, stars: 0, head: 0, streak: '#fff4d8', streakA: 0.3, crystal: 0.6 },
     ] },
   desert: { id: 'desert', label: 'Desert', place: 'desert canyon', wallName: 'SANDSTONE WALL', archName: 'STONE ARCH', water: false,
     mat: { crystal: [0xffd27a, 0xff8a1a], boulder: [0xd8a070, 0x3a1a08], pillar: [0xb85a30, 0x1a0804], block: [0xe0b070, 0x3a2008], rock: [0xa0603a, 0x140804], cap: 0xf0d8a8, deco: [0xc87a4a, 0x2a1004] },
     shard: ['#e0b080', '#b8602e'], glit: [[1, 0.92, 0.6], [1, 0.5, 0.12]], puff: [[0.85, 0.68, 0.48], [0.92, 0.8, 0.64]],
     zones: [
       { name: 'RED MESA', closure: 0, skyTop: '#2f7fd8', skyHor: '#f3d9b0', sun: '#fff0d0', sunI: 2.6, hemiSky: '#ffe8c8', hemiGnd: '#8a5a3a', hemiI: 1.15, wallA: '#f0d2a0', wallB: '#d9773e', wallC: '#8f3a1e', glow: '#1a0a04', aurora: 0, stars: 0, head: 0, streak: '#ffe6c0', streakA: 0.35, crystal: 0.6 },
-      { name: 'SANDSTONE CAVES', closure: 1, skyTop: '#140804', skyHor: '#2a1208', sun: '#ffc080', sunI: 0.5, hemiSky: '#ffb070', hemiGnd: '#140804', hemiI: 0.7, wallA: '#e0a060', wallB: '#b0562a', wallC: '#5a2410', glow: '#3a1404', aurora: 0, stars: 0, head: 1, streak: '#ffd8a0', streakA: 0.35, crystal: 1.6 },
+      { name: 'GLOWING CAVES', closure: 1, skyTop: '#ffcf90', skyHor: '#fff0d8', sun: '#ffe8c0', sunI: 1.0, hemiSky: '#ffe0b4', hemiGnd: '#7a3e1c', hemiI: 1.0, wallA: '#f4c486', wallB: '#dc8648', wallC: '#a04e22', glow: '#2a1206', aurora: 0, stars: 0, head: 0.3, streak: '#fff0d0', streakA: 0.35, crystal: 1.1 },
       { name: 'SLOT CANYON', closure: 0, skyTop: '#4a8ad8', skyHor: '#ffd8a0', sun: '#ffd8a0', sunI: 2.2, hemiSky: '#ffcf9a', hemiGnd: '#6a3018', hemiI: 1.0, wallA: '#f5b070', wallB: '#e0703a', wallC: '#a0401c', glow: '#140602', aurora: 0, stars: 0, head: 0.2, streak: '#ffe0b0', streakA: 0.4, crystal: 0.9, wm: 0.8 },
-      { name: 'STARLIT WASTES', closure: 0, skyTop: '#030614', skyHor: '#1a2a4a', sun: '#b0c8ff', sunI: 1.2, hemiSky: '#5a6a90', hemiGnd: '#0a0608', hemiI: 0.9, wallA: '#b49474', wallB: '#7c5444', wallC: '#3a2420', glow: '#0a0606', aurora: 0, stars: 1, head: 0.55, streak: '#d0d8ff', streakA: 0.3, crystal: 1.3 },
+      { name: 'WHITE SANDS', closure: 0, skyTop: '#2a7ad8', skyHor: '#f6f0e4', sun: '#fffaf0', sunI: 2.6, hemiSky: '#fff8ec', hemiGnd: '#a08a70', hemiI: 1.25, wallA: '#fbf2e2', wallB: '#e4caa4', wallC: '#b8926a', glow: '#141008', aurora: 0, stars: 0, head: 0, streak: '#fff8e8', streakA: 0.35, crystal: 0.6 },
     ] },
-  jungle: { id: 'jungle', label: 'Jungle', place: 'jungle gorge', wallName: 'VINE WALL', archName: 'FALLEN TREE', water: false,
-    mat: { crystal: [0xc8ff7a, 0x4ad020], boulder: [0x7a8a6a, 0x0a1a08], pillar: [0x6a5638, 0x0a0804], block: [0x4a8a2a, 0x0c2a04], rock: [0x6a6a5a, 0x0a0a06], cap: 0x3f8a2a, deco: [0x4a9a3a, 0x1a7a1a] },
-    shard: ['#6a9a3a', '#6a5638'], glit: [[0.85, 1, 0.6], [0.3, 0.85, 0.2]], puff: [[0.45, 0.65, 0.3], [0.6, 0.72, 0.45]],
+  jungle: { id: 'jungle', label: 'Jungle', place: 'jungle gorge', wallName: 'VINE WALL', archName: 'FALLEN TREE', water: false, deco: false, pods: true,
+    mat: { crystal: [0xff8ad8, 0xe0208a], boulder: [0x7a8a6a, 0x0a1a08], pillar: [0x6a5638, 0x0a0804], block: [0x4a8a2a, 0x0c2a04], rock: [0x6a6a5a, 0x0a0a06], cap: 0x3f8a2a, deco: [0x4a9a3a, 0x1a7a1a] },
+    shard: ['#ff8ad8', '#6a5638'], glit: [[1, 0.85, 0.95], [0.95, 0.25, 0.6]], puff: [[0.45, 0.65, 0.3], [0.6, 0.72, 0.45]],
     zones: [
       { name: 'RAINFOREST GORGE', closure: 0, skyTop: '#5a9ad0', skyHor: '#d8f0e0', sun: '#fff6d8', sunI: 2.2, hemiSky: '#e8ffe0', hemiGnd: '#2a4a20', hemiI: 1.15, wallA: '#5aa040', wallB: '#4a6a3a', wallC: '#2a3a24', glow: '#040a04', aurora: 0, stars: 0, head: 0, streak: '#f0ffd0', streakA: 0.3, crystal: 0.7 },
-      { name: 'GLOWROOT CAVES', closure: 1, skyTop: '#030a06', skyHor: '#0a2014', sun: '#a0ffc0', sunI: 0.45, hemiSky: '#4ad080', hemiGnd: '#040a06', hemiI: 0.7, wallA: '#3a7a4a', wallB: '#1f4a30', wallC: '#0c2418', glow: '#0a3a1a', aurora: 0, stars: 0, head: 1, streak: '#b8ff9a', streakA: 0.45, crystal: 1.9 },
+      { name: 'EMERALD CAVES', closure: 1, skyTop: '#b8ecc0', skyHor: '#ecfff0', sun: '#f0fff0', sunI: 1.0, hemiSky: '#d4ffdc', hemiGnd: '#2e6a3a', hemiI: 1.0, wallA: '#86c48e', wallB: '#4c8c5a', wallC: '#285638', glow: '#0a2a12', aurora: 0, stars: 0, head: 0.3, streak: '#f0ffe0', streakA: 0.35, crystal: 1.1 },
       { name: 'TEMPLE RUINS', closure: 0, skyTop: '#6a9ac0', skyHor: '#f0e8c8', sun: '#fff0c0', sunI: 2.2, hemiSky: '#f0ffd8', hemiGnd: '#3a4a28', hemiI: 1.1, wallA: '#7aa050', wallB: '#8a8a6a', wallC: '#4a4a3a', glow: '#060604', aurora: 0, stars: 0, head: 0.1, streak: '#fff6d0', streakA: 0.3, crystal: 0.8 },
-      { name: 'MOONLIT JUNGLE', closure: 0, skyTop: '#020a10', skyHor: '#10302a', sun: '#a0d0c0', sunI: 1.1, hemiSky: '#3a7a5a', hemiGnd: '#030806', hemiI: 0.9, wallA: '#2f6a3a', wallB: '#24402c', wallC: '#0e1c12', glow: '#030a04', aurora: 0, stars: 0.8, head: 0.55, streak: '#c8ff7a', streakA: 0.55, crystal: 1.6 },
+      { name: 'SUNNY HIGHLANDS', closure: 0, skyTop: '#3c8ce0', skyHor: '#e8f8ec', sun: '#fff8e0', sunI: 2.4, hemiSky: '#f0ffe8', hemiGnd: '#3a5a2a', hemiI: 1.2, wallA: '#78b850', wallB: '#6a8a54', wallC: '#3e5434', glow: '#060a04', aurora: 0, stars: 0, head: 0, streak: '#fffbe0', streakA: 0.3, crystal: 0.7, wm: 1.1 },
     ] },
 };
 for (const t of Object.values(TRACKS)) for (const b of t.zones) for (const k in b) if (typeof b[k] === 'string' && b[k][0] === '#') b[k] = new THREE.Color(b[k]);
@@ -211,7 +207,7 @@ function buildChunk(k) {
       }
       const jit = 0.92 + 0.14 * hash2(i * 3.1, Math.floor(s));
       col[o] = _c1.r * jit; col[o + 1] = _c1.g * jit; col[o + 2] = _c1.b * jit;
-      if (r % 3 === 1 && j >= 3 && j <= 9 && hash2(s * 0.37, i * 1.7) < lerp(0.05, 0.16, c)) deco.push([px, py, -nx, -ny, s, j]);
+      if (TRACK.deco !== false && r % 3 === 1 && j >= 3 && j <= 9 && hash2(s * 0.37, i * 1.7) < lerp(0.05, 0.16, c)) deco.push([px, py, -nx, -ny, s, j]);
     }
   }
   const idx = [];
@@ -315,8 +311,8 @@ function makeShip() {
     const tip = add(new THREE.BoxGeometry(0.13, 0.3, 1.0), white, sd * 0.78, 1.32, 2.2); tip.rotation.z = -sd * 0.38;
     const nac = new THREE.CylinderGeometry(0.42, 0.5, 2.4, 12); nac.rotateX(Math.PI / 2); add(nac, dark, sd * 1.0, -0.12, 1.75);
   }
-  const nozzleMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 1.6, 0.5) });
-  const flameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1.0, 0.3), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+  const nozzleMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 0.55, 0.2) });
+  const flameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.35, 0.1), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
   const flames = [];
   for (const sd of [-1, 1]) {
     const nz = new THREE.CylinderGeometry(0.36, 0.36, 0.1, 12); nz.rotateX(Math.PI / 2); add(nz, nozzleMat, sd * 1.0, -0.12, 2.96);
@@ -614,6 +610,13 @@ function clearObs() { for (const o of obs) removeObsMesh(o); obs.length = 0; }
 
 function crystalMesh(dirX, dirY, size) {
   const g = new THREE.Group(), n = RI(3, 5);
+  if (TRACK.pods) {   // round glowing pods instead of spikes
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.Mesh(GEO.boulder, MAT.crystal), r = size * R(0.7, 1.15) * (i === 0 ? 1.3 : 1);
+      m.scale.set(r, r * R(0.8, 1.2), r); m.position.set(dirX * 1.2 + R(-1, 1), dirY * 1.2 + R(-0.8, 0.8), R(-0.9, 0.9)); g.add(m);
+    }
+    return g;
+  }
   for (let i = 0; i < n; i++) {
     const m = new THREE.Mesh(GEO.shard, MAT.crystal), len = size * R(1.6, 3.2) * (i === 0 ? 1.35 : 1);
     m.scale.set(size * R(0.55, 0.9), len, size * R(0.55, 0.9));
@@ -711,7 +714,7 @@ function spawnPattern(s) {
     const b = new THREE.Mesh(GEO.pillar, MAT.pillar); b.scale.set(3.2, 2 * W + 26, 3.2); b.rotation.z = Math.PI / 2; b.scale.y = 2 * W + 26; g.add(b);
     b.scale.set(hy * 1.05, 2 * W + 26, 3.2);
     const cap = new THREE.Mesh(GEO.box, MAT.snow); cap.scale.set(2 * W + 26, 0.7, 4); cap.position.y = hy * 0.95; g.add(cap);
-    for (let i = 0; i < 9; i++) { const ic = new THREE.Mesh(GEO.icicle, MAT.crystal); ic.scale.set(R(0.6, 1), R(1.4, 3.2), R(0.6, 1)); ic.position.set(R(-W, W), -hy * 0.9, R(-1.4, 1.4)); g.add(ic); }
+    if (TRACK.id === 'ice') for (let i = 0; i < 9; i++) { const ic = new THREE.Mesh(GEO.icicle, MAT.crystal); ic.scale.set(R(0.6, 1), R(1.4, 3.2), R(0.6, 1)); ic.position.set(R(-W, W), -hy * 0.9, R(-1.4, 1.4)); g.add(ic); }
     addObs({ type: 'arch', s, x: 0, y: yc, r: 3, hx: 99, hy: hy + 0.4, hz: 2.4, hp: 1, destr: false, mesh: g });
     game.warn.push({ s, text: TRACK.archName + (yc < 3 ? ' · GO OVER' : ' · GO UNDER') });
     len = 30;
@@ -1044,12 +1047,12 @@ function placeShip(dt) {
   const hurt = game.state === 'play' && game.hull < 35 ? (35 - game.hull) / 35 : 0;
   ship.model.position.set(Math.sin(game.t * 31) * 0.04 * hurt, Math.sin(game.t * 27) * 0.04 * hurt, 0);
   const b = game.boostMul - 1, fl = 0.9 + 0.2 * Math.random();
-  for (const f of ship.flames) f.scale.set(1 + b * 0.6, 1 + b * 0.6, (1.3 + b * 7) * fl);
-  ship.flameMat.color.setRGB(lerp(3, 1.6, b * 2), lerp(1.0, 2.6, b * 2), lerp(0.3, 4, b * 2));
-  ship.nozzleMat.color.setRGB(lerp(5, 3, b * 2), lerp(1.6, 4, b * 2), lerp(0.5, 6, b * 2));
+  for (const f of ship.flames) f.scale.set(0.8 + b * 0.4, 0.8 + b * 0.4, (0.9 + b * 4) * fl);
+  ship.flameMat.color.setRGB(lerp(1, 0.6, b * 2), lerp(0.35, 0.9, b * 2), lerp(0.1, 1.4, b * 2));
+  ship.nozzleMat.color.setRGB(lerp(1.6, 1.1, b * 2), lerp(0.55, 1.4, b * 2), lerp(0.2, 2, b * 2));
   if (ship.root.visible) {
     const boosting = game.boostMul > 1.05;
-    for (const sd of [-1, 1]) emit(FX, s - 2.0, game.x + sd * 0.62 * Math.cos(ship.model.rotation.z), game.y - 0.08 + sd * 0.62 * Math.sin(ship.model.rotation.z), game.speed * 0.88, R(-0.3, 0.3), R(-0.3, 0.3), boosting ? 0.2 : 0.1, boosting ? 0.5 : 0.32, 0.05, 0, boosting ? COL.engB0 : COL.eng0, boosting ? COL.engB1 : COL.eng1, 0.55, 0);
+    for (const sd of [-1, 1]) emit(FX, s - 2.0, game.x + sd * 0.62 * Math.cos(ship.model.rotation.z), game.y - 0.08 + sd * 0.62 * Math.sin(ship.model.rotation.z), game.speed * 0.88, R(-0.3, 0.3), R(-0.3, 0.3), boosting ? 0.16 : 0.08, boosting ? 0.32 : 0.18, 0.04, 0, boosting ? COL.engB0 : COL.eng0, boosting ? COL.engB1 : COL.eng1, 0.25, 0);
     if (hurt > 0.3 && Math.random() < hurt) emit(SMK, s - 1.5, game.x, game.y + 0.3, game.speed * 0.8, R(-1, 1), R(1, 3), R(0.5, 0.9), 0.8, 3, -1, COL.smoke0, COL.smoke1, 0.6, 1);
   }
   wpos(s + 18, game.x, game.y + 1, headLight.position);
