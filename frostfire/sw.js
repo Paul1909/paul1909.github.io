@@ -1,10 +1,12 @@
 // Offline cache. Change VERSION whenever any file changes, so installed copies update.
 const APP = 'frostfire';
-const VERSION = APP + '-v6';
+const VERSION = APP + '-v7';
 const FILES = [
   './',
   './index.html',
   './app.js',
+  './models.js',
+  './logo.svg',
   './three.min.js',
   './manifest.webmanifest',
   './fonts/orbitron-900.woff2',

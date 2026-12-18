@@ -1,4 +1,5 @@
 import * as THREE from './three.min.js';
+import * as MODELS from './models.js';
 /* Frostfire: fly a red starship at ~1000 km/h through an endless ice canyon. Shoot the glowing ice,
    dodge the dark ice, skim the walls to charge the boost. Everything is drawn with three.js (bundled). */
 
@@ -36,9 +37,9 @@ const ddPY = s => -10 / 310 / 310 * Math.sin(s / 310 + 0.7) - 4 / 123 / 123 * Ma
 const wpos = (s, x, y, v) => v.set(PX(s) + x, PY(s) + y, -s);
 
 const FLOOR = -6, WALL_M = 2.0, SHIP_R = 1.4;
-const diff = s => clamp(s / 40000, 0, 1);
+const diff = s => clamp(s / 32000, 0, 1);
 const zoneWM = s => { const z = zoneInfo(s); return lerp(BIOMES[z.a].wm || 1, BIOMES[z.b].wm || 1, z.t); };
-const halfW = s => Math.max(7.5, (lerp(14.5, 10.5, diff(s)) + 2.8 * vnoise(s * 0.0045) + 1.4 * Math.sin(s * 0.0023)) * zoneWM(s));
+const halfW = s => Math.max(11, (lerp(20, 15, diff(s)) + 3.6 * vnoise(s * 0.0045) + 1.8 * Math.sin(s * 0.0023)) * zoneWM(s));
 const ceilY = c => lerp(15, 8.4, c);            // highest the ship may fly (canyon rim / cave roof)
 function halfX(y, W, c) {                        // free half-width of the canyon at height y
   const a = W + Math.max(0, y - 5) * 0.28, yy = (y - 2) / 8;
@@ -78,7 +79,7 @@ const TRACKS = {
     zones: [
       { name: 'RED MESA', closure: 0, skyTop: '#2f7fd8', skyHor: '#f3d9b0', sun: '#fff0d0', sunI: 2.6, hemiSky: '#ffe8c8', hemiGnd: '#8a5a3a', hemiI: 1.15, wallA: '#f0d2a0', wallB: '#d9773e', wallC: '#8f3a1e', glow: '#1a0a04', aurora: 0, stars: 0, head: 0, streak: '#ffe6c0', streakA: 0.35, crystal: 0.6 },
       { name: 'GLOWING CAVES', closure: 1, skyTop: '#ffcf90', skyHor: '#fff0d8', sun: '#ffe8c0', sunI: 1.0, hemiSky: '#ffe0b4', hemiGnd: '#7a3e1c', hemiI: 1.0, wallA: '#f4c486', wallB: '#dc8648', wallC: '#a04e22', glow: '#2a1206', aurora: 0, stars: 0, head: 0.3, streak: '#fff0d0', streakA: 0.35, crystal: 1.1 },
-      { name: 'SLOT CANYON', closure: 0, skyTop: '#4a8ad8', skyHor: '#ffd8a0', sun: '#ffd8a0', sunI: 2.2, hemiSky: '#ffcf9a', hemiGnd: '#6a3018', hemiI: 1.0, wallA: '#f5b070', wallB: '#e0703a', wallC: '#a0401c', glow: '#140602', aurora: 0, stars: 0, head: 0.2, streak: '#ffe0b0', streakA: 0.4, crystal: 0.9, wm: 0.8 },
+      { name: 'SLOT CANYON', closure: 0, skyTop: '#4a8ad8', skyHor: '#ffd8a0', sun: '#ffd8a0', sunI: 2.2, hemiSky: '#ffcf9a', hemiGnd: '#6a3018', hemiI: 1.0, wallA: '#f5b070', wallB: '#e0703a', wallC: '#a0401c', glow: '#140602', aurora: 0, stars: 0, head: 0.2, streak: '#ffe0b0', streakA: 0.4, crystal: 0.9, wm: 0.9 },
       { name: 'WHITE SANDS', closure: 0, skyTop: '#2a7ad8', skyHor: '#f6f0e4', sun: '#fffaf0', sunI: 2.6, hemiSky: '#fff8ec', hemiGnd: '#a08a70', hemiI: 1.25, wallA: '#fbf2e2', wallB: '#e4caa4', wallC: '#b8926a', glow: '#141008', aurora: 0, stars: 0, head: 0, streak: '#fff8e8', streakA: 0.35, crystal: 0.6 },
     ] },
   jungle: { id: 'jungle', label: 'Jungle', place: 'jungle gorge', wallName: 'VINE WALL', archName: 'FALLEN TREE', water: false, deco: false, pods: true,
@@ -194,7 +195,7 @@ function buildChunk(k) {
       let tx = b[0] - a[0], ty = b[1] - a[1]; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
       const nx = ty, ny = -tx; // outward, into the rock
       const amp = j <= 2 ? 0.35 : j <= 6 ? 1.1 : 2.4;
-      const d = amp * (0.75 * vnoise2(s * 0.07, i * 0.9) + 0.35 * vnoise2(s * 0.21, i * 2.3 + 5));
+      const d = (i === 0 || i === NP - 1) ? 0 : amp * (0.75 * vnoise2(s * 0.07, i * 0.9) + 0.35 * vnoise2(s * 0.21, i * 2.3 + 5));
       const px = ring[i][0] + nx * d, py = ring[i][1] + ny * d, o = (r * NP + i) * 3;
       pos[o] = cx + px; pos[o + 1] = cy + py; pos[o + 2] = -(s - s0);
       const band = vnoise2(s * 0.015, py * 0.25);
@@ -292,7 +293,7 @@ function makeShip() {
   const white = new THREE.MeshStandardMaterial({ color: 0xf2f4f8, metalness: 0.2, roughness: 0.35 });
   const glass = new THREE.MeshPhysicalMaterial({ color: 0x0b1a2e, metalness: 0.9, roughness: 0.05, emissive: 0x0a3a5a, emissiveIntensity: 0.8, clearcoat: 1 });
   const add = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); body.add(o); return o; };
-  const prof = [[0.5, -2.8], [0.62, -2.7], [0.82, -2.0], [0.9, -0.8], [0.82, 0.6], [0.62, 2.2], [0.32, 3.6], [0.001, 4.3]].map(([r, h]) => new THREE.Vector2(r, h));
+  const prof = [[0.001, -2.8], [0.5, -2.8], [0.62, -2.7], [0.82, -2.0], [0.9, -0.8], [0.82, 0.6], [0.62, 2.2], [0.32, 3.6], [0.001, 4.3]].map(([r, h]) => new THREE.Vector2(r, h));
   const fus = new THREE.LatheGeometry(prof, 14); fus.rotateX(-Math.PI / 2); fus.scale(1, 0.72, 1);
   add(fus, red);
   const can = new THREE.SphereGeometry(1, 18, 10); can.scale(0.48, 0.4, 1.35); add(can, glass, 0, 0.42, -1.1);
@@ -319,8 +320,10 @@ function makeShip() {
     const fg = new THREE.ConeGeometry(0.34, 1, 12, 1, true); fg.rotateX(Math.PI / 2); fg.translate(0, 0, 0.5);
     const f = add(fg, flameMat, sd * 1.0, -0.12, 3.0); flames.push(f);
   }
+  const { missiles } = MODELS.addShipParts(THREE, body, { red, dark, white, glass });   // tail plate + 6 missiles on pylons
+  for (const m of missiles) m.traverse(o => { if (o.name === 'flame') o.visible = false; });   // motors are off on the rails
   scene.add(root);
-  return { root, model, flames, nozzleMat, flameMat, red };
+  return { root, model, flames, nozzleMat, flameMat, red, missiles };
 }
 const ship = makeShip();
 
@@ -547,6 +550,13 @@ const SFX = {
   boost() { noiseBurst(1.1, 0.5, 'bandpass', 280, 3400, 0, 1.3); tone('sawtooth', 70, 340, 0.9, 0.12); },
   alarm() { tone('square', 880, 880, 0.1, 0.05); tone('square', 660, 660, 0.1, 0.05, 0.14); },
   ready() { tone('sine', 880, 880, 0.08, 0.06); tone('sine', 1320, 1320, 0.12, 0.06, 0.08); },
+  dry() { tone('square', 180, 120, 0.05, 0.05); noiseBurst(0.04, 0.06, 'bandpass', 900, 600); },
+  missile(pan) { noiseBurst(0.7, 0.32, 'bandpass', 600, 2600, 0, 0.9); tone('sawtooth', 160, 520, 0.45, 0.07, 0, pan); },
+  lock() { tone('square', 1760, 1760, 0.04, 0.035); },
+  pickup(kind) {
+    const f = kind === 'health' ? [523, 659, 784, 1047] : kind === 'missile' ? [392, 523, 659, 784] : [659, 880, 1175, 1568];
+    f.forEach((x, i) => tone('triangle', x, x, 0.12, 0.09, i * 0.055)); tone('sine', f[3] * 2, f[3] * 2, 0.25, 0.04, 0.22);
+  },
 };
 function setEngine(dt) {
   if (!AU.ctx) return; const t = AU.ctx.currentTime, run = game.state === 'play' || game.state === 'menu';
@@ -582,7 +592,7 @@ function playStep(st, w) {
 /* ============================== game state ============================== */
 const game = {
   state: 'menu', t: 0, s: 0, startS: 0, speed: 110, x: 0, y: 0, vx: 0, vy: 0, hull: 100, boost: 0, boosting: false, boostMul: 1,
-  pts: 0, kills: 0, combo: 0, lastKill: -9, mult: 1, bestCombo: 0, topKmh: 0, lastHit: -9, fireCd: 0, cannon: 1, freeze: 0, slow: 1,
+  pts: 0, kills: 0, combo: 0, lastKill: -9, mult: 1, bestCombo: 0, topKmh: 0, lastHit: -9, fireCd: 0, energy: 100, energyLock: false, freeShots: 0, lastShot: -9, missiles: 6, mslCd: 0, nextPickup: 0, invuln: 0, lastHealthS: 0, cannon: 1, freeze: 0, slow: 1,
   trauma: 0, nextSpawn: 0, biome: 0, zone: 0, deadT: 0, skimK: 0, scrape: 0, wasTouching: false, timers: [], lock: null, deathS: 0, snapAt: -1, snap: null,
   maxZone: 0, warn: [], tipT: 0, lowAlarm: 0, prevS: 0,
 };
@@ -646,9 +656,9 @@ function pickPattern(s) {
   const w = Object.assign({}, PATTERNS[bi]);
   if (c > 0.05 && c < 0.95) { for (const k of ['pillars', 'arch', 'wall', 'wreck', 'icicles']) delete w[k]; }
   if (c > 0.5) delete w.arch;
-  if (early < 1300) { delete w.pillars; delete w.arch; delete w.wreck; }
-  if (early < 900) { delete w.mines; delete w.rocks; }
-  if (early < 2600) delete w.wall;
+  if (early < 1000) { delete w.pillars; delete w.arch; delete w.wreck; }
+  if (early < 600) { delete w.mines; delete w.rocks; }
+  if (early < 1800) delete w.wall;
   let tot = 0; for (const k in w) tot += w[k];
   let r = Math.random() * tot; for (const k in w) { r -= w[k]; if (r <= 0) return k; }
   return 'crystals';
@@ -684,7 +694,7 @@ function spawnPattern(s) {
   const W = halfW(s), c = closureAt(s), top = ceilY(c), d = diff(s), kind = pickPattern(s);
   let len = 0;
   if (kind === 'crystals') {
-    const n = s - game.startS < 1500 ? RI(1, 2) : RI(2, 4);
+    const n = s - game.startS < 1500 ? RI(1, 3) : RI(2, 5);
     for (let i = 0; i < n; i++) {
       const ss = s + R(-12, 12), r = Math.random();
       if (c > 0.6 && r < 0.3) ceilCrystal(ss, W); else if (r < 0.62) floorCrystal(ss, W); else wallCrystal(ss, W, c);
@@ -700,7 +710,7 @@ function spawnPattern(s) {
     const n = RI(3, 6); for (let i = 0; i < n; i++) ceilCrystal(s + i * R(6, 12), W);
     len = n * 9; if (Math.random() < 0.5) floorCrystal(s + 8, W);
   } else if (kind === 'pillars') {
-    const n = W > 11 && Math.random() < 0.5 + d * 0.3 ? 2 : 1, xs = [];
+    const n = W > 15 && Math.random() < 0.5 + d * 0.3 ? 2 : 1, xs = [];
     if (n === 1) xs.push(R(-W + 5, W - 5)); else { xs.push(R(-W + 3, -2)); xs.push(R(2, W - 3)); }
     for (const x of xs) {
       const r = R(2.4, 3.6), m = new THREE.Mesh(GEO.pillar, MAT.pillar); m.scale.set(r, 80, r); m.rotation.y = R(0, 6);
@@ -757,8 +767,8 @@ function spawnPattern(s) {
 }
 function spawnAhead() {
   while (game.nextSpawn < game.s + 950) {
-    const s = game.nextSpawn, len = spawnPattern(s) || 0, d = diff(s), early = s - game.startS < 2000 ? 1.35 : 1;
-    game.nextSpawn += len + lerp(230, 95, d) * early * R(0.8, 1.2);
+    const s = game.nextSpawn, len = spawnPattern(s) || 0, d = diff(s), early = s - game.startS < 2000 ? 1.15 : 1;
+    game.nextSpawn += len + lerp(205, 85, d) * early * R(0.8, 1.2);
   }
 }
 
@@ -768,6 +778,7 @@ function setTrack(id) {
   TRACK = TRACKS[id] || TRACKS.ice; BIOMES = TRACK.zones; settings.track = TRACK.id; saveSettings();
   const m = TRACK.mat, set = (mt, v) => { mt.color.setHex(v[0]); mt.emissive.setHex(v[1]); };
   set(MAT.crystal, m.crystal); set(MAT.boulder, m.boulder); set(MAT.pillar, m.pillar); set(MAT.block, m.block); set(MAT.rock, m.rock); set(decoMat, m.deco);
+  for (const mt of [MAT.boulder, MAT.rock, MAT.block]) mt.emissive.setHex(m.crystal[1]);   // anything you can shoot glows
   MAT.snow.color.setHex(m.cap);
   ICE_COL.set(TRACK.shard[0]); ICE_COL2.set(TRACK.shard[1]);
   COL.ice0 = TRACK.glit[0]; COL.ice1 = TRACK.glit[1]; COL.snow0 = TRACK.puff[0]; COL.snow1 = TRACK.puff[1];
@@ -825,7 +836,7 @@ function destroy(o, how = 'laser') {
   game.mult = Math.min(8, 1 + Math.floor((game.combo - 1) / 3)); game.bestCombo = Math.max(game.bestCombo, game.combo);
   let p = (POINTS[o.type] || 100) * game.mult; if (how === 'ram') p = Math.round(p * 1.5);
   game.pts += p; game.kills++;
-  popups.push({ s: o.s, x: o.x, y: o.y, t: 0, text: (how === 'ram' ? 'RAM +' : how === 'chain' ? 'CHAIN +' : '+') + p + (game.mult > 1 ? ' ×' + game.mult : ''), hot: o.type === 'mine' || how !== 'laser' });
+  popups.push({ s: o.s, x: o.x, y: o.y, t: 0, text: (how === 'ram' ? 'RAM +' : how === 'chain' ? 'CHAIN +' : how === 'missile' ? 'MISSILE +' : '+') + p + (game.mult > 1 ? ' ×' + game.mult : ''), hot: o.type === 'mine' || how !== 'laser' });
 }
 function hitObs(o, b) {
   if (!o.destr) { // dark ice: the laser just chips it
@@ -843,7 +854,8 @@ function hitObs(o, b) {
 
 /* ---------- damage + death ---------- */
 function damage(n) {
-  if (game.state !== 'play') return;
+  if (game.state !== 'play' || game.t < game.invuln) return;
+  game.invuln = game.t + 0.8;
   game.hull -= n; game.lastHit = game.t;
   game.trauma = Math.min(1, game.trauma + 0.45 + n / 120);
   const dm = $('dmg'); dm.style.transition = 'none'; dm.style.opacity = clamp(n / 40, 0.35, 0.9);
@@ -865,6 +877,14 @@ function die() {
 }
 
 /* ---------- fire ---------- */
+function aheadTarget() {
+  for (const o of obs) {
+    if (o.dead || !o.destr) continue;
+    const ds = o.s - game.s; if (ds < 25 || ds > 320) continue;
+    if (Math.hypot(o.x - game.x, o.y - game.y) < (o.r || 2) + 1.2) return o;
+  }
+  return null;
+}
 function pickTarget(s, x, y, minDs = 20) {
   let best = null, bv = 1e9;
   for (const o of obs) {
@@ -876,31 +896,30 @@ function pickTarget(s, x, y, minDs = 20) {
   }
   return best;
 }
+const LASER = { cost: 4.5, regen: 22, delay: 0.35, unlock: 25, rate: 0.1 };   // energy 0..100
 function fire() {
-  const b = bolts.find(q => !q.live); if (!b) return;
+  if (game.energyLock || game.energy < LASER.cost && !game.freeShots) { game.energyLock = true; SFX.dry(); return false; }
+  const b = bolts.find(q => !q.live); if (!b) return false;
+  if (!game.freeShots) game.energy = Math.max(0, game.energy - LASER.cost);
+  game.lastShot = game.t;
   game.cannon = -game.cannon; const sd = game.cannon, roll = ship.model.rotation.z;
   const x0 = game.x + sd * 2.35 * Math.cos(roll), y0 = game.y + sd * 2.35 * Math.sin(roll), s0 = game.s + 1.5, vs = game.speed + 700;
-  b.live = true; b.s = s0; b.x = x0; b.y = y0; b.vs = vs; b.life = 0.7;
-  b.tgt = pickTarget(game.s, game.x, game.y); if (b.tgt) b.tgt.pend++;
-  if (b.tgt) { const t = 170 / vs; b.vx = (game.x - x0) / t + game.vx * 0.3 + sd * 6; b.vy = (game.y - y0) / t + game.vy * 0.3 + 4; }
-  else { // nothing to hit: the pulse dives into the ground ahead
-    const t = R(140, 200) / vs, gy = FLOOR + (TRACK.water ? WATER_Y : 0) - 0.3;
-    b.vx = (game.x - x0) / t + game.vx * 0.3 + R(-4, 4); b.vy = (gy - y0) / t;
-  }
+  b.live = true; b.s = s0; b.x = x0; b.y = y0; b.vs = vs; b.life = 0.75; b.tgt = null;
+  // straight ahead: both cannons converge on the ship's line 150 m out, then keep going
+  const t = 150 / vs; b.vx = (game.x - x0) / t; b.vy = (game.y - y0) / t;
   b.g.visible = false;
   SFX.laser(sd * 0.5);
+  return true;
+}
+function updateEnergy(dt) {
+  if (game.freeShots > 0) { game.freeShots = Math.max(0, game.freeShots - dt); game.energy = 100; game.energyLock = false; return; }
+  if (game.t - game.lastShot > LASER.delay) game.energy = Math.min(100, game.energy + LASER.regen * dt);
+  if (game.energyLock && game.energy >= LASER.unlock) { game.energyLock = false; SFX.ready(); }
 }
 function updateBolts(dt) {
   for (const b of bolts) {
     if (!b.live) continue;
     const s0 = b.s, x0 = b.x, y0 = b.y;
-    // homing: steer towards the target's position
-    if (b.tgt && (b.tgt.dead || b.tgt.s < b.s)) { b.tgt.pend = Math.max(0, b.tgt.pend - 1); b.tgt = null; }
-    if (!b.tgt && b.life > 0.15) { b.tgt = pickTarget(b.s, b.x, b.y, 8); if (b.tgt) b.tgt.pend++; }
-    if (b.tgt) {
-      const tr = Math.max(0.025, (b.tgt.s - b.s) / b.vs), k = Math.min(1, dt * 16);
-      b.vx += ((b.tgt.x - b.x) / tr - b.vx) * k; b.vy += ((b.tgt.y - b.y) / tr - b.vy) * k;
-    }
     b.s += b.vs * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
     let hit = null, hs = 1e9;
     for (const o of obs) {
@@ -937,6 +956,165 @@ function groundHit(b, gy) {
 function killBolt(b) { if (b.tgt) b.tgt.pend = Math.max(0, b.tgt.pend - 1); b.tgt = null; b.live = false; b.g.visible = false; }
 function clearBolts() { for (const b of bolts) { b.live = false; b.g.visible = false; b.tgt = null; } }
 
+/* ---------- homing missiles (6 max, 3 under each wing) ---------- */
+const MSL = { max: 6, cd: 0.35, splash: 11.5, range: 480 };
+const missiles = [];
+const SLOT_ORDER = [0, 1, 2, 3, 4, 5];   // outer-left, outer-right, mid-left, mid-right, inner-left, inner-right
+const SLOT_X = [-3.2, 3.2, -2.55, 2.55, -1.9, 1.9].map(x => x * 0.62);
+function makeMissileFallback() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.8, 8).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xf2f4f8, metalness: 0.3, roughness: 0.4 }));
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.22, 8).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xff5a1a, emissive: 0x401000 }));
+  nose.position.z = -0.51; g.add(body, nose);
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.8, 8, 1, true).rotateX(-Math.PI / 2).translate(0, 0, 0.4),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 1.4, 0.4), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+  flame.name = 'flame'; flame.position.z = 0.4; g.add(flame);
+  return g;
+}
+function makeMissileObj() {
+  const g = (MODELS.makeMissile ? MODELS.makeMissile(THREE) : makeMissileFallback());
+  g.visible = false; scene.add(g);
+  return { g, flame: g.getObjectByName('flame'), live: false };
+}
+function wingMissiles() {   // show the ones still on the rails
+  const m = ship.missiles; if (!m) return;
+  for (let i = 0; i < m.length; i++) m[SLOT_ORDER[i]].visible = i >= MSL.max - game.missiles;
+}
+function missileTarget() {
+  let best = null, bv = 1e9;
+  for (const o of obs) {
+    if (o.dead || !o.destr || o.mtgt) continue;
+    const ds = o.s - game.s; if (ds < 30 || ds > (o.type === 'block' ? 280 : MSL.range)) continue;
+    if (o.type === 'block' && Math.hypot(o.x - game.x, o.y - game.y) > 8) continue;
+    const lat = Math.hypot(o.x - game.x, o.y - game.y), cone = 6 + ds * 0.1;
+    if (lat > cone) continue;
+    const v = lat / cone + ds * 0.0012 - (o.type === 'mine' ? 0.25 : 0) - (o.hp > 1 ? 0.15 : 0) + (o.type === 'block' ? 0.1 : 0);
+    if (v < bv) { bv = v; best = o; }
+  }
+  return best;
+}
+function fireMissile() {
+  if (game.state !== 'play' || game.mslCd > 0) return;
+  if (game.missiles <= 0) { SFX.dry(); game.mslCd = 0.3; return; }
+  let m = missiles.find(q => !q.live); if (!m) { m = makeMissileObj(); missiles.push(m); }
+  const slot = SLOT_ORDER[MSL.max - game.missiles], roll = ship.model.rotation.z, sx = SLOT_X[slot];
+  game.missiles--; game.mslCd = MSL.cd; wingMissiles();
+  m.live = true; m.age = 0; m.life = 3.2;
+  m.s = game.s - 0.4; m.x = game.x + sx * Math.cos(roll); m.y = game.y + sx * Math.sin(roll) - 0.35;
+  m.vs = game.speed + 20; m.vx = game.vx + Math.sign(sx) * 5; m.vy = game.vy - 7;
+  m.tgt = missileTarget(); if (m.tgt) m.tgt.mtgt = m;
+  m.g.visible = true; SFX.missile(Math.sign(sx) * 0.5); vibrate(20);
+}
+function killMissile(m) { if (m.tgt && m.tgt.mtgt === m) m.tgt.mtgt = null; m.tgt = null; m.live = false; m.g.visible = false; }
+function missileBlast(m, hit) {
+  const s = hit ? hit.s : m.s, x = hit ? hit.x : m.x, y = hit ? hit.y : m.y;
+  fireBoom(s, x, y, 1.25, game.speed * 0.4, METAL); ring(s, x, y, 9, COL.fire2, 0.45);
+  game.freeze = Math.max(game.freeze, 0.05); game.trauma = Math.min(1, game.trauma + 0.15);
+  if (hit && hit.destr) destroy(hit, 'missile');
+  for (const o of obs) if (!o.dead && o.destr && o !== hit && Math.hypot(o.s - s, o.x - x, o.y - y) < MSL.splash) {
+    const q = o; game.timers.push({ t: game.t + R(0.04, 0.12), fn: () => destroy(q, 'chain') });
+  }
+  killMissile(m);
+}
+function updateMissiles(dt) {
+  for (const m of missiles) {
+    if (!m.live) continue;
+    m.age += dt; m.life -= dt;
+    const s0 = m.s, x0 = m.x, y0 = m.y;
+    // drop off the rail for a moment, then light the motor and accelerate
+    const lit = m.age > 0.16;
+    if (lit) m.vs = Math.min(game.speed + 520, m.vs + 900 * dt);
+    else { m.vy -= 20 * dt; }
+    if (m.tgt && (m.tgt.dead || m.tgt.s < m.s - 2)) { if (m.tgt.mtgt === m) m.tgt.mtgt = null; m.tgt = null; }
+    if (!m.tgt && lit && m.age < 2) { m.tgt = missileTarget(); if (m.tgt) m.tgt.mtgt = m; }
+    if (lit && m.tgt) {
+      const tr = Math.max(0.03, (m.tgt.s - m.s) / Math.max(60, m.vs - game.speed * 0)), k = Math.min(1, dt * 9);
+      m.vx += ((m.tgt.x - m.x) / tr - m.vx) * k; m.vy += ((m.tgt.y - m.y) / tr - m.vy) * k;
+    } else if (lit) { m.vx *= 1 - Math.min(1, dt * 2); m.vy *= 1 - Math.min(1, dt * 2); }
+    m.s += m.vs * dt; m.x += m.vx * dt; m.y += m.vy * dt;
+    // hit test along the path
+    let hit = null, hs = 1e9;
+    for (const o of obs) {
+      if (o.dead || o.s + (o.hz || 0) < s0 || o.s - (o.hz || 0) > m.s) continue;
+      const f = clamp((o.s - s0) / (m.s - s0 || 1), 0, 1), bx = x0 + (m.x - x0) * f, by = y0 + (m.y - y0) * f;
+      const inside = ROUND[o.type] ? Math.hypot(bx - o.x, by - o.y) < o.r + 1.2 : Math.abs(bx - o.x) < o.hx + 0.6 && Math.abs(by - o.y) < o.hy + 0.6;
+      if (inside && o.s < hs) { hs = o.s; hit = o; }
+    }
+    if (hit) { m.s = hit.s; missileBlast(m, hit); continue; }
+    const W = halfW(m.s), c = closureAt(m.s), gy = FLOOR + (TRACK.water ? WATER_Y : 0);
+    if (m.y < gy || Math.abs(m.x) > halfX(m.y, W, c) + 0.5 || (c > 0.5 && m.y > roofAt(m.x, W)) || m.life <= 0) { missileBlast(m, null); continue; }
+    wpos(m.s, m.x, m.y, m.g.position);
+    _v2.set(dPX(m.s) + m.vx / m.vs, dPY(m.s) + m.vy / m.vs, -1).normalize();
+    m.g.lookAt(_v3.copy(m.g.position).add(_v2));
+    if (m.flame) { m.flame.visible = lit; m.flame.scale.set(1, 1, lit ? R(0.8, 1.4) : 0.01); }
+    if (lit) {
+      const back = m.s - 0.7;
+      emit(SMK, back, m.x, m.y, game.speed * 0.15, R(-0.6, 0.6), R(-0.3, 0.8), R(0.5, 0.9), 0.35, 1.8, -0.6, COL.snow0, COL.snow1, 0.4, 1.2);
+      if (m.s - game.s > 10) emit(FX, back, m.x, m.y, game.speed * 0.4, 0, 0, 0.08, 0.8, 0.2, 0, [1, 0.7, 0.3], [1, 0.25, 0.05], 0.9, 0);
+    }
+  }
+}
+function clearMissiles() { for (const m of missiles) killMissile(m); for (const o of obs) o.mtgt = null; }
+
+/* ---------- powerups: fly through to collect ---------- */
+const PICK = {
+  energy: { label: 'LASER OVERDRIVE', col: [0.4, 0.95, 1], flash: '#7ff3ff' },
+  missile: { label: '+3 MISSILES', col: [1, 0.6, 0.15], flash: '#ffb050' },
+  health: { label: '+35 HULL', col: [0.4, 1, 0.45], flash: '#7dff8a' },
+};
+const pickups = [];
+function makePickupFallback(type) {
+  const col = new THREE.Color(...PICK[type].col).multiplyScalar(3), g = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.13, 8, 28), new THREE.MeshBasicMaterial({ color: col }));
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.6), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: col, emissiveIntensity: 0.4 }));
+  g.add(ring, core); g.userData.update = (t) => { g.rotation.y = t * 2; core.rotation.x = t * 3; };
+  return g;
+}
+function spawnPickup(s) {
+  const W = halfW(s), c = closureAt(s), top = ceilY(c);
+  const wH = game.hull >= 100 ? 0.1 : game.hull < 50 ? 0.6 : 0.25, wM = game.missiles >= MSL.max ? 0.1 : game.missiles <= 1 ? 0.6 : 0.35, wE = game.energy > 80 ? 0.2 : 0.4;
+  let r = Math.random() * (wH + wM + wE);
+  let type = (r -= wH) < 0 ? 'health' : (r -= wM) < 0 ? 'missile' : 'energy';
+  if (game.hull <= 35 && s - game.lastHealthS > 1600) type = 'health';   // never leave a wreck without hope
+  if (type === 'health') game.lastHealthS = s;
+  let x = R(-W + 5, W - 5), y = R(-2.5, Math.min(top - 3, 5));
+  for (let k = 0; k < 6; k++) {   // keep clear of obstacles
+    if (!obs.some(o => !o.dead && Math.abs(o.s - s) < 18 && Math.abs(o.x - x) < (o.hx || o.r) + 4 && Math.abs(o.y - y) < (o.hy || o.r) + 4)) break;
+    x = R(-W + 5, W - 5); s += 15;
+  }
+  const g = MODELS.makePickup ? MODELS.makePickup(THREE, type) : makePickupFallback(type);
+  scene.add(g); wpos(s, x, y, g.position);
+  pickups.push({ s, x, y, type, g, ph: R(0, 6) });
+}
+function collect(p) {
+  const P = PICK[p.type];
+  if (p.type === 'energy') { game.energy = 100; game.energyLock = false; game.freeShots = 4; }
+  else if (p.type === 'missile') { if (game.missiles >= MSL.max) game.pts += 250 * game.mult; game.missiles = Math.min(MSL.max, game.missiles + 3); wingMissiles(); }
+  else { if (game.hull >= 100) game.pts += 500 * game.mult; game.hull = Math.min(100, game.hull + 35); }
+  SFX.pickup(p.type); vibrate([15, 30, 15]);
+  ring(p.s, p.x, p.y, 6, P.col, 0.4, game.speed * 0.9);
+  for (let i = 0; i < 30; i++) emit(FX, p.s, p.x, p.y, game.speed * 0.9, R(-14, 14), R(-14, 14), R(0.3, 0.6), 0.6, 0.06, 0, P.col, [1, 1, 1], 1, 1);
+  const f = $('flash'); f.style.background = P.flash; flash(0.25); setTimeout(() => { f.style.background = '#fff'; }, 400);
+  game.pts += 200 * game.mult;
+  popups.push({ s: p.s + 4, x: p.x, y: p.y, t: 0, text: P.label, hot: true });
+  banner(P.label, '', false, 1.2);
+}
+function updatePickups(dt) {
+  if (game.state === 'play') {
+    while (game.nextPickup < game.s + 900) { spawnPickup(game.nextPickup); game.nextPickup += R(650, 850); }
+  }
+  for (let i = pickups.length - 1; i >= 0; i--) {
+    const p = pickups[i];
+    if (p.s < game.s - 30) { scene.remove(p.g); pickups.splice(i, 1); continue; }
+    p.g.userData.update?.(game.t + p.ph, dt);
+    wpos(p.s, p.x, p.y + Math.sin(game.t * 2 + p.ph) * 0.3, p.g.position);
+    if (game.state === 'play' && p.s >= game.prevS - 1.5 && p.s <= game.s + 1.5 && Math.hypot(game.x - p.x, game.y - p.y) < 3.5) {
+      collect(p); scene.remove(p.g); pickups.splice(i, 1);
+    }
+  }
+}
+function clearPickups() { for (const p of pickups) scene.remove(p.g); pickups.length = 0; }
+
 /* ---------- per-frame game update ---------- */
 function updateShip(dt, inp) {
   const d = diff(game.s);
@@ -947,7 +1125,7 @@ function updateShip(dt, inp) {
   game.boostMul = lerp(game.boostMul, game.boosting ? 1.45 : 1, 1 - Math.exp(-dt * (game.boosting ? 3 : 1.4)));
   game.speed = lerp(160, 272, d) * game.boostMul;
   game.topKmh = Math.max(game.topKmh, game.speed * 3.6);
-  const tvx = inp.x * 25, tvy = inp.y * 17;
+  const tvx = inp.x * 30, tvy = inp.y * 17;
   game.vx += (tvx - game.vx) * Math.min(1, dt * 7); game.vy += (tvy - game.vy) * Math.min(1, dt * 7);
   const v2 = game.speed * game.speed;
   game.vx -= ddPX(game.s) * v2 * 0.12 * dt; game.vy -= ddPY(game.s) * v2 * 0.06 * dt;
@@ -976,8 +1154,6 @@ function updateShip(dt, inp) {
     const side = (hx - Math.abs(game.x)) < (game.y - floor) ? Math.sign(game.x) * 2.4 : 0, sy = side ? 0 : -1.2;
     if (Math.random() < k * 0.6) emit(FX, game.s - 1, game.x + side, game.y + sy, game.speed * 0.8, side * 2, R(0, 4), R(0.12, 0.25), 0.25, 0.05, 6, COL.ice0, COL.ice1, 0.35, 1);
   }
-  // hull regenerates slowly
-  if (game.t - game.lastHit > 3 && game.hull > 0) game.hull = Math.min(100, game.hull + 4 * dt);
 }
 function shipCollisions() {
   for (const o of obs) {
@@ -990,9 +1166,9 @@ function shipCollisions() {
     o.hitShip = true;
     if (o.destr) {
       if (game.boosting) { destroy(o, 'ram'); game.trauma = Math.min(1, game.trauma + 0.3); }
-      else { destroy(o, 'crash'); damage(o.type === 'mine' ? 18 : o.type === 'block' ? 18 : 22); }
+      else { destroy(o, 'crash'); damage(o.type === 'mine' || o.type === 'boulder' || o.type === 'rock' ? 22 : 15); }
     } else {
-      damage(40);
+      damage(35);
       const sg = Math.sign(game.x - o.x) || 1;
       if (o.type === 'arch') game.vy = (game.y > o.y ? 1 : -1) * 14; else game.vx = sg * 22;
       fireBoom(game.s + 2, game.x, game.y, 0.5, game.speed * 0.6, ICE_COL);
@@ -1027,7 +1203,7 @@ function updateObs(dt) {
   }
   MAT.eye.color.setRGB((Math.sin(t * 9) > 0 ? 7 : 1.5), 0.3, 0.12);
   MAT.crystal.emissiveIntensity = (0.45 + 0.25 * Math.sin(t * 4)) * envGlow;
-  MAT.boulder.emissiveIntensity = 0.35 + 0.15 * Math.sin(t * 4 + 1);
+  MAT.boulder.emissiveIntensity = 0.35 + 0.15 * Math.sin(t * 4 + 1); MAT.rock.emissiveIntensity = 0.4 + 0.15 * Math.sin(t * 4 + 2); MAT.block.emissiveIntensity = 0.45 + 0.12 * Math.sin(t * 4);
 }
 
 /* ============================== environment blend ============================== */
@@ -1055,6 +1231,7 @@ function placeShip(dt) {
   wpos(s, game.x, game.y, ship.root.position);
   _tan.set(dPX(s), dPY(s), -1).normalize();
   ship.root.lookAt(_v.copy(ship.root.position).sub(_tan));
+  ship.model.visible = !(game.state === 'play' && game.t < game.invuln && Math.floor(game.t * 16) % 2);
   const rollT = clamp(-game.vx * 0.032, -0.95, 0.95) + (game.state === 'menu' ? Math.sin(game.t * 0.7) * 0.15 : 0);
   ship.model.rotation.z = lerp(ship.model.rotation.z, rollT, 1 - Math.exp(-dt * 8));
   ship.model.rotation.x = lerp(ship.model.rotation.x, clamp(game.vy * 0.022, -0.4, 0.4), 1 - Math.exp(-dt * 8));
@@ -1117,23 +1294,44 @@ function drawHud(rdt) {
   hctx.setTransform(hudPR, 0, 0, hudPR, 0, 0); hctx.clearRect(0, 0, hudW, hudH);
   if (game.state !== 'play' && game.state !== 'dying') { popups.length = 0; return; }
   if (game.state === 'play') {
+    // aim point: where both laser cannons meet, 150 m ahead
+    if (project(game.s + 150, game.x, game.y, _p)) {
+      const lock = game.energyLock, a = lock ? 0.45 : 0.75;
+      hctx.strokeStyle = lock ? `rgba(255,110,60,${a})` : game.freeShots > 0 ? `rgba(160,255,255,${a})` : `rgba(200,245,255,${a})`;
+      hctx.beginPath(); hctx.arc(_p.x, _p.y, 9, 0, 6.283);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { hctx.moveTo(_p.x + dx * 13, _p.y + dy * 13); hctx.lineTo(_p.x + dx * 20, _p.y + dy * 20); }
+      const sty = hctx.strokeStyle; hctx.strokeStyle = 'rgba(0,12,30,.55)'; hctx.lineWidth = 4.5; hctx.stroke(); hctx.strokeStyle = sty; hctx.lineWidth = 2; hctx.stroke();
+    }
+    // missile lock: what the next missile will chase
+    const tg = game.missiles > 0 ? missileTarget() : null;
+    if (tg !== game.lockTgt) { game.lockTgt = tg; game.lockT = 0; if (tg) SFX.lock(); }
+    game.lockT += rdt;
+    if (tg && project(tg.s, tg.x, tg.y, _p)) {
+      const d = Math.max(16, 26 - game.lockT * 40), sp = game.t * 2;
+      hctx.save(); hctx.translate(_p.x, _p.y); hctx.rotate(Math.PI / 4 + sp * 0.3);
+      hctx.strokeStyle = 'rgba(30,8,0,.6)'; hctx.lineWidth = 5; hctx.strokeRect(-d / 1.41, -d / 1.41, d * 1.41, d * 1.41);
+      hctx.strokeStyle = 'rgba(255,160,50,.95)'; hctx.lineWidth = 2.5; hctx.strokeRect(-d / 1.41, -d / 1.41, d * 1.41, d * 1.41);
+      hctx.restore();
+    }
   }
   // score popups
   hctx.textAlign = 'center';
   for (let i = popups.length - 1; i >= 0; i--) {
     const p = popups[i]; p.t += rdt; if (p.t > 1.1) { popups.splice(i, 1); continue; }
+    if (p.k === undefined) { p.k = 0; for (const q of popups) if (q !== p && q.k !== undefined && q.t < 0.6) p.k = Math.max(p.k, q.k + 1); p.k %= 5; }
     if (!project(p.s, p.x, p.y, _p)) continue;
     const a = p.t < 0.8 ? 1 : 1 - (p.t - 0.8) / 0.3, sc = 1 + Math.max(0, 0.25 - p.t) * 2;
     hctx.font = `900 ${Math.round(17 * sc)}px 'FF Display', system-ui, sans-serif`;
     hctx.fillStyle = p.hot ? `rgba(255,210,80,${a})` : `rgba(220,250,255,${a})`;
     hctx.strokeStyle = `rgba(0,10,30,${a * 0.7})`; hctx.lineWidth = 3;
-    hctx.strokeText(p.text, _p.x, _p.y - 20 - p.t * 46); hctx.fillText(p.text, _p.x, _p.y - 20 - p.t * 46);
+    const py = _p.y - 20 - p.t * 46 - p.k * 22;
+    hctx.strokeText(p.text, _p.x, py); hctx.fillText(p.text, _p.x, py);
   }
 }
 
 /* ============================== DOM HUD ============================== */
 const el = { score: $('score'), mult: $('mult'), kmh: $('kmh'), dist: $('dist'), hull: $('hullBar').firstElementChild, boost: $('boostBar').firstElementChild,
-  boostBar: $('boostBar'), boostBtn: $('boostBtn'), banner: $('banner'), tip: $('tip'), skimL: $('skimL'), skimR: $('skimR') };
+  boostBar: $('boostBar'), boostBtn: $('boostBtn'), energy: $('energyBar').firstElementChild, energyBar: $('energyBar'), msl: [...$('msl').children], mslBtn: $('mslBtn'), banner: $('banner'), tip: $('tip'), skimL: $('skimL'), skimR: $('skimR') };
 const totalScore = () => Math.floor(Math.max(0, game.s - game.startS) + game.pts);
 let bannerT = 0, lastTxt = {};
 const setTxt = (k, v) => { if (lastTxt[k] !== v) { lastTxt[k] = v; el[k].textContent = v; } };
@@ -1148,6 +1346,9 @@ function updateDomHud(rdt) {
   setTxt('dist', ((game.s - game.startS) / 1000).toFixed(1));
   el.hull.style.transform = `scaleX(${clamp(game.hull / 100, 0, 1)})`;
   el.boost.style.transform = `scaleX(${game.boost})`;
+  el.energy.style.transform = `scaleX(${game.energy / 100})`;
+  el.energyBar.classList.toggle('low', game.energy < 30 && !game.freeShots); el.energyBar.classList.toggle('lock', game.energyLock); el.energyBar.classList.toggle('free', game.freeShots > 0);
+  el.msl.forEach((m, i) => m.classList.toggle('off', i >= game.missiles)); el.mslBtn.classList.toggle('empty', game.missiles <= 0);
   const ready = game.boost >= 0.25 && !game.boosting;
   el.boostBar.classList.toggle('ready', ready); el.boostBar.classList.toggle('on', game.boosting);
   el.boostBtn.classList.toggle('ready', ready); el.boostBtn.classList.toggle('on', game.boosting);
@@ -1165,16 +1366,23 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyK') && !e.repeat) tryBoost();
+  if ((e.code === 'KeyE' || e.code === 'KeyL' || e.code === 'KeyM') && !e.repeat) fireMissile();
   if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { if (game.state === 'play') pauseGame(); else if (game.state === 'paused') resumeGame(); }
-  if (e.code === 'Enter' && !e.repeat && game.state === 'menu') startRun();
+  if (e.code === 'Enter' && !e.repeat && (game.state === 'menu' || game.state === 'over')) startRun();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; game.fireHeld = false; });
 const touchLayer = $('touch');
+addEventListener('pointerdown', e => {   // computer: click = lasers, right-click = missile, anywhere outside buttons
+  if (e.pointerType !== 'mouse' || !document.body.classList.contains('desk') || game.state !== 'play' || e.target.closest('button, .screen')) return;
+  if (e.button === 2) fireMissile(); else if (e.button === 0) game.fireHeld = true;
+});
+addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && e.button === 0 && document.body.classList.contains('desk')) game.fireHeld = false; });
+addEventListener('contextmenu', e => { if (game.state === 'play' || game.state === 'paused') e.preventDefault(); });
 function useTouchUI() { if (document.body.classList.contains('desk')) document.body.classList.remove('desk'); }
 if (onComputer() && !isTouch) document.body.classList.add('desk');
 touchLayer.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'mouse') { game.fireHeld = true; return; }
+  if (e.pointerType === 'mouse') { if (e.button === 2) fireMissile(); else game.fireHeld = true; return; }
   useTouchUI();
   if (stick.id !== null) return;
   stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.x = stick.y = 0;
@@ -1190,7 +1398,7 @@ touchLayer.addEventListener('pointermove', e => {
   stick.x = f(dx / max); stick.y = f(-dy / max);
   knob.style.transform = `translate(${dx}px,${dy}px)`;
 });
-const endStick = e => { if (e.pointerType === 'mouse') { game.fireHeld = false; return; } if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; stickEl.classList.remove('on'); };
+const endStick = e => { if (e.pointerType === 'mouse') { if (e.button !== 2) game.fireHeld = false; return; } if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; stickEl.classList.remove('on'); };
 touchLayer.addEventListener('pointerup', endStick); touchLayer.addEventListener('pointercancel', endStick);
 touchLayer.addEventListener('contextmenu', e => e.preventDefault());
 const fireBtn = $('fireBtn');
@@ -1198,6 +1406,7 @@ fireBtn.addEventListener('pointerdown', e => { e.preventDefault(); useTouchUI();
 const fireUp = () => { game.fireHeld = false; fireBtn.classList.remove('on'); };
 fireBtn.addEventListener('pointerup', fireUp); fireBtn.addEventListener('pointercancel', fireUp); fireBtn.addEventListener('lostpointercapture', fireUp);
 $('boostBtn').addEventListener('pointerdown', e => { e.preventDefault(); tryBoost(); });
+$('mslBtn').addEventListener('pointerdown', e => { e.preventDefault(); useTouchUI(); fireMissile(); });
 function tryBoost() {
   if (game.state !== 'play' || game.boosting) return;
   if (game.boost < 0.25) { SFX.tink(); return; }
@@ -1230,9 +1439,9 @@ for (const p of ['t', 'p']) {
 function menuText() {
   const desk = document.body.classList.contains('desk');
   $('controlsTxt').innerHTML = (desk
-    ? '<b>WASD / arrows</b> steer · <b>Space</b> or <b>click</b> fire · <b>Shift</b> boost · <b>P</b> pause'
-    : '<b>Drag</b> anywhere on the left to steer · hold <b>FIRE</b> · tap <b>BOOST</b>')
-    + '<br>Shoot anything that <b>glows</b>, red <b>mines</b> and <b>falling rocks</b>: your shots home in on them. Dodge the dark rock, bridges and wrecks. Brushing the walls is safe and charges your boost; boosting smashes through small stuff.';
+    ? '<b>WASD / arrows</b> steer · <b>Space</b>/<b>click</b> lasers · <b>E</b>/<b>right-click</b> missile · <b>Shift</b> boost · <b>P</b> pause'
+    : '<b>Drag</b> on the left to steer · hold <b>FIRE</b> · tap <b>MISSILE</b> · tap <b>BOOST</b>')
+    + '<br>Lasers fire straight and drain the <b>laser bar</b>. Your 6 <b>homing missiles</b> lock onto the orange diamond. Shoot anything that <b>glows</b>, dodge the dark rock, and fly through <b>pickups</b> for energy, missiles and hull. Brushing the walls charges your boost.';
   const best = store.get(bestKey(), 0);
   $('bestTxt').textContent = best ? `BEST ON ${TRACK.label.toUpperCase()} ${best.toLocaleString('en-US')}` : '';
   document.querySelectorAll('.trk').forEach(b => { b.classList.toggle('on', b.dataset.t === TRACK.id); b.setAttribute('aria-pressed', b.dataset.t === TRACK.id ? 'true' : 'false'); });
@@ -1242,20 +1451,20 @@ async function requestWake() { try { wakeLock = await navigator.wakeLock?.reques
 function releaseWake() { try { wakeLock?.release(); } catch {} wakeLock = null; }
 
 function resetWorld() {
-  clearObs(); clearBolts(); clearPS(FX); clearPS(SMK); clearDebris(); popups.length = 0; game.timers.length = 0; game.warn.length = 0;
+  clearObs(); clearBolts(); clearMissiles(); clearPickups(); clearPS(FX); clearPS(SMK); clearDebris(); popups.length = 0; game.timers.length = 0; game.warn.length = 0;
   for (const r of RINGS) r.m.visible = false;
 }
 function startRun() {
   audioInit(); setLevels();
   resetWorld(); clearChunks();
   Object.assign(game, { state: 'play', s: 0, startS: 0, prevS: 0, x: 0, y: 0, vx: 0, vy: 0, hull: 100, boost: 0.25, boosting: false, boostMul: 1, pts: 0, kills: 0,
-    combo: 0, lastKill: -9, mult: 1, bestCombo: 0, topKmh: 0, lastHit: -9, fireCd: 0, freeze: 0, slow: 1, trauma: 0, nextSpawn: 650, biome: 0, zone: 0,
+    combo: 0, lastKill: -9, mult: 1, bestCombo: 0, topKmh: 0, lastHit: -9, fireCd: 0, energy: 100, energyLock: false, freeShots: 0, lastShot: -9, missiles: 6, mslCd: 0, nextPickup: 800, invuln: 0, lastHealthS: 0, freeze: 0, slow: 1, trauma: 0, nextSpawn: 650, biome: 0, zone: 0,
     deadT: 0, skimK: 0, scrape: 0, wasTouching: false, lock: null, snap: null, snapAt: -1, maxZone: 0, tipT: 7, lowAlarm: 0, fireHeld: false });
-  game.speed = 160; ship.root.visible = true; cam.x = cam.y = 0;
+  game.speed = 160; ship.root.visible = true; cam.x = cam.y = 0; wingMissiles();
   show(null); hudVisible(true); updateChunks(0);
   const desk = document.body.classList.contains('desk');
-  el.tip.innerHTML = desk ? '<b>WASD</b> steer · <b>Space</b>/click fire · skim the walls, then <b>Shift</b> to boost'
-    : '<b>Drag</b> to steer · hold <b>FIRE</b> · skim the walls, then tap <b>BOOST</b>';
+  el.tip.innerHTML = desk ? '<b>WASD</b> steer · <b>Space</b>/click lasers · <b>E</b>/right-click homing missile · skim the walls, then <b>Shift</b> to boost'
+    : '<b>Drag</b> to steer · hold <b>FIRE</b> · tap <b>MISSILE</b> to lock on · skim the walls, then tap <b>BOOST</b>';
   el.tip.style.opacity = 1;
   banner(BIOMES[0].name, 'ZONE 1');
   try { history.pushState({ ff: 1 }, ''); } catch {}
@@ -1387,7 +1596,8 @@ function applyQuality(level) {
   renderer.setPixelRatio(pixelRatio);
   if (level >= 2 && !composer) makeComposer();
   ship.red.clearcoat = level >= 1 ? 1 : 0;
-  resize();
+  renderer.setRenderTarget(null); renderer.setScissorTest(false);
+  resize(); renderer.setViewport(0, 0, innerWidth, innerHeight);
 }
 function resizeParticles() {
   const sc = innerHeight * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
@@ -1401,6 +1611,9 @@ function resize() {
   resizeParticles();
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 200));
+
+// ?debug exposes the game state for automated playtests
+if (/[?&]debug/.test(location.search)) window.ff = { game, obs, pickups, missiles, spawnPickup, fireMissile, settings, setQuality: l => applyQuality(l) };
 
 /* ============================== main loop ============================== */
 function step(dt, rdt) {
@@ -1418,8 +1631,10 @@ function step(dt, rdt) {
       spawnAhead();
       game.lock = null;
       game.fireCd -= dt;
-      const wantFire = inp.fire || (settings.auto && !!pickTarget(game.s, game.x, game.y));
-      if (wantFire && game.fireCd <= 0) { fire(); game.fireCd = 0.082; }
+      updateEnergy(dt); game.mslCd -= dt;
+      const autoOk = settings.auto && (game.freeShots > 0 || game.energy > 30) && !!aheadTarget();
+      const wantFire = inp.fire || autoOk;
+      if (wantFire && game.fireCd <= 0) game.fireCd = fire() ? LASER.rate : 0.25;
       shipCollisions();
       // zone changes + warnings
       const zi = zoneInfo(game.s), bi = zi.t > 0.5 ? zi.b : zi.a, zn = zi.t > 0.5 ? zi.zone + 1 : zi.zone;
@@ -1436,7 +1651,7 @@ function step(dt, rdt) {
   }
   if (st !== 'paused') {
     for (let i = game.timers.length - 1; i >= 0; i--) if (game.timers[i].t <= game.t) { const f = game.timers[i].fn; game.timers.splice(i, 1); f(); }
-    updateBolts(dt); updateObs(dt);
+    updateBolts(dt); updateMissiles(dt); updatePickups(dt); updateObs(dt);
     updatePS(FX, dt); updatePS(SMK, dt); updateDebris(dt); updateRings(dt); updateBoomLights(dt);
   }
   const vs = st === 'dying' || st === 'over' ? game.deathS : game.s;
@@ -1464,7 +1679,7 @@ function frame(now) {
   // adapt quality to the device
   if (game.state === 'play' && !Q.lock) {
     Q.t += rdt;
-    if (Q.t > 2) { Q.sum += rdt; Q.n++; if (Q.n >= 90) { const avg = Q.sum / Q.n; if (avg > 1 / 42 && Q.level > 0) applyQuality(Q.level - 1); Q.n = 0; Q.sum = 0; } }
+    if (Q.t > 2) { Q.sum += Math.min(rdt, 0.045); Q.n++; if (Q.n >= 90) { const avg = Q.sum / Q.n; Q.slow = avg > 1 / 42 ? (Q.slow || 0) + 1 : 0; if (Q.slow >= 2 && Q.level > 0) { Q.slow = 0; applyQuality(Q.level - 1); } Q.n = 0; Q.sum = 0; } }
   }
 }
 setTrack(TRACK.id);

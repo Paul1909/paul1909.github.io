@@ -1,6 +1,8 @@
 # Frostfire
 
-Fly a bright red starship at up to 1000 km/h through an endless canyon. Pick a track: **Ice**, **River** (fly low over the rapids), **Desert** or **Jungle**; each has four zones that loop (all in daylight: open canyon, bright caves and two more canyons). Blast anything that glows, red mines and falling rocks with twin laser cannons whose energy pulses home in on the nearest target, dodge the dark rock (pillars, bridges, wrecks), brush along the walls (no damage) to charge your boost, and boost to smash straight through small stuff.
+Fly a bright red starship at up to 1000 km/h through an endless canyon. Pick a track: **Ice**, **River** (fly low over the rapids), **Desert** or **Jungle**; each has four zones that loop (all in daylight: open canyon, bright caves and two more canyons). Blast anything that glows, red mines and falling rocks. The twin laser cannons fire straight (they meet at the small reticle 150 m ahead) and drain the laser bar, which refills when you let go. Six homing missiles hang under the wings (3 per side): each locks onto the target in the orange diamond and blasts everything around it. Dodge the dark rock (pillars, bridges, wrecks), brush along the walls (no damage) to charge your boost, and boost to smash straight through small stuff.
+
+The hull does not repair itself. Fly through pickups instead: **cyan** = laser overdrive (full energy and 5 s of free fire), **orange** = +3 missiles, **green** = +35 hull. After a hit you have a moment of invulnerability (the ship blinks).
 
 No fog, so you see the whole canyon ahead. The first 2 km are gentle; then the zones loop and get faster and busier.
 
@@ -12,13 +14,15 @@ No fog, so you see the whole canyon ahead. The first 2 km are gentle; then the z
 Best scores are kept per track.
 
 ## Controls
-- Phone: drag on the left to steer, hold **FIRE**, tap **BOOST** (when the bar glows).
-- Computer: WASD / arrows steer, Space or click fires, Shift boosts, P pauses.
+- Phone: drag on the left to steer, hold **FIRE**, tap **MISSILE**, tap **BOOST** (when the bar glows).
+- Computer: WASD / arrows steer, Space or click fires lasers, E or right-click fires a missile, Shift boosts, P pauses, Enter flies again.
 - Options: sound, music, auto-fire, invert up/down, vibration.
 
 ## Files
 - `index.html` – screens, HUD and styles
-- `app.js` – the whole game (three.js scene, canyon generator, lasers, explosions, synth audio, share)
+- `app.js` – the whole game (three.js scene, canyon generator, lasers, missiles, pickups, explosions, synth audio, share)
+- `models.js` – ship tail plate and wing missiles, flying missile and the three pickups (built from three.js shapes)
+- `logo.svg` – the start-page wordmark
 - `three.min.js` – three.js r187 + post-processing (same bundle as Rally Havoc), loaded as a module
 - `fonts/` – Orbitron 900 (OFL)
 - `sw.js`, `manifest.webmanifest`, icons – offline install

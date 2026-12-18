@@ -451,12 +451,21 @@ def g_tictactoe(k, a):
     return grid + xs + os_
 
 def g_frostfire(k, a):
-    burst = star(256, 128, 58, 22, 8, rot=-90)
-    return (f'<path d="{burst}" {T(k, .3)} {S(k,10)}/>'
-            f'<path d="M168 300L242 150M344 300L270 150" {S(k,14)} stroke-opacity=".75"/>'
-            f'<path d="M256 182L284 268L368 326V350L286 342L274 376H238L226 342L144 350V326L228 268Z" fill="{k}"/>'
-            f'<ellipse cx="256" cy="252" rx="13" ry="28" fill="{a}"/>'
-            f'<path d="M238 382L256 410L274 382Z" fill="{k}" fill-opacity=".55"/>')
+    # One filled silhouette: nose-up starship with a missile pod hung under each wing
+    # on a narrow pylon, so the pods stay part of the shape at 48 px. Glass frost
+    # shards flank the nose; a glass flame sits under the tail. Canopy is a cut-out.
+    ice = (f'<path d="M206 156L150 214L214 196Z" {T(k, .3)} {S(k, 16)}/>'
+           f'<path d="M306 156L362 214L298 196Z" {T(k, .3)} {S(k, 16)}/>')
+    ship = (
+        'M256 104L310 180L412 272L380 308'
+        'L348 314L364 332L364 400L300 400L300 332L316 314'
+        'L292 306L276 352L256 380'
+        'L236 352L220 306L196 314L212 332L212 400L148 400L148 332L164 314'
+        'L132 308L100 272L202 180Z'
+    )
+    flame = f'<path d="M228 376L256 436L284 376Z" {T(k, .34)} {S(k, 16)}/>'
+    canopy = f'<ellipse cx="256" cy="228" rx="22" ry="42" fill="{a}"/>'
+    return ice + f'<path d="{ship}" fill="{k}"/>' + flame + canopy
 
 def g_teleretro(k, a):
     """Old TV with rabbit ears, a teletext page on screen (cut-out bars and blocks)."""
