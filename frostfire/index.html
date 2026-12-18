@@ -17,6 +17,7 @@
   @font-face { font-family: 'FF Display'; src: url(fonts/orbitron-900.woff2) format('woff2'); font-display: block; }
   :root { --red: #ff2b2b; --ice: #9fe9ff; --ice2: #4cc6ff; --navy: #06142b; --panel: rgba(8, 24, 52, .86); --text: #eaf7ff;
     --disp: 'FF Display', 'Arial Black', Impact, system-ui, sans-serif; }
+  :root { --panel: rgba(7, 18, 38, .78); --glass: rgba(13, 31, 58, .72); --line: rgba(174, 226, 255, .24); --accent: #78e4ff; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--navy); color: var(--text);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent;
@@ -188,7 +189,7 @@
   width: 100%;
   max-width: 100%;
   height: auto;
-  filter: drop-shadow(0 8px 18px rgba(255, 60, 40, .4));
+  filter: drop-shadow(0 4px 6px rgba(4, 12, 24, .4));
 }
 
 #menu .sub {
@@ -337,6 +338,17 @@
   outline: 2px solid var(--ice);
   outline-offset: 2px;
 }
+
+/* Updated cockpit glass treatment and clearer active states across all screens. */
+.screen { background: radial-gradient(ellipse at 50% 35%, rgba(24, 68, 112, .2), rgba(2, 8, 20, .78)); backdrop-filter: blur(3px); }
+.card.box, #menu .card.box { border-color: var(--line); background: linear-gradient(145deg, rgba(14, 34, 62, .86), rgba(4, 13, 29, .9)); box-shadow: 0 24px 70px rgba(0,0,0,.48), inset 0 1px rgba(255,255,255,.13); }
+#menu .trk, #menu .tg, .ibtn, .btn.alt { border-color: var(--line); background-color: var(--glass); transition: transform .16s ease, border-color .16s ease, background .16s ease, box-shadow .16s ease; }
+#menu .trk:hover, #menu .tg:hover, .ibtn:hover, .btn.alt:hover { transform: translateY(-2px); border-color: rgba(120,228,255,.72); box-shadow: 0 8px 24px rgba(0,0,0,.22); }
+#menu .trk.on { border-color: var(--accent); background: linear-gradient(145deg, rgba(120,228,255,.2), rgba(255,255,255,.06)); box-shadow: inset 0 0 0 1px rgba(120,228,255,.25), 0 0 22px rgba(76,198,255,.2); }
+#menu #playBtn { background: linear-gradient(110deg, #ff765e, #e72522 62%, #aa1015); box-shadow: 0 12px 28px rgba(237,42,36,.3), inset 0 1px rgba(255,255,255,.5); }
+#menu .sub, #menu .controls b { color: var(--accent); }
+.bar { box-shadow: 0 3px 12px rgba(0,0,0,.25); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
 
 @media (max-width: 420px) {
   #menu .trk { min-height: 56px; font-size: 10px; }

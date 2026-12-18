@@ -82,7 +82,7 @@ const TRACKS = {
       { name: 'SLOT CANYON', closure: 0, skyTop: '#4a8ad8', skyHor: '#ffd8a0', sun: '#ffd8a0', sunI: 2.2, hemiSky: '#ffcf9a', hemiGnd: '#6a3018', hemiI: 1.0, wallA: '#f5b070', wallB: '#e0703a', wallC: '#a0401c', glow: '#140602', aurora: 0, stars: 0, head: 0.2, streak: '#ffe0b0', streakA: 0.4, crystal: 0.9, wm: 0.9 },
       { name: 'WHITE SANDS', closure: 0, skyTop: '#2a7ad8', skyHor: '#f6f0e4', sun: '#fffaf0', sunI: 2.6, hemiSky: '#fff8ec', hemiGnd: '#a08a70', hemiI: 1.25, wallA: '#fbf2e2', wallB: '#e4caa4', wallC: '#b8926a', glow: '#141008', aurora: 0, stars: 0, head: 0, streak: '#fff8e8', streakA: 0.35, crystal: 0.6 },
     ] },
-  jungle: { id: 'jungle', label: 'Jungle', place: 'jungle gorge', wallName: 'VINE WALL', archName: 'FALLEN TREE', water: false, deco: false, pods: true,
+  jungle: { id: 'jungle', label: 'Jungle', place: 'jungle gorge', wallName: 'VINE WALL', archName: 'FALLEN TREE', water: false, deco: true, pods: true,
     mat: { crystal: [0xff8ad8, 0xe0208a], boulder: [0x7a8a6a, 0x0a1a08], pillar: [0x6a5638, 0x0a0804], block: [0x4a8a2a, 0x0c2a04], rock: [0x6a6a5a, 0x0a0a06], cap: 0x3f8a2a, deco: [0x4a9a3a, 0x1a7a1a] },
     shard: ['#ff8ad8', '#6a5638'], glit: [[1, 0.85, 0.95], [0.95, 0.25, 0.6]], puff: [[0.45, 0.65, 0.3], [0.6, 0.72, 0.45]],
     zones: [
@@ -175,6 +175,14 @@ function waterGeo(s0) {
   g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 const decoBase = new THREE.ConeGeometry(0.55, 1, 5); if (decoBase.index) { const t = decoBase.toNonIndexed(); decoBase.copy(t); } decoBase.translate(0, 0.5, 0);
+const scenery = { leaf: new THREE.SphereGeometry(1, 7, 5), palmTrunk: new THREE.CylinderGeometry(0.22, 0.42, 1, 6), snowHill: new THREE.IcosahedronGeometry(1, 1) };
+const sceneryMats = {
+  trunk: new THREE.MeshStandardMaterial({ color: 0x765033, roughness: 0.95, flatShading: true }),
+  leaf: new THREE.MeshStandardMaterial({ color: 0x42a642, roughness: 0.82, flatShading: true }),
+  leafLight: new THREE.MeshStandardMaterial({ color: 0x8acb45, roughness: 0.8, flatShading: true }),
+  snow: new THREE.MeshStandardMaterial({ color: 0xf1f8ff, roughness: 0.95, flatShading: true }),
+  snowShade: new THREE.MeshStandardMaterial({ color: 0x9fc8e8, roughness: 1, flatShading: true }),
+};
 const chunks = new Map();
 const _c1 = new THREE.Color(), _c2 = new THREE.Color(), _c3 = new THREE.Color(), _cA = new THREE.Color(), _cB = new THREE.Color(), _cC = new THREE.Color();
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
@@ -220,6 +228,28 @@ function buildChunk(k) {
   geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
   const group = new THREE.Group(); group.position.z = -s0;
   group.add(new THREE.Mesh(geo, chunkMat));
+  // Procedural landmark silhouettes on the outer ledges: palms, rainforest canopy, and snowdrifts.
+  const sceneryRand = (n, salt) => hash2(n * 1.37 + salt, salt * 13.7);
+  const treeGeo = new THREE.CylinderGeometry(0.18, 0.38, 1, 6);
+  for (let j = 0; j < 8; j++) {
+    const s = s0 + 7 + j * 11 + sceneryRand(k * 8 + j, 3) * 5;
+    const side = sceneryRand(k * 8 + j, 8) < 0.5 ? -1 : 1;
+    const W = halfW(s), cx = PX(s), cy = PY(s), x = cx + side * (W + 8 + sceneryRand(j + k * 8, 12) * 15), z = -(s - s0);
+    if (TRACK.id === 'desert') {
+      const h = 7 + sceneryRand(j + k * 8, 18) * 7;
+      const trunk = new THREE.Mesh(scenery.palmTrunk, sceneryMats.trunk); trunk.position.set(x, cy + h / 2 - 5, z); trunk.scale.y = h; trunk.rotation.z = side * -0.08; group.add(trunk);
+      const crown = new THREE.Group(); crown.position.set(x, cy + h - 5, z); group.add(crown);
+      for (let f = 0; f < 7; f++) { const a = f * Math.PI * 2 / 7; const frond = new THREE.Mesh(scenery.leaf, f % 2 ? sceneryMats.leaf : sceneryMats.leafLight); frond.position.set(Math.cos(a) * 2.4, -0.35 - (f % 3) * 0.18, Math.sin(a) * 2.4); frond.scale.set(2.6, 0.22, 0.62); frond.rotation.y = -a; frond.rotation.z = -0.25; crown.add(frond); }
+    } else if (TRACK.id === 'jungle') {
+      const h = 7 + sceneryRand(j + k * 8, 21) * 8;
+      const trunk = new THREE.Mesh(treeGeo, sceneryMats.trunk); trunk.position.set(x, cy + h / 2 - 5, z); trunk.scale.y = h; trunk.rotation.z = side * 0.06; group.add(trunk);
+      for (let c = 0; c < 4; c++) { const canopy = new THREE.Mesh(scenery.leaf, c % 2 ? sceneryMats.leaf : sceneryMats.leafLight); canopy.position.set(x + (c - 1.5) * 1.25, cy + h - 4 + (c % 2), z + (c % 2) * 1.5); canopy.scale.set(2.5, 1.9, 2.4); group.add(canopy); }
+    } else if (TRACK.id === 'ice') {
+      const h = 8 + sceneryRand(j + k * 8, 25) * 11;
+      const hill = new THREE.Mesh(scenery.snowHill, j % 2 ? sceneryMats.snow : sceneryMats.snowShade); hill.position.set(x, cy + h * 0.32 - 5, z); hill.scale.set(8 + h * 0.2, h, 15 + sceneryRand(j, 29) * 13); group.add(hill);
+      const cap = new THREE.Mesh(scenery.snowHill, sceneryMats.snow); cap.position.set(x - side * 1.7, cy + h * 0.76 - 5, z - 2); cap.scale.set(4, h * 0.55, 9); group.add(cap);
+    }
+  }
   // glowing crystal clusters growing out of the walls (decoration only)
   if (deco.length) {
     const src = decoBase.attributes.position.array, n = src.length / 3, out = new Float32Array(deco.length * 3 * n * 3);
