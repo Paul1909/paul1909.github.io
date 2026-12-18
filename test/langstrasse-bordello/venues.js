@@ -21,19 +21,52 @@ const Venues = (() => {
   // 5 Roxy Tickets, 6 Roxy Bar, 7 Backstage, 8 Lambada, 9 Viadukt, 10 Gotthard,
   // 11 Flower shop, 12 Klaus room (boss fight), 13 House of Klaus front (only seen in the Tour).
   const mids=new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,13]);
-  // Jump cuts: the in-between appears on the first impact, the ruin on the third.
-  // The shake, debris and sounds of those impacts cover the cut.
+  // On the first impact the in-between wipes down over the intact picture from the top,
+  // on the third impact the ruin wipes down over the in-between. Each wipe takes ~0.35 s.
   const streets=['DÖNER','LAUNDROMAT','ROXY TICKETS','BACKSTAGE','VIADUKT','FLOWER SHOP'];
   const ready=img=>img.complete && img.naturalWidth>0;
   const progress=(sheet,page)=>ready(sheet.wreck) ? Smash.progress(page) : 0;
   const hasMid=(sheet,page)=>mids.has(page) && sheet.mid && ready(sheet.mid);
-  // Which picture to show at this point of the collapse.
+  const wipe=.135;   // wipe length, as a share of the collapse
+  // [picture underneath, picture wiping in or null, how far the wipe has come 0..1]
   function frame(sheet,page,t) {
     const [first,,last]=Smash.hits;
-    if (t<=0 || t<first) return sheet.intact;
-    if (t>=1 || !hasMid(sheet,page)) return sheet.wreck;
-    return t<last ? sheet.mid : sheet.wreck;
+    if (t<=0 || t<first) return [sheet.intact,null,0];
+    if (t>=1) return [sheet.wreck,null,0];
+    const mid=hasMid(sheet,page) ? sheet.mid : sheet.wreck;
+    if (t<first+wipe) return [sheet.intact,mid,(t-first)/wipe];
+    if (mid===sheet.wreck || t<last) return [mid,null,0];
+    if (t<last+wipe) return [mid,sheet.wreck,(t-last)/wipe];
+    return [sheet.wreck,null,0];
   }
+  // The ragged front of a wipe: a fixed jagged line moving down the picture.
+  const jag=Array.from({length:64},(_,i)=>((Math.sin(i*12.9898)*43758.5453)%1+1)%1);
+  function wipePath(g,x,y,w,h,p,scale=1) {
+    const step=6*scale, depth=16*scale, front=y-depth+p*(h+depth*2);
+    g.beginPath(); g.moveTo(x,y-2);
+    g.lineTo(x+w,y-2);
+    for (let px=x+w,i=0; px>=x-step; px-=step,i++)
+      g.lineTo(px,front-jag[i%jag.length]*depth);
+    g.closePath();
+  }
+  // Dust at the falling front: a haze just inside the new picture and a few specks below it.
+  function wipeEdge(g,x,y,w,h,p,scale=1) {
+    const depth=16*scale, front=y-depth+p*(h+depth*2), fade=1-Math.max(0,p-.75)/.25;
+    g.save();
+    wipePath(g,x,y,w,h,p,scale); g.clip();
+    const haze=g.createLinearGradient(0,front-depth-18*scale,0,front);
+    haze.addColorStop(0,'rgba(170,150,135,0)');
+    haze.addColorStop(1,'rgba(170,150,135,'+(.5*fade).toFixed(3)+')');
+    g.fillStyle=haze; g.fillRect(x,front-depth-18*scale,w,depth+18*scale);
+    g.restore();
+    g.fillStyle='rgba(190,172,156,'+(.7*fade).toFixed(3)+')';
+    for (let i=0;i<w/(5*scale);i++) {
+      const r=jag[(i*7)%jag.length], q=jag[(i*13+5)%jag.length];
+      const sx=x+((i*5*scale+r*9*scale)%w), sy=front-jag[i%jag.length]*depth+q*14*scale*(.4+p);
+      g.fillRect(sx,sy,(1+r)*scale,(1+q)*scale);
+    }
+  }
+
 
   // Keep the original 1536 × 1024 atlas coordinates even for a replacement
   // sheet with a different pixel density. Both versions share the same curb.
@@ -42,7 +75,14 @@ const Venues = (() => {
     g.drawImage(img,sx*kx,sy*ky,764*kx,h*ky,x,y,w,height);
   }
   function backdrop(sheet,page,x,paint) {
-    paint(ctx,frame(sheet,page,progress(sheet,page)));
+    const [under,over,p]=frame(sheet,page,progress(sheet,page));
+    paint(ctx,under);
+    if (!over) return;
+    ctx.save();
+    wipePath(ctx,x,top,W,H-top,p); ctx.clip();
+    paint(ctx,over);
+    ctx.restore();
+    wipeEdge(ctx,x,top,W,H-top,p);
   }
 
   const ink='#0e0b1d', white='#fff3da';
@@ -178,10 +218,20 @@ const Venues = (() => {
     fade(curb-top,H-curb,0);
     return cache[i]=surface;
   }
-  // Each crossing shows one whole picture at a time (intact, in-between or ruin).
+  // A crossing shows one picture, or one wiping down over another (in a reusable buffer).
+  const stateOf=(sheet,img)=>img===sheet.mid ? 2 : img===sheet.wreck ? 1 : 0;
+  const wipeBuffer=document.createElement('canvas');
   function crossing(i) {
-    const sheet=links[i][0], page=2*i+1, img=frame(sheet,page,progress(sheet,page));
-    return crossingArt(i,img===sheet.mid ? 2 : img===sheet.wreck ? 1 : 0);
+    const sheet=links[i][0], page=2*i+1, [under,over,p]=frame(sheet,page,progress(sheet,page));
+    const base=crossingArt(i,stateOf(sheet,under));
+    if (!over) return base;
+    const top_=crossingArt(i,stateOf(sheet,over)), w=base.width, h=base.height;
+    if (wipeBuffer.width!==w || wipeBuffer.height!==h) { wipeBuffer.width=w; wipeBuffer.height=h; }
+    const g=wipeBuffer.getContext('2d');
+    g.clearRect(0,0,w,h); g.drawImage(base,0,0);
+    g.save(); wipePath(g,0,0,w,h,p,2); g.clip(); g.drawImage(top_,0,0); g.restore();
+    wipeEdge(g,0,0,w,h,p,2);
+    return wipeBuffer;
   }
 
   function reflections(origin) {
