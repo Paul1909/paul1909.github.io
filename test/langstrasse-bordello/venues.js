@@ -6,17 +6,28 @@ const Venues = (() => {
   const tasks=['Beat 2 thugs','Heal & recharge','Beat 3 bouncers','Beat 5 rockers',
     '3 pickpockets','Beat 3 rappers','Klaus & guards'];
   const colors=['#75e6ff','#6affb6','#ffc452','#ff6f8c','#ff83dd','#ffb06b','#ffd57c'];
-  function atlas(name) {
-    const intact=new Image(), wreck=new Image();
+  // A sheet can also have a half-demolished in-between ('-mid', drawn with Grok);
+  // only the pages listed in `mids` use it, the rest of that sheet stays empty.
+  function atlas(name,withMid) {
+    const intact=new Image(), wreck=new Image(), mid=withMid ? new Image() : null;
     intact.src='assets/'+name+'.png';
     wreck.src='assets/'+name+'-wreck.png';
-    return {intact,wreck};
+    if (mid) mid.src='assets/'+name+'-mid.png';
+    return {intact,wreck,mid};
   }
   const clubs=atlas('clubs'), bars=atlas('locales');
-  const west=atlas('links-a'), east=atlas('links-b');
+  const west=atlas('links-a'), east=atlas('links-b',true);
+  const mids=new Set([9]);   // Smash pages with an in-between: 9 = Viadukt
+  const split=.47;           // first the in-between breaks through, then the ruin
   const streets=['DÖNER','LAUNDROMAT','ROXY TICKETS','BACKSTAGE','VIADUKT','FLOWER SHOP'];
   const ready=img=>img.complete && img.naturalWidth>0;
   const progress=(sheet,page)=>ready(sheet.wreck) ? Smash.progress(page) : 0;
+  const hasMid=(sheet,page)=>mids.has(page) && sheet.mid && ready(sheet.mid);
+  // [from, to, local progress] for a collapse in progress.
+  function stage(sheet,page,t) {
+    if (!hasMid(sheet,page)) return [sheet.intact,sheet.wreck,t];
+    return t<split ? [sheet.intact,sheet.mid,t/split] : [sheet.mid,sheet.wreck,(t-split)/(1-split)];
+  }
 
   // Keep the original 1536 × 1024 atlas coordinates even for a replacement
   // sheet with a different pixel density. Both versions share the same curb.
@@ -54,13 +65,15 @@ const Venues = (() => {
     return damage.canvas;
   }
   function backdrop(sheet,page,x,paint) {
-    const t=progress(sheet,page);
-    if (t<1) paint(ctx,sheet.intact);
-    if (t===1) paint(ctx,sheet.wreck);
-    else if (t>0) {
+    const amount=progress(sheet,page);
+    if (amount===0) paint(ctx,sheet.intact);
+    else if (amount===1) paint(ctx,sheet.wreck);
+    else {
+      const [from,to,t]=stage(sheet,page,amount);
+      paint(ctx,from);
       const layer=fragments(page,t,0,g=>{
         g.translate(-x,-top);
-        paint(g,sheet.wreck);
+        paint(g,to);
         g.translate(x,top);
       });
       ctx.drawImage(layer,0,0,W*2,(H-top)*2,x,top,W,H-top);
@@ -163,12 +176,13 @@ const Venues = (() => {
     [west,2,2,436], [west,770,2,436], [west,2,514,401],
     [west,770,514,401], [east,2,2,437], [east,770,2,437]
   ];
-  const overlap=22, cached=[[],[]];
-  function crossingArt(i,ruined) {
-    const cache=cached[ruined];
+  // state: 0 intact, 1 ruined, 2 half-demolished in-between.
+  const overlap=22, cached=[[],[],[]];
+  function crossingArt(i,state) {
+    const cache=cached[state];
     if (cache[i]) return cache[i];
     const [sheet,sx,sy,h]=links[i];
-    const img=ruined ? sheet.wreck : sheet.intact;
+    const img=[sheet.intact,sheet.wreck,sheet.mid][state];
     const surface=document.createElement('canvas');
     const w=Street.block-W+2*overlap;
     surface.width=w*2; surface.height=(H-top)*2;
@@ -201,10 +215,11 @@ const Venues = (() => {
   // Both crossings have identical feathered edges. Cut the masked area
   // out of the original before adding the replacement at matching alpha.
   function crossing(i) {
-    const amount=progress(links[i][0],2*i+1);
+    const sheet=links[i][0], page=2*i+1, amount=progress(sheet,page);
     if (amount===0 || amount===1) return crossingArt(i,amount);
-    const before=crossingArt(i,0), after=crossingArt(i,1);
-    const pieces=fragments(2*i+1,amount,overlap,g=>g.drawImage(after,0,0,after.width/2,after.height/2));
+    const [from,to,t]=stage(sheet,page,amount), state=img=>img===sheet.mid ? 2 : img===sheet.wreck ? 1 : 0;
+    const before=crossingArt(i,state(from)), after=crossingArt(i,state(to));
+    const pieces=fragments(page,t,overlap,g=>g.drawImage(after,0,0,after.width/2,after.height/2));
     if (!blend) blend=surface(before.width,before.height);
     blend.globalCompositeOperation='copy';
     blend.drawImage(before,0,0);
