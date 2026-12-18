@@ -21,18 +21,18 @@ const Venues = (() => {
   // 5 Roxy Tickets, 6 Roxy Bar, 7 Backstage, 8 Lambada, 9 Viadukt, 10 Gotthard,
   // 11 Flower shop, 12 Klaus room (boss fight), 13 House of Klaus front (only seen in the Tour).
   const mids=new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,13]);
-  // The in-between breaks through first (done at ~28%), holds briefly, then the ruin breaks through.
-  const split=.3, hold=.44;
+  // Jump cuts: the in-between appears on the first impact, the ruin on the third.
+  // The shake, debris and sounds of those impacts cover the cut.
   const streets=['DÖNER','LAUNDROMAT','ROXY TICKETS','BACKSTAGE','VIADUKT','FLOWER SHOP'];
   const ready=img=>img.complete && img.naturalWidth>0;
   const progress=(sheet,page)=>ready(sheet.wreck) ? Smash.progress(page) : 0;
   const hasMid=(sheet,page)=>mids.has(page) && sheet.mid && ready(sheet.mid);
-  // [from, to, local progress] for a collapse in progress.
-  function stage(sheet,page,t) {
-    if (!hasMid(sheet,page)) return [sheet.intact,sheet.wreck,t];
-    if (t<split) return [sheet.intact,sheet.mid,t/split];
-    if (t<hold) return [sheet.mid,sheet.mid,1];
-    return [sheet.mid,sheet.wreck,(t-hold)/(1-hold)];
+  // Which picture to show at this point of the collapse.
+  function frame(sheet,page,t) {
+    const [first,,last]=Smash.hits;
+    if (t<=0 || t<first) return sheet.intact;
+    if (t>=1 || !hasMid(sheet,page)) return sheet.wreck;
+    return t<last ? sheet.mid : sheet.wreck;
   }
 
   // Keep the original 1536 × 1024 atlas coordinates even for a replacement
@@ -41,50 +41,10 @@ const Venues = (() => {
     const kx=img.naturalWidth/1536, ky=img.naturalHeight/1024;
     g.drawImage(img,sx*kx,sy*ky,764*kx,h*ky,x,y,w,height);
   }
-  // One reusable buffer per layer. Draw only the patches caught by
-  // each impact so two outlines of a falling sign never linger onscreen.
-  function surface(w,h) {
-    const c=document.createElement('canvas');
-    c.width=w; c.height=h;
-    return c.getContext('2d');
-  }
-  let mask, damage, blend;
-  function fragments(page,t,extra,paint) {
-    if (!mask) {
-      mask=surface(W+2*overlap,H-top);
-      damage=surface(2*mask.canvas.width,2*mask.canvas.height);
-      damage.imageSmoothingEnabled=false;
-    }
-    const w=mask.canvas.width, h=H-top;
-    mask.clearRect(0,0,w,h);
-    mask.save();
-    mask.translate(extra,-top);
-    Smash.reveal(mask,page,t);
-    mask.restore();
-    damage.clearRect(0,0,w*2,h*2);
-    damage.save();
-    damage.scale(2,2);
-    paint(damage);
-    damage.globalCompositeOperation='destination-in';
-    damage.drawImage(mask.canvas,0,0);
-    damage.restore();
-    return damage.canvas;
-  }
   function backdrop(sheet,page,x,paint) {
-    const amount=progress(sheet,page);
-    if (amount===0) paint(ctx,sheet.intact);
-    else if (amount===1) paint(ctx,sheet.wreck);
-    else {
-      const [from,to,t]=stage(sheet,page,amount);
-      paint(ctx,from);
-      const layer=fragments(page,t,0,g=>{
-        g.translate(-x,-top);
-        paint(g,to);
-        g.translate(x,top);
-      });
-      ctx.drawImage(layer,0,0,W*2,(H-top)*2,x,top,W,H-top);
-    }
+    paint(ctx,frame(sheet,page,progress(sheet,page)));
   }
+
   const ink='#0e0b1d', white='#fff3da';
   const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
   function text(str,x,y,size,color,align='left',max=W) {
@@ -218,23 +178,12 @@ const Venues = (() => {
     fade(curb-top,H-curb,0);
     return cache[i]=surface;
   }
-  // Both crossings have identical feathered edges. Cut the masked area
-  // out of the original before adding the replacement at matching alpha.
+  // Each crossing shows one whole picture at a time (intact, in-between or ruin).
   function crossing(i) {
-    const sheet=links[i][0], page=2*i+1, amount=progress(sheet,page);
-    if (amount===0 || amount===1) return crossingArt(i,amount);
-    const [from,to,t]=stage(sheet,page,amount), state=img=>img===sheet.mid ? 2 : img===sheet.wreck ? 1 : 0;
-    const before=crossingArt(i,state(from)), after=crossingArt(i,state(to));
-    const pieces=fragments(page,t,overlap,g=>g.drawImage(after,0,0,after.width/2,after.height/2));
-    if (!blend) blend=surface(before.width,before.height);
-    blend.globalCompositeOperation='copy';
-    blend.drawImage(before,0,0);
-    blend.globalCompositeOperation='destination-out';
-    blend.drawImage(mask.canvas,0,0,before.width,before.height);
-    blend.globalCompositeOperation='lighter';
-    blend.drawImage(pieces,0,0);
-    return blend.canvas;
+    const sheet=links[i][0], page=2*i+1, img=frame(sheet,page,progress(sheet,page));
+    return crossingArt(i,img===sheet.mid ? 2 : img===sheet.wreck ? 1 : 0);
   }
+
   function reflections(origin) {
     // Tiny waves travel uninterrupted across boundaries. All the light
     // pools are relative to the street, so nothing slides with the camera.

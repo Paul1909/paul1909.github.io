@@ -267,5 +267,5 @@ const Smash = (() => {
     for(const f of fragments) fragment(f);
     ctx.restore();
   }
-  return {create,update,draw,progress,strike,blast,previewing,togglePreview,doorway,reveal};
+  return {create,update,draw,progress,strike,blast,previewing,togglePreview,doorway,reveal,hits};
 })();
