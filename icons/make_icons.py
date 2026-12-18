@@ -450,6 +450,14 @@ def g_tictactoe(k, a):
                   for cx, cy in ((346, 166), (166, 346)))
     return grid + xs + os_
 
+def g_frostfire(k, a):
+    burst = star(256, 128, 58, 22, 8, rot=-90)
+    return (f'<path d="{burst}" {T(k, .3)} {S(k,10)}/>'
+            f'<path d="M168 300L242 150M344 300L270 150" {S(k,14)} stroke-opacity=".75"/>'
+            f'<path d="M256 182L284 268L368 326V350L286 342L274 376H238L226 342L144 350V326L228 268Z" fill="{k}"/>'
+            f'<ellipse cx="256" cy="252" rx="13" ry="28" fill="{a}"/>'
+            f'<path d="M238 382L256 410L274 382Z" fill="{k}" fill-opacity=".55"/>')
+
 APPS = [
     ('game-of-life', '#ff7a59', g_life),
     ('glowbox', '#f07a1a', g_glowbox),
@@ -480,6 +488,7 @@ APPS = [
     ('dizionario-ai', '#3f82b3', g_dizionario),
     ('golden-shinkansen', '#e8912a', g_shinkansen),
     ('tic-tac-toe', '#20a496', g_tictactoe),
+    ('frostfire', '#e5302c', g_frostfire),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
