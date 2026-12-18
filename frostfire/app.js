@@ -37,7 +37,8 @@ const wpos = (s, x, y, v) => v.set(PX(s) + x, PY(s) + y, -s);
 
 const FLOOR = -6, WALL_M = 2.0, SHIP_R = 1.4;
 const diff = s => clamp(s / 40000, 0, 1);
-const halfW = s => Math.max(8, lerp(14.5, 10.5, diff(s)) + 2.8 * vnoise(s * 0.0045) + 1.4 * Math.sin(s * 0.0023));
+const zoneWM = s => { const z = zoneInfo(s); return lerp(BIOMES[z.a].wm || 1, BIOMES[z.b].wm || 1, z.t); };
+const halfW = s => Math.max(7.5, (lerp(14.5, 10.5, diff(s)) + 2.8 * vnoise(s * 0.0045) + 1.4 * Math.sin(s * 0.0023)) * zoneWM(s));
 const ceilY = c => lerp(15, 8.4, c);            // highest the ship may fly (canyon rim / cave roof)
 function halfX(y, W, c) {                        // free half-width of the canyon at height y
   const a = W + Math.max(0, y - 5) * 0.28, yy = (y - 2) / 8;
@@ -47,7 +48,12 @@ function halfX(y, W, c) {                        // free half-width of the canyo
 const roofAt = (x, W) => 2 + 8 * Math.sqrt(Math.max(0, 1 - (x / W) * (x / W)));   // cave roof height at x
 
 /* ============================== zones (all ice) ============================== */
-const BIOMES = [
+// Four tracks, each with four zones that loop. Colours are converted to THREE.Color below.
+const TRACKS = {
+  ice: { id: 'ice', label: 'Ice', place: 'ice canyon', wallName: 'ICE WALL', archName: 'ICE BRIDGE', water: false,
+    mat: { crystal: [0xaeeeff, 0x2ab8ff], boulder: [0xe9f5ff, 0x1d6aa0], pillar: [0x3d6896, 0x06111f], block: [0xc8f2ff, 0x2aa0e0], rock: [0x7d8fa6, 0x0a1a2c], cap: 0xf4f8fc, deco: [0xc4f4ff, 0x3ccaff] },
+    shard: ['#bfeeff', '#73c7ff'], glit: [[0.9, 1, 1], [0.25, 0.65, 1]], puff: [[0.86, 0.94, 1], [0.96, 0.98, 1]],
+    zones: [
   { name: 'GLACIER GORGE', closure: 0, skyTop: '#3f7fd0', skyHor: '#d6ecfb', fog: '#c4dff3', fogNear: 150, fogFar: 660, sun: '#fff2dc', sunI: 2.4,
     hemiSky: '#e4f3ff', hemiGnd: '#5d80a6', hemiI: 1.2, wallA: '#f4fbff', wallB: '#8cc3ea', wallC: '#3a6fa6', glow: '#081626', aurora: 0, stars: 0,
     head: 0, streak: '#ffffff', streakA: 0.32, crystal: 0.5 },
@@ -60,8 +66,37 @@ const BIOMES = [
   { name: 'FROZEN GRAVEYARD', closure: 0, skyTop: '#8e9cab', skyHor: '#dfe5ea', fog: '#cfd7de', fogNear: 55, fogFar: 440, sun: '#ffffff', sunI: 1.4,
     hemiSky: '#f2f6fa', hemiGnd: '#5c6876', hemiI: 1.2, wallA: '#f5f7fa', wallB: '#aab9c8', wallC: '#5a6c80', glow: '#0a0f16', aurora: 0, stars: 0,
     head: 0.1, streak: '#ffffff', streakA: 0.75, crystal: 0.6 },
-];
-for (const b of BIOMES) for (const k in b) if (typeof b[k] === 'string' && b[k][0] === '#') b[k] = new THREE.Color(b[k]);
+    ] },
+  river: { id: 'river', label: 'River', place: 'river gorge', wallName: 'LOG DAM', archName: 'STONE BRIDGE', water: true,
+    mat: { crystal: [0x9affe6, 0x16c8a0], boulder: [0x8c969e, 0x0a1418], pillar: [0x4a535c, 0x05080a], block: [0x8a5a30, 0x1a0c04], rock: [0x6e747c, 0x06080a], cap: 0x4f8a3a, deco: [0x6aa04a, 0x0f3a14] },
+    shard: ['#8c969e', '#8a5a30'], glit: [[0.85, 1, 1], [0.3, 0.7, 0.95]], puff: [[0.85, 0.95, 1], [0.95, 0.98, 1]],
+    zones: [
+      { name: 'RAPIDS GORGE', closure: 0, skyTop: '#3f86d4', skyHor: '#cfe8f2', sun: '#fff3dc', sunI: 2.3, hemiSky: '#e2f0ff', hemiGnd: '#3d5646', hemiI: 1.15, wallA: '#7c9c5a', wallB: '#72808a', wallC: '#3e4850', glow: '#05090a', aurora: 0, stars: 0, head: 0, streak: '#e8f6ff', streakA: 0.3, crystal: 0.6 },
+      { name: 'WATERFALL CAVES', closure: 1, skyTop: '#06141c', skyHor: '#0d2a34', sun: '#9fe8e0', sunI: 0.5, hemiSky: '#4f9fae', hemiGnd: '#04090c', hemiI: 0.75, wallA: '#4f7e66', wallB: '#2f4c54', wallC: '#152a30', glow: '#082a2e', aurora: 0, stars: 0, head: 1, streak: '#bff4ff', streakA: 0.4, crystal: 1.6 },
+      { name: 'SUNSET BEND', closure: 0, skyTop: '#3b3f8c', skyHor: '#ff9e5e', sun: '#ffb070', sunI: 2.1, hemiSky: '#ffd2a8', hemiGnd: '#3a3040', hemiI: 1.05, wallA: '#8e9c5c', wallB: '#9c7c6a', wallC: '#4c3c42', glow: '#0a0604', aurora: 0, stars: 0.3, head: 0.2, streak: '#ffe2c0', streakA: 0.3, crystal: 1.0, wm: 1.1 },
+      { name: 'NIGHT RIVER', closure: 0, skyTop: '#020617', skyHor: '#123049', sun: '#a9c8ff', sunI: 1.2, hemiSky: '#4a7090', hemiGnd: '#04080e', hemiI: 0.9, wallA: '#5c7c6c', wallB: '#405262', wallC: '#1c2a36', glow: '#060c14', aurora: 0.4, stars: 1, head: 0.55, streak: '#cfe8ff', streakA: 0.3, crystal: 1.3 },
+    ] },
+  desert: { id: 'desert', label: 'Desert', place: 'desert canyon', wallName: 'SANDSTONE WALL', archName: 'STONE ARCH', water: false,
+    mat: { crystal: [0xffd27a, 0xff8a1a], boulder: [0xd8a070, 0x3a1a08], pillar: [0xb85a30, 0x1a0804], block: [0xe0b070, 0x3a2008], rock: [0xa0603a, 0x140804], cap: 0xf0d8a8, deco: [0xc87a4a, 0x2a1004] },
+    shard: ['#e0b080', '#b8602e'], glit: [[1, 0.92, 0.6], [1, 0.5, 0.12]], puff: [[0.85, 0.68, 0.48], [0.92, 0.8, 0.64]],
+    zones: [
+      { name: 'RED MESA', closure: 0, skyTop: '#2f7fd8', skyHor: '#f3d9b0', sun: '#fff0d0', sunI: 2.6, hemiSky: '#ffe8c8', hemiGnd: '#8a5a3a', hemiI: 1.15, wallA: '#f0d2a0', wallB: '#d9773e', wallC: '#8f3a1e', glow: '#1a0a04', aurora: 0, stars: 0, head: 0, streak: '#ffe6c0', streakA: 0.35, crystal: 0.6 },
+      { name: 'SANDSTONE CAVES', closure: 1, skyTop: '#140804', skyHor: '#2a1208', sun: '#ffc080', sunI: 0.5, hemiSky: '#ffb070', hemiGnd: '#140804', hemiI: 0.7, wallA: '#e0a060', wallB: '#b0562a', wallC: '#5a2410', glow: '#3a1404', aurora: 0, stars: 0, head: 1, streak: '#ffd8a0', streakA: 0.35, crystal: 1.6 },
+      { name: 'SLOT CANYON', closure: 0, skyTop: '#4a8ad8', skyHor: '#ffd8a0', sun: '#ffd8a0', sunI: 2.2, hemiSky: '#ffcf9a', hemiGnd: '#6a3018', hemiI: 1.0, wallA: '#f5b070', wallB: '#e0703a', wallC: '#a0401c', glow: '#140602', aurora: 0, stars: 0, head: 0.2, streak: '#ffe0b0', streakA: 0.4, crystal: 0.9, wm: 0.8 },
+      { name: 'STARLIT WASTES', closure: 0, skyTop: '#030614', skyHor: '#1a2a4a', sun: '#b0c8ff', sunI: 1.2, hemiSky: '#5a6a90', hemiGnd: '#0a0608', hemiI: 0.9, wallA: '#b49474', wallB: '#7c5444', wallC: '#3a2420', glow: '#0a0606', aurora: 0, stars: 1, head: 0.55, streak: '#d0d8ff', streakA: 0.3, crystal: 1.3 },
+    ] },
+  jungle: { id: 'jungle', label: 'Jungle', place: 'jungle gorge', wallName: 'VINE WALL', archName: 'FALLEN TREE', water: false,
+    mat: { crystal: [0xc8ff7a, 0x4ad020], boulder: [0x7a8a6a, 0x0a1a08], pillar: [0x6a5638, 0x0a0804], block: [0x4a8a2a, 0x0c2a04], rock: [0x6a6a5a, 0x0a0a06], cap: 0x3f8a2a, deco: [0x4a9a3a, 0x1a7a1a] },
+    shard: ['#6a9a3a', '#6a5638'], glit: [[0.85, 1, 0.6], [0.3, 0.85, 0.2]], puff: [[0.45, 0.65, 0.3], [0.6, 0.72, 0.45]],
+    zones: [
+      { name: 'RAINFOREST GORGE', closure: 0, skyTop: '#5a9ad0', skyHor: '#d8f0e0', sun: '#fff6d8', sunI: 2.2, hemiSky: '#e8ffe0', hemiGnd: '#2a4a20', hemiI: 1.15, wallA: '#5aa040', wallB: '#4a6a3a', wallC: '#2a3a24', glow: '#040a04', aurora: 0, stars: 0, head: 0, streak: '#f0ffd0', streakA: 0.3, crystal: 0.7 },
+      { name: 'GLOWROOT CAVES', closure: 1, skyTop: '#030a06', skyHor: '#0a2014', sun: '#a0ffc0', sunI: 0.45, hemiSky: '#4ad080', hemiGnd: '#040a06', hemiI: 0.7, wallA: '#3a7a4a', wallB: '#1f4a30', wallC: '#0c2418', glow: '#0a3a1a', aurora: 0, stars: 0, head: 1, streak: '#b8ff9a', streakA: 0.45, crystal: 1.9 },
+      { name: 'TEMPLE RUINS', closure: 0, skyTop: '#6a9ac0', skyHor: '#f0e8c8', sun: '#fff0c0', sunI: 2.2, hemiSky: '#f0ffd8', hemiGnd: '#3a4a28', hemiI: 1.1, wallA: '#7aa050', wallB: '#8a8a6a', wallC: '#4a4a3a', glow: '#060604', aurora: 0, stars: 0, head: 0.1, streak: '#fff6d0', streakA: 0.3, crystal: 0.8 },
+      { name: 'MOONLIT JUNGLE', closure: 0, skyTop: '#020a10', skyHor: '#10302a', sun: '#a0d0c0', sunI: 1.1, hemiSky: '#3a7a5a', hemiGnd: '#030806', hemiI: 0.9, wallA: '#2f6a3a', wallB: '#24402c', wallC: '#0e1c12', glow: '#030a04', aurora: 0, stars: 0.8, head: 0.55, streak: '#c8ff7a', streakA: 0.55, crystal: 1.6 },
+    ] },
+};
+for (const t of Object.values(TRACKS)) for (const b of t.zones) for (const k in b) if (typeof b[k] === 'string' && b[k][0] === '#') b[k] = new THREE.Color(b[k]);
+let TRACK = TRACKS[settings.track] || TRACKS.ice, BIOMES = TRACK.zones;
 const ZONE = 2600, TRANS = 300;
 function zoneInfo(s) {
   const z = Math.max(0, Math.floor(s / ZONE)), loc = s - z * ZONE;
@@ -118,6 +153,30 @@ const PROF_CANYON = [[0, 0, -6], [0.5, 0, -6], [0.88, 0, -5.6], [1, 0, -3.8], [1
 const PROF_CAVE = [[0, 0, -6], [0.5, 0, -6], [0.88, 0, -5.6], [1, 0, -3.8], [1, 0, 1.5], [0.97, 0, 4], [0.86, 0, 6.5], [0.66, 0, 8.4], [0.36, 0, 9.6], [0, 0, 10]];
 const chunkMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.42, metalness: 0.06, side: THREE.DoubleSide, emissive: 0x081626 });
 const decoMat = new THREE.MeshStandardMaterial({ color: 0xc4f4ff, emissive: 0x3ccaff, emissiveIntensity: 0.5, roughness: 0.15, metalness: 0.1, flatShading: true });
+const WATER_Y = 0.9;
+const waterTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#2a84c4'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(10,50,110,${R(0.15, 0.35)})`; g.beginPath(); g.ellipse(R(0, 256), R(0, 256), R(6, 22), R(20, 60), 0, 0, 6.3); g.fill(); }
+  for (let i = 0; i < 170; i++) { g.strokeStyle = `rgba(235,250,255,${R(0.35, 0.85)})`; g.lineWidth = R(1.2, 3); const x = R(0, 256), y = R(0, 256), l = R(10, 46);
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + R(-4, 4), y + l / 2, x + R(-3, 3), y + l); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const waterMat = new THREE.MeshStandardMaterial({ map: waterTex, roughness: 0.3, metalness: 0, transparent: true, opacity: 0.95, emissive: 0xffffff, emissiveMap: waterTex, emissiveIntensity: 0.3 });
+function waterGeo(s0) {
+  const NX = 7, pos = new Float32Array(NR * NX * 3), uv = new Float32Array(NR * NX * 2), idx = [];
+  for (let r = 0; r < NR; r++) {
+    const s = s0 + r * STEP, W = halfW(s) * 1.08, cx = PX(s), cy = PY(s) + FLOOR + WATER_Y;
+    for (let i = 0; i < NX; i++) {
+      const u = i / (NX - 1), o = r * NX + i;
+      pos[o * 3] = cx + (u * 2 - 1) * W; pos[o * 3 + 1] = cy; pos[o * 3 + 2] = -(s - s0);
+      uv[o * 2] = u * 2.5; uv[o * 2 + 1] = s / 22;
+    }
+  }
+  for (let r = 0; r < NR - 1; r++) for (let i = 0; i < NX - 1; i++) { const a = r * NX + i, b = a + 1, c = a + NX, d = c + 1; idx.push(a, b, c, b, d, c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals(); return g;
+}
 const decoBase = new THREE.ConeGeometry(0.55, 1, 5); if (decoBase.index) { const t = decoBase.toNonIndexed(); decoBase.copy(t); } decoBase.translate(0, 0.5, 0);
 const chunks = new Map();
 const _c1 = new THREE.Color(), _c2 = new THREE.Color(), _c3 = new THREE.Color(), _cA = new THREE.Color(), _cB = new THREE.Color(), _cC = new THREE.Color();
@@ -180,6 +239,7 @@ function buildChunk(k) {
     const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(out, 3)); dg.computeVertexNormals();
     group.add(new THREE.Mesh(dg, decoMat));
   }
+  if (TRACK.water) group.add(new THREE.Mesh(waterGeo(s0), waterMat));
   scene.add(group);
   return group;
 }
@@ -653,7 +713,7 @@ function spawnPattern(s) {
     const cap = new THREE.Mesh(GEO.box, MAT.snow); cap.scale.set(2 * W + 26, 0.7, 4); cap.position.y = hy * 0.95; g.add(cap);
     for (let i = 0; i < 9; i++) { const ic = new THREE.Mesh(GEO.icicle, MAT.crystal); ic.scale.set(R(0.6, 1), R(1.4, 3.2), R(0.6, 1)); ic.position.set(R(-W, W), -hy * 0.9, R(-1.4, 1.4)); g.add(ic); }
     addObs({ type: 'arch', s, x: 0, y: yc, r: 3, hx: 99, hy: hy + 0.4, hz: 2.4, hp: 1, destr: false, mesh: g });
-    game.warn.push({ s, text: yc < 3 ? 'ICE BRIDGE · GO OVER' : 'ICE BRIDGE · GO UNDER' });
+    game.warn.push({ s, text: TRACK.archName + (yc < 3 ? ' · GO OVER' : ' · GO UNDER') });
     len = 30;
   } else if (kind === 'wall') {
     const cell = c > 0.5 ? 3.6 : 4.3, rows = [];
@@ -673,7 +733,7 @@ function spawnPattern(s) {
       addObs({ type: 'block', s, x, y, r: cell / 2, hx: cell / 2, hy: cell / 2, hz: 1.3, hp: 1, destr: true, slot, cell });
     });
     BLK.im.instanceMatrix.needsUpdate = true;
-    game.warn.push({ s, text: 'ICE WALL · BLAST THROUGH' });
+    game.warn.push({ s, text: TRACK.wallName + ' · BLAST THROUGH' });
     len = 60;
   } else if (kind === 'rocks') {
     const n = RI(1, 2 + Math.round(d * 2)); for (let i = 0; i < n; i++) fallingRock(s + i * R(20, 38), W, c); len = n * 28;
@@ -701,6 +761,15 @@ function spawnAhead() {
 
 /* ---------- explosions ---------- */
 const ICE_COL = new THREE.Color(0.75, 0.93, 1), ICE_COL2 = new THREE.Color(0.45, 0.78, 1), METAL = new THREE.Color(0.18, 0.2, 0.24), REDC = new THREE.Color(1, 0.12, 0.08), HOT = new THREE.Color(1, 0.45, 0.1);
+function setTrack(id) {
+  TRACK = TRACKS[id] || TRACKS.ice; BIOMES = TRACK.zones; settings.track = TRACK.id; saveSettings();
+  const m = TRACK.mat, set = (mt, v) => { mt.color.setHex(v[0]); mt.emissive.setHex(v[1]); };
+  set(MAT.crystal, m.crystal); set(MAT.boulder, m.boulder); set(MAT.pillar, m.pillar); set(MAT.block, m.block); set(MAT.rock, m.rock); set(decoMat, m.deco);
+  MAT.snow.color.setHex(m.cap);
+  ICE_COL.set(TRACK.shard[0]); ICE_COL2.set(TRACK.shard[1]);
+  COL.ice0 = TRACK.glit[0]; COL.ice1 = TRACK.glit[1]; COL.snow0 = TRACK.puff[0]; COL.snow1 = TRACK.puff[1];
+}
+const bestKey = () => TRACK.id === 'ice' ? 'best' : 'best_' + TRACK.id;
 function nearCam(s) { return clamp(1 - Math.abs(s - game.s) / 260, 0, 1); }
 function iceBoom(o, big = 1) {
   const { s, x, y } = o, vsB = game.speed * R(0.35, 0.55), n = big;
@@ -793,12 +862,24 @@ function die() {
 }
 
 /* ---------- fire ---------- */
+function pickTarget(s, x, y, minDs = 20) {
+  let best = null, bv = 1e9;
+  for (const o of obs) {
+    if (o.dead || !o.destr || o.pend >= o.hp) continue;
+    const ds = o.s - s; if (ds < minDs || ds > 480) continue;
+    const lat = Math.hypot(o.x - x, o.y - y), cone = 6 + ds * 0.1;
+    if (lat > cone) continue;
+    const v = lat / cone + ds * 0.0015; if (v < bv) { bv = v; best = o; }
+  }
+  return best;
+}
 function fire() {
   const b = bolts.find(q => !q.live); if (!b) return;
   game.cannon = -game.cannon; const sd = game.cannon, roll = ship.model.rotation.z;
   const x0 = game.x + sd * 2.35 * Math.cos(roll), y0 = game.y + sd * 2.35 * Math.sin(roll), s0 = game.s + 1.5, vs = game.speed + 700;
-  b.live = true; b.s = s0; b.x = x0; b.y = y0; b.vs = vs; b.life = 0.62; b.tgt = null;
-  const t = 170 / vs; b.vx = (game.x - x0) / t + game.vx * 0.3; b.vy = (game.y - y0) / t + game.vy * 0.3;
+  b.live = true; b.s = s0; b.x = x0; b.y = y0; b.vs = vs; b.life = 0.7;
+  b.tgt = pickTarget(game.s, game.x, game.y); if (b.tgt) b.tgt.pend++;
+  const t = 170 / vs; b.vx = (game.x - x0) / t + game.vx * 0.3 + sd * 6; b.vy = (game.y - y0) / t + game.vy * 0.3 + 4;
   b.g.visible = true;
   for (let i = 0; i < 4; i++) emit(FX, s0 + 0.5, x0, y0, game.speed + R(20, 60), R(-3, 3), R(-3, 3), 0.07, R(1.2, 1.8), 0.3, 0, COL.laser0, COL.laser1, 1, 0);
   SFX.laser(sd * 0.5);
@@ -807,6 +888,13 @@ function updateBolts(dt) {
   for (const b of bolts) {
     if (!b.live) continue;
     const s0 = b.s, x0 = b.x, y0 = b.y;
+    // homing: steer towards the target's position
+    if (b.tgt && (b.tgt.dead || b.tgt.s < b.s)) { b.tgt.pend = Math.max(0, b.tgt.pend - 1); b.tgt = null; }
+    if (!b.tgt && b.life > 0.15) { b.tgt = pickTarget(b.s, b.x, b.y, 8); if (b.tgt) b.tgt.pend++; }
+    if (b.tgt) {
+      const tr = Math.max(0.025, (b.tgt.s - b.s) / b.vs), k = Math.min(1, dt * 16);
+      b.vx += ((b.tgt.x - b.x) / tr - b.vx) * k; b.vy += ((b.tgt.y - b.y) / tr - b.vy) * k;
+    }
     b.s += b.vs * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
     let hit = null, hs = 1e9;
     for (const o of obs) {
@@ -824,6 +912,7 @@ function updateBolts(dt) {
     }
     if (b.life <= 0) { killBolt(b); continue; }
     wpos(b.s, b.x, b.y, b.g.position);
+    emit(FX, b.s - 3, b.x, b.y, game.speed * 0.6, 0, 0, 0.14, 0.7, 0.1, 0, COL.laser0, COL.laser1, 0.8, 0);
     _v2.set(dPX(b.s) + b.vx / b.vs, dPY(b.s) + b.vy / b.vs, -1).normalize();
     b.g.lookAt(_v3.copy(b.g.position).add(_v2));
   }
@@ -848,7 +937,7 @@ function updateShip(dt, inp) {
   game.x += game.vx * dt; game.y += game.vy * dt;
   game.prevS = game.s; game.s += game.speed * dt;
   // walls, floor, roof
-  const W = halfW(game.s), c = closureAt(game.s), top = ceilY(c), floor = FLOOR + 1.3;
+  const W = halfW(game.s), c = closureAt(game.s), top = ceilY(c), floor = FLOOR + 1.3 + (TRACK.water ? WATER_Y : 0);
   let touching = false, hitV = 0;
   if (game.y < floor) { hitV = Math.max(hitV, -game.vy); game.y = floor; game.vy = Math.abs(game.vy) * 0.3; touching = true; }
   if (game.y > top) { if (c > 0.5) { hitV = Math.max(hitV, game.vy); touching = true; } game.y = top; game.vy = -Math.abs(game.vy) * 0.3; }
@@ -934,6 +1023,7 @@ function updateEnv(s, t) {
   hemi.color.copy(A.hemiSky).lerp(B.hemiSky, k); hemi.groundColor.copy(A.hemiGnd).lerp(B.hemiGnd, k); hemi.intensity = L('hemiI');
   sun.color.copy(A.sun).lerp(B.sun, k); sun.intensity = L('sunI');
   chunkMat.emissive.copy(A.glow).lerp(B.glow, k);
+  waterTex.offset.y += (game.state === 'paused' ? 0 : 0.012);
   envGlow = L('crystal'); decoMat.emissiveIntensity = 0.35 * envGlow + 0.1 * Math.sin(t * 2);
   headLight.intensity = L('head') * 60;
   STREAKS.mat.color.copy(A.streak).lerp(B.streak, k);
@@ -1008,12 +1098,6 @@ function drawHud(rdt) {
   hctx.setTransform(hudPR, 0, 0, hudPR, 0, 0); hctx.clearRect(0, 0, hudW, hudH);
   if (game.state !== 'play' && game.state !== 'dying') { popups.length = 0; return; }
   if (game.state === 'play') {
-    // crosshair: where the lasers converge
-    if (project(game.s + 170, game.x, game.y, _p)) {
-      hctx.strokeStyle = 'rgba(255,90,70,.85)'; hctx.lineWidth = 2;
-      hctx.beginPath(); hctx.arc(_p.x, _p.y, 9, 0, 6.283); hctx.stroke();
-      hctx.beginPath(); for (const [a, b] of [[-18, -12], [12, 18]]) { hctx.moveTo(_p.x + a, _p.y); hctx.lineTo(_p.x + b, _p.y); hctx.moveTo(_p.x, _p.y + a); hctx.lineTo(_p.x, _p.y + b); } hctx.stroke();
-    }
   }
   // score popups
   hctx.textAlign = 'center';
@@ -1129,9 +1213,10 @@ function menuText() {
   $('controlsTxt').innerHTML = (desk
     ? '<b>WASD / arrows</b> steer · <b>Space</b> or <b>click</b> fire · <b>Shift</b> boost · <b>P</b> pause'
     : '<b>Drag</b> anywhere on the left to steer · hold <b>FIRE</b> · tap <b>BOOST</b>')
-    + '<br>Blast the <b>glowing ice</b>, red <b>mines</b> and <b>falling rocks</b>. Dodge the <b>dark ice</b>, bridges and wrecks. Brushing the walls is safe and charges your boost; boosting smashes through small ice.';
-  const best = store.get('best', 0);
-  $('bestTxt').textContent = best ? `BEST ${best.toLocaleString('en-US')}` : '';
+    + '<br>Shoot anything that <b>glows</b>, red <b>mines</b> and <b>falling rocks</b>: your shots home in on them. Dodge the dark rock, bridges and wrecks. Brushing the walls is safe and charges your boost; boosting smashes through small stuff.';
+  const best = store.get(bestKey(), 0);
+  $('bestTxt').textContent = best ? `BEST ON ${TRACK.label.toUpperCase()} ${best.toLocaleString('en-US')}` : '';
+  document.querySelectorAll('.trk').forEach(b => { b.classList.toggle('on', b.dataset.t === TRACK.id); b.setAttribute('aria-pressed', b.dataset.t === TRACK.id ? 'true' : 'false'); });
 }
 let wakeLock = null;
 async function requestWake() { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {} }
@@ -1170,6 +1255,10 @@ function toMenu() {
   resetWorld(); clearChunks(); game.state = 'menu'; game.s = 0; game.x = game.y = game.vx = game.vy = 0; game.speed = 110; game.boostMul = 1;
   ship.root.visible = true; show('menu'); hudVisible(false); refreshToggles(); menuText(); releaseWake();
 }
+document.querySelectorAll('.trk').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.t === TRACK.id) return;
+  setTrack(b.dataset.t); resetWorld(); clearChunks(); game.s = 0; updateChunks(0); menuText(); audioInit(); SFX.ready();
+}));
 $('playBtn').onclick = startRun; $('againBtn').onclick = startRun; $('restartBtn').onclick = startRun;
 $('resumeBtn').onclick = resumeGame; $('pauseBtn').onclick = pauseGame; $('quitBtn').onclick = toMenu; $('menuBtn').onclick = toMenu;
 $('shareBtn').onclick = () => share(true); $('shareMenuBtn').onclick = () => share(false);
@@ -1177,16 +1266,16 @@ addEventListener('popstate', () => { if (game.state === 'play') pauseGame(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 addEventListener('pointerdown', () => audioInit(), { once: true });
 
-function zoneName() { const b = BIOMES[game.biome]; return `ZONE ${game.maxZone + 1} · ${b.name}`; }
+function zoneName() { const b = BIOMES[game.biome]; return `${TRACK.label.toUpperCase()} · ZONE ${game.maxZone + 1} · ${b.name}`; }
 function showOver() {
   game.state = 'over';
-  const score = totalScore(), best = store.get('best', 0), isBest = score > best;
-  if (isBest) store.set('best', score);
+  const score = totalScore(), best = store.get(bestKey(), 0), isBest = score > best;
+  if (isBest) store.set(bestKey(), score);
   game.result = { score, dist: (game.deathS - game.startS) / 1000, top: Math.round(game.topKmh), kills: game.kills, combo: game.bestCombo, zone: zoneName(), isBest };
   $('overScore').textContent = score.toLocaleString('en-US');
   $('overZone').textContent = game.result.zone;
   $('newBest').classList.toggle('hidden', !isBest);
-  $('overStats').innerHTML = [['Distance', game.result.dist.toFixed(2) + ' km'], ['Top speed', game.result.top + ' km/h'], ['Ice obliterated', game.kills], ['Best combo', game.bestCombo + '×'], ['Best ever', Math.max(best, score).toLocaleString('en-US')]]
+  $('overStats').innerHTML = [['Distance', game.result.dist.toFixed(2) + ' km'], ['Top speed', game.result.top + ' km/h'], ['Targets destroyed', game.kills], ['Best combo', game.bestCombo + '×'], ['Best ever', Math.max(best, score).toLocaleString('en-US')]]
     .map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('');
   hudVisible(false); show('over');
   recap = buildRecap(game.result);
@@ -1210,7 +1299,7 @@ async function buildRecap(r) {
   g.fillStyle = '#9fe9ff'; g.font = '600 34px system-ui, sans-serif'; g.fillText(r.zone, W / 2, 690);
   g.fillStyle = '#fff'; g.font = "900 150px 'FF Display', Impact, sans-serif"; g.shadowColor = 'rgba(255,70,40,.8)'; g.shadowBlur = 40; g.fillText(r.score.toLocaleString('en-US'), W / 2, 850); g.shadowBlur = 0;
   if (r.isBest) { g.fillStyle = '#ffd24a'; g.font = "900 36px 'FF Display', sans-serif"; g.fillText('★ NEW BEST ★', W / 2, 910); }
-  const rows = [['DISTANCE', r.dist.toFixed(2) + ' km'], ['TOP SPEED', r.top + ' km/h'], ['ICE OBLITERATED', String(r.kills)], ['BEST COMBO', r.combo + '×']];
+  const rows = [['DISTANCE', r.dist.toFixed(2) + ' km'], ['TOP SPEED', r.top + ' km/h'], ['TARGETS DESTROYED', String(r.kills)], ['BEST COMBO', r.combo + '×']];
   rows.forEach(([a, b], i) => {
     const y = 990 + i * 70; g.fillStyle = 'rgba(160,230,255,.12)'; g.fillRect(120, y - 46, W - 240, 60);
     g.textAlign = 'left'; g.fillStyle = '#bfe9ff'; g.font = '700 32px system-ui, sans-serif'; g.fillText(a, 150, y);
@@ -1223,8 +1312,8 @@ async function buildRecap(r) {
 async function share(withScore) {
   const r = game.result;
   const text = withScore && r
-    ? `I blasted through ${r.dist.toFixed(1)} km of ice canyon at ${r.top} km/h and scored ${r.score.toLocaleString('en-US')} in Frostfire. Your turn: ${GAME_URL}`
-    : `Frostfire: fly a red starship at 1000 km/h through an ice canyon and laser everything. ${GAME_URL}`;
+    ? `I blasted through ${r.dist.toFixed(1)} km of ${TRACK.place} at ${r.top} km/h and scored ${r.score.toLocaleString('en-US')} in Frostfire. Your turn: ${GAME_URL}`
+    : `Frostfire: fly a red starship at 1000 km/h through ice, river, desert and jungle canyons and laser everything. ${GAME_URL}`;
   const blob = withScore && recap ? await recap.catch(() => null) : null;
   const file = blob && new File([blob], 'frostfire-score.png', { type: 'image/png' });
   if (onComputer()) return sharePanel(file, text);
@@ -1310,7 +1399,7 @@ function step(dt, rdt) {
       spawnAhead();
       game.lock = null;
       game.fireCd -= dt;
-      const wantFire = inp.fire || (settings.auto && obs.some(o => !o.dead && o.destr && o.s - game.s > 15 && o.s - game.s < 420 && Math.abs(o.x - game.x) < 5 && Math.abs(o.y - game.y) < 5));
+      const wantFire = inp.fire || (settings.auto && !!pickTarget(game.s, game.x, game.y));
       if (wantFire && game.fireCd <= 0) { fire(); game.fireCd = 0.082; }
       shipCollisions();
       // zone changes + warnings
@@ -1359,8 +1448,9 @@ function frame(now) {
     if (Q.t > 2) { Q.sum += rdt; Q.n++; if (Q.n >= 90) { const avg = Q.sum / Q.n; if (avg > 1 / 42 && Q.level > 0) applyQuality(Q.level - 1); Q.n = 0; Q.sum = 0; } }
   }
 }
+setTrack(TRACK.id);
 applyQuality(2);
 refreshToggles(); menuText(); updateChunks(0);
 requestAnimationFrame(frame);
 // for automated checks
-window.__ff = { game, obs, fallingRock, startRun, destroy, fire, BIOMES, toMenu, damage, die, applyQuality };
+window.__ff = { game, obs, fallingRock, setTrack, TRACKS, startRun, destroy, fire, BIOMES, toMenu, damage, die, applyQuality };

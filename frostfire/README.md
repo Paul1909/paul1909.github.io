@@ -1,8 +1,15 @@
 # Frostfire
 
-Fly a bright red starship at up to 1000 km/h through an endless ice canyon. Blast the glowing ice, red mines and falling rocks with twin laser cannons (no auto-aim: aim with the crosshair), dodge the dark ice (pillars, bridges, frozen wrecks), brush along the walls (no damage) to charge your boost, and boost to smash straight through small ice.
+Fly a bright red starship at up to 1000 km/h through an endless canyon. Pick a track: **Ice**, **River** (fly low over the rapids), **Desert** or **Jungle**; each has four zones that loop (open canyon, caves, a special zone, night). Blast anything that glows, red mines and falling rocks with twin laser cannons whose energy pulses home in on the nearest target, dodge the dark rock (pillars, bridges, wrecks), brush along the walls (no damage) to charge your boost, and boost to smash straight through small stuff.
 
-No fog, so you see the whole canyon ahead. The first 2 km are gentle; then four zones loop and get faster and busier: Glacier Gorge → Crystal Caves → Aurora Rift → Frozen Graveyard.
+No fog, so you see the whole canyon ahead. The first 2 km are gentle; then the zones loop and get faster and busier.
+
+- Ice: Glacier Gorge → Crystal Caves → Aurora Rift → Frozen Graveyard
+- River: Rapids Gorge → Waterfall Caves → Sunset Bend → Night River
+- Desert: Red Mesa → Sandstone Caves → Slot Canyon → Starlit Wastes
+- Jungle: Rainforest Gorge → Glowroot Caves → Temple Ruins → Moonlit Jungle
+
+Best scores are kept per track.
 
 ## Controls
 - Phone: drag on the left to steer, hold **FIRE**, tap **BOOST** (when the bar glows).
