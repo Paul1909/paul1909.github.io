@@ -55,7 +55,7 @@
     <canvas aria-label="All 20 enemies shown at the same scale" role="img"></canvas>
   </section>
 </main>
-<script src="cast.js?v=38-1"></script>
+<script src="cast.js?v=five"></script>
 <script>
   const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
   const closeUp=new URLSearchParams(location.search).get('melee')==='1';
@@ -68,7 +68,7 @@
   ];
   const combat=[
     ['lucky',1,'Lucky','#ffcc55'],['uli',1,'Uli','#54f2db'],
-    ['marco',1,'Grande Drago','#d1a2ff'],['bibi',1,'Bibini','#ff90bc'],
+    ['marco',1,'Grande Drago','#d1a2ff'],['bibi',1,'Bibini','#ff90bc'],['nora',1,'Nora','#ff9455'],
     ['jab',1,'Double jab','#5bf6ef'],['sweep',1,'Leg sweep','#ff9a4e'],
     ['flykick',1,'Jump kick','#dc89ff']
   ];
@@ -93,12 +93,12 @@
     mode=3;
   }
   function layout() {
-    cols=closeUp ? 4 : mobile.matches?5:10;
+    cols=closeUp ? 5 : mobile.matches?5:10;
     const streets=document.getElementById('streets');
     streets.replaceChildren();
     for (let i=0;i<lineup.length;i+=cols) {
       const street=document.createElement('figure'), labels=document.createElement('figcaption');
-      if (i>=(closeUp?4:10)) street.className='stage';
+      if (i>=(closeUp?5:10)) street.className='stage';
       for (const [kind,,name,color] of roster) {
         const count=lineup.slice(i,i+cols).filter(en=>en.kind===kind).length;
         if (!count) continue;

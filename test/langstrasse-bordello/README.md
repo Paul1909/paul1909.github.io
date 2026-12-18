@@ -6,7 +6,7 @@ Changed here:
 
 - **Fullscreen mode** (`fullscreen.js`, plus the `full` lines in `applyScale()` in `index.html`): button in the top-left corner or **F**. The game fills the screen, Android turns sideways by itself, and leaving fullscreen mid-fight pauses. In Chrome and Edge, Esc still pauses and holding it leaves fullscreen. iPhones have no fullscreen in the browser: use Share → Add to Home Screen.
 - **Share** on the receipt now sends a picture, the text and the link, with the arcade's own panel on computers (`receipt.js`).
-- **Nora replaces Lucky**: a new heroine (short red bob, cowbell, German voice). Sprites drawn with Grok in `assets/nora.png` and `assets/nora-portrait.png`; in the code she keeps Lucky's internal id `lucky`. Her moves are Lucky's (sound waves) renamed Cowbell and Yodel Wave. Her three unlockable outfits (Alpaufzug, Après-Ski, Street Parade) are whole sprite sheets, `assets/nora-1.png` to `nora-3.png`, also drawn with Grok.
+- **Nora, a fifth hero** next to the original four: a new heroine (short red bob, cowbell, German voice, three Grok outfits). Sprites drawn with Grok in `assets/nora*.webp`; her id is `nora`. She shares Lucky's music moveset (every fourth clang knocks back, Yodel Wave special). The select screen shows the five heroes as three tiles on top and two below. Her moves are Lucky's (sound waves) renamed Cowbell and Yodel Wave. Her three unlockable outfits (Alpaufzug, Après-Ski, Street Parade) are whole sprite sheets, `assets/nora-1.png` to `nora-3.png`, also drawn with Grok.
 - **New voices and sound effects** (`sfx.js`, `assets/audio/sfx/`, `assets/audio/voices/crew/`, `assets/audio/new/`): every character line, announcer call and sound effect was replaced. Lucky speaks English, Uli German, Grande Drago and Bibini Italian. The music is unchanged. See [AUDIO_CREDITS.md](AUDIO_CREDITS.md).
 - The street pictures (`clubs`, `locales`, `links-a`, `links-b`, with `-wreck` and `-mid`) are WebP, about a fifth of the PNG size. The intact ones load first.
 - PNG icons and the arcade's GoatCounter tag.
@@ -92,7 +92,7 @@ On the five streets outside the roadblock, you can fight or jump past the crowd.
 
 The main venue fights hold the camera until the last opponent falls. Losing a life restarts you at the encounter with its progress intact. Grab all five bottles for a bonus and eat kebabs to recover up to two health points. The bottle bonus is designed for a full run from Bus 31.
 
-For a specific character, append `&hero=1` (Lucky), `&hero=2` (Uli), `&hero=3` (Grande Drago), or `&hero=4` (Bibini) to a stop link. Add `&tour=1` to preview the stop first.
+For a specific character, append `&hero=1` (Lucky), `&hero=2` (Uli), `&hero=3` (Grande Drago), `&hero=4` (Bibini), or `&hero=5` (Nora) to a stop link. Add `&tour=1` to preview the stop first.
 
 ## Level 2 · Zürich HB to Schlieren
 

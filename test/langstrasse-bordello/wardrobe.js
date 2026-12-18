@@ -4,8 +4,13 @@
 const Wardrobe=(()=>{
   const store='langstrasse.wardrobe.1';
   const closet={
-    // Nora's outfits swap her whole sprite sheet (see Crew looks and Cast noraLooks).
     lucky:[
+      ['Mozart','4 K.O. streak',s=>s.maxCombo>=4],
+      ['Heavy Metal','Smash 10 props',s=>s.sceneryDestroyed>=10],
+      ['Organist','Rank A or S',()=>['A','S'].includes(State.missionResult?.rank)]
+    ],
+    // Nora's outfits swap her whole sprite sheet (see Crew looks and Cast noraLooks).
+    nora:[
       ['Alpaufzug','4 K.O. streak',s=>s.maxCombo>=4],
       ['Après-Ski','Smash 10 props',s=>s.sceneryDestroyed>=10],
       ['Street Parade','Rank A or S',()=>['A','S'].includes(State.missionResult?.rank)]

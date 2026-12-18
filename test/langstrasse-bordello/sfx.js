@@ -8,8 +8,8 @@ const SFX = (() => {
     'smash-elec','smash-glass','smash-soft','smash-metal','collapse','collapse-big','alarm','clear',
     'acc-perfect','acc-counter','acc-finish','acc-rage','acc-low','acc-hurt','acc-combo','acc-victory',
     'rail-loop','rail-station','rail-arrival','rail-door','rail-depart','rail-inspect','rail-shove','rail-brake','rail-fall',
-    ...['lucky','uli','marco','bibi'].flatMap(id=>[id+'-attack',id+'-hit',id+'-special',id+'-specialHit'])
-      .filter(n=>n!=='lucky-special' && n!=='lucky-specialHit')
+    ...['lucky','nora','uli','marco','bibi'].flatMap(id=>[id+'-attack',id+'-hit',id+'-special',id+'-specialHit'])
+      .filter(n=>!/^(lucky|nora)-special/.test(n))
   ];
   const buffers = new Map();
   let ac = null;

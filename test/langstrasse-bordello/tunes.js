@@ -31,9 +31,12 @@ const Tunes = (() => {
       calls: ['DE FINKE!', 'HOPP, WÜRSTLI!']
     }
   };
-  // New lines in this fork: Nora (internal id 'lucky') speaks German, Uli German, Grande Drago and Bibini Italian.
+  // Nora shares Lucky's music calls in her own colour.
+  voices.nora = {...voices.lucky, color:'#ffb27a'};
+  // New lines in this fork: Lucky speaks English, Nora and Uli German, Grande Drago and Bibini Italian.
   const lines = {
-    lucky: {attack:'Und los!', special:null},
+    lucky: {attack:'Hit it!', special:null},
+    nora:  {attack:'Und los!', special:null},
     marco: {attack:'Brucia!', special:'Il drago si sveglia!'},
     bibi:  {attack:'Ciabatta volante!', special:'Ottini, attacca!'},
     uli:   {attack:'Flaschenpost!', special:'Jetzt knallt es!'}
@@ -42,7 +45,7 @@ const Tunes = (() => {
   // where a media element may have no metadata when the attack begins.
   const defaultBank='announcer';
   // One set of recordings now serves every voice bank. [regular, special] in seconds.
-  const crew={lucky:[1.142,1.5], uli:[.851,1.212], marco:[.752,1.333], bibi:[1.212,1.213]};
+  const crew={lucky:[.538,1.5], nora:[1.142,1.504], uli:[.851,1.212], marco:[.752,1.333], bibi:[1.212,1.213]};
   const lengths={announcer:crew, original:crew, clean:crew, synth:crew, crew};
   // The instrumental answers after each line are replaced by the new attack samples.
   const answers = {};
@@ -51,7 +54,8 @@ const Tunes = (() => {
   const bank=()=>State.mode==='CREW' ? reviewBank : gameBank;
   const line=(id,event)=>lines[id]?.[event];
   // Voice comparisons never change the instrumental wave.
-  const isWave=(id,event)=>id==='lucky' && event==='special';
+  const musical=id=>id==='lucky' || id==='nora';
+  const isWave=(id,event)=>musical(id) && event==='special';
   function sourceBank() { return 'crew'; }
   const keyFor=(id,event,version)=>sourceBank(id,event,version)+'/'+id+'-'+event;
   const duration=(id,event)=>clips.get(keyFor(id,event))?.buffer?.duration ||
@@ -204,7 +208,7 @@ const Tunes = (() => {
   function play(heroId, event, x, y) {
     const voice = voices[heroId];
     const wave=isWave(heroId,event);
-    const waveHit=heroId==='lucky' && event==='specialHit';
+    const waveHit=musical(heroId) && event==='specialHit';
     if (!voice || (!wave && !waveHit && !voice[event])) return;
     syncPlayer();
     const key = heroId + '/' + event;
@@ -246,10 +250,10 @@ const Tunes = (() => {
       }
       return;
     }
-    // Punchy per-hero samples. Nora's cowbell climbs the four-note pattern.
+    // Punchy per-hero samples. Lucky's piano and Nora's cowbell climb the four-note pattern.
     const sampleVolume={attack:.35, hit:.7, special:.75, specialHit:.85}[event]*(hit && speaking ? .5 : 1);
-    const rate=heroId==='lucky' && event==='attack' ? 2**((voice.attack[attackStep++ % voice.attack.length]-69)/12) : 1;
-    if (SFX.play(heroId+'-'+event, effects, {vol:sampleVolume, rate, vary:heroId==='lucky'?0:.05})) return;
+    const rate=musical(heroId) && event==='attack' ? 2**((voice.attack[attackStep++ % voice.attack.length]-69)/12) : 1;
+    if (SFX.play(heroId+'-'+event, effects, {vol:sampleVolume, rate, vary:musical(heroId)?0:.05})) return;
     const melody = voice[event];
     if (event === 'attack') {
       const pitch = melody[attackStep++ % melody.length];

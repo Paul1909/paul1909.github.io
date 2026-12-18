@@ -4,7 +4,7 @@
 const SoundStage = (() => {
   const band = ['singer','guitar','drums','bass','sax'].map(s=>'roxy-'+s);
   const voices = ['rage','combo5','combo9','combo13','combo17',
-    ...['lucky','uli','marco','bibi'].flatMap(id=>['victory-'+id,'perfect-'+id,'low-'+id,'kebab-'+id,'laugh-'+id])];
+    ...['lucky','nora','uli','marco','bibi'].flatMap(id=>['victory-'+id,'perfect-'+id,'low-'+id,'kebab-'+id,'laugh-'+id])];
   const url = key => key==='neonsturm' ? 'assets/audio/neonsturm.wav' : 'assets/audio/new/'+key+'.wav';
   const extraKey='langstrasse.extraVoices';
   let extra=true;

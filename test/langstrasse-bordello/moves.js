@@ -1,14 +1,18 @@
 // Hero attacks live in world coordinates. The game owns the input and cooldown clocks.
 const Moves = (() => {
+  // Lucky and Nora share the music moveset (notes, a four-beat knockback and a sound wave).
+  const musical = id => id === 'lucky' || id === 'nora';
   const primary = {
     lucky: {speed:298, delay:.16, damage:1, color:'#66ffdf'},
+    nora:  {speed:298, delay:.16, damage:1, color:'#66ffdf'},
     uli:   {speed:310, delay:.17, damage:1, color:'#6fffd7'},
     marco: {speed:345, delay:.18, damage:1, color:'#e391ff'},
     arty:  {speed:269, delay:.32, damage:2, color:'#ffac55'},
     bibi:  {speed:285, delay:.17, damage:1, color:'#ff92bf'}
   };
   const names = {
-    lucky: ['Cowbell', 'Ding Dong', 'Triple Ding', 'Alpine High'],
+    lucky: ['Piano Note', 'Harmony', 'Triad', 'Rising Octave'],
+    nora:  ['Cowbell', 'Ding Dong', 'Triple Ding', 'Alpine High'],
     uli:   ['Bottle Throw', 'Quick Throw', 'Glass Shards', 'Shard Shower'],
     marco: ['Mind Blast', 'Rapid Pulse', 'Homing Pulse', 'Piercing Pulse'],
     bibi:  ['Slipper Toss', 'Spin', 'Boomerang', 'Ricochet']
@@ -134,7 +138,7 @@ const Moves = (() => {
       }
     } else if (stormDelay<=0) {
       stormDelay=.38;
-      if (p.hero==='lucky') {
+      if (musical(p.hero)) {
         const shot=launch(p,225,damage*2,21,
           {kind:'storm',bonus:true,topNote:36,struck:new Set()});
         shot.y=shot.startY=p.y+p.h*.52;
@@ -154,7 +158,7 @@ const Moves = (() => {
     if (enemy) return melee(p,enemy,power);
     swing = null;
     p.shootCd = attack.delay;
-    p.attackT = p.hero === 'lucky' ? .42 : .17;
+    p.attackT = musical(p.hero) ? .42 : .17;
     const index=count++;
     const shot = p.hero==='uli'
       ? throwBottle(p,speed,damage,9,{index,power,gold:index%3===2 || Night.active()})
@@ -166,12 +170,12 @@ const Moves = (() => {
   function special(p) {
     if (!p.alive || p.grenadeCd > 0) return;
     swing = null;
-    p.specialT = p.hero === 'lucky' ? .92 : .48;
+    p.specialT = musical(p.hero) ? .92 : .48;
     p.grenadeCd = 6;
     const x = p.x + p.w/2, y = p.y + p.h/2;
     Tunes.play(p.hero, 'special', x, y);
     switch (p.hero) {
-      case 'lucky':
+      case 'lucky': case 'nora':
         launch(p, 218, 6, 18, {special:true, struck:new Set()});
         break;
       case 'uli':
@@ -289,7 +293,7 @@ const Moves = (() => {
       if (lob) return true;
       strike(s.hero, en, s.damage, s.x, s.special);
       // The last beat of Lucky's four-note pattern has extra bass.
-      if (s.hero==='lucky' && !s.special && (s.kind==='storm' || s.index%4===3)
+      if (musical(s.hero) && !s.special && (s.kind==='storm' || s.index%4===3)
           && en!==State.boss && en.kind!=='policeCar' && en.alive) {
         Night.launch(en,s.dir,s.kind==='storm' ? 365 : 250);
         burst(s.x,s.y,7,'#66ffdf');
@@ -355,7 +359,7 @@ const Moves = (() => {
         burst(s.x,s.y,2,primary[s.hero].color);
         return false;
       }
-      if (s.hero === 'lucky') {
+      if (musical(s.hero)) {
         s.y = s.startY + Math.sin(s.age*17)*3;
         s.topNote = s.power*8 + (s.power === 3 ? Math.round(8*Math.abs(Math.sin(s.age*12))) : 0);
       }
@@ -849,7 +853,7 @@ const Moves = (() => {
     ctx.translate(Math.round(s.x), Math.round(s.y));
     ctx.scale(s.dir,1);
     switch (s.hero) {
-      case 'lucky': music(s); break;
+      case 'lucky': case 'nora': music(s); break;
       case 'marco': psychic(s); break;
       case 'uli':
         if (!s.special) { drawBottle(s); break; }

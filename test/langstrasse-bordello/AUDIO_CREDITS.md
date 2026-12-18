@@ -4,7 +4,7 @@
 
 All character lines and announcer calls were replaced in this copy (December 2026). They are synthetic voices:
 
-- Grande Drago and Bibini (Italian) and the announcer (English): [Kokoro-82M](https://github.com/hexgrad/kokoro) voices am_puck, im_nicola, if_sara and am_onyx (Apache 2.0), run with kokoro-onnx.
+- Lucky (English), Grande Drago and Bibini (Italian) and the announcer (English): [Kokoro-82M](https://github.com/hexgrad/kokoro) voices am_puck, im_nicola, if_sara and am_onyx (Apache 2.0), run with kokoro-onnx.
 - Nora (German): Eva K. voice for Piper (CC0).
 - Uli (German): Thorsten emotional voice for [Piper](https://github.com/rhasspy/piper) by Thorsten Müller (CC0).
 

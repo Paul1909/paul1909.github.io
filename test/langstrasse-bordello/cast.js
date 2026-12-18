@@ -83,8 +83,11 @@ const Cast = (() => {
   // Guard, straight punch, front kick. Each pivot keeps the supporting
   // foot under the character and the fist/toe at the gameplay reach.
   const fighters={
-    // Nora (internal id 'lucky'): guard, punch, kick from assets/nora.png.
-    lucky:[pose(nora,16,393,264,455,20,34,.52,.65),
+    lucky:[pose(duo,360,326,230,303,28,40,.50,.67),
+           pose(duo,626,330,295,299,37,39,.42),
+           pose(duo,990,326,249,302,32,40,.30)],
+    // Nora: guard, punch, kick from assets/nora.png.
+    nora:[pose(nora,16,393,264,455,20,34,.52,.65),
            pose(nora,296,394,318,454,24,34,.44,.65),
            pose(nora,630,388,347,460,26,35,.22,.65)],
     uli:[pose(duo,330,942,242,305,26,35,.50,.65),
@@ -97,7 +100,7 @@ const Cast = (() => {
           pose(melee,335,1092,380,348,37,33,.43),
           pose(melee,741,1086,311,354,31,34,.32)]
   };
-  // Nora's outfits (index = outfit number). Index 0 is fighters.lucky above.
+  // Nora's outfits (index = outfit number). Index 0 is fighters.nora above.
   const noraLooks = [null,
     [pose(nora1,16,403,261,475,19,34,0.49,0.65),
            pose(nora1,293,403,318,475,23,34,0.41,0.65),
@@ -187,7 +190,7 @@ const Cast = (() => {
   }
 
   function drawFighter(id,index,x,foot,dir,crouch=false,stride=0) {
-    const n=id==='lucky' && typeof Wardrobe!=='undefined' ? Wardrobe.look(id) : 0;
+    const n=id==='nora' && typeof Wardrobe!=='undefined' ? Wardrobe.look(id) : 0;
     const f=(noraLooks[n] || fighters[id])?.[index];
     if (!f || !f.art.complete || !f.art.naturalWidth) return false;
     ctx.save();
