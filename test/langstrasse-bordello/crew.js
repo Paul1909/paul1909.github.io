@@ -5,14 +5,14 @@ const Crew = (() => {
   const crouchingLucky = new Image();
   // Nora replaces Lucky in this fork. Her internal id stays 'lucky' so saves, moves and sounds keep working.
   const noraSheet = new Image(), luckyFace = new Image(), uliFace = new Image();
-  noraSheet.src = 'assets/nora.png';
-  const outfit = n => { const img = new Image(); img.src = 'assets/nora-'+n+'.png'; return img; };
-  luckyFace.src = 'assets/nora-portrait.png';
-  uliFace.src = 'assets/uli-portrait.png';
-  portraits.src = 'assets/portraits.png';
-  duo.src = 'assets/duo.png';
-  crouchingLucky.src = 'assets/nora.png';
-  group.src = 'assets/friends.png';
+  noraSheet.src = 'assets/nora.webp';
+  const outfit = n => { const img = new Image(); img.src = 'assets/nora-'+n+'.webp'; return img; };
+  luckyFace.src = 'assets/nora-portrait.webp';
+  uliFace.src = 'assets/uli-portrait.webp';
+  portraits.src = 'assets/portraits.webp';
+  duo.src = 'assets/duo.webp';
+  crouchingLucky.src = 'assets/nora.webp';
+  group.src = 'assets/friends.webp';
   const friends = [
     {id:'lucky', name:'NORA', color:'#ff9455', height:36, sheet:noraSheet,
      faceSheet:luckyFace, face:[209,170,600,600], attack:'Cowbell', special:'Yodel Wave',

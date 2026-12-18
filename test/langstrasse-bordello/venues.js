@@ -8,15 +8,27 @@ const Venues = (() => {
   const colors=['#75e6ff','#6affb6','#ffc452','#ff6f8c','#ff83dd','#ffb06b','#ffd57c'];
   // A sheet can also have a half-demolished in-between ('-mid', drawn with Grok);
   // only the pages listed in `mids` use it, the rest of that sheet stays empty.
+  // The street pictures are WebP (about a fifth of the PNG size). The four intact sheets
+  // load first; the ruins and in-betweens only start once those have arrived, so on a
+  // slow connection the street appears as soon as possible.
+  const later=[];
   function atlas(name,withMid) {
     const intact=new Image(), wreck=new Image(), mid=withMid ? new Image() : null;
-    intact.src='assets/'+name+'.png';
-    wreck.src='assets/'+name+'-wreck.png';
-    if (mid) mid.src='assets/'+name+'-mid.png';
+    intact.fetchPriority='high';
+    intact.src='assets/'+name+'.webp';
+    later.push(()=>{
+      wreck.src='assets/'+name+'-wreck.webp';
+      if (mid) mid.src='assets/'+name+'-mid.webp';
+    });
     return {intact,wreck,mid};
   }
   const clubs=atlas('clubs',true), bars=atlas('locales',true);
   const west=atlas('links-a',true), east=atlas('links-b',true);
+  Promise.all([clubs,bars,west,east].map(s=>new Promise(done=>{
+    if (s.intact.complete) return done();
+    s.intact.addEventListener('load',done,{once:true});
+    s.intact.addEventListener('error',done,{once:true});
+  }))).then(()=>later.forEach(start=>start()));
   // Smash pages with an in-between: 0 Bus 31, 1 Döner, 2 Olé, 3 Laundromat, 4 Gonzo,
   // 5 Roxy Tickets, 6 Roxy Bar, 7 Backstage, 8 Lambada, 9 Viadukt, 10 Gotthard,
   // 11 Flower shop, 12 Klaus room (boss fight), 13 House of Klaus front (only seen in the Tour).
