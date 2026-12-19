@@ -174,7 +174,7 @@ async function paginaVoce(w, scossa) {
     <div class="azioni"><button id="salva" aria-pressed="false"></button><button id="condividi">Condividi ↗</button></div>
     <div id="corpo"></div>
     <section class="sez" id="flex" hidden><details><summary></summary><div class="coniuga"></div></details></section>
-    ${scelte.length > 1 || scelte[0] === 'a' ? `<fieldset class="gruppo fonti"><legend>Fonte</legend><div class="fila">${scelte.map(f => `<label><input type="radio" name="fonte" value="${f}" ${f === mia ? 'checked' : ''}>${SCELTE[f]}</label>`).join('')}</div></fieldset>` : `<p class="sez nota">Fonte: ${[...v[7]].map(f => FONTI[f]).filter(Boolean).join(', ') || 'Wikizionario'}.</p>`}
+    ${scelte.length > 1 ? `<fieldset class="gruppo fonti"><legend>Fonte</legend><div class="fila">${scelte.map(f => `<label><input type="radio" name="fonte" value="${f}" ${f === mia ? 'checked' : ''}>${SCELTE[f]}</label>`).join('')}</div></fieldset>` : `<p class="sez nota">Fonte: ${scelte[0] === 'a' ? 'AI' : [...v[7]].map(f => FONTI[f]).filter(Boolean).join(', ') || 'Wikizionario'}.</p>`}
   </article>
   <nav class="gira" aria-label="Lemmi vicini">${i ? `<a href="${link(W[i - 1])}">‹ ${esc(W[i - 1])}</a>` : '<span></span>'}${i < W.length - 1 ? `<a href="${link(W[i + 1])}">${esc(W[i + 1])} ›</a>` : ''}</nav>`;
   vista.scrollTop = 0;
