@@ -23,7 +23,7 @@ async function avvia() {
   for (const r of a.split('\n')) { const p = r.split('\t'); W.push(p[0]); FL.push(+p[1]); PO.push(+p[2]); RI.push(+p[3]); }
   N = W.map(norma);
   for (const l of b.split('\n')) { const v = JSON.parse(l); ricche.set(v[0], v); }
-  listaRicche = [...ricche.keys()];
+  listaRicche = W.filter((w, i) => FL[i] & 128 && ricche.has(w));   // solo voci ricche comuni, non volgari né nomi propri
 }
 function primo(n) { let a = 0, b = N.length; while (a < b) { const m = (a + b) >> 1; N[m] < n ? a = m + 1 : b = m; } return a; }
 function trova(w) {                        // indice del lemma, o -1
