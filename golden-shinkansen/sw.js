@@ -1,7 +1,7 @@
 // App shell + fonts cached for fast opens; once loaded, the ride needs no network.
 // Change VERSION whenever any file changes, so installed copies update.
 const APP = 'golden-shinkansen';
-const VERSION = APP + '-v2';
+const VERSION = APP + '-v3';
 const FILES = [
   './',
   './index.html',

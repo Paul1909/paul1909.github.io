@@ -115,10 +115,10 @@ export function createCameras({ world, train }) {
       make(c) {
         const side = c.side ?? -1;
         return { update(c, t, dt, o, look) {
-          const j = Math.min(1, c.v / 60), x = side * 1.0, y = 2.53 + 0.0035 * j * n1(t * 5, 5), z = 0.84;
+          const j = Math.min(1, c.v / 60), x = side * 1.0, y = 2.42 + 0.0035 * j * n1(t * 5, 5), z = 0.84;
           train.localToWorld(CABIN, x + 0.004 * n1(t * 0.6, 3), y, z, o.pos);
           const tall = clamp((1.5 - c.aspect) / 0.9, 0, 1);       // upright phones turn a little more to the window
-          const yaw = side * (0.74 + 0.3 * tall + 0.04 * Math.sin(t * 0.09)) + look.yaw, pitch = -0.15 + 0.03 * tall + look.pitch;
+          const yaw = side * (0.74 + 0.3 * tall + 0.04 * Math.sin(t * 0.09)) + look.yaw, pitch = -0.085 + 0.03 * tall + look.pitch;
           train.localToWorld(CABIN, x + Math.sin(yaw) * Math.cos(pitch) * 10, y + Math.sin(pitch) * 10, z + Math.cos(yaw) * Math.cos(pitch) * 10, o.target);
           o.up.set(0, 1, 0).applyQuaternion(train.vehicles[CABIN].quaternion);
           o.fov = 60 / look.zoom; o.near = 0.06; o.held = true; o.shadow = { half: [7, 120], at: 0.12, train: CABIN };

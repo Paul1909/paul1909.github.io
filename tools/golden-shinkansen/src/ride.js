@@ -242,7 +242,7 @@ export async function createRide({ canvas, quality = 1, christmas = false, worke
     if (state.frames % 24 === 0) for (const o of scene.children) if (o.name === 'rail-fittings' || o.name === 'ballast-grit-far' || o.name === 'ballast-toe-far') o.layers[state.level > 1 ? 'enable' : 'disable'](0);
     catenary.update(cam.z, origin.z, frame.jumped);
     xmas.update(frame, { dt, snow: state.snow, time: state.time, s: state.s, v: state.v, shot: state.shotId, shotTime: state.shotTime, side: c.side ?? -1, cam, inside });
-    sky.update(dt, cam, camera, size.h * renderer.getPixelRatio());
+    sky.update(dt, cam, camera, size.h * renderer.getPixelRatio(), state.cut, size.w / size.h, state.shotId === 'seat');
     const X = track.X(cam.z);
     grass.update(cam, camera, origin.z, X, cam.y - track.Y(cam.z) < 60 && inside < 0.5);
 

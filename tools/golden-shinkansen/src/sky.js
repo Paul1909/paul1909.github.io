@@ -1,7 +1,7 @@
-// The sky dome: gradient, low sun, cloud bars, cumulus, cirrus, stars and four far ridge lines.
+// The sky dome: gradient, low sun, cloud bars, cumulus, cirrus, stars, Mount Fuji and four far ridge lines.
 // GLSL port of The Golden Line's sky (MIT, see LICENSE), trimmed for phone GPUs.
 import * as THREE from 'three';
-import { U, FRAG, COMMON, OUT } from './gfx.js';
+import { U, FRAG, COMMON, OUT, SUN_FLAT } from './gfx.js';
 
 const RIDGES = [
   { ring: 0.52, tile: 9200, drift: 0.5, base: 0.040, rise: 0.038, air: 0.31, woods: 0.0030, at: [0.13, 0.71] },
@@ -19,7 +19,7 @@ export function createSky(scene) {
       vec2 p = fl * ${f(r.ring)} + uShift[${i}];
       vec4 s = textureLod(uNoise, p, ${i < 2 ? '1.0' : '1.4'});
       float pk = 1. - abs(s.g * 2. - 1.);
-      float hgt = ((smoothstep(.22, .8, s.r) * .78 + pk * pk * .22) * ${f(r.rise)} + ${f(r.base)}) * saddle;
+      float hgt = ((smoothstep(.22, .8, s.r) * .78 + pk * pk * .22) * ${f(r.rise)} + ${f(r.base)}) * saddle * (1. - plain * ${f([0.3, 0.42, 0.56, 0.62][i])});
       float top = hgt ${r.woods ? `+ (textureLod(uNoise, p * 7., .6).b - .45) * ${f(r.woods * 2.2)} * (smoothstep(.34, .62, s.g) * .75 + .25)` : ''};
       float under = hgt - el;
       float cover = smoothstep(-uPix, uPix, top - el);
@@ -40,7 +40,7 @@ export function createSky(scene) {
       void main(){ vD = position; vW = position; vN = vec3(0.); vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }`,
     fragmentShader: FRAG + /* glsl */`
       varying vec3 vD;
-      uniform vec2 uShift[4];
+      uniform vec2 uShift[4]; uniform vec2 uFuji;
       void main(){
         vec3 rd = normalize(vD);
         float el = rd.y, up = max(el, 0.);
@@ -88,6 +88,33 @@ export function createSky(scene) {
           float nearSun = pow(max(toward, 0.), 5.);
           float saddle = 1. - exp((toward - 1.) * 16.) * .46;
           vec3 land = uGround * .42 + uFogA * .07;
+          // Mount Fuji, far beyond the hills: a lone cone with a flat crater rim, snow down its gullies
+          float fa = atan(fl.x * uFuji.y - fl.y * uFuji.x, dot(fl, uFuji)), fx = abs(fa) / .6;
+          float plain = exp(fa * fa * -6.);                       // the near hills part in front of it
+          if (fx < 1.) {
+            float H = .17, rim = .03;
+            float hgt = H * pow(1. - max(fx - rim, 0.) / (1. - rim), 2.1);
+            hgt += (textureLod(uNoise, vec2(fa * 2.1, .37), 0.).r - .5) * .0016 * (1. - fx);      // crater teeth
+            hgt += .0042 * exp(pow((fa - .12) / .04, 2.) * -1.) - .0012 * fx;                    // the shoulder of the 1707 crater
+            float cover = smoothstep(-uPix, uPix, hgt - el);
+            if (cover > 0.) {
+              float u = clamp(el / H, 0., 1.);
+              vec2 perp = vec2(uFuji.y, -uFuji.x) * sign(fa);
+              float slope = mix(.35, 1.4, u);
+              vec3 n = normalize(vec3(perp.x * slope - uFuji.x * .55, .75, perp.y * slope - uFuji.y * .55));
+              float gully = textureLod(uNoise, vec2(fa * 9., el * 1.4), 0.).g * .6 + textureLod(uNoise, vec2(fa * 23., el * 2.5), 0.).b * .4;
+              float line = mix(.58, .2, uSnow) + (gully - .5) * .28 + fx * .08;
+              float snow = smoothstep(line, line + .05, u);
+              vec3 sun = uSunC * max(dot(n, uLDir), 0.) * uSunVis * .36;
+              vec3 rock = mix(land, vec3(.08, .07, .08), .4) * (amb(n) * 1.6 + sun);
+              vec3 white = vec3(.86, .89, .95) * (amb(n) * 1.25 + sun * 1.15) + uGlow * pow(max(toward, 0.), 2.) * .05;
+              vec3 b = mix(rock, white, snow);
+              b = mix(b, air, mix(.85, .32, smoothstep(.0, .75, u)) * (1. - nearSun * .2));      // its foot drowns in the haze
+              b += uGlow * pow(mu, 22.) * .2;
+              b = mix(b, air, smoothstep(.011, -.002, el));
+              c = mix(c, b, cover);
+            }
+          }
           ${[3, 2, 1, 0].map(ridge).join('\n')}
           c += uGlow * (pow(mu, 60.) * .16 + pow(mu, 12.) * .035) * uSunVis;
         }
@@ -95,14 +122,26 @@ export function createSky(scene) {
         ${OUT}
       }`,
   });
-  m.uniforms = { ...U, uShift: shift };
+  const fuji = { value: new THREE.Vector2(0.7, 0.7) };
+  m.uniforms = { ...U, uShift: shift, uFuji: fuji };
+  let aimed = -1;
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), m);
   dome.frustumCulled = false;
   dome.renderOrder = 1000;
   scene.add(dome);
   return {
     dome,
-    update(dt, camTrue, camera, height) {
+    /** Mount Fuji is too far away to move, so on every cut it is set where this shot will show it. */
+    aimFuji(camera, aspect, right = false) {
+      const e = camera.matrixWorld.elements, look = Math.atan2(-e[8], -e[10]);
+      const half = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * aspect);
+      const sun = Math.atan2(SUN_FLAT[0], SUN_FLAT[1]), off = Math.min(0.45, half * 0.5);
+      const gap = (a) => Math.abs(Math.atan2(Math.sin(a - sun), Math.cos(a - sun)));
+      const a = right ? look - half * 0.38 : [look + off, look - off].sort((p, q) => gap(q) - gap(p))[gap(look + off) > 0.3 && gap(look - off) > 0.3 ? (Math.random() < 0.5 ? 0 : 1) : 0];
+      fuji.value.set(Math.sin(a), Math.cos(a));
+    },
+    update(dt, camTrue, camera, height, cut = 0, aspect = 1, seat = false) {
+      if (cut !== aimed) { aimed = cut; this.aimFuji(camera, aspect, seat); }
       U.uCloudSh.value.x += dt * 0.00042; U.uCloudSh.value.y += dt * 0.00017;
       RIDGES.forEach((r, i) => {
         const x = (camTrue.x * r.drift) / r.tile + r.at[0], z = (camTrue.z * r.drift) / r.tile + r.at[1];
