@@ -80,7 +80,7 @@
     line-height: 1.5;
     padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
   }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 24px 20px 64px; }
+  .wrap { max-width: 1360px; margin: 0 auto; padding: 24px 20px 64px; }
 
   header { position: relative; margin-bottom: 36px; text-align: center; }
   .eyebrow {
@@ -207,15 +207,18 @@
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
   @keyframes pop { 50% { transform: scale(1.25); } }
 
-  /* Sort bar */
+  /* Toolbar: categories, search, sort — one aligned row on desktop, two on tablet, three on phone */
   .bar {
-    position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 10px;
+    position: sticky; top: 0; z-index: 5;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap;
+    gap: 12px;
     margin: 0 -20px 20px; padding: calc(10px + env(safe-area-inset-top)) 20px 10px;
     background: color-mix(in srgb, var(--bg) 82%, transparent);
     -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   }
   .seg { display: inline-flex; gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; }
   .seg button {
+    display: inline-flex; align-items: center; justify-content: center;
     font: inherit; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap;
     background: none; border: 0; border-radius: 999px; padding: 6px 11px; min-height: 32px; cursor: pointer;
     -webkit-tap-highlight-color: transparent; transition: color .15s, background .15s;
@@ -232,35 +235,22 @@
   .half-head h4 { margin-bottom: 0; }
   .note { font-size: 13px; color: var(--muted); text-align: center; margin: -8px 0 16px; }
   .note[hidden] { display: none; }
-  .bar { flex-wrap: wrap; }
-  .bar .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  /* Same height for all three toolbar controls (tabs, search, sort) */
+  .bar .seg { box-sizing: border-box; height: 42px; flex: 0 0 auto; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   .bar .seg::-webkit-scrollbar { display: none; }
-  @media (max-width: 380px) { .seg button { padding: 6px 8px; font-size: 12px; } }
-  /* Category switch: its own row above search and sort */
-  .bar .seg.cats { flex: 1 0 100%; max-width: 520px; justify-content: space-between; }
-  .seg.cats button { flex: 1 1 0; font-size: 14px; }
-  .seg.cats small { margin-left: 5px; font-size: 11px; font-weight: 700; opacity: .6; font-variant-numeric: tabular-nums; }
-  .bar { row-gap: 8px; }
-  /* Same height for the three bar rows (tabs, search, sort) */
-  .bar .seg { box-sizing: border-box; height: 42px; }
   .bar .seg button { min-height: 0; height: 100%; }
-  .search input { box-sizing: border-box; height: 42px; min-height: 0; }
-  /* Phone: all three rows full width */
-  @media (max-width: 640px) {
-    .bar .seg.cats, .bar #sort, .bar .search { flex: 1 0 100%; max-width: none; }
-    .bar #sort button { flex: 1 1 auto; }
-  }
+  .seg.cats small { margin-left: 5px; font-size: 11px; font-weight: 700; opacity: .6; font-variant-numeric: tabular-nums; }
 
   /* Search box */
   .search {
-    position: relative; display: flex; align-items: center; flex: 1 1 260px; max-width: 420px;
+    position: relative; display: flex; align-items: center; flex: 1 1 200px; min-width: 0;
   }
   .search svg {
     position: absolute; left: 13px; width: 17px; height: 17px; pointer-events: none;
     fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round;
   }
   .search input {
-    width: 100%; min-height: 40px; padding: 8px 14px 8px 38px;
+    box-sizing: border-box; width: 100%; height: 42px; min-height: 0; padding: 8px 14px 8px 38px;
     font: inherit; font-size: 16px; color: var(--text);
     background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
     -webkit-appearance: none; appearance: none; transition: border-color .15s, box-shadow .15s;
@@ -272,6 +262,19 @@
   .empty button {
     font: inherit; font-weight: 600; color: var(--cyan); background: none; border: 0; padding: 4px; cursor: pointer; text-decoration: underline;
   }
+
+  /* Tablet: categories full width on row 1, search + sort aligned on row 2 */
+  @media (max-width: 1040px) {
+    .bar { flex-wrap: wrap; row-gap: 8px; }
+    .bar .seg.cats { flex: 1 0 100%; justify-content: space-between; }
+    .seg.cats button { flex: 1 1 0; }
+  }
+  /* Phone: all three rows full width */
+  @media (max-width: 640px) {
+    .bar #sort, .bar .search { flex: 1 0 100%; }
+    .bar #sort button { flex: 1 1 auto; }
+  }
+  @media (max-width: 380px) { .seg button { padding: 6px 8px; font-size: 12px; } }
 
   /* Language switch (EN / IT), top right */
   .lang-row { display: flex; justify-content: flex-end; margin: 0 0 4px; }
