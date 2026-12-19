@@ -241,6 +241,15 @@
   .seg.cats button { flex: 1 1 0; font-size: 14px; }
   .seg.cats small { margin-left: 5px; font-size: 11px; font-weight: 700; opacity: .6; font-variant-numeric: tabular-nums; }
   .bar { row-gap: 8px; }
+  /* Same height for the three bar rows (tabs, search, sort) */
+  .bar .seg { box-sizing: border-box; height: 42px; }
+  .bar .seg button { min-height: 0; height: 100%; }
+  .search input { box-sizing: border-box; height: 42px; min-height: 0; }
+  /* Phone: all three rows full width */
+  @media (max-width: 640px) {
+    .bar .seg.cats, .bar #sort, .bar .search { flex: 1 0 100%; max-width: none; }
+    .bar #sort button { flex: 1 1 auto; }
+  }
 
   /* Search box */
   .search {
