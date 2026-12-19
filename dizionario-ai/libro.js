@@ -74,7 +74,7 @@ const Libro = (() => {
     S('.striscia').querySelectorAll('.trovata').forEach(e => e.classList.remove('trovata'));
     // solo ciò che è in pagina si può raggiungere con Tab
     for (let k = 0; k < inizi.length; k++) S('.striscia').children[k].firstChild.tabIndex = inizi[k] === p ? 0 : -1;
-    try { history.replaceState(null, '', '#/sfoglia/' + encodeURIComponent(W[i])); } catch {}
+    try { history.replaceState(null, '', '#/sfoglia/' + encodeURIComponent(W[i])); sessionStorage.setItem(APP + ':sfoglia', W[i]); } catch {}
     qui = location.hash; segno = { x: W[i], da: base, n: propri, p, m: misure() };
   }
   // sul telefono ogni lettera comincia in cima a una pagina nuova
@@ -151,7 +151,12 @@ const Libro = (() => {
     R.onwheel = e => { e.preventDefault(); const t = performance.now(); if (t - ultimoGiro < 220) return; ruota += e.deltaY + e.deltaX; if (Math.abs(ruota) >= 50) { const d = Math.sign(ruota); ruota = 0; gira(d); } };
     await Promise.all(['400 15px ', 'italic 400 15px ', '600 15px '].map(f => document.fonts.load(f + getComputedStyle(S('.striscia')).fontFamily, 'aè').catch(() => {})));
     if (io !== giro || !R) return;
-    const n = trova(x || 'a'), g = segno;
+    const g = segno;
+    if (!x) {
+      if (g && g.m === misure()) { try { if (await carica(g.da, g.n)) mostra(g.p); return; } catch {} }
+      x = g?.x || (() => { try { return sessionStorage.getItem(APP + ':sfoglia') || ''; } catch { return ''; } })();
+    }
+    const n = trova(x || 'a');
     try {
       if (g && g.x === x && g.m === misure()) { if (await carica(g.da, g.n)) mostra(g.p); return; }
       if (/^[a-z]?$/.test(x)) await aLettera(x || 'a'); else await aIndice(n >= 0 ? n : primo(norma(x)), false); }

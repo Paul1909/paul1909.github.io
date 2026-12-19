@@ -193,6 +193,10 @@ async function paginaVoce(w, scossa) {
     mia = fonteScelta = r.value; disegna(); vista.scrollTop = 0;   // si rilegge dalla definizione
   };
   $('#corpo').onclick = toccaParola;
+  vista.querySelector('.gira').onclick = e => {
+    const a = e.target.closest('a'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button) return;
+    e.preventDefault(); const d = a === a.parentElement.firstElementChild ? -1 : 1; verso = d; lemmaQui = i + d; location.replace(a.getAttribute('href'));
+  };
   lemmaQui = i; if (verso) { for (const e of vista.children) e.classList.add(verso > 0 ? 'daDestra' : 'daSinistra'); verso = 0; }   // sfogliando non si riempiono le «ultime cercate»
   else store.set('recenti', [lem, ...store.get('recenti', []).filter(x => x !== lem)].slice(0, 30));
   chiedi('flessione', i).then(F => { if (io === nric) mostraForme(F, lem); }).catch(() => {});
@@ -223,6 +227,12 @@ let lemmaQui = -1, verso = 0;
     setTimeout(() => { verso = d; location.replace(link(W[j])); }, calmo ? 0 : 130);
   };
   vista.addEventListener('touchend', fine); vista.addEventListener('touchcancel', fine);
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !$('#vista>.voce') || e.target.closest?.('input,textarea,select,dialog')) return;
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+    const j = lemmaQui + d; if (!(j in W)) return;
+    e.preventDefault(); verso = d; lemmaQui = j; location.replace(link(W[j]));
+  });
 }
 function mostraForme(F, lem) {
   if (!F.length) return; const per = {}; for (const [f, c] of F) (per[c] ||= new Set()).add(f);
@@ -261,7 +271,7 @@ function paginaInfo() {
   <p>${num(s.lemmi)} lemmi e ${num(s.definizioni)} definizioni. Il ${p(s.con_def)} dei lemmi ha almeno una definizione, il ${p(s.etim)} l’etimologia, il ${p(s.sin)} i sinonimi.</p>
   <p>Le ${num(DATI.ricche)} voci ricche sono scritte dall’AI (le riconosci dal pallino <span class="ricca"></span> negli elenchi): comprendono oltre 4.000 parole fra le più usate dell’italiano, 200 latinismi e tutte le voci in cui mancava una definizione nelle fonti libere. Le altre vengono da dizionari liberi e possono essere incomplete.</p>
   <p>Altre ${num(s.ricavate)} definizioni sono ricavate in automatico, dalla formazione della parola o dai sinonimi. Ogni voce dice da dove viene.${s.lemmi - s.con_def ? ` Restano senza definizione ${num(s.lemmi - s.con_def)} lemmi.` : ' Ogni lemma del dizionario ha almeno una definizione.'}</p></div>
-  <div class="foglio info mt"><h2>Come si usa</h2><ul><li>Scrivi anche una forma coniugata o un plurale: «andai» porta ad andare.</li><li>Tocca una parola dentro una definizione per aprirla.</li><li>Sul telefono, dentro una voce, scorri il dito verso sinistra per la parola successiva, verso destra per la precedente.</li><li>Con «Fonte» passi dalla voce dell’AI a quelle di Wikizionario, ItalWordNet e MultiWordNet. ${num(s.confronto)} voci ricche su ${num(DATI.ricche)} hanno anche una fonte aperta.</li><li>Scuoti il telefono, o tocca «Scuoti», per una parola a caso.</li><li>«Sfoglia» apre il dizionario come un libro. Sul telefono si gira pagina con il dito e si salta a una lettera dal bordo destro. Al computer si usano le frecce o la rotellina; se scrivi, il libro si apre alla parola.</li></ul><div id="offline" class="mt"></div></div>
+  <div class="foglio info mt"><h2>Come si usa</h2><ul><li>Scrivi anche una forma coniugata o un plurale: «andai» porta ad andare.</li><li>Tocca una parola dentro una definizione per aprirla.</li><li>Dentro una voce, sul telefono scorri il dito (e al computer usa le frecce sinistra e destra) per passare alla parola precedente o successiva.</li><li>Con «Fonte» passi dalla voce dell’AI a quelle di Wikizionario, ItalWordNet e MultiWordNet. ${num(s.confronto)} voci ricche su ${num(DATI.ricche)} hanno anche una fonte aperta.</li><li>Scuoti il telefono, o tocca «Scuoti», per una parola a caso.</li><li>«Sfoglia» apre il dizionario come un libro. Sul telefono si gira pagina con il dito e si salta a una lettera dal bordo destro. Al computer si usano le frecce o la rotellina; se scrivi, il libro si apre alla parola.</li></ul><div id="offline" class="mt"></div></div>
   <div class="foglio info mt"><h2>Limiti</h2><p>Etimologie e secoli di prima attestazione delle voci scritte dall’AI non sono stati controllati da un lessicografo. Per un uso scolastico o professionale confrontali con un dizionario a stampa.</p></div>
   ${$('#fonti').innerHTML}
   <div class="foglio info mt"><p><button class="btn chiaro" id="condApp">Condividi il dizionario ↗</button></p></div>`;
@@ -478,10 +488,10 @@ async function instrada(indietro) {
   const sez = libro ? 'sfoglia' : v === 'v' || v === 'cerca' || !v ? 'home' : v;
   document.querySelectorAll('#barra a').forEach(a => { a.classList.toggle('qui', a.dataset.v === sez); a.dataset.v === sez ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   if (v !== 'cerca' && document.activeElement !== q) { q.value = ''; $('#svuota').hidden = true; }
-  const s = scossaOra; scossaOra = false;
+  const s = scossaOra, giraVoce = !!verso; scossaOra = false;
   if (v === 'v') await paginaVoce(x, s); else if (v === 'cruciverba') paginaCruci(); else if (v === 'salvate') paginaSalvate(); else if (v === 'info') paginaInfo(); else if (v === 'impostazioni') paginaImpostazioni();
   else if (v === 'sfoglia') { await Libro.apri(x); document.title = 'Sfoglia · Dizionario AI'; return; } else if (v === 'cerca') { if (q.value !== x && document.activeElement !== q) { q.value = x; $('#svuota').hidden = !x; } await paginaCerca(x); } else paginaCasa();
-  qui = location.hash; vista.scrollTop = indietro ? scroll.get(qui) || 0 : 0;
+  qui = location.hash; vista.scrollTop = indietro && !giraVoce ? scroll.get(qui) || 0 : 0;
   document.title = v === 'v' ? x + ' · Dizionario AI' : 'Dizionario AI della Lingua Italiana';
 }
 let pop = false; addEventListener('popstate', () => pop = true);
@@ -494,6 +504,11 @@ $('#cerca').onsubmit = e => { e.preventDefault(); const s = q.value.trim(); if (
 
 vista.innerHTML = '<p class="foglio">Apro il dizionario…</p>';
 if (typeof DecompressionStream === 'undefined') vista.innerHTML = '<p class="foglio">Questo browser è troppo vecchio per aprire il dizionario. Servono iOS 16.4 o successivo, oppure una versione recente di Chrome, Edge o Firefox.</p>';
-else avvia().then(async () => { await instrada(); scaricaTutto(); }).catch(() => {
+else avvia().then(async () => {
+  if (Libro.largo.matches && (!location.hash || location.hash === '#' || location.hash === '#/')) {
+    try { history.replaceState(null, '', '#/sfoglia'); } catch { location.hash = '#/sfoglia'; }
+  }
+  await instrada(); scaricaTutto();
+}).catch(() => {
   vista.innerHTML = '<div class="foglio"><p>Il dizionario non si è caricato. Serve internet solo la prima volta.</p><button class="btn mt" onclick="location.reload()">Riprova</button></div>';
 });
