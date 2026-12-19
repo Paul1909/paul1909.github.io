@@ -88,29 +88,40 @@ export function createSky(scene) {
           float nearSun = pow(max(toward, 0.), 5.);
           float saddle = 1. - exp((toward - 1.) * 16.) * .46;
           vec3 land = uGround * .42 + uFogA * .07;
-          // Mount Fuji, far beyond the hills: a lone cone with a flat crater rim, snow down its gullies
-          float fa = atan(fl.x * uFuji.y - fl.y * uFuji.x, dot(fl, uFuji)), fx = abs(fa) / .6;
-          float plain = exp(fa * fa * -6.);                       // the near hills part in front of it
+          // Mount Fuji, far beyond the hills: broad concave slopes, a short flat crater rim, a white cap that reaches
+          // down in long fingers, ridges running out from the summit, and a deep blue foot
+          float fa = atan(fl.x * uFuji.y - fl.y * uFuji.x, dot(fl, uFuji)), fx = abs(fa) / .5;
+          float plain = exp(fa * fa * -7.);                       // the near hills part in front of it
           if (fx < 1.) {
-            float H = .17, rim = .03;
-            float hgt = H * pow(1. - max(fx - rim, 0.) / (1. - rim), 2.1);
-            hgt += (textureLod(uNoise, vec2(fa * 2.1, .37), 0.).r - .5) * .0016 * (1. - fx);      // crater teeth
-            hgt += .0042 * exp(pow((fa - .12) / .04, 2.) * -1.) - .0012 * fx;                    // the shoulder of the 1707 crater
+            float H = .168, rim = .03;
+            float x = max(fx - rim, 0.) / (1. - rim);
+            float hgt = H * (pow(1. - x, 1.9) * .8 + (1. - x) * .2);
+            hgt += (textureLod(uNoise, vec2(fa * 3.1, .37), 0.).r - .5) * .0014 * smoothstep(.12, 0., fx);   // crater teeth
+            hgt += .0035 * exp(pow((fa - .14) / .045, 2.) * -1.);                                         // the shoulder of the 1707 crater
             float cover = smoothstep(-uPix, uPix, hgt - el);
             if (cover > 0.) {
-              float u = clamp(el / H, 0., 1.);
+              float u = clamp(el / H, 0., 1.), down = 1. - u;
+              float ray = fa / max(down + .06, .06);              // runs straight down from the summit
               vec2 perp = vec2(uFuji.y, -uFuji.x) * sign(fa);
-              float slope = mix(.35, 1.4, u);
-              vec3 n = normalize(vec3(perp.x * slope - uFuji.x * .55, .75, perp.y * slope - uFuji.y * .55));
-              float gully = textureLod(uNoise, vec2(fa * 9., el * 1.4), 0.).g * .6 + textureLod(uNoise, vec2(fa * 23., el * 2.5), 0.).b * .4;
-              float line = mix(.58, .2, uSnow) + (gully - .5) * .28 + fx * .08;
-              float snow = smoothstep(line, line + .05, u);
-              vec3 sun = uSunC * max(dot(n, uLDir), 0.) * uSunVis * .36;
-              vec3 rock = mix(land, vec3(.08, .07, .08), .4) * (amb(n) * 1.6 + sun);
-              vec3 white = vec3(.86, .89, .95) * (amb(n) * 1.25 + sun * 1.15) + uGlow * pow(max(toward, 0.), 2.) * .05;
-              vec3 b = mix(rock, white, snow);
-              b = mix(b, air, mix(.85, .32, smoothstep(.0, .75, u)) * (1. - nearSun * .2));      // its foot drowns in the haze
-              b += uGlow * pow(mu, 22.) * .2;
+              float slope = mix(.4, 1.25, u * u);
+              float rib = textureLod(uNoise, vec2(ray * 1.9, u * .25 + .5), 0.).g - .5;      // ribs and gullies
+              float fine = textureLod(uNoise, vec2(ray * 6.5, u * .4 + .2), 0.).b - .5;
+              vec3 n = normalize(vec3(perp.x * slope - uFuji.x * .6, .8, perp.y * slope - uFuji.y * .6) + vec3(-perp.y, 0., perp.x) * sign(fa) * rib * .9);
+              float lobe = textureLod(uNoise, vec2(ray * .7, .21), 0.).r * .7 + textureLod(uNoise, vec2(ray * 2.3, .47), 0.).g * .3, finger = textureLod(uNoise, vec2(ray * 1.7, u * .12 + .63), 0.).b;
+              float line = mix(.53, .3, uSnow) + (.5 - lobe) * .32 - smoothstep(.62, .92, finger) * .24 + (.5 - textureLod(uNoise, vec2(ray * 9., u * 1.5), 0.).g) * .07;
+              float snow = smoothstep(line - .012, line + .012, u);
+              snow = max(snow, smoothstep(.7, .76, finger + fine * .15) * smoothstep(line - .12, line - .03, u) * .75);   // streaks of snow below the cap
+              snow *= 1. - smoothstep(.1, .16, rib) * smoothstep(.3, .75, down) * .85;     // bare rock along the ribs
+              float sh = max(dot(n, uLDir), 0.);
+              vec3 sun = uSunC * sh * uSunVis * .42;
+              vec3 sky = amb(n);
+              float lee = dot(sign(fa) * perp, normalize(uLDir.xz + vec2(1e-4))) * -.5 + .5;   // the flank turned away from the sun
+              vec3 white = vec3(.93, .95, 1.) * (sky * 1.15 + sun * 1.3) * mix(1.06, .8, lee);
+              white = mix(white, white * vec3(.6, .68, .86), sat(smoothstep(.0, .22, -rib) * .45 + smoothstep(.08, .22, -fine) * .2) * mix(.5, 1., lee) * smoothstep(.02, .3, down));
+              vec3 foot = vec3(.055, .07, .16) * (sky * 2.4 + sun * .5) * (1. - (rib + .5) * .25);
+              vec3 b = mix(foot, white, snow);
+              b = mix(b, air, mix(.55, .08, smoothstep(.0, .55, u)) * (1. - nearSun * .2));      // only its foot is in the haze
+              b += uGlow * pow(mu, 22.) * .15;
               b = mix(b, air, smoothstep(.011, -.002, el));
               c = mix(c, b, cover);
             }
