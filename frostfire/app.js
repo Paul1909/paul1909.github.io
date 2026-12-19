@@ -539,114 +539,285 @@ for (let i = 0; i < 48; i++) bolts.push(makeBolt());
 
 /* ============================== audio ============================== */
 const AU = { ctx: null };
+function makeNoiseBuf(ctx, kind) {
+  const sr = ctx.sampleRate, len = sr * 3, fade = 2048;
+  const raw = new Float32Array(len + fade);
+  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, br = 0, peak = 0.001;
+  for (let i = 0; i < raw.length; i++) {
+    const w = Math.random() * 2 - 1;
+    let v = w;
+    if (kind === 'pink') {
+      b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759;
+      b2 = 0.96900 * b2 + w * 0.1538520; b3 = 0.86650 * b3 + w * 0.3104856;
+      b4 = 0.55000 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.0168980;
+      v = b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362; b6 = w * 0.115926;
+    } else if (kind === 'brown') {
+      br = (br + 0.025 * w) / 1.025; v = br;
+    }
+    raw[i] = v;
+    if (i >= fade) { const a = Math.abs(v); if (a > peak) peak = a; }
+  }
+  const buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0), inv = 0.9 / peak;
+  for (let i = 0; i < len; i++) {
+    let s = raw[i + fade];
+    if (i < fade) { const k = i / fade; s = raw[i] * (1 - k) + s * k; }   // seamless loop crossfade
+    d[i] = s * inv;
+  }
+  return buf;
+}
 function audioInit() {
   if (AU.ctx) { if (AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   const ctx = AU.ctx = new AC();
-  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 5; comp.attack.value = 0.003; comp.release.value = 0.25; comp.connect(ctx.destination);
-  AU.sfx = ctx.createGain(); AU.sfx.gain.value = settings.sound ? 0.9 : 0; AU.sfx.connect(comp);
-  // one-shot effects go through a small canyon reverb (impulse made from decaying noise, no files)
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.22; comp.connect(ctx.destination);
+  AU.sfx = ctx.createGain(); AU.sfx.gain.value = settings.sound ? 0.88 : 0; AU.sfx.connect(comp);
+  // one-shot effects go through a warm canyon reverb (low-passed impulse with short pre-delay, no files)
   AU.fx = ctx.createGain(); AU.fx.connect(AU.sfx);
-  const ir = ctx.createBuffer(2, Math.floor(ctx.sampleRate * 1.9), ctx.sampleRate);
-  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.4) * (i < 90 ? i / 90 : 1); }
-  const rev = ctx.createConvolver(); rev.buffer = ir; AU.rev = ctx.createGain(); AU.rev.gain.value = 0.26;
-  AU.fx.connect(AU.rev); AU.rev.connect(rev); rev.connect(AU.sfx);
+  const irLen = Math.floor(ctx.sampleRate * 1.8), pre = Math.floor(ctx.sampleRate * 0.012);
+  const ir = ctx.createBuffer(2, irLen, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = ir.getChannelData(ch); let lp = 0;
+    for (let i = 0; i < irLen; i++) {
+      if (i < pre) { d[i] = 0; continue; }
+      const p = (i - pre) / (irLen - pre);
+      lp += 0.28 * ((Math.random() * 2 - 1) - lp);
+      d[i] = lp * Math.pow(1 - p, 3.2) * (i - pre < 80 ? (i - pre) / 80 : 1);
+    }
+  }
+  const rev = ctx.createConvolver(); rev.buffer = ir;
+  const revF = ctx.createBiquadFilter(); revF.type = 'lowpass'; revF.frequency.value = 3200;
+  AU.rev = ctx.createGain(); AU.rev.gain.value = 0.22;
+  AU.fx.connect(AU.rev); AU.rev.connect(rev); rev.connect(revF); revF.connect(AU.sfx);
   AU.mus = ctx.createGain(); AU.mus.gain.value = settings.music ? 0.3 : 0; AU.mus.connect(comp);
-  const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), dd = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) dd[i] = Math.random() * 2 - 1;
-  AU.noise = buf;
-  const loopNoise = () => { const n = ctx.createBufferSource(); n.buffer = buf; n.loop = true; n.start(); return n; };
-  // engine: two detuned saws through a lowpass, plus jet roar
-  AU.e1 = ctx.createOscillator(); AU.e1.type = 'sawtooth'; AU.e1.frequency.value = 50;
-  AU.e2 = ctx.createOscillator(); AU.e2.type = 'sawtooth'; AU.e2.frequency.value = 100.6;
-  AU.eF = ctx.createBiquadFilter(); AU.eF.type = 'lowpass'; AU.eF.frequency.value = 400; AU.eF.Q.value = 2;
-  AU.eG = ctx.createGain(); AU.eG.gain.value = 0;
-  AU.e1.connect(AU.eF); AU.e2.connect(AU.eF); AU.eF.connect(AU.eG); AU.eG.connect(AU.sfx); AU.e1.start(); AU.e2.start();
-  AU.jF = ctx.createBiquadFilter(); AU.jF.type = 'bandpass'; AU.jF.frequency.value = 700; AU.jF.Q.value = 0.6;
-  AU.jG = ctx.createGain(); AU.jG.gain.value = 0; loopNoise().connect(AU.jF); AU.jF.connect(AU.jG); AU.jG.connect(AU.sfx);
-  AU.wF = ctx.createBiquadFilter(); AU.wF.type = 'highpass'; AU.wF.frequency.value = 1600;
-  AU.wG = ctx.createGain(); AU.wG.gain.value = 0; loopNoise().connect(AU.wF); AU.wF.connect(AU.wG); AU.wG.connect(AU.sfx);
-  AU.sF = ctx.createBiquadFilter(); AU.sF.type = 'bandpass'; AU.sF.frequency.value = 2600; AU.sF.Q.value = 3;
-  AU.sG = ctx.createGain(); AU.sG.gain.value = 0; loopNoise().connect(AU.sF); AU.sF.connect(AU.sG); AU.sG.connect(AU.sfx);
+  AU.noise = makeNoiseBuf(ctx, 'white');
+  AU.pink = makeNoiseBuf(ctx, 'pink');
+  AU.brown = makeNoiseBuf(ctx, 'brown');
+  const loopBuf = buf => { const n = ctx.createBufferSource(); n.buffer = buf; n.loop = true; n.start(0, Math.random() * 2); return n; };
+
+  // Realistic, restrained starship jet engine on its own sub-bus:
+  // 1) Deep exhaust thrust (brown noise -> lowpass)
+  AU.eng = ctx.createGain(); AU.eng.gain.value = 1; AU.eng.connect(AU.sfx);
+  AU.eSubF = ctx.createBiquadFilter(); AU.eSubF.type = 'lowpass'; AU.eSubF.frequency.value = 130; AU.eSubF.Q.value = 0.7;
+  AU.eSubG = ctx.createGain(); AU.eSubG.gain.value = 0;
+  loopBuf(AU.brown).connect(AU.eSubF); AU.eSubF.connect(AU.eSubG); AU.eSubG.connect(AU.eng);
+
+  // 2) Smooth turbofan spool (triangle fundamental + sine 2nd harmonic + faint sine blade whine)
+  AU.t1 = ctx.createOscillator(); AU.t1.type = 'triangle'; AU.t1.frequency.value = 72;
+  AU.t2 = ctx.createOscillator(); AU.t2.type = 'sine'; AU.t2.frequency.value = 144;
+  AU.t3 = ctx.createOscillator(); AU.t3.type = 'sine'; AU.t3.frequency.value = 362;
+  const t2G = ctx.createGain(); t2G.gain.value = 0.45;
+  const t3G = ctx.createGain(); t3G.gain.value = 0.12;
+  AU.tF = ctx.createBiquadFilter(); AU.tF.type = 'lowpass'; AU.tF.frequency.value = 320; AU.tF.Q.value = 0.9;
+  AU.tG = ctx.createGain(); AU.tG.gain.value = 0;
+  AU.t1.connect(AU.tF); AU.t2.connect(t2G); t2G.connect(AU.tF); AU.t3.connect(t3G); t3G.connect(AU.tF);
+  AU.tF.connect(AU.tG); AU.tG.connect(AU.eng); AU.t1.start(); AU.t2.start(); AU.t3.start();
+
+  // 3) Jet exhaust rush & afterburner flutter (pink noise -> bandpass -> subtle LFO mod on boost)
+  AU.jF = ctx.createBiquadFilter(); AU.jF.type = 'bandpass'; AU.jF.frequency.value = 460; AU.jF.Q.value = 0.85;
+  AU.jG = ctx.createGain(); AU.jG.gain.value = 0;
+  AU.jMod = ctx.createGain(); AU.jMod.gain.value = 1;
+  AU.abLfo = ctx.createOscillator(); AU.abLfo.type = 'sine'; AU.abLfo.frequency.value = 21;
+  AU.abD = ctx.createGain(); AU.abD.gain.value = 0;
+  AU.abLfo.connect(AU.abD); AU.abD.connect(AU.jMod.gain); AU.abLfo.start();
+  loopBuf(AU.pink).connect(AU.jF); AU.jF.connect(AU.jG); AU.jG.connect(AU.jMod); AU.jMod.connect(AU.eng);
+
+  // 4) Aerodynamic skim / banking air-whoosh (pink noise -> smooth bandpass)
+  AU.wF = ctx.createBiquadFilter(); AU.wF.type = 'bandpass'; AU.wF.frequency.value = 900; AU.wF.Q.value = 1.4;
+  AU.wG = ctx.createGain(); AU.wG.gain.value = 0;
+  loopBuf(AU.pink).connect(AU.wF); AU.wF.connect(AU.wG); AU.wG.connect(AU.eng);
+
+  // 5) Wall scrape friction (pink noise -> controlled resonant bandpass)
+  AU.sF = ctx.createBiquadFilter(); AU.sF.type = 'bandpass'; AU.sF.frequency.value = 1600; AU.sF.Q.value = 2.2;
+  AU.sG = ctx.createGain(); AU.sG.gain.value = 0;
+  loopBuf(AU.pink).connect(AU.sF); AU.sF.connect(AU.sG); AU.sG.connect(AU.eng);
+
   setInterval(musicTick, 30);
 }
 function setLevels() {
   if (!AU.ctx) return; const t = AU.ctx.currentTime;
-  AU.sfx.gain.setTargetAtTime(settings.sound ? 0.9 : 0, t, 0.05); AU.mus.gain.setTargetAtTime(settings.music ? 0.3 : 0, t, 0.05);
+  AU.sfx.gain.setTargetAtTime(settings.sound ? 0.88 : 0, t, 0.05); AU.mus.gain.setTargetAtTime(settings.music ? 0.3 : 0, t, 0.05);
 }
-function tone(type, f0, f1, dur, vol, when = 0, pan = 0, dest = AU.fx) {
+function tone(type, f0, f1, dur, vol, when = 0, pan = 0, dest = AU.fx, lpf = 0, atk = 0.005) {
   const c = AU.ctx; if (!c) return; const t = c.currentTime + when, o = c.createOscillator(), g = c.createGain();
-  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  let out = g; if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
-  o.connect(g); out.connect(dest); o.start(t); o.stop(t + dur + 0.05);
+  o.type = type; o.frequency.setValueAtTime(Math.max(1, f0), t); o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + Math.min(atk, dur * 0.4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  let node = o;
+  if (lpf > 0) { const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(lpf, t); fl.Q.value = 0.8; node.connect(fl); node = fl; }
+  node.connect(g);
+  let out = g; if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); g.connect(p); out = p; }
+  out.connect(dest); o.start(t); o.stop(t + dur + 0.05);
 }
-function noiseBurst(dur, vol, type, f0, f1, when = 0, q = 0.8, dest = AU.fx) {
-  const c = AU.ctx; if (!c) return; const t = c.currentTime + when, src = c.createBufferSource(); src.buffer = AU.noise; src.loop = true;
-  const f = c.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); f.Q.value = q;
-  const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  src.connect(f); f.connect(g); g.connect(dest); src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.05);
+function noiseBurst(dur, vol, type, f0, f1, when = 0, q = 0.8, dest = AU.fx, buf = AU.noise, pan = 0, atk = 0.004) {
+  const c = AU.ctx; if (!c || !buf) return; const t = c.currentTime + when, src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+  const f = c.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(Math.max(20, f0), t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); f.Q.value = q;
+  const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + Math.min(atk, dur * 0.4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f); f.connect(g);
+  let out = g; if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); g.connect(p); out = p; }
+  out.connect(dest); src.start(t, Math.random() * 2.2); src.stop(t + dur + 0.05);
 }
-const crackle = (dur, n, vol, when = 0) => { for (let i = 0; i < n; i++) noiseBurst(R(0.015, 0.04), vol * R(0.4, 1), 'highpass', R(2000, 5000), 1500, when + R(0, dur), 0.7); };
-const bell = (f, dur, vol, when = 0, pan = 0) => { for (const [m, a] of [[1, 1], [2.76, 0.5], [5.4, 0.28]]) tone('sine', f * m, f * m * 0.995, dur / m ** 0.3, vol * a, when, pan); };
+const crackle = (dur, n, vol, when = 0) => {
+  for (let i = 0; i < n; i++) noiseBurst(R(0.012, 0.035), vol * R(0.35, 1), 'bandpass', R(2400, 5200), R(1200, 2200), when + R(0, dur), 1.4, AU.fx, AU.noise, R(-0.65, 0.65));
+};
+const bell = (f, dur, vol, when = 0, pan = 0) => {
+  for (const [m, a] of [[1, 1], [2.32, 0.42], [4.18, 0.2]]) tone('sine', f * m, f * m * 0.996, dur / m ** 0.35, vol * a, when, pan);
+};
 const SFX = {
-  laser(pan) {   // tight "pew": bright zap, body, sub click
-    const p = R(0.94, 1.06);
-    tone('square', 2000 * p, 240, 0.085, 0.03, 0, pan); tone('sawtooth', 1000 * p, 130, 0.12, 0.036, 0, pan);
-    tone('sine', 560 * p, 80, 0.07, 0.07, 0, pan); noiseBurst(0.02, 0.05, 'highpass', 7000, 4000);
+  laser(pan, over = false) {   // punchy plasma pulse: filtered sweep, sub body, crisp bolt transient
+    const p = R(0.95, 1.05);
+    tone('sawtooth', 1480 * p, 185, 0.085, 0.052, 0, pan, AU.fx, 2900, 0.003);
+    tone('sine', 350 * p, 72, 0.068, 0.085, 0, pan, AU.fx, 0, 0.003);
+    noiseBurst(0.02, 0.045, 'bandpass', 4200, 1500, 0, 1.4, AU.fx, AU.pink, pan, 0.002);
+    if (over) tone('triangle', 2250 * p, 640, 0.09, 0.035, 0, pan, AU.fx, 4500, 0.003);
   },
-  shatter(v) {   // ice / crystal: bright burst, bell shards, thump, glittering tail
-    noiseBurst(0.35, 0.5 * v, 'highpass', 4500, 1400); noiseBurst(0.16, 0.4 * v, 'bandpass', 1600, 350, 0, 1.2);
-    tone('sine', 150, 42, 0.28, 0.5 * v);
-    for (let i = 0; i < 6; i++) bell(R(1400, 3600), R(0.25, 0.6), 0.03 * v, R(0, 0.14), R(-0.6, 0.6));
-    crackle(0.35, 8, 0.12 * v, 0.03);
+  shatter(v) {   // ice / crystal / rock smash: tight thump, mid crunch, glassy shards, stereo tail
+    tone('sine', 138, 38, 0.22, 0.36 * v, 0, 0, AU.fx, 0, 0.004);
+    noiseBurst(0.16, 0.3 * v, 'bandpass', 1450, 280, 0, 1.1, AU.fx, AU.pink);
+    noiseBurst(0.24, 0.2 * v, 'highpass', 4200, 1600, 0, 0.7, AU.fx, AU.noise);
+    for (let i = 0; i < 6; i++) bell(R(1500, 3800), R(0.18, 0.45), 0.025 * v, R(0.01, 0.12), R(-0.7, 0.7));
+    crackle(0.28, 6, 0.08 * v, 0.02);
   },
-  boom(size, v) {   // big blast: sub drop, roar, crackle, rolling rumble
-    tone('sine', 95, 26, 0.9 * size, 0.95 * v); tone('triangle', 58, 24, 1.1 * size, 0.45 * v);
-    noiseBurst(1.1 * size, 0.85 * v, 'lowpass', 3200, 80); noiseBurst(0.45, 0.4 * v, 'bandpass', 900, 160, 0, 0.9);
-    crackle(0.9 * size, 12, 0.18 * v, 0.05); noiseBurst(1.4 * size, 0.3 * v, 'lowpass', 420, 50, 0.18);
+  boom(size, v) {   // cinematic canyon blast: crack, sub shockwave, blooming roar, rolling tail
+    noiseBurst(0.055, 0.34 * v, 'bandpass', 2200, 380, 0, 0.9, AU.fx, AU.noise, 0, 0.002);
+    tone('sine', 105, 26, 0.75 * size, 0.62 * v, 0, 0, AU.fx, 0, 0.004);
+    tone('triangle', 64, 24, 0.85 * size, 0.28 * v, 0, 0, AU.fx, 180, 0.006);
+    noiseBurst(0.95 * size, 0.54 * v, 'lowpass', 2400, 95, 0, 0.9, AU.fx, AU.pink, 0, 0.006);
+    noiseBurst(1.25 * size, 0.42 * v, 'lowpass', 340, 55, 0.12, 0.7, AU.fx, AU.brown, 0, 0.04);
+    crackle(0.75 * size, 10, 0.11 * v, 0.04);
   },
-  tink() { bell(2900, 0.18, 0.05); noiseBurst(0.04, 0.08, 'highpass', 6000, 3500); },
-  rumble() { noiseBurst(1.1, 0.38, 'lowpass', 520, 70); tone('sine', 70, 34, 0.9, 0.28); crackle(0.8, 6, 0.06); },
-  hit() {   // metal clang on the hull
-    tone('triangle', 233, 205, 0.4, 0.24); tone('triangle', 331, 300, 0.34, 0.16); tone('square', 96, 38, 0.28, 0.2);
-    noiseBurst(0.3, 0.55, 'lowpass', 2600, 180); crackle(0.25, 6, 0.12);
+  tink() {   // laser ricochet / deflect off dark rock
+    const p = R(0.9, 1.12), pan = R(-0.35, 0.35);
+    noiseBurst(0.032, 0.06, 'bandpass', 3800, 1600, 0, 1.8, AU.fx, AU.noise, pan, 0.002);
+    tone('sine', 1900 * p, 2750 * p, 0.075, 0.038, 0, pan, AU.fx, 0, 0.003);
+    tone('triangle', 2900 * p, 1650 * p, 0.11, 0.028, 0.005, pan, AU.fx, 4000, 0.003);
   },
-  boost() { noiseBurst(1.2, 0.5, 'bandpass', 260, 3600, 0, 1.3); tone('sawtooth', 70, 360, 0.95, 0.12); tone('sine', 50, 120, 0.8, 0.3); },
-  alarm() { tone('square', 880, 880, 0.1, 0.05); tone('square', 660, 660, 0.1, 0.05, 0.14); },
-  ready() { tone('triangle', 880, 880, 0.08, 0.06); tone('triangle', 1320, 1320, 0.14, 0.06, 0.08); },
-  dry() { tone('square', 170, 110, 0.05, 0.05); noiseBurst(0.035, 0.07, 'bandpass', 1200, 700, 0, 2); },
-  missile(pan) {   // rail release clunk, then the motor lights with a roaring whoosh
-    noiseBurst(0.06, 0.32, 'lowpass', 1400, 300, 0, 1); tone('sine', 140, 70, 0.08, 0.18);
-    noiseBurst(0.09, 0.45, 'lowpass', 1600, 260, 0.15); tone('sine', 70, 38, 0.32, 0.32, 0.15);
-    noiseBurst(1.0, 0.38, 'bandpass', 450, 3600, 0.15, 1.1); tone('sawtooth', 85, 340, 0.75, 0.07, 0.15, pan);
+  rumble() {   // geological rockslide breaking loose
+    noiseBurst(1.15, 0.42, 'lowpass', 360, 65, 0, 0.8, AU.fx, AU.brown, 0, 0.04);
+    tone('sine', 58, 26, 0.95, 0.26, 0, 0, AU.fx, 0, 0.03);
+    for (let i = 0; i < 4; i++) noiseBurst(R(0.08, 0.18), R(0.08, 0.15), 'bandpass', R(900, 1600), R(400, 750), 0.08 + i * R(0.12, 0.2), 1.2, AU.fx, AU.pink, R(-0.5, 0.5));
   },
-  glass() { noiseBurst(0.5, 0.28, 'highpass', 5000, 1800); for (let i = 0; i < 8; i++) bell(R(1800, 4200), R(0.2, 0.5), 0.025, R(0, 0.3), R(-0.8, 0.8)); },
+  hit() {   // heavy metallic hull impact
+    tone('sine', 130, 34, 0.26, 0.42, 0, 0, AU.fx, 0, 0.003);
+    tone('triangle', 198, 172, 0.34, 0.14, 0, -0.25, AU.fx, 1400, 0.003);
+    tone('triangle', 317, 282, 0.28, 0.1, 0, 0.25, AU.fx, 1400, 0.003);
+    tone('triangle', 495, 430, 0.22, 0.06, 0.005, 0, AU.fx, 1600, 0.003);
+    noiseBurst(0.26, 0.36, 'lowpass', 2200, 200, 0, 0.9, AU.fx, AU.pink, 0, 0.003);
+    crackle(0.22, 6, 0.09, 0.02);
+  },
+  boost() {   // jet afterburner ignition: whump, turbine spool-up, thrust sweep
+    tone('sine', 95, 42, 0.28, 0.34, 0, 0, AU.fx, 0, 0.006);
+    noiseBurst(0.32, 0.32, 'lowpass', 480, 110, 0, 0.8, AU.fx, AU.brown, 0, 0.01);
+    tone('triangle', 120, 440, 0.72, 0.075, 0.02, 0, AU.fx, 1300, 0.04);
+    tone('sine', 240, 880, 0.65, 0.038, 0.02, 0, AU.fx, 0, 0.05);
+    noiseBurst(0.85, 0.26, 'bandpass', 260, 2200, 0.02, 1.1, AU.fx, AU.pink, 0, 0.03);
+  },
+  alarm() {   // sleek cockpit avionics low-hull warning
+    tone('triangle', 784, 784, 0.09, 0.06, 0, 0, AU.fx, 2200, 0.008);
+    tone('sine', 1568, 1568, 0.085, 0.022, 0, 0, AU.fx, 0, 0.008);
+    tone('triangle', 587, 587, 0.11, 0.06, 0.13, 0, AU.fx, 2200, 0.008);
+    tone('sine', 1175, 1175, 0.1, 0.022, 0.13, 0, AU.fx, 0, 0.008);
+  },
+  ready() {   // crisp avionics confirmation chime
+    tone('sine', 784, 784, 0.09, 0.055, 0); tone('triangle', 1568, 1568, 0.07, 0.02, 0);
+    tone('sine', 1175, 1175, 0.16, 0.06, 0.075); tone('triangle', 2349, 2349, 0.12, 0.022, 0.075);
+  },
+  ui() {   // tactile cockpit button click
+    tone('sine', 660, 920, 0.042, 0.042, 0, 0, AU.fx, 0, 0.003);
+    noiseBurst(0.014, 0.028, 'bandpass', 3200, 2000, 0, 2, AU.fx, AU.noise, 0, 0.002);
+  },
+  zone() {   // wide atmospheric chime when entering a new zone
+    noiseBurst(0.35, 0.07, 'bandpass', 600, 1800, 0, 1.6, AU.fx, AU.pink, 0, 0.06);
+    [[392, -0.45, 0], [587, 0, 0.06], [784, 0.45, 0.12]].forEach(([f, pan, w]) => {
+      tone('sine', f, f, 0.48, 0.055, w, pan, AU.fx, 0, 0.015);
+      tone('triangle', f * 2, f * 2, 0.32, 0.018, w, pan, AU.fx, 3000, 0.015);
+    });
+  },
+  finish() {   // checkered-gate victory fanfare
+    tone('sine', 131, 262, 0.4, 0.12, 0, 0, AU.fx, 0, 0.02);
+    [523, 659, 784, 1047].forEach((f, i) => {
+      const w = i * 0.085, pan = (i - 1.5) * 0.25;
+      tone('triangle', f, f, 0.55 - i * 0.04, 0.075, w, pan, AU.fx, 3200, 0.008);
+      tone('sine', f * 2, f * 2, 0.42, 0.028, w, pan, AU.fx, 0, 0.01);
+    });
+    bell(2093, 0.75, 0.035, 0.28, 0);
+  },
+  dry() {   // mechanical empty-trigger click
+    tone('sine', 160, 75, 0.04, 0.055, 0, 0, AU.fx, 0, 0.002);
+    noiseBurst(0.024, 0.055, 'bandpass', 1800, 900, 0, 2.5, AU.fx, AU.pink, 0, 0.002);
+  },
+  missile(pan) {   // rail release clunk, rocket ignition pop, roaring flight whoosh
+    noiseBurst(0.05, 0.24, 'lowpass', 1500, 260, 0, 1.1, AU.fx, AU.pink, pan, 0.002);
+    tone('sine', 160, 65, 0.065, 0.16, 0, pan, AU.fx, 0, 0.002);
+    tone('sine', 95, 38, 0.22, 0.28, 0.1, pan, AU.fx, 0, 0.004);
+    noiseBurst(0.11, 0.32, 'lowpass', 1100, 220, 0.1, 0.9, AU.fx, AU.brown, pan, 0.004);
+    noiseBurst(0.85, 0.28, 'bandpass', 380, 2600, 0.1, 1.1, AU.fx, AU.pink, pan, 0.02);
+    tone('triangle', 140, 460, 0.65, 0.045, 0.1, pan, AU.fx, 1600, 0.02);
+  },
+  glass() {   // unchosen power-up barrier shattering
+    noiseBurst(0.3, 0.16, 'highpass', 4600, 1800, 0, 0.8, AU.fx, AU.noise);
+    for (let i = 0; i < 7; i++) bell(R(1900, 4400), R(0.18, 0.42), 0.02, R(0, 0.22), R(-0.85, 0.85));
+  },
   gate(kind) {   // flying through a power-up wall
-    noiseBurst(0.5, 0.35, 'bandpass', 3200, 500, 0, 1.4);
+    noiseBurst(0.42, 0.24, 'bandpass', 2400, 420, 0, 1.3, AU.fx, AU.pink, 0, 0.01);
+    tone('sine', 180, 70, 0.25, 0.18, 0, 0, AU.fx, 0, 0.006);
     if (kind === 'energy') {
-      tone('sawtooth', 220, 2600, 0.4, 0.07); [659, 988, 1319, 1976].forEach((f, i) => tone('square', f, f, 0.1, 0.035, 0.05 + i * 0.045));
-      bell(2637, 0.6, 0.05, 0.25);
+      tone('triangle', 260, 1600, 0.34, 0.06, 0, 0, AU.fx, 3000, 0.01);
+      [659, 988, 1319, 1976].forEach((f, i) => {
+        tone('sine', f, f, 0.22, 0.045, 0.04 + i * 0.045, (i - 1.5) * 0.3);
+        tone('triangle', f, f, 0.14, 0.02, 0.04 + i * 0.045, (i - 1.5) * 0.3, AU.fx, 3400);
+      });
+      bell(2637, 0.55, 0.038, 0.22);
     } else if (kind === 'missile') {
-      [0, 0.07, 0.14, 0.21, 0.28, 0.35].forEach(t => { noiseBurst(0.035, 0.3, 'bandpass', 2400, 1200, t, 3); tone('square', 180, 120, 0.04, 0.05, t); });   // six missiles snapping onto the rails
-      [196, 294, 392].forEach(f => tone('sawtooth', f, f, 0.5, 0.045, 0.4));
+      [0, 0.065, 0.13, 0.195, 0.26, 0.325].forEach((w, i) => {   // six missiles locking onto the rails
+        const pan = i % 2 ? 0.55 : -0.55;
+        noiseBurst(0.028, 0.22, 'bandpass', 2200, 1100, w, 2.6, AU.fx, AU.pink, pan, 0.002);
+        tone('sine', 190, 95, 0.038, 0.08, w, pan, AU.fx, 0, 0.002);
+      });
+      [196, 294, 392].forEach((f, i) => tone('triangle', f, f, 0.45, 0.048, 0.38, (i - 1) * 0.3, AU.fx, 1400, 0.01));
     } else {
-      [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.7 - i * 0.08, 0.08, i * 0.06));
-      tone('sine', 262, 262, 0.8, 0.1); bell(2093, 0.8, 0.04, 0.3);
+      tone('sine', 262, 262, 0.72, 0.095, 0, 0, AU.fx, 0, 0.02);
+      [523, 659, 784, 988, 1047].forEach((f, i) => tone('sine', f, f, 0.65 - i * 0.06, 0.06, i * 0.055, (i - 2) * 0.28, AU.fx, 0, 0.012));
+      bell(2093, 0.7, 0.032, 0.26);
     }
   },
-  lock() { tone('square', 1760, 1760, 0.04, 0.035); },
+  lock() { tone('sine', 1660, 1980, 0.045, 0.035, 0, 0, AU.fx, 0, 0.003); },
 };
 function setEngine(dt) {
-  if (!AU.ctx) return; const t = AU.ctx.currentTime, run = game.state === 'play' || game.state === 'menu';
-  const f = clamp(game.speed / 300, 0, 1.5), b = game.boostMul - 1;
-  AU.e1.frequency.setTargetAtTime(40 + 45 * f + 40 * b, t, 0.1); AU.e2.frequency.setTargetAtTime((40 + 45 * f + 40 * b) * 2.01, t, 0.1);
-  AU.eF.frequency.setTargetAtTime(260 + 900 * f + 1600 * b, t, 0.1);
-  AU.eG.gain.setTargetAtTime(run ? (game.state === 'menu' ? 0.035 : 0.075) : 0, t, 0.15);
-  AU.jF.frequency.setTargetAtTime(450 + 1300 * f + 1200 * b, t, 0.1);
-  AU.jG.gain.setTargetAtTime(run ? (game.state === 'menu' ? 0.03 : 0.07 + 0.25 * b) : 0, t, 0.15);
-  AU.wG.gain.setTargetAtTime(game.state === 'play' ? game.skimK * 0.22 : 0, t, 0.05);
-  AU.sG.gain.setTargetAtTime(game.state === 'play' && game.scrape > 0 ? 0.12 : 0, t, 0.03);
+  if (!AU.ctx) return;
+  const t = AU.ctx.currentTime, st = game.state;
+  const active = st === 'play' || st === 'menu' || st === 'won';
+  const f = clamp(game.speed / 300, 0, 1.5);
+  const b = clamp(game.boostMul - 1, 0, 0.6);
+  const bank = clamp(Math.hypot(game.vx, game.vy) / 32, 0, 1);
+  const modeScale = st === 'play' ? 1 : st === 'won' ? 0.45 : st === 'menu' ? 0.24 : 0;
+
+  // Dynamic canyon/cave reverb depth
+  const cav = closureAt(game.s);
+  AU.rev.gain.setTargetAtTime(0.20 + 0.24 * cav, t, 0.25);
+
+  // 1) Deep exhaust thrust (warm sub-rumble, opens smoothly with speed & afterburner)
+  AU.eSubF.frequency.setTargetAtTime(95 + 125 * f + 240 * b, t, 0.12);
+  AU.eSubG.gain.setTargetAtTime(active ? (0.045 + 0.035 * f + 0.11 * b) * modeScale : 0, t, 0.14);
+
+  // 2) Smooth turbofan spool (reacts to speed, banking load, and boost)
+  const baseHz = 66 + 48 * f + 34 * b + 7 * bank;
+  AU.t1.frequency.setTargetAtTime(baseHz, t, 0.1);
+  AU.t2.frequency.setTargetAtTime(baseHz * 2.0, t, 0.1);
+  AU.t3.frequency.setTargetAtTime(baseHz * 5.02, t, 0.12);
+  AU.tF.frequency.setTargetAtTime(st === 'menu' ? 200 : 220 + 420 * f + 560 * b, t, 0.12);
+  AU.tG.gain.setTargetAtTime(active ? (0.016 + 0.012 * f + 0.018 * b) * modeScale : 0, t, 0.14);
+
+  // 3) Jet exhaust airflow & afterburner flutter
+  AU.jF.frequency.setTargetAtTime(320 + 620 * f + 720 * b, t, 0.12);
+  AU.jG.gain.setTargetAtTime(active ? (0.014 + 0.02 * f + 0.14 * b) * modeScale : 0, t, 0.12);
+  AU.abD.gain.setTargetAtTime(st === 'play' ? clamp(b * 0.45, 0, 0.26) : 0, t, 0.12);
+
+  // 4) Wall-skim & banking air-whoosh
+  AU.wF.frequency.setTargetAtTime(620 + 920 * game.skimK + 360 * f, t, 0.08);
+  AU.wG.gain.setTargetAtTime(st === 'play' ? game.skimK * 0.095 + bank * 0.02 * f : 0, t, 0.06);
+
+  // 5) Wall scrape friction
+  AU.sF.frequency.setTargetAtTime(1350 + 550 * f, t, 0.05);
+  AU.sG.gain.setTargetAtTime(st === 'play' && game.scrape > 0 ? 0.055 : 0, t, 0.04);
   void dt;
 }
 // Music: a small synth loop (kick, snare, hats, bass, arpeggio) in C minor.
@@ -988,7 +1159,7 @@ function fire() {
   b.s0 = s0; b.wx = PX(s0) + x0; b.wy = PY(s0) + y0; b.kx = dPX(s0); b.ky = dPY(s0); b.vx = 0; b.vy = 0;
   b.g.visible = false;
   emit(FX, s0 + 0.8, x0, y0, game.speed + 30, 0, 0, 0.06, 0.55, 0.2, 0, COL.laser0, COL.laser1, 0.55, 0);   // small muzzle flash
-  SFX.laser(sd * 0.5);
+  SFX.laser(sd * 0.5, game.freeShots > 0);
   return true;
 }
 function updateEnergy(dt) {
@@ -1605,13 +1776,13 @@ function toMenu() {
   removeFinishGate(); resetWorld(); clearChunks(); game.state = 'menu'; game.s = 0; game.x = game.y = game.vx = game.vy = 0; game.speed = 110; game.boostMul = 1;
   ship.root.visible = true; show('menu'); hudVisible(false); refreshToggles(); menuText(); releaseWake();
 }
-document.querySelectorAll('.trk[data-mode]').forEach(b => b.addEventListener('click', () => { settings.mode = b.dataset.mode; saveSettings(); menuText(); audioInit(); SFX.ready(); }));
+document.querySelectorAll('.trk[data-mode]').forEach(b => b.addEventListener('click', () => { settings.mode = b.dataset.mode; saveSettings(); menuText(); audioInit(); SFX.ui(); }));
 document.querySelectorAll('.trk[data-diff]').forEach(b => b.addEventListener('click', () => {
-  settings.diff = b.dataset.diff; DIFF = DIFFS[settings.diff]; saveSettings(); resetWorld(); clearChunks(); game.s = 0; updateChunks(0); menuText(); audioInit(); SFX.ready();
+  settings.diff = b.dataset.diff; DIFF = DIFFS[settings.diff]; saveSettings(); resetWorld(); clearChunks(); game.s = 0; updateChunks(0); menuText(); audioInit(); SFX.ui();
 }));
 document.querySelectorAll('.trk[data-t]').forEach(b => b.addEventListener('click', () => {
   if (b.dataset.t === TRACK.id) return;
-  setTrack(b.dataset.t); resetWorld(); clearChunks(); game.s = 0; updateChunks(0); menuText(); audioInit(); SFX.ready();
+  setTrack(b.dataset.t); resetWorld(); clearChunks(); game.s = 0; updateChunks(0); menuText(); audioInit(); SFX.ui();
 }));
 $('playBtn').onclick = startRun; $('againBtn').onclick = startRun; $('restartBtn').onclick = startRun;
 $('resumeBtn').onclick = resumeGame; $('pauseBtn').onclick = pauseGame; $('quitBtn').onclick = toMenu; $('menuBtn').onclick = toMenu;
@@ -1639,7 +1810,7 @@ function finishRun() {
   game.state = 'won'; game.wonT = 0; game.deathS = game.startS + FINISH; game.boosting = false; game.fireHeld = false; game.snapAt = 0.7;
   const t = game.runT; game.finishBonus = Math.round(5000 + clamp(game.hull, 0, 100) * 30 + Math.max(0, 240 - t) * 40);
   game.pts += game.finishBonus;
-  banner('FINISH!', TRACK.label.toUpperCase() + ' · ' + DIFF.label.toUpperCase(), false, 2.6); SFX.ready(); vibrate([40, 30, 40, 30, 80]);
+  banner('FINISH!', TRACK.label.toUpperCase() + ' · ' + DIFF.label.toUpperCase(), false, 2.6); SFX.finish(); vibrate([40, 30, 40, 30, 80]);
   const cols = [[1, 0.3, 0.2], [0.3, 0.8, 1], [1, 0.85, 0.3], [0.6, 1, 0.4]];
   for (let i = 0; i < 9; i++) game.timers.push({ t: game.t + 0.15 + i * 0.22, fn: () => {
     const s = game.s + R(30, 70), x = R(-10, 10), y = R(4, 12), cc = cols[i % 4];
@@ -1799,7 +1970,7 @@ function step(dt, rdt) {
       shipCollisions();
       // zone changes + warnings
       const zi = zoneInfo(game.s), bi = zi.t > 0.5 ? zi.b : zi.a, zn = zi.t > 0.5 ? zi.zone + 1 : zi.zone;
-      if (zn !== game.maxZone) { game.maxZone = zn; game.biome = bi; banner(BIOMES[bi].name, 'ZONE ' + (zn + 1)); SFX.ready(); }
+      if (zn !== game.maxZone) { game.maxZone = zn; game.biome = bi; banner(BIOMES[bi].name, 'ZONE ' + (zn + 1)); SFX.zone(); }
       for (let i = game.warn.length - 1; i >= 0; i--) { const w = game.warn[i]; if (w.s - game.s < 560) { if (w.s > game.s) banner(w.text, '', true, 1.8); game.warn.splice(i, 1); } }
       if (game.hull < 30 && game.state === 'play') { game.lowAlarm -= dt; if (game.lowAlarm <= 0) { SFX.alarm(); game.lowAlarm = 1.1; } }
       if (game.t - game.lastKill > 2.6) game.mult = 1;
@@ -1856,4 +2027,4 @@ applyQuality(2);
 refreshToggles(); menuText(); updateChunks(0);
 requestAnimationFrame(frame);
 // for automated checks
-window.__ff = { game, obs, fallingRock, setTrack, TRACKS, startRun, destroy, fire, BIOMES, toMenu, damage, die, applyQuality };
+window.__ff = { game, obs, fallingRock, setTrack, TRACKS, startRun, destroy, fire, BIOMES, toMenu, damage, die, applyQuality, SFX, AU, audioInit };
