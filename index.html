@@ -236,6 +236,11 @@
   .bar .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   .bar .seg::-webkit-scrollbar { display: none; }
   @media (max-width: 380px) { .seg button { padding: 6px 8px; font-size: 12px; } }
+  /* Category switch: its own row above search and sort */
+  .bar .seg.cats { flex: 1 0 100%; max-width: 520px; justify-content: space-between; }
+  .seg.cats button { flex: 1 1 0; font-size: 14px; }
+  .seg.cats small { margin-left: 5px; font-size: 11px; font-weight: 700; opacity: .6; font-variant-numeric: tabular-nums; }
+  .bar { row-gap: 8px; }
 
   /* Search box */
   .search {
@@ -285,6 +290,12 @@
   </header>
 
   <div class="bar">
+    <div class="seg cats" id="cats" role="group" aria-label="Category">
+      <button type="button" data-cat="all" aria-pressed="true"><span data-i18n="catAll">All</span><small></small></button>
+      <button type="button" data-cat="game" aria-pressed="false"><span data-i18n="catGame">Games</span><small></small></button>
+      <button type="button" data-cat="tool" aria-pressed="false"><span data-i18n="catTool">Tools</span><small></small></button>
+      <button type="button" data-cat="misc" aria-pressed="false"><span data-i18n="catMisc">Misc</span><small></small></button>
+    </div>
     <label class="search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
       <input type="search" id="q" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Search games and apps" aria-label="Search games and apps">
@@ -318,6 +329,8 @@
    of the list, change the details, and commit. That's it.
    - url:   the game folder, e.g. "./my-new-game/"
    - added: date it joined the arcade (YYYY-MM-DD)
+   - cat:   "game", "tool" or "misc" = which homepage tab it shows
+            under (misc = toys, experiments, pranks, retro)
    - color: card glow colour (any CSS colour); also the icon's tile colour
    - icon:  shown automatically from icons/<folder>.svg, made with
             icons/make_icons.py (see icons/STYLE-GUIDE.md). The emoji
@@ -343,6 +356,7 @@ const GAMES = [
     desc_it: "Un televideo anni '80 con telecomando: meteo, cambi, terremoti, accadde oggi, orologio e quiz dal vivo. Solo in italiano. Serve internet.",
     url: "./teleretro/",
     added: "2026-12-18",
+    cat: "misc",
     tags: ["1 player", "live data", "Italian"],
     color: "#2b4fd6"
   },
@@ -353,6 +367,7 @@ const GAMES = [
     desc_it: "Pilota un'astronave rosso fuoco a 1000 km/h in canyon infiniti: ghiaccio, fiume, deserto o giungla. I laser distruggono tutto ciò che brilla e 6 missili a ricerca sotto le ali spazzano via mine, rocce e muri di ghiaccio. Raccogli i bonus per energia, missili e scafo, schiva la roccia scura, sfiora le pareti per caricare il boost. Funziona offline.",
     url: "./frostfire/",
     added: "2026-12-18",
+    cat: "game",
     tags: ["1 player", "3D racing", "offline"],
     color: "#e5302c"
   },
@@ -364,6 +379,7 @@ const GAMES = [
     desc_it: "Il classico Tris 3×3 più la modalità Infinito (solo 3 segni a testa, niente pareggi). Contro un amico sullo stesso telefono o un bot a 3 livelli. Funziona offline.",
     url: "./tic-tac-toe/",
     added: "2026-12-17",
+    cat: "game",
     tags: ["1-2 players", "classic", "offline"],
     color: "#20a496"
   },
@@ -375,6 +391,7 @@ const GAMES = [
     url: "./golden-shinkansen/",
     credit: { name: "The Golden Line", by: "StarKnightt", url: "https://github.com/StarKnightt/golden-line" },
     added: "2026-12-16",
+    cat: "misc",
     tags: ["3D", "relax", "offline"],
     color: "#e8912a"
   },
@@ -386,6 +403,7 @@ const GAMES = [
     desc_it: "Il dizionario AI della lingua italiana.",
     url: "./dizionario-ai/",
     added: "2026-12-16",
+    cat: "tool",
     tags: ["tool", "learn", "offline"],
     color: "#3f82b3"
   },
@@ -397,6 +415,7 @@ const GAMES = [
     desc_it: "Una macchina per prove di trazione in tasca. Tira un provino a osso di cane di 72 materiali, dal polistirolo e l'oro agli acciai inox, alle superleghe Nimonic, al Kevlar, al diamante e al grafene, e guardalo snervarsi, strizionarsi e rompersi mentre si disegna la curva sforzo–deformazione. Classifiche dei più resistenti, dei più tenaci e dei più resistenti per peso. Tema chiaro e scuro.",
     url: "./dog-bone-lab/",
     added: "2026-12-14",
+    cat: "tool",
     tags: ["tool", "learn", "offline"],
     color: "#f2b705"
   },
@@ -408,6 +427,7 @@ const GAMES = [
     desc_it: "Una calcolatrice grafica che funziona come una TI-89: stessi tasti e menu, algebra esatta (solve, factor, derivate, integrali, limiti, sommatorie), grafici Y= con trace, zeri e minimi, tabelle, MODE e CATALOG. Funziona offline.",
     url: "./cas-89/",
     added: "2026-12-14",
+    cat: "tool",
     tags: ["tool", "learn", "offline"],
     color: "#64748b"
   },
@@ -419,6 +439,7 @@ const GAMES = [
     desc_it: "Il diagramma ferro-carbonio da toccare e zoomare. Tocca un punto per fasi, regola della leva e micrografia, raffredda una lega dal fuso, esplora acciai, ghise, curve TTT e trattamenti termici. Con quiz.",
     url: "./iron-carbon/",
     added: "2026-12-13",
+    cat: "tool",
     tags: ["tool", "learn", "quiz"],
     color: "#e0582c"
   },
@@ -430,6 +451,7 @@ const GAMES = [
     desc_it: "50 plastiche con foto, storia, nomi commerciali, dati tecnici e come riciclarle. Più un quiz su tre livelli.",
     url: "./atlas-of-plastic/",
     added: "2026-12-12",
+    cat: "tool",
     tags: ["tool", "learn", "quiz"],
     color: "#14b8a6"
   },
@@ -441,6 +463,7 @@ const GAMES = [
     desc_it: "Forza 4 che non finisce mai. Appena la fila in basso è piena sparisce, tutto scende di una riga e in alto si apre una fila nuova, quindi niente pareggi. Svuota il fondo per cancellare le minacce dell'avversario. Gioca contro un amico sullo stesso telefono o contro il bot (Facile, Medio, Difficile), in modalità Classica (vince il primo quattro) o Maratona (i quattro esplodono e fanno punti, anche a catena). Funziona offline.",
     url: "./infinite-4-in-a-row/",
     added: "2026-12-11",
+    cat: "game",
     tags: ["1-2 players", "strategy", "offline"],
     color: "#f2385a"
   },
@@ -452,6 +475,7 @@ const GAMES = [
     desc_it: "Il celebre automa cellulare di Conway. Trascina sul tabellone 30 forme classiche, dagli alianti alle astronavi fino ai cannoni di alianti, combinale, premi play e guardale vivere fino a 240 generazioni al secondo. Regole illustrate, un lessico animato e link da condividere che aprono esattamente il tuo tabellone. Funziona offline.",
     url: "./game-of-life/",
     added: "2026-12-11",
+    cat: "misc",
     tags: ["1 player", "learn", "offline"],
     color: "#ff7a59"
   },
@@ -462,6 +486,7 @@ const GAMES = [
     desc_it: "Riesci a spegnere le luci?",
     url: "./glowbox/",
     added: "2026-12-10",
+    cat: "game",
     tags: ["1 player", "puzzle", "offline"],
     color: "#f07a1a"
   },
@@ -472,6 +497,7 @@ const GAMES = [
     desc_it: "Rompicapi logici a immagini (Picross, Griddlers) di qualsiasi dimensione, fino a 200×200. Gioca puzzle casuali sempre nuovi con un'unica soluzione su tre livelli, disegnane uno tuo o trasforma una foto in un puzzle, oppure inserisci gli indizi di un puzzle preso da una rivista e lascia che trovi l'immagine. Stampa qualsiasi puzzle, o un intero libro fino a 30 con le soluzioni, in PDF. Suggerimenti, annulla, zoom e link sfida per gli amici. Funziona offline.",
     url: "./nonogram-studio/",
     added: "2026-12-09",
+    cat: "game",
     tags: ["1 player", "puzzle", "offline"],
     color: "#6a4cff"
   },
@@ -482,6 +508,7 @@ const GAMES = [
     desc_it: "Un diario della palestra tranquillo, senza timer e senza conta-ripetizioni. Tocca la tua solita routine e ti ripropone i pesi dell'ultima volta; tieni premuto su un esercizio per spuntarlo. Oltre 870 esercizi con foto dall'inizio alla fine e brevi istruzioni, duplica gli allenamenti su altri giorni, guarda come è salito ogni peso negli anni e tieni il tuo BMI nel profilo. Esporta e importa il diario. Funziona offline.",
     url: "./iron-log/",
     added: "2026-12-06",
+    cat: "tool",
     tags: ["tool", "fitness", "offline"],
     color: "#4c7dd8"
   },
@@ -492,6 +519,7 @@ const GAMES = [
     desc_it: "In viaggio su un treno affollato, con la gente che sbircia il tuo schermo? Lascialo acceso e fagli credere che stai battendo il mercato mentre loro restano fermi ai loro fondi indicizzati. Un terminale di trading completo con prezzi reali in diretta di azioni USA, oro, petrolio e cripto, un conto finto da 50 milioni di dollari che ogni giorno parte in verde e un pilota automatico che continua a fare trading per te. Meglio su un portatile a schermo intero. Serve internet per i prezzi in diretta.",
     url: "./stock-trader-screensaver/",
     added: "2026-12-03",
+    cat: "misc",
     tags: ["tool", "prank", "online"],
     color: "#13a86a"
   },
@@ -503,6 +531,7 @@ const GAMES = [
     desc_it: "Tutti i miei giochi indovina-la-canzone in un unico jukebox. Scegli un disco, ascolta un estratto di 15 secondi e indovina il titolo prima che scada il tempo: Queen, Backstreet Boys, Aerosmith e Lucio Battisti, ognuno con tre livelli. 10 round, più rispondi in fretta più punti fai. Anteprime dei brani per gentile concessione di Apple Music, quindi serve internet per giocare.",
     url: "./jukebox/",
     added: "2026-12-01",
+    cat: "game",
     tags: ["1 player", "music quiz", "online"],
     color: "#d7263d",
     // The records inside (they moved here from the root on 1 Dec 2026). "was" = old folder:
@@ -522,6 +551,7 @@ const GAMES = [
     desc_it: "Tutto il denaro della Terra in un solo numero, e dove si trova: chi lo possiede, le persone più ricche, le aziende di maggior valore, il PIL e il debito di ogni paese su una mappa del mondo e i 365 mila miliardi di dollari che il mondo deve. Confronta qualsiasi cosa con qualsiasi altra (Elon Musk contro la Svizzera?) e guardala in mazzette da 100 dollari. Oro, cripto e tassi di cambio si aggiornano in diretta, quindi per quelli serve internet.",
     url: "./where-is-all-the-money/",
     added: "2026-12-01",
+    cat: "tool",
     tags: ["tool", "learn", "online"],
     color: "#1f9d5c"
   },
@@ -533,6 +563,7 @@ const GAMES = [
     desc_it: "Non hai niente da dire, ma vuoi dire qualcosa lo stesso? Tocca il pulsante e scegli tra 10 milioni di frasi che non significano assolutamente nulla, ma riempiono l'aria di vibrazioni interessanti e tengono occupati te e chi ti ascolta. In italiano e in inglese, dalla tabella di Impariamo l'italiano di Cesare Marchi. Funziona offline e non consuma nemmeno un token di IA.",
     url: "./say-nothing-generator/",
     added: "2026-11-30",
+    cat: "misc",
     tags: ["tool", "languages", "offline"],
     color: "#3b4cca"
   },
@@ -544,6 +575,7 @@ const GAMES = [
     desc_it: "Le 1000 parole più comuni in inglese, tedesco, italiano, lituano e turco, raggruppate in 16 argomenti. Scegli cosa ti viene mostrato e cosa ti viene chiesto, poi scegli o scrivi la risposta. Ogni parola ha articolo, plurale, una frase d'esempio in ogni lingua e la voce del tuo telefono. Funziona offline.",
     url: "./polyglot-dictionary/",
     added: "2026-11-29",
+    cat: "tool",
     tags: ["1 player", "learn", "offline"],
     color: "#ff6b4a"
   },
@@ -554,6 +586,7 @@ const GAMES = [
     desc_it: "Snake, ma ogni hamburger lo fa diventare molto più grasso e un po' più lungo. Guidalo con uno swipe o con le frecce sullo schermo, prendi un'insalata o vai in palestra per dimagrire, e non sbattere contro i muri o vomita. Funziona offline.",
     url: "./chonky-snake/",
     added: "2026-11-26",
+    cat: "game",
     tags: ["1 player", "classic", "offline"],
     color: "#5cc93a"
   },
@@ -564,6 +597,7 @@ const GAMES = [
     desc_it: "Entra con le dita nell'insieme di Mandelbrot, fino a uno zoom di 10²⁵⁰. Luoghi famosi, 8 palette, insiemi di Julia, i cugini Multibrot (z³, z⁴ …), un pulsante sorpresa, e condividi qualsiasi punto come immagine con un link che porta i tuoi amici proprio lì. In più una pagina di matematica con lo strumento delle orbite: trascina c e guarda z² + c rimbalzare, girare in un ciclo o scappare. Funziona offline.",
     url: "./mandelbrot-explorer/",
     added: "2026-11-26",
+    cat: "misc",
     tags: ["tool", "learn", "offline"],
     color: "#1fd1b9"
   },
@@ -574,6 +608,7 @@ const GAMES = [
     desc_it: "Scrivi un messaggio e guardalo emergere dalla pioggia di Matrix. Invialo come link segreto, immagine o video. Scegli i caratteri della pioggia, i colori, la velocità e la durata. Funziona offline.",
     url: "./matrix-message/",
     added: "2026-11-25",
+    cat: "misc",
     tags: ["tool", "messages", "offline"],
     color: "#00ff41"
   },
@@ -584,6 +619,7 @@ const GAMES = [
     desc_it: "Un gioco per scegliere i colori. Per lei e per lui",
     url: "./swatch/",
     added: "2026-11-24",
+    cat: "game",
     tags: ["1 player", "quiz", "offline"],
     color: "#ff7a9c"
   },
@@ -594,6 +630,7 @@ const GAMES = [
     desc_it: "Cantoni svizzeri, regioni italiane, province olandesi, contee lituane, stati USA, province argentine, comunità autonome spagnole, regioni cilene o distretti portoghesi su una mappa piatta a linee grigie. Tocca per scoprire nome, capoluogo, bandiera e forma di ognuno, poi mettiti alla prova nella lingua del paese. Funziona offline.",
     url: "./wire-regions/",
     added: "2026-11-24",
+    cat: "game",
     tags: ["1 player", "learn", "offline"],
     color: "#ffd400"
   },
@@ -604,6 +641,7 @@ const GAMES = [
     desc_it: "Un globo del mondo intero a fil di ferro grigio. Fallo girare, zooma e tocca qualsiasi paese per vederne nome, capitale, bandiera e forma. Poi mettiti alla prova: scegli cosa ti viene mostrato e cosa ti viene chiesto tra bandiera, nome, forma, posizione e capitale. Funziona offline.",
     url: "./wire-atlas/",
     added: "2026-11-23",
+    cat: "game",
     tags: ["1 player", "learn", "offline"],
     color: "#ffd400"
   },
@@ -613,6 +651,7 @@ const GAMES = [
     desc: "Two classics trade places: Suika with numbers, 2048 with fruits.",
     desc_it: "Due classici si scambiano i ruoli: Suika con i numeri, 2048 con la frutta.",
     added: "2026-11-23",
+    cat: "game",
     tags: ["1 player", "puzzle", "offline"],
     color: "#ffb74d",
     split: [
@@ -641,6 +680,7 @@ const GAMES = [
     desc_it: "Due giocatori. Un telefono. Rispondi con sincerità. Verrà usato contro di te.",
     url: "./personality-monsters/",
     added: "2026-11-22",
+    cat: "game",
     tags: ["2 players", "party", "offline"],
     color: "#b06bff"
   },
@@ -651,6 +691,7 @@ const GAMES = [
     desc_it: "Blocchi che cadono, fatti di gelatina: i pezzi tremolano, si schiacciano e scivolano negli spazi, e una riga si libera quando è piena al 90%. Afferra con il dito i pezzi già atterrati per schiacciarli al loro posto, o chiama la pressa idraulica per stritolare tutta la pila. Funziona offline.",
     url: "./squishtris/",
     added: "2026-11-21",
+    cat: "game",
     tags: ["1 player", "puzzle", "offline"],
     color: "#ff5aa5"
   },
@@ -662,6 +703,7 @@ const GAMES = [
     desc_it: "Il tuo oroscopo personale per ieri, oggi e domani.",
     url: "./accurate-horoscope/",
     added: "2026-11-20",
+    cat: "misc",
     tags: ["1 player", "space", "learn"],
     color: "#e2b866"
   },
@@ -672,6 +714,7 @@ const GAMES = [
     desc_it: "Rally arcade anni '90 nel traffico: schiva autobus, pedoni e semafori rossi, distruggi gli avversari, vola dalle rampe e accendi il NOS. Infrangi le regole e la polizia ti insegue. Danni veri, finché non esplodi. 5 tappe e record con le tue iniziali. Funziona offline.",
     url: "./rally-havoc/",
     added: "2026-11-18",
+    cat: "game",
     tags: ["1 player", "3D racing", "offline"],
     color: "#ff7a00"
   },
@@ -682,6 +725,7 @@ const GAMES = [
     desc_it: "Pilota il vero computer di guida dell'Apollo 11: un emulatore che esegue il codice originale di Eagle e Columbia, con un DSKY funzionante, lezioni da astronauta (ricrea l'allarme 1202!), una vista dal vivo di cosa sta facendo il software, il codice sorgente completo e una visita guidata. Funziona offline.",
     url: "./apollo-agc/",
     added: "2026-11-16",
+    cat: "misc",
     tags: ["tool", "space", "learn", "offline"],
     color: "#6dff8e"
   },
@@ -692,6 +736,7 @@ const GAMES = [
     desc_it: "BESS sta per Battery Energy Storage System, un impianto di accumulo a batterie. Infrastruttura critica della rete. Ma stavolta arrivano sciami di droni e i cani robot della sicurezza sono impazziti. Peccato che tu sia di turno. Fatto con Fable 5.2, fork di Saltline. Meglio su un computer con mouse e tastiera.",
     url: "./call-of-bess/",
     added: "2026-11-11",
+    cat: "game",
     tags: ["1 player", "3D shooter", "desktop"],
     color: "#7bd88f"
   },
@@ -702,6 +747,7 @@ const GAMES = [
     desc_it: "Impara qualsiasi accordo al pianoforte: scegli una fondamentale e aggiungi modificatori, dal minore e le settime fino a 13♯11, poi vedilo in posizione fondamentale e in entrambi i rivolti, sulla tastiera e sul pentagramma. Toccalo per ascoltarlo; tieni premuto un modificatore per la scorciatoia che lo trova sui tasti. Funziona offline.",
     url: "./piano-chords/",
     added: "2026-11-08",
+    cat: "tool",
     tags: ["tool", "music", "learn", "offline"],
     color: "#a8322d"
   },
@@ -712,6 +758,7 @@ const GAMES = [
     desc_it: "Corse di gatti in 3D in prima persona: crea il tuo gatto e insegui il puntino laser contro 5 gatti rivali su 8 piste, dal deserto a una stazione spaziale, fino a correre di stanza in stanza in una casa. Salta, scatta, prendi i pesci per fare punti e scala la classifica. Funziona offline.",
     url: "./whisker-rush/",
     added: "2026-11-08",
+    cat: "game",
     tags: ["1 player", "3D racing", "offline"],
     color: "#ff8a3d"
   },
@@ -722,6 +769,7 @@ const GAMES = [
     desc_it: "Pianificatore per Diablo II: Resurrected: scegli classe e build, inserisci il tuo livello e scopri dove va ogni punto abilità e statistica e quando fare il respec da Akara. Tutte le 8 classi, da Normale a Inferno. Funziona offline.",
     url: "./d2r-leveling-guide/",
     added: "2026-11-07",
+    cat: "tool",
     tags: ["tool", "Diablo II", "offline"],
     color: "#c8a85a"
   },
@@ -732,6 +780,7 @@ const GAMES = [
     desc_it: "Impara il bridge: 10 brevi lezioni, esercizi per contare i punti e per le aperture, poi gioca mani complete come dichiarante, con i suggerimenti. Funziona offline.",
     url: "./bridge-school/",
     added: "2026-11-07",
+    cat: "tool",
     tags: ["1 player", "cards", "learn"],
     color: "#d6ae58"
   },
@@ -742,6 +791,7 @@ const GAMES = [
     desc_it: "Scacchi col botto: ogni cattura esplode e spazza via i pezzi vicini. Fai saltare in aria il re nemico per vincere. Funziona offline.",
     url: "./atomic-chess/",
     added: "2026-11-06",
+    cat: "game",
     tags: ["1-2 players", "strategy"],
     color: "#ffb347"
   },
@@ -752,6 +802,7 @@ const GAMES = [
     desc_it: "Tocca i colori quando si accendono. Da 1 a 4 giocatori sullo stesso schermo, con opzioni per velocità, suoni e vibrazione.",
     url: "./finger-twist/",
     added: "2026-11-06",
+    cat: "game",
     tags: ["1–4 players", "party"],
     color: "#ffe14a"
   },
@@ -762,6 +813,7 @@ const GAMES = [
     desc_it: "Sfida di air hockey per due sullo stesso telefono. Muovi liberamente il tuo spingidisco nella tua metà campo, con effetti sonori.",
     url: "./neon-ice-hockey/",
     added: "2026-11-05",
+    cat: "game",
     tags: ["2 players", "action"],
     color: "#3ef2ff"
   },
@@ -772,6 +824,7 @@ const GAMES = [
     desc_it: "Il classico pong, in stile neon. Due giocatori, uno schermo: vince chi arriva prima al punteggio.",
     url: "./neon-pong-duo/",
     added: "2026-11-05",
+    cat: "game",
     tags: ["2 players", "classic"],
     color: "#ff4fd8"
   },
@@ -783,6 +836,7 @@ const GAMES = [
     desc_it: "Il classico carta e penna: a turno si tracciano linee e chi chiude un quadratino fa punto. In due sullo stesso telefono o contro un bot con 4 livelli, da Facile a Esperto. Funziona offline.",
     url: "./dots-and-lines/",
     added: "2026-11-04",
+    cat: "game",
     tags: ["1-2 players", "strategy", "offline"],
     color: "#b6ff4a"
   },
@@ -793,10 +847,11 @@ const GAMES = [
     desc_it: "Un indizio emoji e la sua parola rimescolata, in sei lingue: inglese, italiano, tedesco, francese, lituano e olandese. Tocca le lettere per rimetterle in ordine: 10, 20 o tutte e 31 le parole, contro il tempo. Funziona offline.",
     url: "./word-scramble-fun/",
     added: "2026-11-03",
+    cat: "game",
     tags: ["1 player", "languages", "offline"],
     color: "#03a9f4"
   },
-  // { title: "Next game", emoji: "❓", desc: "Something new is on the way…", url: "#", added: "2026-12-01", tags: [], color: "#9a92c4", soon: true },
+  // { title: "Next game", emoji: "❓", desc: "Something new is on the way…", url: "#", added: "2026-12-01", cat: "game", tags: [], color: "#9a92c4", soon: true },
 ];
 
 /* Italian names for the tags (a tag not listed here stays as it is) */
@@ -815,13 +870,15 @@ const UI = {
     tagline: "Little games and tools I build for fun.",
     search: "Search games and apps", sortLabel: "Sort apps",
     latest: "Latest", liked: "Most liked", clicked: "Most clicked", az: "A–Z",
+    catLabel: "Category", catAll: "All", catGame: "Games", catTool: "Tools", catMisc: "Misc",
+    inCat: c => ` in ${c}`, searchAll: "Search everything",
     log: "Growth log", footer: "Built by Paolo · hosted on GitHub Pages",
     play: "Play ▶", soon: "Coming soon", badgeNew: "NEW", badgeSoon: "SOON",
     views: "views", share: "Share", like: "Like", shareTip: "Share with a friend", basedOn: "Based on", by: "by",
     shareText: t => `Try ${t} on Paolo's Arcade 🕹️`, shareSplit: t => `${t} on Paolo's Arcade 🕹️`,
     copied: "Link copied, paste it to a friend",
     noCounts: "Counts aren't available right now, so this is still the latest first.",
-    empty: q => `Nothing matches “${q}”.`, clear: "Clear search",
+    empty: (q, w = "") => `Nothing matches “${q}”${w}.`, clear: "Clear search",
     joined: (icon, name) => `${icon} <b>${name}</b> joined the arcade`,
     joinedTwo: list => `${list.join(" and ")} joined the arcade`,
     opened: (icon, name) => `${icon} <b>${name}</b> opened`,
@@ -834,13 +891,15 @@ const UI = {
     tagline: "Piccoli giochi e strumenti che creo per divertimento.",
     search: "Cerca giochi e app", sortLabel: "Ordina le app",
     latest: "Recenti", liked: "Più amati", clicked: "Più cliccati", az: "A–Z",
+    catLabel: "Categoria", catAll: "Tutto", catGame: "Giochi", catTool: "Strumenti", catMisc: "Varie",
+    inCat: c => ` in ${c}`, searchAll: "Cerca ovunque",
     log: "Diario di bordo", footer: "Fatto da Paolo · ospitato su GitHub Pages",
     play: "Gioca ▶", soon: "In arrivo", badgeNew: "NUOVO", badgeSoon: "PRESTO",
     views: "visualizzazioni", share: "Condividi", like: "Mi piace:", shareTip: "Condividi con un amico", basedOn: "Basato su", by: "di",
     shareText: t => `Prova ${t} su Paolo's Arcade 🕹️`, shareSplit: t => `${t} su Paolo's Arcade 🕹️`,
     copied: "Link copiato, incollalo a un amico",
     noCounts: "I conteggi non sono disponibili al momento, quindi restano prima i più recenti.",
-    empty: q => `Nessun risultato per “${q}”.`, clear: "Cancella la ricerca",
+    empty: (q, w = "") => `Nessun risultato per “${q}”${w}.`, clear: "Cancella la ricerca",
     joined: (icon, name) => `Nuovo arrivo: ${icon} <b>${name}</b>`,
     joinedTwo: list => `Nuovi arrivi: ${list.join(" e ")}`,
     opened: (icon, name) => `Inaugurazione: ${icon} <b>${name}</b>`,
@@ -1092,10 +1151,32 @@ const matches = g => {
   const hay = g._s || (g._s = searchText(g));
   return words.every(w => hay.includes(w));
 };
+/* Category tabs: All / Games / Tools / Misc, from each card's "cat"; ?cat=tool in a link opens that tab */
+const CATS = ["all", "game", "tool", "misc"];
+const catKey = c => "cat" + c[0].toUpperCase() + c.slice(1);
+const catBox = document.getElementById("cats");
+let cat = "all";
+try { const c = new URLSearchParams(location.search).get("cat"); if (CATS.includes(c)) cat = c; } catch (e) {}
+const inCat = g => cat === "all" || g.cat === cat;
+const paintCats = () => catBox.querySelectorAll("button").forEach(b => {
+  const c = b.dataset.cat;
+  b.setAttribute("aria-pressed", String(c === cat));
+  b.querySelector("small").textContent = live.filter(g => c === "all" || g.cat === c).length;
+});
+catBox.addEventListener("click", e => {
+  const btn = e.target.closest("button[data-cat]"); if (!btn || btn.dataset.cat === cat) return;
+  cat = btn.dataset.cat; paintCats();
+  try { const u = new URL(location.href); cat === "all" ? u.searchParams.delete("cat") : u.searchParams.set("cat", cat); history.replaceState(null, "", u); } catch (e) {}
+  gcEvent(`cat-${cat}`, `🗂️ Tab: ${UI.en[catKey(cat)]}`);
+  render(sortKind);
+});
+
 const render = kind => {
-  const list = ordered(kind).filter(matches);
+  const list = ordered(kind).filter(inCat).filter(matches);
+  const where = cat === "all" ? "" : L().inCat(L()[catKey(cat)]);
   grid.innerHTML = list.length ? list.map(card).join("")
-    : `<p class="empty">${esc(L().empty(qBox.value.trim()))} <button type="button" id="clearQ">${L().clear}</button></p>`;
+    : `<p class="empty">${esc(L().empty(qBox.value.trim(), where))} ${cat !== "all" && ordered(kind).some(matches)
+        ? `<button type="button" id="allQ">${L().searchAll}</button>` : `<button type="button" id="clearQ">${L().clear}</button>`}</p>`;
 };
 let qT;
 qBox.addEventListener("input", () => { clearTimeout(qT); qT = setTimeout(() => render(sortKind), 80); });
@@ -1103,7 +1184,10 @@ qBox.addEventListener("keydown", e => {
   if (e.key === "Escape") { qBox.value = ""; render(sortKind); }
   if (e.key === "Enter") qBox.blur();             // closes the phone keyboard so the results show
 });
-grid.addEventListener("click", e => { if (e.target.id === "clearQ") { qBox.value = ""; render(sortKind); qBox.focus(); } });
+grid.addEventListener("click", e => {
+  if (e.target.id === "clearQ") { qBox.value = ""; render(sortKind); qBox.focus(); }
+  if (e.target.id === "allQ") catBox.querySelector('[data-cat="all"]').click();
+});
 document.addEventListener("keydown", e => {        // "/" jumps to the search box on a computer
   if (e.key === "/" && !e.ctrlKey && !e.metaKey && !/^(input|textarea|select)$/i.test(document.activeElement.tagName)) {
     e.preventDefault(); qBox.focus();
@@ -1150,6 +1234,7 @@ function applyLang(l) {
   document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = L()[el.dataset.i18n]);
   qBox.placeholder = L().search; qBox.setAttribute("aria-label", L().search);
   sortBox.setAttribute("aria-label", L().sortLabel);
+  catBox.setAttribute("aria-label", L().catLabel); paintCats();
   if (!note.hidden) note.textContent = L().noCounts;
   applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
   applyShape(document.documentElement.dataset.shape === "sharp" ? "sharp" : "round");
