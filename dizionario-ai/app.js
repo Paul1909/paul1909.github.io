@@ -86,7 +86,7 @@ function paginaCasa() {
   vista.innerHTML = `
     <a class="foglio giorno" href="${link(w)}"><h2 class="tenue">Parola del giorno</h2><p class="parola">${esc(w)}</p><p class="def">${tip(v[3][0][1][0][1])}</p></a>
     <div class="lancio mt"><button class="btn" id="lancia">Scuoti la parola</button>
-      <label><input type="checkbox" id="soloRicche" ${store.get('soloRicche', false) ? 'checked' : ''}> Pesca solo tra le ${num(DATI.ricche)} voci ricche</label></div>
+      <label><input type="checkbox" id="soloRicche" ${store.get('soloRicche', false) ? 'checked' : ''}> Pesca solo tra le ${num(listaRicche.length)} voci ricche comuni</label></div>
     <div id="offline" class="mt"></div>
     ${rec.length ? `<h2 class="mt">Ultime parole cercate</h2><ul class="elenco" style="margin-top:8px">${rec.map(trova).filter(i => i >= 0).map(i => riga(i)).join('')}</ul>` : ''}
     <h2 class="mt">Sfoglia il dizionario</h2>
@@ -123,7 +123,7 @@ function distanza(a, b, max) {
 function simili(n) { const r = []; for (let i = 0; i < N.length; i++) { const d = distanza(n, N[i], 2); if (d < 3) r.push([d + (N[i][0] !== n[0]) * .5 - (FL[i] & 1) * .2, i]); } return r.sort((a, b) => a[0] - b[0]).slice(0, 8).map(x => x[1]); }
 
 /* ---------- voce ---------- */
-const FONTI = { p: 'parola aggiunta da Paolo', w: 'Wikizionario', i: 'ItalWordNet', m: 'MultiWordNet', a: 'voce redatta dall’AI', b: 'definizione breve scritta dall’AI', r: 'definizione ricavata dalla formazione della parola', s: 'definizione ricavata dai sinonimi o dal nome scientifico' };
+const FONTI = { p: 'parola aggiunta da Paolo', w: 'Wikizionario', i: 'ItalWordNet', m: 'MultiWordNet', a: 'voce redatta dall’AI', r: 'definizione ricavata dalla formazione della parola', s: 'definizione ricavata dai sinonimi o dal nome scientifico' };
 const PERS = ['io', 'tu', 'lui, lei', 'noi', 'voi', 'loro'];
 const TEMPI = { ip: 'Indicativo presente', ii: 'Indicativo imperfetto', ir: 'Passato remoto', if: 'Indicativo futuro', cp: 'Congiuntivo presente', ci: 'Congiuntivo imperfetto', dp: 'Condizionale presente', im: 'Imperativo' };
 const ALTRE = { en: 'con pronome unito', ge: 'gerundio', pr: 'participio presente', prp: 'participio presente plurale', pp: 'participio passato', ppf: 'participio passato femminile', ppp: 'participio passato plurale', ppfp: 'participio passato femminile plurale', p: 'plurale', f: 'femminile', fp: 'femminile plurale' };
@@ -174,7 +174,7 @@ async function paginaVoce(w, scossa) {
     <div class="azioni"><button id="salva" aria-pressed="false"></button><button id="condividi">Condividi ↗</button></div>
     <div id="corpo"></div>
     <section class="sez" id="flex" hidden><details><summary></summary><div class="coniuga"></div></details></section>
-    ${scelte.length > 1 ? `<fieldset class="gruppo fonti"><legend>Fonte</legend><div class="fila">${scelte.map(f => `<label><input type="radio" name="fonte" value="${f}" ${f === mia ? 'checked' : ''}>${SCELTE[f]}</label>`).join('')}</div></fieldset>` : `<p class="sez nota">Fonte: ${[...v[7]].map(f => FONTI[f]).filter(Boolean).join(', ') || 'Wikizionario'}${v[7] === 'a' ? ': etimologie e date vanno prese con cautela' : ''}.</p>`}
+    ${scelte.length > 1 || scelte[0] === 'a' ? `<fieldset class="gruppo fonti"><legend>Fonte</legend><div class="fila">${scelte.map(f => `<label><input type="radio" name="fonte" value="${f}" ${f === mia ? 'checked' : ''}>${SCELTE[f]}</label>`).join('')}</div></fieldset>` : `<p class="sez nota">Fonte: ${[...v[7]].map(f => FONTI[f]).filter(Boolean).join(', ') || 'Wikizionario'}.</p>`}
   </article>
   <nav class="gira" aria-label="Lemmi vicini">${i ? `<a href="${link(W[i - 1])}">‹ ${esc(W[i - 1])}</a>` : '<span></span>'}${i < W.length - 1 ? `<a href="${link(W[i + 1])}">${esc(W[i + 1])} ›</a>` : ''}</nav>`;
   vista.scrollTop = 0;
@@ -259,8 +259,8 @@ function paginaInfo() {
   const s = DATI.stat, p = n => Math.round(100 * n / s.lemmi) + '%';
   vista.innerHTML = `<div class="foglio info"><h2>Che cosa c’è dentro</h2>
   <p>${num(s.lemmi)} lemmi e ${num(s.definizioni)} definizioni. Il ${p(s.con_def)} dei lemmi ha almeno una definizione, il ${p(s.etim)} l’etimologia, il ${p(s.sin)} i sinonimi.</p>
-  <p>Le ${num(DATI.ricche)} voci ricche, con esempi, modi di dire e storia, sono scritte dall’AI. Circa 3.000 sono fra le parole più usate dell’italiano, altre 200 sono latinismi. Le riconosci dal pallino <span class="ricca"></span> negli elenchi. Le altre vengono da dizionari liberi e possono essere incomplete.</p>
-  <p>Dove le fonti non avevano una definizione, l’AI ne ha scritte ${num(s.brevi)} brevi. Altre ${num(s.ricavate)} sono ricavate in automatico, dalla formazione della parola o dai sinonimi. Ogni voce dice da dove viene.${s.lemmi - s.con_def ? ` Restano senza definizione ${num(s.lemmi - s.con_def)} lemmi.` : ' Ogni lemma del dizionario ha almeno una definizione.'}</p></div>
+  <p>Le ${num(DATI.ricche)} voci ricche sono scritte dall’AI (le riconosci dal pallino <span class="ricca"></span> negli elenchi): comprendono oltre 3.000 parole fra le più usate dell’italiano, 200 latinismi e tutte le voci in cui mancava una definizione nelle fonti libere. Le altre vengono da dizionari liberi e possono essere incomplete.</p>
+  <p>Altre ${num(s.ricavate)} definizioni sono ricavate in automatico, dalla formazione della parola o dai sinonimi. Ogni voce dice da dove viene.${s.lemmi - s.con_def ? ` Restano senza definizione ${num(s.lemmi - s.con_def)} lemmi.` : ' Ogni lemma del dizionario ha almeno una definizione.'}</p></div>
   <div class="foglio info mt"><h2>Come si usa</h2><ul><li>Scrivi anche una forma coniugata o un plurale: «andai» porta ad andare.</li><li>Tocca una parola dentro una definizione per aprirla.</li><li>Sul telefono, dentro una voce, scorri il dito verso sinistra per la parola successiva, verso destra per la precedente.</li><li>Con «Fonte» passi dalla voce dell’AI a quelle di Wikizionario, ItalWordNet e MultiWordNet. ${num(s.confronto)} voci ricche su ${num(DATI.ricche)} hanno anche una fonte aperta.</li><li>Scuoti il telefono, o tocca «Scuoti», per una parola a caso.</li><li>«Sfoglia» apre il dizionario come un libro. Sul telefono si gira pagina con il dito e si salta a una lettera dal bordo destro. Al computer si usano le frecce o la rotellina; se scrivi, il libro si apre alla parola.</li></ul><div id="offline" class="mt"></div></div>
   <div class="foglio info mt"><h2>Limiti</h2><p>Etimologie e secoli di prima attestazione delle voci scritte dall’AI non sono stati controllati da un lessicografo. Per un uso scolastico o professionale confrontali con un dizionario a stampa.</p></div>
   ${$('#fonti').innerHTML}
