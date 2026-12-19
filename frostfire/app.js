@@ -13,7 +13,7 @@ const store = {
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 const R = (a, b) => a + Math.random() * (b - a), RI = (a, b) => Math.floor(R(a, b + 1)), smooth = t => t * t * (3 - 2 * t);
-const settings = Object.assign({ sound: true, music: true, auto: false, invert: false, vibe: true }, store.get('settings', {}));
+const settings = Object.assign({ sound: true, music: true, auto: false, invert: false, vibe: true, mode: 'infinite', diff: 'hard' }, store.get('settings', {}));
 const saveSettings = () => store.set('settings', settings);
 const vibrate = ms => { if (settings.vibe) try { navigator.vibrate?.(ms); } catch {} };
 const onComputer = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -37,7 +37,16 @@ const ddPY = s => -10 / 310 / 310 * Math.sin(s / 310 + 0.7) - 4 / 123 / 123 * Ma
 const wpos = (s, x, y, v) => v.set(PX(s) + x, PY(s) + y, -s);
 
 const FLOOR = -6, WALL_M = 2.0, SHIP_R = 1.4;
-const diff = s => clamp(s / 32000, 0, 1);
+// Difficulty: how busy the canyon is, the speed range, how fast it ramps up, and how much a hit hurts.
+const DIFFS = {
+  easy:   { label: 'Easy',   gap: 1.9,  speed: [138, 205], start: 0,    ramp: 0.6, dmg: 0.7 },
+  hard:   { label: 'Hard',   gap: 1,    speed: [160, 272], start: 0,    ramp: 1,   dmg: 1 },
+  insane: { label: 'Insane', gap: 0.62, speed: [185, 325], start: 0.25, ramp: 1.6, dmg: 1.3 },
+};
+let DIFF = DIFFS[settings.diff] || DIFFS.hard;
+const FINISH = 10400;   // Track mode: one lap of the four zones (4 × 2.6 km)
+const trackMode = () => settings.mode === 'track';
+const diff = s => clamp(DIFF.start + s * DIFF.ramp / 32000, 0, 1);
 const zoneWM = s => { const z = zoneInfo(s); return lerp(BIOMES[z.a].wm || 1, BIOMES[z.b].wm || 1, z.t); };
 const halfW = s => Math.max(11, (lerp(20, 15, diff(s)) + 3.6 * vnoise(s * 0.0045) + 1.8 * Math.sin(s * 0.0023)) * zoneWM(s));
 const ceilY = c => lerp(15, 8.4, c);            // highest the ship may fly (canyon rim / cave roof)
@@ -838,7 +847,8 @@ function spawnPattern(s) {
 function spawnAhead() {
   while (game.nextSpawn < game.s + 950) {
     const s = game.nextSpawn, len = spawnPattern(s) || 0, d = diff(s), early = s - game.startS < 2000 ? 1.15 : 1;
-    game.nextSpawn += len + lerp(205, 85, d) * early * R(0.8, 1.2);
+    game.nextSpawn += (len + lerp(205, 85, d) * early * R(0.8, 1.2)) * DIFF.gap;
+    if (trackMode() && game.nextSpawn > game.startS + FINISH - 160) game.nextSpawn = Infinity;   // clear run-in to the finish
   }
 }
 
@@ -853,7 +863,7 @@ function setTrack(id) {
   ICE_COL.set(TRACK.shard[0]); ICE_COL2.set(TRACK.shard[1]);
   COL.ice0 = TRACK.glit[0]; COL.ice1 = TRACK.glit[1]; COL.snow0 = TRACK.puff[0]; COL.snow1 = TRACK.puff[1];
 }
-const bestKey = () => TRACK.id === 'ice' ? 'best' : 'best_' + TRACK.id;
+const bestKey = () => settings.mode !== 'track' && DIFF === DIFFS.hard ? (TRACK.id === 'ice' ? 'best' : 'best_' + TRACK.id) : `best_${TRACK.id}_${settings.mode || 'infinite'}_${settings.diff}`;
 function nearCam(s) { return clamp(1 - Math.abs(s - game.s) / 260, 0, 1); }
 function iceBoom(o, big = 1) {
   const { s, x, y } = o, vsB = game.speed * R(0.35, 0.55), n = big;
@@ -906,7 +916,6 @@ function destroy(o, how = 'laser') {
   game.mult = Math.min(8, 1 + Math.floor((game.combo - 1) / 3)); game.bestCombo = Math.max(game.bestCombo, game.combo);
   let p = (POINTS[o.type] || 100) * game.mult; if (how === 'ram') p = Math.round(p * 1.5);
   game.pts += p; game.kills++;
-  popups.push({ s: o.s, x: o.x, y: o.y, t: 0, text: (how === 'ram' ? 'RAM +' : how === 'chain' ? 'CHAIN +' : how === 'missile' ? 'MISSILE +' : '+') + p + (game.mult > 1 ? ' ×' + game.mult : ''), hot: o.type === 'mine' || how !== 'laser' });
 }
 function hitObs(o, b) {
   if (!o.destr) { // dark ice: the laser just chips it
@@ -925,7 +934,7 @@ function hitObs(o, b) {
 /* ---------- damage + death ---------- */
 function damage(n) {
   if (game.state !== 'play' || game.t < game.invuln) return;
-  game.invuln = game.t + 0.8;
+  game.invuln = game.t + 0.8; n *= DIFF.dmg;
   game.hull -= n; game.lastHit = game.t;
   game.trauma = Math.min(1, game.trauma + 0.45 + n / 120);
   const dm = $('dmg'); dm.style.transition = 'none'; dm.style.opacity = clamp(n / 40, 0.35, 0.9);
@@ -1213,7 +1222,7 @@ function collectGate(type, gt) {
 }
 function updatePickups(dt) {
   if (game.state === 'play') {
-    while (game.nextPickup < game.s + 900) { spawnGate(game.nextPickup); game.nextPickup += R(1000, 1400); }
+    while (game.nextPickup < game.s + 900) { if (trackMode() && game.nextPickup > game.startS + FINISH - 400) { game.nextPickup = Infinity; break; } spawnGate(game.nextPickup); game.nextPickup += R(1000, 1400); }
   }
   for (let i = pickups.length - 1; i >= 0; i--) {
     const gt = pickups[i]; gt.t += dt;
@@ -1251,7 +1260,7 @@ function updateShip(dt, inp) {
   }
   game.boostMul = lerp(game.boostMul, game.boosting ? 1.45 : 1, 1 - Math.exp(-dt * (game.boosting ? 3 : 1.4)));
   game.brakeMul = lerp(game.brakeMul ?? 1, 1 - 0.45 * (inp.brake || 0), 1 - Math.exp(-dt * 2.5));   // pull back to slow down
-  game.speed = lerp(160, 272, d) * game.boostMul * game.brakeMul;
+  game.speed = lerp(DIFF.speed[0], DIFF.speed[1], d) * game.boostMul * game.brakeMul;
   game.topKmh = Math.max(game.topKmh, game.speed * 3.6);
   const tvx = inp.x * 30, tvy = inp.y * 17;
   game.vx += (tvx - game.vx) * Math.min(1, dt * 7); game.vy += (tvy - game.vy) * Math.min(1, dt * 7);
@@ -1450,7 +1459,7 @@ function updateDomHud(rdt) {
   setTxt('score', totalScore().toLocaleString('en-US'));
   setTxt('mult', game.mult > 1 && game.t - game.lastKill < 2.6 ? '×' + game.mult : '');
   const kmh = Math.round(game.speed * 3.6); setTxt('kmh', String(kmh)); el.kmh.classList.toggle('fast', kmh >= 1000);
-  setTxt('dist', ((game.s - game.startS) / 1000).toFixed(1));
+  setTxt('dist', ((game.s - game.startS) / 1000).toFixed(1) + (trackMode() ? ' / ' + (FINISH / 1000).toFixed(1) : ''));
   el.hull.style.transform = `scaleX(${clamp(game.hull / 100, 0, 1)})`;
   el.boost.style.transform = `scaleX(${game.boost})`;
   el.energy.style.transform = `scaleX(${game.energy / 100})`;
@@ -1552,7 +1561,11 @@ function menuText() {
     + '<br>Lasers fire straight and drain the <b>laser bar</b>. Your 6 <b>homing missiles</b> find their own target. Shoot anything that <b>glows</b> and dodge the dark rock. At each <b>power-up wall</b>, steer left or right to pick missiles, hull or laser power. Brushing the walls charges your boost.';
   const best = store.get(bestKey(), 0);
   $('bestTxt').textContent = best ? `BEST ON ${TRACK.label.toUpperCase()} ${best.toLocaleString('en-US')}` : '';
-  document.querySelectorAll('.trk').forEach(b => { b.classList.toggle('on', b.dataset.t === TRACK.id); b.setAttribute('aria-pressed', b.dataset.t === TRACK.id ? 'true' : 'false'); });
+  document.querySelectorAll('.trk[data-t]').forEach(b => { b.classList.toggle('on', b.dataset.t === TRACK.id); b.setAttribute('aria-pressed', b.dataset.t === TRACK.id ? 'true' : 'false'); });
+  document.querySelectorAll('.trk[data-mode]').forEach(b => { const on = b.dataset.mode === (settings.mode || 'infinite'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  document.querySelectorAll('.trk[data-diff]').forEach(b => { const on = b.dataset.diff === settings.diff; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  const bt = store.get(`time_${TRACK.id}_${settings.diff}`, 0);
+  if (trackMode() && bt) $('bestTxt').textContent += ` · BEST TIME ${fmtTime(bt)}`;
 }
 let wakeLock = null;
 async function requestWake() { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {} }
@@ -1567,14 +1580,15 @@ function startRun() {
   resetWorld(); clearChunks();
   Object.assign(game, { state: 'play', s: 0, startS: 0, prevS: 0, x: 0, y: 0, vx: 0, vy: 0, hull: 100, boost: 0.25, boosting: false, boostMul: 1, brakeMul: 1, pts: 0, kills: 0,
     combo: 0, lastKill: -9, mult: 1, bestCombo: 0, topKmh: 0, lastHit: -9, fireCd: 0, energy: 100, energyLock: false, freeShots: 0, lastShot: -9, missiles: 6, mslCd: 0, nextPickup: 900, invuln: 0, lastHealthS: 0, freeze: 0, slow: 1, trauma: 0, nextSpawn: 650, biome: 0, zone: 0,
-    deadT: 0, skimK: 0, scrape: 0, wasTouching: false, lock: null, snap: null, snapAt: -1, maxZone: 0, tipT: 7, lowAlarm: 0, fireHeld: false });
+    deadT: 0, skimK: 0, scrape: 0, wasTouching: false, lock: null, snap: null, snapAt: -1, maxZone: 0, tipT: 7, lowAlarm: 0, fireHeld: false, runT: 0, wonT: 0, finishBonus: 0, won: false });
+  removeFinishGate(); if (trackMode()) finishGate = makeFinishGate();
   game.speed = 160; ship.root.visible = true; cam.x = cam.y = 0; wingMissiles();
   show(null); hudVisible(true); updateChunks(0);
   const desk = document.body.classList.contains('desk');
   el.tip.innerHTML = desk ? '<b>WASD</b> steer · <b>Space</b>/click lasers · <b>E</b>/right-click homing missile · skim the walls, then <b>Shift</b> to boost'
     : '<b>Drag</b> to steer · hold <b>FIRE</b> · tap <b>MISSILE</b> to lock on · skim the walls, then tap <b>BOOST</b>';
   el.tip.style.opacity = 1;
-  banner(BIOMES[0].name, 'ZONE 1');
+  banner(BIOMES[0].name, (trackMode() ? 'TRACK · ' : '') + DIFF.label.toUpperCase() + ' · ZONE 1');
   try { history.pushState({ ff: 1 }, ''); } catch {}
   requestWake(); Q.n = 0; Q.sum = 0; Q.t = 0;
 }
@@ -1588,10 +1602,14 @@ function resumeGame() {
   try { history.pushState({ ff: 1 }, ''); } catch {}
 }
 function toMenu() {
-  resetWorld(); clearChunks(); game.state = 'menu'; game.s = 0; game.x = game.y = game.vx = game.vy = 0; game.speed = 110; game.boostMul = 1;
+  removeFinishGate(); resetWorld(); clearChunks(); game.state = 'menu'; game.s = 0; game.x = game.y = game.vx = game.vy = 0; game.speed = 110; game.boostMul = 1;
   ship.root.visible = true; show('menu'); hudVisible(false); refreshToggles(); menuText(); releaseWake();
 }
-document.querySelectorAll('.trk').forEach(b => b.addEventListener('click', () => {
+document.querySelectorAll('.trk[data-mode]').forEach(b => b.addEventListener('click', () => { settings.mode = b.dataset.mode; saveSettings(); menuText(); audioInit(); SFX.ready(); }));
+document.querySelectorAll('.trk[data-diff]').forEach(b => b.addEventListener('click', () => {
+  settings.diff = b.dataset.diff; DIFF = DIFFS[settings.diff]; saveSettings(); resetWorld(); clearChunks(); game.s = 0; updateChunks(0); menuText(); audioInit(); SFX.ready();
+}));
+document.querySelectorAll('.trk[data-t]').forEach(b => b.addEventListener('click', () => {
   if (b.dataset.t === TRACK.id) return;
   setTrack(b.dataset.t); resetWorld(); clearChunks(); game.s = 0; updateChunks(0); menuText(); audioInit(); SFX.ready();
 }));
@@ -1602,16 +1620,50 @@ addEventListener('popstate', () => { if (game.state === 'play') pauseGame(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 addEventListener('pointerdown', () => audioInit(), { once: true });
 
-function zoneName() { const b = BIOMES[game.biome]; return `${TRACK.label.toUpperCase()} · ZONE ${game.maxZone + 1} · ${b.name}`; }
-function showOver() {
+let finishGate = null;
+function makeFinishGate() {
+  const g = new THREE.Group(), s = FINISH, W = halfW(s), top = 13;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 64; const x = c.getContext('2d');
+  for (let i = 0; i < 32; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? '#111' : '#fff'; x.fillRect(i * 16, j * 16, 16, 16); }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const span = 2 * (halfX(top, W, 0) + 4);
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(span, 2.4, 1.2), new THREE.MeshBasicMaterial({ map: tex })); beam.position.y = top; g.add(beam);
+  const postMat = new THREE.MeshStandardMaterial({ color: 0xff2b2b, emissive: 0x500000, roughness: 0.4 });
+  for (const sd of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(1.4, top - FLOOR + 2, 1.4), postMat); p.position.set(sd * (halfX(0, W, 0) - 0.6), (top + FLOOR) / 2, 0); g.add(p); }
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(span, top - FLOOR), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.2, 0.5), transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  glow.position.y = (top + FLOOR) / 2; g.add(glow);
+  wpos(s, 0, 0, g.position); scene.add(g); return g;
+}
+function removeFinishGate() { if (finishGate) { scene.remove(finishGate); finishGate = null; } }
+function finishRun() {
+  game.state = 'won'; game.wonT = 0; game.deathS = game.startS + FINISH; game.boosting = false; game.fireHeld = false; game.snapAt = 0.7;
+  const t = game.runT; game.finishBonus = Math.round(5000 + clamp(game.hull, 0, 100) * 30 + Math.max(0, 240 - t) * 40);
+  game.pts += game.finishBonus;
+  banner('FINISH!', TRACK.label.toUpperCase() + ' · ' + DIFF.label.toUpperCase(), false, 2.6); SFX.ready(); vibrate([40, 30, 40, 30, 80]);
+  const cols = [[1, 0.3, 0.2], [0.3, 0.8, 1], [1, 0.85, 0.3], [0.6, 1, 0.4]];
+  for (let i = 0; i < 9; i++) game.timers.push({ t: game.t + 0.15 + i * 0.22, fn: () => {
+    const s = game.s + R(30, 70), x = R(-10, 10), y = R(4, 12), cc = cols[i % 4];
+    for (let k = 0; k < 60; k++) { const a = R(0, 6.28), v = R(12, 30); emit(FX, s, x, y, game.speed * 0.6, Math.cos(a) * v, Math.sin(a) * v, R(0.6, 1.1), 0.6, 0.1, 10, cc, [cc[0] * 0.6, cc[1] * 0.6, cc[2] * 0.6], 1, 1); }
+    ring(s, x, y, 10, cc, 0.5, game.speed * 0.6); if (nearCam(s) > 0.2) SFX.boom(0.5, 0.5);
+  } });
+  releaseWake();
+}
+function zoneName(won) { const b = BIOMES[game.biome]; return `${TRACK.label.toUpperCase()} · ${trackMode() ? 'TRACK' : 'INFINITE'} · ${DIFF.label.toUpperCase()}${won ? '' : ' · ZONE ' + (game.maxZone + 1) + ' · ' + b.name}`; }
+const fmtTime = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+function showOver(won = false) {
   game.state = 'over';
   const score = totalScore(), best = store.get(bestKey(), 0), isBest = score > best;
   if (isBest) store.set(bestKey(), score);
-  game.result = { score, dist: (game.deathS - game.startS) / 1000, top: Math.round(game.topKmh), kills: game.kills, combo: game.bestCombo, zone: zoneName(), isBest };
+  const tKey = `time_${TRACK.id}_${settings.diff}`, bestT = store.get(tKey, 0), isBestT = won && (!bestT || game.runT < bestT);
+  if (isBestT) store.set(tKey, game.runT);
+  game.result = { score, dist: (game.deathS - game.startS) / 1000, top: Math.round(game.topKmh), kills: game.kills, combo: game.bestCombo, zone: zoneName(won), isBest,
+    won, time: game.runT, bestT: isBestT ? game.runT : bestT, mode: trackMode() ? 'track' : 'infinite', diff: DIFF.label };
+  $('overTitle').textContent = won ? 'FINISHED!' : 'WRECKED';
   $('overScore').textContent = score.toLocaleString('en-US');
   $('overZone').textContent = game.result.zone;
   $('newBest').classList.toggle('hidden', !isBest);
-  $('overStats').innerHTML = [['Distance', game.result.dist.toFixed(2) + ' km'], ['Top speed', game.result.top + ' km/h'], ['Targets destroyed', game.kills], ['Best combo', game.bestCombo + '×'], ['Best ever', Math.max(best, score).toLocaleString('en-US')]]
+  const extra = trackMode() ? (won ? [['Time', fmtTime(game.runT) + (isBestT ? ' ★' : '')], ['Best time', fmtTime(game.result.bestT)], ['Finish bonus', '+' + game.finishBonus.toLocaleString('en-US')]] : [['Reached', game.result.dist.toFixed(2) + ' / ' + (FINISH / 1000).toFixed(1) + ' km']]) : [];
+  $('overStats').innerHTML = [...extra, ['Distance', game.result.dist.toFixed(2) + ' km'], ['Top speed', game.result.top + ' km/h'], ['Targets destroyed', game.kills], ['Best combo', game.bestCombo + '×'], ['Best ever', Math.max(best, score).toLocaleString('en-US')]]
     .map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('');
   hudVisible(false); show('over');
   recap = buildRecap(game.result);
@@ -1648,7 +1700,8 @@ async function buildRecap(r) {
 async function share(withScore) {
   const r = game.result;
   const text = withScore && r
-    ? `I blasted through ${r.dist.toFixed(1)} km of ${TRACK.place} at ${r.top} km/h and scored ${r.score.toLocaleString('en-US')} in Frostfire. Your turn: ${GAME_URL}`
+    ? (r.won ? `I finished the ${TRACK.label} track on ${r.diff} in ${fmtTime(r.time)} with ${r.score.toLocaleString('en-US')} points in Frostfire. Beat that: ${GAME_URL}`
+      : `I blasted through ${r.dist.toFixed(1)} km of ${TRACK.place} (${r.diff}) at ${r.top} km/h and scored ${r.score.toLocaleString('en-US')} in Frostfire. Your turn: ${GAME_URL}`)
     : `Frostfire: fly a red starship at 1000 km/h through ice, river, desert and jungle canyons and laser everything. ${GAME_URL}`;
   const blob = withScore && recap ? await recap.catch(() => null) : null;
   const file = blob && new File([blob], 'frostfire-score.png', { type: 'image/png' });
@@ -1750,7 +1803,15 @@ function step(dt, rdt) {
       for (let i = game.warn.length - 1; i >= 0; i--) { const w = game.warn[i]; if (w.s - game.s < 560) { if (w.s > game.s) banner(w.text, '', true, 1.8); game.warn.splice(i, 1); } }
       if (game.hull < 30 && game.state === 'play') { game.lowAlarm -= dt; if (game.lowAlarm <= 0) { SFX.alarm(); game.lowAlarm = 1.1; } }
       if (game.t - game.lastKill > 2.6) game.mult = 1;
+      game.runT += dt;
+      if (trackMode() && game.s >= game.startS + FINISH) finishRun();
     }
+  } else if (st === 'won') {   // victory lap: coast through the gate, then the results
+    game.wonT += rdt; if (game.snapAt > 0) game.snapAt -= rdt;
+    game.speed = lerp(game.speed, 120, 1 - Math.exp(-dt * 1.2)); game.boostMul = lerp(game.boostMul, 1, 1 - Math.exp(-dt * 2));
+    game.vx *= 1 - Math.min(1, dt * 3); game.vy *= 1 - Math.min(1, dt * 3); game.x *= 1 - Math.min(1, dt * 1.5);
+    game.y = lerp(game.y, 2, 1 - Math.exp(-dt * 1.5)); game.prevS = game.s; game.s += game.speed * dt;
+    if (game.wonT > 2.8) showOver(true);
   } else if (st === 'dying') {
     game.deadT += rdt;
     game.slow = lerp(0.3, 1, clamp((game.deadT - 0.8) / 1.0, 0, 1));
@@ -1780,7 +1841,7 @@ function frame(now) {
   if (game.state === 'paused') dt = 0;
   step(dt, rdt);
   if (composer && Q.level >= 2) composer.render(); else renderer.render(scene, camera);
-  if (game.state === 'dying' && game.snapAt <= 0 && !game.snap) {
+  if ((game.state === 'dying' || game.state === 'won') && game.snapAt <= 0 && !game.snap) {
     try { const c = document.createElement('canvas'), sc = Math.min(1, 1080 / renderer.domElement.width); c.width = Math.round(renderer.domElement.width * sc); c.height = Math.round(renderer.domElement.height * sc); c.getContext('2d').drawImage(renderer.domElement, 0, 0, c.width, c.height); game.snap = c; } catch { game.snap = null; }
   }
   drawHud(rdt); updateDomHud(rdt);

@@ -13,6 +13,11 @@ No fog, so you see the whole canyon ahead. The first 2 km are gentle; then the z
 
 Best scores are kept per track.
 
+## Modes and difficulty
+- **Infinite**: the canyon never ends; the zones loop and it keeps getting faster and busier.
+- **Track**: one 10.4 km lap of the four zones to a checkered finish gate, with a time, a best time and a finish bonus.
+- **Easy** (fewer obstacles, lower top speed, softer hits), **Hard** (the original balance), **Insane** (busier, faster, harder hits). Best scores are kept per track, mode and level.
+
 ## Controls
 - Phone: drag on the left to steer, hold **FIRE**, tap **MISSILE**, tap **BOOST** (when the bar glows).
 - Computer: WASD / arrows steer, Space or click fires lasers, E or right-click fires a missile, Shift boosts, P pauses, Enter flies again.

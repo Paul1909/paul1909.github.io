@@ -244,6 +244,11 @@
   box-shadow: 0 0 10px rgba(255, 255, 255, .25);
 }
 
+#menu .tracks.opts { margin-top: -4px; }
+#menu .tracks.modes { grid-template-columns: 1fr 1fr; }
+#menu .tracks.diffs { grid-template-columns: repeat(3, 1fr); }
+#menu .tracks.opts .trk { min-height: 42px; padding: 4px 2px; }
+@media (max-height: 520px) and (orientation: landscape) { #menu .tracks.opts .trk { min-height: 34px; } }
 #menu .trk.on {
   border-color: #fff;
   background: rgba(255, 255, 255, .14);
@@ -441,6 +446,15 @@
         <button class="trk" data-t="river"><i style="background:linear-gradient(135deg,#8fe6d8,#1f6f8a)"></i>River</button>
         <button class="trk" data-t="desert"><i style="background:linear-gradient(135deg,#ffd27a,#c4501e)"></i>Desert</button>
         <button class="trk" data-t="jungle"><i style="background:linear-gradient(135deg,#c8ff7a,#2a6a2a)"></i>Jungle</button>
+      </div>
+      <div class="tracks opts modes" role="group" aria-label="Mode">
+        <button class="trk" data-mode="infinite">Infinite</button>
+        <button class="trk" data-mode="track">Track · 10 km</button>
+      </div>
+      <div class="tracks opts diffs" role="group" aria-label="Difficulty">
+        <button class="trk" data-diff="easy">Easy</button>
+        <button class="trk" data-diff="hard">Hard</button>
+        <button class="trk" data-diff="insane">Insane</button>
       </div>
       <button class="btn" id="playBtn">FLY</button>
       <div class="toggles">
