@@ -241,6 +241,7 @@
   .seg.cats button { flex: 1 1 0; font-size: 14px; }
   .seg.cats small { margin-left: 5px; font-size: 11px; font-weight: 700; opacity: .6; font-variant-numeric: tabular-nums; }
   .bar { row-gap: 8px; }
+  .seg.cats [data-cat="misc"] span { font-size: 18px; font-weight: 800; line-height: 1; }
   /* Same height for the three bar rows (tabs, search, sort) */
   .bar .seg { box-sizing: border-box; height: 42px; }
   .bar .seg button { min-height: 0; height: 100%; }
@@ -303,7 +304,7 @@
       <button type="button" data-cat="all" aria-pressed="true"><span data-i18n="catAll">All</span><small></small></button>
       <button type="button" data-cat="game" aria-pressed="false"><span data-i18n="catGame">Games</span><small></small></button>
       <button type="button" data-cat="tool" aria-pressed="false"><span data-i18n="catTool">Tools</span><small></small></button>
-      <button type="button" data-cat="misc" aria-pressed="false"><span data-i18n="catMisc">Misc</span><small></small></button>
+      <button type="button" data-cat="misc" aria-pressed="false"><span data-i18n="catMisc">?</span><small></small></button>
     </div>
     <label class="search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
@@ -879,8 +880,8 @@ const UI = {
     tagline: "Little games and tools I build for fun.",
     search: "Search games and apps", sortLabel: "Sort apps",
     latest: "Latest", liked: "Most liked", clicked: "Most clicked", az: "A–Z",
-    catLabel: "Category", catAll: "All", catGame: "Games", catTool: "Tools", catMisc: "Misc",
-    inCat: c => ` in ${c}`, searchAll: "Search everything",
+    catLabel: "Category", catAll: "All", catGame: "Games", catTool: "Tools", catMisc: "?", catMiscName: "Misc",
+    inCat: c => ` in “${c}”`, searchAll: "Search everything",
     log: "Growth log", footer: "Built by Paolo · hosted on GitHub Pages",
     play: "Play ▶", soon: "Coming soon", badgeNew: "NEW", badgeSoon: "SOON",
     views: "views", share: "Share", like: "Like", shareTip: "Share with a friend", basedOn: "Based on", by: "by",
@@ -900,8 +901,8 @@ const UI = {
     tagline: "Piccoli giochi e strumenti che creo per divertimento.",
     search: "Cerca giochi e app", sortLabel: "Ordina le app",
     latest: "Recenti", liked: "Più amati", clicked: "Più cliccati", az: "A–Z",
-    catLabel: "Categoria", catAll: "Tutto", catGame: "Giochi", catTool: "Strumenti", catMisc: "Varie",
-    inCat: c => ` in ${c}`, searchAll: "Cerca ovunque",
+    catLabel: "Categoria", catAll: "Tutto", catGame: "Giochi", catTool: "Strumenti", catMisc: "?", catMiscName: "Varie",
+    inCat: c => ` in “${c}”`, searchAll: "Cerca ovunque",
     log: "Diario di bordo", footer: "Fatto da Paolo · ospitato su GitHub Pages",
     play: "Gioca ▶", soon: "In arrivo", badgeNew: "NUOVO", badgeSoon: "PRESTO",
     views: "visualizzazioni", share: "Condividi", like: "Mi piace:", shareTip: "Condividi con un amico", basedOn: "Basato su", by: "di",
@@ -1176,7 +1177,7 @@ catBox.addEventListener("click", e => {
   const btn = e.target.closest("button[data-cat]"); if (!btn || btn.dataset.cat === cat) return;
   cat = btn.dataset.cat; paintCats();
   try { const u = new URL(location.href); cat === "all" ? u.searchParams.delete("cat") : u.searchParams.set("cat", cat); history.replaceState(null, "", u); } catch (e) {}
-  gcEvent(`cat-${cat}`, `🗂️ Tab: ${UI.en[catKey(cat)]}`);
+  gcEvent(`cat-${cat}`, `🗂️ Tab: ${cat === "misc" ? "? (misc)" : UI.en[catKey(cat)]}`);
   render(sortKind);
 });
 
@@ -1244,6 +1245,7 @@ function applyLang(l) {
   qBox.placeholder = L().search; qBox.setAttribute("aria-label", L().search);
   sortBox.setAttribute("aria-label", L().sortLabel);
   catBox.setAttribute("aria-label", L().catLabel); paintCats();
+  const mb = catBox.querySelector('[data-cat="misc"]'); mb.setAttribute("aria-label", L().catMiscName); mb.title = L().catMiscName;
   if (!note.hidden) note.textContent = L().noCounts;
   applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
   applyShape(document.documentElement.dataset.shape === "sharp" ? "sharp" : "round");
