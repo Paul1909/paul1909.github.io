@@ -84,16 +84,64 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.ad
 
 /* ---------------- data ---------------- */
 const blank = () => ({ v: 1, days: {}, routines: [], custom: {}, alias: {}, profile: { name: '', sex: '', height: '', weight: '' }, bw: [] });
+const DBKEY = APP + ':db';
+const dayPics = new Map();   // shared training pictures, per date: redrawn only when that day changes
+const readRaw = () => { try { return localStorage.getItem(DBKEY); } catch { return undefined; } };
+let lastRaw = readRaw();   // what this copy of the app last read or wrote
 let db = Object.assign(blank(), store.get('db', {}));
 db.alias = db.alias || {};
-let saveT;
+let saveT, dirty = false;
 function save(now) {
-  clearTimeout(saveT);
-  const go = () => { if (!store.set('db', db)) toast('Storage is full: export a backup'); };
+  dirty = true; clearTimeout(saveT);
+  const go = () => {
+    const raw = JSON.stringify(db);
+    try { localStorage.setItem(DBKEY, raw); lastRaw = raw; dirty = false; } catch { toast('Storage is full: export a backup'); }
+    snapshotSoon();
+  };
   now ? go() : (saveT = setTimeout(go, 250));
 }
-addEventListener('pagehide', () => save(true));
-document.addEventListener('visibilitychange', () => document.hidden && save(true));
+// Write only unsaved changes. A copy of the app left open in the background (an old tab, another window)
+// must never write its out-of-date data over what was saved meanwhile.
+const flush = () => { if (dirty) save(true); };
+addEventListener('pagehide', flush);
+document.addEventListener('visibilitychange', () => document.hidden ? flush() : syncFromStorage());
+addEventListener('focus', () => syncFromStorage());
+addEventListener('storage', e => { if (e.key === DBKEY || e.key === null) syncFromStorage(); });
+// Another copy saved newer data: load it instead of showing stale data.
+function syncFromStorage() {
+  if (dirty) return;
+  const raw = readRaw();
+  if (raw === undefined || raw === lastRaw) return;
+  let d; try { d = raw === null ? {} : JSON.parse(raw); } catch { return; }
+  db = Object.assign(blank(), d); db.alias = db.alias || {}; lastRaw = raw;
+  if (document.getElementById('boot')) return;
+  dayPics.clear();
+  if (stack.length || sheet) { history.go(-(stack.length + (sheet ? 1 : 0))); setTimeout(renderTab, 80); } else renderTab();
+}
+
+/* Automatic safety copy in IndexedDB, offered back if the log is ever found empty. */
+const idb = (() => { let p; return () => p ||= new Promise((res, rej) => {
+  const r = indexedDB.open(APP, 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); })();
+const idbDo = (mode, fn) => idb().then(d => new Promise((res, rej) => { const t = d.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
+const snapGet = () => idbDo('readonly', s => s.get('snap')).catch(() => null);
+const snapDel = () => idbDo('readwrite', s => s.delete('snap')).catch(() => {});
+let snapT;
+function snapshotSoon() { clearTimeout(snapT); snapT = setTimeout(snapshot, 2000); }
+async function snapshot() {
+  const n = Object.keys(db.days).length; if (!n) return;
+  try {
+    const prev = await snapGet();
+    // a sudden big drop is more likely a mishap than a choice: keep the fuller copy for a month
+    if (prev && n < prev.n / 2 && Date.now() - prev.at < 30 * 864e5) return;
+    const raw = JSON.stringify(db), photo = store.get('photo', null);
+    await idbDo('readwrite', s => s.put({ at: Date.now(), n, db: raw, photo }, 'snap'));
+  } catch {}
+}
+async function restoreSnap(snap) {
+  db = Object.assign(blank(), JSON.parse(snap.db)); db.alias = db.alias || {};
+  if (snap.photo) store.set('photo', snap.photo);
+  save(true); dayPics.clear(); renderTab(); toast(`Restored ${snap.n} trainings`); cacheImgs(usedIds());
+}
 
 function getDay(k, create) {
   if (!db.days[k] && create) db.days[k] = { title: '', items: [] };
@@ -1118,7 +1166,6 @@ function buildPromo() {
   });
 }
 /* ---------- share a finished training as a picture ---------- */
-const dayPics = new Map();   // date -> {sig, p}: redrawn only when that day changes
 function dayPic(k) {
   const day = getDay(k); if (!day) return null;
   const sig = JSON.stringify([day, db.profile.name]), c = dayPics.get(k);
@@ -1226,9 +1273,11 @@ function renderMe() {
       <button class="list-btn" data-act="howto">${I.info}<span>Coming from another app?<small>How to export your history from it</small></span></button>
       <button class="list-btn" data-act="template">${I.table}<span>Get an empty CSV template<small>One row per gym visit: the date, then the kg for each exercise (3 × 12 unless you write e.g. 4x10@40)</small></span></button>
       <button class="list-btn" data-act="offline">${I.cloud}<span>Save all exercise pictures offline<small id="offmsg">${store.get('allimgs', false) ? 'Done: all pictures are on this phone' : 'About 16 MB. Pictures you use are saved automatically'}</small><div class="bar-wrap" id="offbar" hidden><div></div></div></span></button>
+      <button class="list-btn" data-act="snap">${I.swap}<span>Restore the automatic copy<small id="snapmsg">Iron Log keeps a copy of your log on this phone</small></span></button>
       <button class="list-btn" data-act="wipe" style="color:var(--danger)">${I.trash}<span>Delete all data</span></button>
     </div>
     <p class="sub" style="margin:18px 4px 0;font-size:13px">Your log stays on this phone only. Export a backup now and then. Exercise pictures and instructions: <a href="https://github.com/yuhonas/free-exercise-db" style="color:var(--acc)">free-exercise-db</a> (public domain).</p>`;
+  snapGet().then(sn => { const m = $('#snapmsg', el); if (m && sn) { const d = new Date(sn.at); m.textContent = `${sn.n} trainings · saved ${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())}`; } });
   if (bw.length > 1) lineChart($('#bwchart', el), bw.map(x => ({ t: +parseKey(x.d), y: x.kg, d: x.d })), { h: 150 });
   $$('input[data-p]', el).forEach(i => {
     i.oninput = () => {
@@ -1244,13 +1293,16 @@ function renderMe() {
     if (a === 'shareapp') return shareApp();
     if (a === 'settings') return openSettings();
     if (a === 'export') return exportBackup();
+    if (a === 'snap') { const snap = await snapGet(); if (!snap) return toast('No automatic copy yet');
+      const d = new Date(snap.at);
+      if (await confirmSheet('Restore the automatic copy?', `${snap.n} trainings, saved on ${d.getDate()} ${MONTH[d.getMonth()]} ${d.getFullYear()}. It replaces what is on this phone now.`, 'Restore', true)) restoreSnap(snap); return; }
     if (a === 'csv') return exportCsv();
     if (a === 'template') return saveFile('iron-log-template.csv', '\ufeffdate;workout;Leg press (Leg_Press);Chest press (Machine_Bench_Press);Seated row (Seated_Cable_Rows);Lat pulldown (Wide-Grip_Lat_Pulldown);Leg extension (Leg_Extensions);Leg curl (Lying_Leg_Curls);note\r\nEXAMPLE row, ignored: 14.03.2023;Saturday;80;4x10@40;50/55/60;x;;;kg only = 3 x 12\r\n;;;;;;;;\r\n', 'text/csv');
     if (a === 'import') return importFile();
     if (a === 'howto') return exportHelp();
     if (a === 'offline') return saveAllPictures();
     if (a === 'wipe') {
-      if (await confirmSheet('Delete everything?', 'All trainings, routines, your profile and photo. Export a backup first if you might want them back.', 'Delete all data', true)) { db = blank(); store.del('photo'); store.del('starters'); STARTERS.forEach(st => addStarter(st.id)); store.set('starters', true); save(true); toast('All data deleted'); renderTab(); }
+      if (await confirmSheet('Delete everything?', 'All trainings, routines, your profile and photo. Export a backup first if you might want them back.', 'Delete all data', true)) { db = blank(); snapDel(); store.del('photo'); store.del('starters'); STARTERS.forEach(st => addStarter(st.id)); store.set('starters', true); save(true); toast('All data deleted'); renderTab(); }
     }
   };
 }
@@ -1550,5 +1602,13 @@ $('nav.bar').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) r
   if (!store.get('starters', false)) { STARTERS.forEach(st => addStarter(st.id)); store.set('starters', true); save(true); }
   $('#boot').remove();
   go('day');
+  try { if (navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) navigator.storage.persist(); } catch {}
+  if (!Object.keys(db.days).length) {
+    const snap = await snapGet();
+    if (snap && snap.n && !Object.keys(db.days).length) {
+      const d = new Date(snap.at);
+      if (await confirmSheet('Restore your trainings?', `Iron Log found an automatic copy with ${snap.n} trainings, saved on ${d.getDate()} ${MONTH[d.getMonth()]} ${d.getFullYear()}.`, 'Restore')) restoreSnap(snap);
+    }
+  } else snapshotSoon();
   setTimeout(() => cacheImgs(usedIds()), 1500);
 })();
