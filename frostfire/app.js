@@ -514,11 +514,18 @@ function updateStreaks(dt) {
 }
 
 /* ============================== lasers ============================== */
-const boltCore = new THREE.BoxGeometry(0.11, 0.11, 6.5), boltGlow = new THREE.BoxGeometry(0.42, 0.42, 7.5);
-const boltCoreMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.6, 2.2) });
-const boltGlowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 0.25, 0.12), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+// Each pulse: white-hot core, thick red glow and a bright head; materials per pulse so they can fade in near the ship.
+const boltCore = new THREE.BoxGeometry(0.2, 0.2, 9), boltGlow = new THREE.BoxGeometry(0.85, 0.85, 11), boltHead = new THREE.SphereGeometry(0.6, 12, 8);
+boltHead.translate(0, 0, 4.6);
 const bolts = [];
-function makeBolt() { const g = new THREE.Group(); g.add(new THREE.Mesh(boltCore, boltCoreMat)); g.add(new THREE.Mesh(boltGlow, boltGlowMat)); g.visible = false; scene.add(g); return { g, live: false }; }
+function makeBolt() {
+  const g = new THREE.Group(), add = THREE.AdditiveBlending;
+  const core = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1.8, 1.6), transparent: true, opacity: 1 });
+  const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 0.25, 0.35), transparent: true, opacity: 0.7, blending: add, depthWrite: false });
+  const head = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1.6, 1.2), transparent: true, opacity: 1, blending: add, depthWrite: false });
+  g.add(new THREE.Mesh(boltCore, core)); g.add(new THREE.Mesh(boltGlow, glow)); g.add(new THREE.Mesh(boltHead, head));
+  g.visible = false; scene.add(g); return { g, live: false, core, glow, head };
+}
 for (let i = 0; i < 48; i++) bolts.push(makeBolt());
 
 /* ============================== audio ============================== */
@@ -971,6 +978,7 @@ function fire() {
   // dead straight in world space along the ship's nose (the canyon tangent here), parallel from each cannon
   b.s0 = s0; b.wx = PX(s0) + x0; b.wy = PY(s0) + y0; b.kx = dPX(s0); b.ky = dPY(s0); b.vx = 0; b.vy = 0;
   b.g.visible = false;
+  emit(FX, s0 + 0.8, x0, y0, game.speed + 30, 0, 0, 0.06, 0.55, 0.2, 0, COL.laser0, COL.laser1, 0.55, 0);   // small muzzle flash
   SFX.laser(sd * 0.5);
   return true;
 }
@@ -1004,8 +1012,10 @@ function updateBolts(dt) {
     }
     if (b.life <= 0) { killBolt(b); continue; }
     wpos(b.s, b.x, b.y, b.g.position);
-    const ahead = b.s - game.s; b.g.visible = ahead > 22;   // no glare right in front of the ship
-    if (ahead > 40) emit(FX, b.s - 3, b.x, b.y, game.speed * 0.6, 0, 0, 0.14, 0.7, 0.1, 0, COL.laser0, COL.laser1, 0.8, 0);
+    // visible from the cannon, but faded in over the first ~30 m so it never glares in front of the ship
+    const ahead = b.s - game.s, f = clamp((ahead - 3) / 28, 0.25, 1); b.g.visible = ahead > 2.5;
+    b.core.opacity = 0.55 + 0.45 * f; b.glow.opacity = 0.75 * f; b.head.opacity = f; b.g.children[2].scale.setScalar(0.55 + 0.45 * f);
+    if (ahead > 9) emit(FX, b.s - 4, b.x, b.y, game.speed * 0.55, 0, 0, 0.2, 1.1 * f, 0.15, 0, COL.laser0, COL.laser1, 0.85 * f, 0);
     _v2.set(dPX(b.s) + b.vx / b.vs, dPY(b.s) + b.vy / b.vs, -1).normalize();
     b.g.lookAt(_v3.copy(b.g.position).add(_v2));
   }
@@ -1038,8 +1048,10 @@ function makeMissileFallback() {
 }
 function makeMissileObj() {
   const g = (MODELS.makeMissile ? MODELS.makeMissile(THREE) : makeMissileFallback());
+  const glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1.3, 0.4), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), glowMat); glow.position.z = 0.62; glow.visible = false; g.add(glow);
   g.visible = false; scene.add(g);
-  return { g, flame: g.getObjectByName('flame'), live: false };
+  return { g, flame: g.getObjectByName('flame'), glow, glowMat, live: false };
 }
 function wingMissiles() {   // show the ones still on the rails
   const m = ship.missiles; if (!m) return;
@@ -1068,9 +1080,10 @@ function fireMissile() {
   m.s = game.s - 0.4; m.x = game.x + sx * Math.cos(roll); m.y = game.y + sx * Math.sin(roll) - 0.35;
   m.vs = game.speed + 20; m.vx = game.vx + Math.sign(sx) * 5; m.vy = game.vy - 7;
   m.tgt = missileTarget(); if (m.tgt) m.tgt.mtgt = m;
+  m.g.scale.setScalar(2.2); m.ignited = false;
   m.g.visible = true; SFX.missile(Math.sign(sx) * 0.5); vibrate(20);
 }
-function killMissile(m) { if (m.tgt && m.tgt.mtgt === m) m.tgt.mtgt = null; m.tgt = null; m.live = false; m.g.visible = false; }
+function killMissile(m) { if (m.tgt && m.tgt.mtgt === m) m.tgt.mtgt = null; m.tgt = null; m.live = false; m.g.visible = false; if (m.glow) m.glow.visible = false; }
 function missileBlast(m, hit) {
   const s = hit ? hit.s : m.s, x = hit ? hit.x : m.x, y = hit ? hit.y : m.y;
   fireBoom(s, x, y, 1.25, game.speed * 0.4, METAL); ring(s, x, y, 9, COL.fire2, 0.45);
@@ -1111,11 +1124,19 @@ function updateMissiles(dt) {
     wpos(m.s, m.x, m.y, m.g.position);
     _v2.set(dPX(m.s) + m.vx / m.vs, dPY(m.s) + m.vy / m.vs, -1).normalize();
     m.g.lookAt(_v3.copy(m.g.position).add(_v2));
-    if (m.flame) { m.flame.visible = lit; m.flame.scale.set(1, 1, lit ? R(0.8, 1.4) : 0.01); }
+    const ahead = m.s - game.s, f = clamp((ahead - 2) / 20, 0.35, 1);   // full brightness once clear of the ship
+    if (m.flame) { m.flame.visible = lit; m.flame.scale.set(1.6, 1.6, lit ? R(1.6, 2.6) : 0.01); }
+    m.glow.visible = lit; m.glowMat.opacity = 0.9 * f; m.glow.scale.setScalar(R(0.9, 1.25) * (0.6 + 0.4 * f));
+    if (lit && !m.ignited) {   // ignition flash
+      m.ignited = true;
+      for (let i = 0; i < 8; i++) emit(FX, m.s - 1, m.x, m.y, game.speed * 0.6, R(-5, 5), R(-4, 4), R(0.12, 0.22), R(0.6, 1.0), 0.1, 0, [1, 0.85, 0.5], [1, 0.3, 0.05], 0.7 * f, 1.5);
+      for (let i = 0; i < 4; i++) emit(SMK, m.s - 1.5, m.x, m.y, game.speed * 0.5, R(-2, 2), R(-1, 2), R(0.6, 1), 1, 3, 0, COL.snow0, COL.snow1, 0.45, 1.5);
+    }
     if (lit) {
-      const back = m.s - 0.7;
-      emit(SMK, back, m.x, m.y, game.speed * 0.15, R(-0.6, 0.6), R(-0.3, 0.8), R(0.5, 0.9), 0.35, 1.8, -0.6, COL.snow0, COL.snow1, 0.4, 1.2);
-      if (m.s - game.s > 10) emit(FX, back, m.x, m.y, game.speed * 0.4, 0, 0, 0.08, 0.8, 0.2, 0, [1, 0.7, 0.3], [1, 0.25, 0.05], 0.9, 0);
+      const back = m.s - 1.6;
+      emit(SMK, back, m.x, m.y, game.speed * 0.1, R(-0.8, 0.8), R(-0.3, 1), R(0.9, 1.4), 0.8, 3.4, -0.6, [0.97, 0.97, 1], [0.8, 0.8, 0.85], 0.65, 1.1);
+      if (ahead > 4) { emit(FX, back, m.x, m.y, game.speed * 0.35, 0, 0, 0.22, 1.5 * f, 0.3, 0, [1, 0.75, 0.35], [1, 0.25, 0.05], 0.85 * f, 0);
+        emit(FX, back - 2, m.x, m.y, game.speed * 0.3, 0, 0, 0.3, 0.9 * f, 0.2, 0, [1, 0.6, 0.25], [0.9, 0.15, 0.03], 0.6 * f, 0); }
     }
   }
 }
@@ -1229,7 +1250,8 @@ function updateShip(dt, inp) {
     if (game.boost <= 0) { game.boost = 0; game.boosting = false; }
   }
   game.boostMul = lerp(game.boostMul, game.boosting ? 1.45 : 1, 1 - Math.exp(-dt * (game.boosting ? 3 : 1.4)));
-  game.speed = lerp(160, 272, d) * game.boostMul;
+  game.brakeMul = lerp(game.brakeMul ?? 1, 1 - 0.45 * (inp.brake || 0), 1 - Math.exp(-dt * 2.5));   // pull back to slow down
+  game.speed = lerp(160, 272, d) * game.boostMul * game.brakeMul;
   game.topKmh = Math.max(game.topKmh, game.speed * 3.6);
   const tvx = inp.x * 30, tvy = inp.y * 17;
   game.vx += (tvx - game.vx) * Math.min(1, dt * 7); game.vy += (tvy - game.vy) * Math.min(1, dt * 7);
@@ -1344,7 +1366,7 @@ function placeShip(dt) {
   const hurt = game.state === 'play' && game.hull < 35 ? (35 - game.hull) / 35 : 0;
   ship.model.position.set(Math.sin(game.t * 31) * 0.04 * hurt, Math.sin(game.t * 27) * 0.04 * hurt, 0);
   const b = game.boostMul - 1, fl = 0.9 + 0.2 * Math.random();
-  for (const f of ship.flames) f.scale.set(0.8 + b * 0.4, 0.8 + b * 0.4, (0.9 + b * 4) * fl);
+  const br = 1 - (game.brakeMul ?? 1); for (const f of ship.flames) f.scale.set(0.8 + b * 0.4, 0.8 + b * 0.4, Math.max(0.25, (0.9 + b * 4) * fl - br * 1.4));
   ship.flameMat.color.setRGB(lerp(1, 0.6, b * 2), lerp(0.35, 0.9, b * 2), lerp(0.1, 1.4, b * 2));
   ship.nozzleMat.color.setRGB(lerp(1.6, 1.1, b * 2), lerp(0.55, 1.4, b * 2), lerp(0.2, 2, b * 2));
   if (ship.root.visible) {
@@ -1377,7 +1399,7 @@ function updateCamera(dt, rdt) {
     _look.set(PX(ls) + game.x * 0.6, PY(ls) + game.y * 0.6 + (dying ? 0 : 1.1), -ls);
     camera.up.set(0, 1, 0); camera.lookAt(_look);
     camera.rotateZ(clamp(-game.vx * 0.004, -0.12, 0.12) * (dying ? 0 : 1));
-    cam.fov = lerp(cam.fov, baseFov + b * 30, 1 - Math.exp(-rdt * 4));
+    cam.fov = lerp(cam.fov, baseFov + b * 30 - (1 - (game.brakeMul ?? 1)) * 14, 1 - Math.exp(-rdt * 4));
   }
   // shake
   game.trauma = Math.max(0, game.trauma - rdt * 1.6);
@@ -1502,7 +1524,8 @@ function getInput() {
   const kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
   const ky = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0);
   const inv = settings.invert ? -1 : 1;
-  return { x: clamp(stick.x + kx, -1, 1), y: clamp((stick.y + ky) * inv, -1, 1), fire: game.fireHeld || keys.Space || keys.KeyJ };
+  const pull = clamp(-(stick.y + ky), 0, 1);   // stick pulled back = brake (and dive)
+  return { x: clamp(stick.x + kx, -1, 1), y: clamp((stick.y + ky) * inv, -1, 1), brake: pull, fire: game.fireHeld || keys.Space || keys.KeyJ };
 }
 
 /* ============================== screens ============================== */
@@ -1524,8 +1547,8 @@ for (const p of ['t', 'p']) {
 function menuText() {
   const desk = document.body.classList.contains('desk');
   $('controlsTxt').innerHTML = (desk
-    ? '<b>WASD / arrows</b> steer · <b>Space</b>/<b>click</b> lasers · <b>E</b>/<b>right-click</b> missile · <b>Shift</b> boost · <b>P</b> pause'
-    : '<b>Drag</b> on the left to steer · hold <b>FIRE</b> · tap <b>MISSILE</b> · tap <b>BOOST</b>')
+    ? '<b>WASD / arrows</b> steer (<b>S</b>/<b>down</b> also brakes) · <b>Space</b>/<b>click</b> lasers · <b>E</b>/<b>right-click</b> missile · <b>Shift</b> boost · <b>P</b> pause'
+    : '<b>Drag</b> on the left to steer, <b>pull back</b> to brake · hold <b>FIRE</b> · tap <b>MISSILE</b> · tap <b>BOOST</b>')
     + '<br>Lasers fire straight and drain the <b>laser bar</b>. Your 6 <b>homing missiles</b> find their own target. Shoot anything that <b>glows</b> and dodge the dark rock. At each <b>power-up wall</b>, steer left or right to pick missiles, hull or laser power. Brushing the walls charges your boost.';
   const best = store.get(bestKey(), 0);
   $('bestTxt').textContent = best ? `BEST ON ${TRACK.label.toUpperCase()} ${best.toLocaleString('en-US')}` : '';
@@ -1542,7 +1565,7 @@ function resetWorld() {
 function startRun() {
   audioInit(); setLevels();
   resetWorld(); clearChunks();
-  Object.assign(game, { state: 'play', s: 0, startS: 0, prevS: 0, x: 0, y: 0, vx: 0, vy: 0, hull: 100, boost: 0.25, boosting: false, boostMul: 1, pts: 0, kills: 0,
+  Object.assign(game, { state: 'play', s: 0, startS: 0, prevS: 0, x: 0, y: 0, vx: 0, vy: 0, hull: 100, boost: 0.25, boosting: false, boostMul: 1, brakeMul: 1, pts: 0, kills: 0,
     combo: 0, lastKill: -9, mult: 1, bestCombo: 0, topKmh: 0, lastHit: -9, fireCd: 0, energy: 100, energyLock: false, freeShots: 0, lastShot: -9, missiles: 6, mslCd: 0, nextPickup: 900, invuln: 0, lastHealthS: 0, freeze: 0, slow: 1, trauma: 0, nextSpawn: 650, biome: 0, zone: 0,
     deadT: 0, skimK: 0, scrape: 0, wasTouching: false, lock: null, snap: null, snapAt: -1, maxZone: 0, tipT: 7, lowAlarm: 0, fireHeld: false });
   game.speed = 160; ship.root.visible = true; cam.x = cam.y = 0; wingMissiles();
