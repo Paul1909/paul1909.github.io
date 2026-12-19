@@ -85,14 +85,10 @@ function paginaCasa() {
   const rec = store.get('recenti', []).slice(0, 6);
   vista.innerHTML = `
     <a class="foglio giorno" href="${link(w)}"><h2 class="tenue">Parola del giorno</h2><p class="parola">${esc(w)}</p><p class="def">${tip(v[3][0][1][0][1])}</p></a>
-    <div class="lancio mt"><button class="btn" id="lancia">Scuoti la parola</button>
-      <label><input type="checkbox" id="soloRicche" ${store.get('soloRicche', false) ? 'checked' : ''}> Pesca solo tra le ${num(listaRicche.length)} voci ricche comuni</label></div>
     <div id="offline" class="mt"></div>
     ${rec.length ? `<h2 class="mt">Ultime parole cercate</h2><ul class="elenco" style="margin-top:8px">${rec.map(trova).filter(i => i >= 0).map(i => riga(i)).join('')}</ul>` : ''}
     <h2 class="mt">Sfoglia il dizionario</h2>
     <div class="lettere">${[...'abcdefghijklmnopqrstuvwxyz'].map(l => `<a href="#/sfoglia/${l}">${l.toUpperCase()}</a>`).join('')}</div>`;
-  $('#lancia').onclick = pesca;
-  $('#soloRicche').onchange = e => store.set('soloRicche', e.target.checked);
   mostraOffline();
 }
 let nric = 0;

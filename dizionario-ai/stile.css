@@ -55,9 +55,6 @@ h2{font:600 17px/1.3 var(--ui)}
 .giorno{display:block;text-decoration:none;color:inherit}
 .giorno .parola{font:600 clamp(36px,11vw,54px)/1.08 var(--capo);color:var(--voce);margin:6px 0 8px;overflow-wrap:anywhere}
 .giorno .def{font:400 18px/1.45 var(--testo)}
-.lancio{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.lancio .btn{flex:1 1 220px;min-height:56px;font-size:18px}
-.lancio label{flex:1 1 220px;display:flex;gap:10px;align-items:center;min-height:44px}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--voce);flex:none}
 .lettere{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;margin-top:10px}
 .lettere a{display:grid;place-items:center;height:46px;border-radius:6px;background:var(--foglio);font:600 21px/1 var(--capo);text-decoration:none;color:var(--voce)}
