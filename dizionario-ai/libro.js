@@ -30,7 +30,7 @@ const Libro = (() => {
   const primaDi = () => base <= 0, dopoDi = () => base + propri >= W.length;
   async function carica(da, n) {
     const io = ++giro; da = Math.max(0, da); n = Math.min(n, W.length - da);
-    const A = await tratto(da, n + CODA); if (io !== giro || !R) return false;
+    const A = await tratto(da, n + (largo.matches ? 300 : CODA)); if (io !== giro || !R) return false;
     base = da; propri = n; S('.striscia').innerHTML = A.map((v, j) => scrivi(v, da + j)).join('');
     misura(); if (da) tratto(da - 1, 1).catch(() => {});
     return true;
