@@ -184,13 +184,39 @@ function waterGeo(s0) {
   g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 const decoBase = new THREE.ConeGeometry(0.55, 1, 5); if (decoBase.index) { const t = decoBase.toNonIndexed(); decoBase.copy(t); } decoBase.translate(0, 0.5, 0);
-const scenery = { leaf: new THREE.SphereGeometry(1, 7, 5), palmTrunk: new THREE.CylinderGeometry(0.22, 0.42, 1, 6), snowHill: new THREE.IcosahedronGeometry(1, 1) };
+const sharedGeo = g => { g.userData.shared = true; return g; };
+const scenery = {
+  leaf: sharedGeo(new THREE.SphereGeometry(1, 7, 5)),
+  palmTrunk: sharedGeo(new THREE.CylinderGeometry(0.22, 0.42, 1, 6)),
+  treeTrunk: sharedGeo(new THREE.CylinderGeometry(0.18, 0.38, 1, 6)),
+  pine: sharedGeo(new THREE.ConeGeometry(1, 1, 6)),
+  spire: sharedGeo(new THREE.ConeGeometry(0.85, 1, 5)),
+  snowHill: sharedGeo(new THREE.IcosahedronGeometry(1, 1)),
+  mesa: sharedGeo(new THREE.CylinderGeometry(0.76, 1.08, 1, 7)),
+  cactus: sharedGeo(new THREE.CylinderGeometry(0.32, 0.38, 1, 6)),
+  waterfall: sharedGeo(new THREE.PlaneGeometry(1, 1)),
+  vine: sharedGeo(new THREE.CylinderGeometry(0.09, 0.05, 1, 4)),
+  cap: sharedGeo(new THREE.ConeGeometry(1, 0.55, 7)),
+};
 const sceneryMats = {
   trunk: new THREE.MeshStandardMaterial({ color: 0x765033, roughness: 0.95, flatShading: true }),
-  leaf: new THREE.MeshStandardMaterial({ color: 0x42a642, roughness: 0.82, flatShading: true }),
-  leafLight: new THREE.MeshStandardMaterial({ color: 0x8acb45, roughness: 0.8, flatShading: true }),
-  snow: new THREE.MeshStandardMaterial({ color: 0xf1f8ff, roughness: 0.95, flatShading: true }),
-  snowShade: new THREE.MeshStandardMaterial({ color: 0x9fc8e8, roughness: 1, flatShading: true }),
+  leaf: new THREE.MeshStandardMaterial({ color: 0x3b963d, roughness: 0.82, flatShading: true }),
+  leafLight: new THREE.MeshStandardMaterial({ color: 0x82c444, roughness: 0.8, flatShading: true }),
+  pineDark: new THREE.MeshStandardMaterial({ color: 0x24563a, roughness: 0.88, flatShading: true }),
+  snow: new THREE.MeshStandardMaterial({ color: 0xf1f8ff, roughness: 0.92, flatShading: true }),
+  snowShade: new THREE.MeshStandardMaterial({ color: 0x9fc8e8, roughness: 0.96, flatShading: true }),
+  iceSpire: new THREE.MeshStandardMaterial({ color: 0x9be2ff, emissive: 0x1668a8, emissiveIntensity: 0.35, roughness: 0.2, metalness: 0.12, flatShading: true }),
+  icePeak: new THREE.MeshStandardMaterial({ color: 0x6f9ec4, roughness: 0.85, flatShading: true }),
+  mesaRed: new THREE.MeshStandardMaterial({ color: 0xc25b32, roughness: 0.9, flatShading: true }),
+  mesaSand: new THREE.MeshStandardMaterial({ color: 0xe3a86b, roughness: 0.88, flatShading: true }),
+  cactus: new THREE.MeshStandardMaterial({ color: 0x3f8442, roughness: 0.85, flatShading: true }),
+  rockDark: new THREE.MeshStandardMaterial({ color: 0x56626a, roughness: 0.92, flatShading: true }),
+  rockMoss: new THREE.MeshStandardMaterial({ color: 0x5c7c4a, roughness: 0.88, flatShading: true }),
+  waterfall: new THREE.MeshBasicMaterial({ color: 0xbef4ff, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false }),
+  foam: new THREE.MeshBasicMaterial({ color: 0xe8fbff, transparent: true, opacity: 0.72, depthWrite: false }),
+  vine: new THREE.MeshStandardMaterial({ color: 0x2e6f28, roughness: 0.9, flatShading: true }),
+  ruin: new THREE.MeshStandardMaterial({ color: 0x7c7e68, roughness: 0.92, flatShading: true }),
+  bloomGlow: new THREE.MeshStandardMaterial({ color: 0xff9ae0, emissive: 0xd82088, emissiveIntensity: 0.55, roughness: 0.3, flatShading: true }),
 };
 const chunks = new Map();
 const _c1 = new THREE.Color(), _c2 = new THREE.Color(), _c3 = new THREE.Color(), _cA = new THREE.Color(), _cB = new THREE.Color(), _cC = new THREE.Color();
@@ -201,7 +227,8 @@ function profilePoint(j, sigma, W, c, out) {
   out[0] = sigma * (lerp(A[0], B[0], c) * W + lerp(A[1], B[1], c)); out[1] = lerp(A[2], B[2], c);
 }
 function buildChunk(k) {
-  const s0 = k * CH, pos = new Float32Array(NR * NP * 3), col = new Float32Array(NR * NP * 3), pts = [], deco = [];
+  const s0 = k * CH, pos = new Float32Array(NR * NP * 3), col = new Float32Array(NR * NP * 3), deco = [];
+  const tid = TRACK.id;
   for (let r = 0; r < NR; r++) {
     const s = s0 + r * STEP, W = halfW(s), c = closureAt(s), zi = zoneInfo(s), A = BIOMES[zi.a], B = BIOMES[zi.b];
     _cA.copy(A.wallA).lerp(B.wallA, zi.t); _cB.copy(A.wallB).lerp(B.wallB, zi.t); _cC.copy(A.wallC).lerp(B.wallC, zi.t);
@@ -211,21 +238,31 @@ function buildChunk(k) {
       const j = Math.abs(i - K), a = ring[Math.max(0, i - 1)], b = ring[Math.min(NP - 1, i + 1)];
       let tx = b[0] - a[0], ty = b[1] - a[1]; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
       const nx = ty, ny = -tx; // outward, into the rock
-      const amp = j <= 2 ? 0.35 : j <= 6 ? 1.1 : 2.4;
-      const d = (i === 0 || i === NP - 1) ? 0 : amp * (0.75 * vnoise2(s * 0.07, i * 0.9) + 0.35 * vnoise2(s * 0.21, i * 2.3 + 5));
+      const amp = j <= 2 ? 0.42 : j <= 6 ? 1.35 : 2.9;
+      let d = (i === 0 || i === NP - 1) ? 0 : amp * (0.75 * vnoise2(s * 0.07, i * 0.9) + 0.38 * vnoise2(s * 0.21, i * 2.3 + 5));
+      if (j >= 3 && i > 0 && i < NP - 1) {
+        if (tid === 'desert') d += Math.sin(ring[i][1] * 0.78) * 0.72; // stepped sandstone strata
+        else if (tid === 'ice') d += (Math.abs(vnoise2(s * 0.09, i * 1.15)) - 0.5) * 1.35; // sharp glacial facets
+        else if (tid === 'river') d += Math.sin(s * 0.045 + i * 0.7) * 0.55; // carved river gorge ledges
+        else if (tid === 'jungle') d += vnoise2(s * 0.13, i * 1.6) * 0.9; // mossy crags
+      }
       const px = ring[i][0] + nx * d, py = ring[i][1] + ny * d, o = (r * NP + i) * 3;
       pos[o] = cx + px; pos[o + 1] = cy + py; pos[o + 2] = -(s - s0);
       const band = vnoise2(s * 0.015, py * 0.25);
-      if (j <= 2) _c1.copy(_cA).lerp(_cB, 0.12 + 0.14 * band);
-      else {
-        const f = 0.5 + 0.5 * Math.sin(py * 0.85 + band * 2.5);
-        _c1.copy(_cB).lerp(_cC, f * f);
-        if (py > 11) _c1.lerp(_cA, smooth(clamp((py - 11) / 14, 0, 1)) * (1 - c));
+      if (j <= 2) {
+        _c1.copy(_cA).lerp(_cB, 0.14 + 0.18 * band);
+        if (tid === 'ice') _c1.lerp(_cC, Math.max(0, -band) * 0.18);
+      } else {
+        const strata = tid === 'desert' ? 0.5 + 0.5 * Math.sin(py * 1.15 + band * 1.6) : 0.5 + 0.5 * Math.sin(py * 0.85 + band * 2.5);
+        _c1.copy(_cB).lerp(_cC, strata * strata);
+        if (tid === 'river' && py < FLOOR + WATER_Y + 2.2) _c1.lerp(_cC, 0.45); // wet dark riverbank rock
+        if (py > 10.5) _c1.lerp(_cA, smooth(clamp((py - 10.5) / 13, 0, 1)) * (1 - c));
         if (j >= 7 && c > 0.5) _c1.lerp(_cB, 0.35);
       }
-      const jit = 0.92 + 0.14 * hash2(i * 3.1, Math.floor(s));
+      const jit = 0.91 + 0.16 * hash2(i * 3.1, Math.floor(s));
       col[o] = _c1.r * jit; col[o + 1] = _c1.g * jit; col[o + 2] = _c1.b * jit;
-      if (TRACK.deco === true && r % 3 === 1 && j >= 3 && j <= 9 && hash2(s * 0.37, i * 1.7) < lerp(0.05, 0.16, c)) deco.push([px, py, -nx, -ny, s, j]);
+      const decoChance = tid === 'jungle' ? lerp(0.06, 0.17, c) : tid === 'ice' ? lerp(0.045, 0.15, c) : lerp(0.025, 0.12, c);
+      if (r % 3 === 1 && j >= 3 && j <= 8 && hash2(s * 0.37, i * 1.7) < decoChance) deco.push([px, py, -nx, -ny, s, j]);
     }
   }
   const idx = [];
@@ -237,29 +274,148 @@ function buildChunk(k) {
   geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
   const group = new THREE.Group(); group.position.z = -s0;
   group.add(new THREE.Mesh(geo, chunkMat));
-  // Procedural landmark silhouettes on the outer ledges: palms, rainforest canopy, and snowdrifts.
-  const sceneryRand = (n, salt) => hash2(n * 1.37 + salt, salt * 13.7);
-  const treeGeo = new THREE.CylinderGeometry(0.18, 0.38, 1, 6);
-  for (let j = 0; j < 8; j++) {
-    const s = s0 + 7 + j * 11 + sceneryRand(k * 8 + j, 3) * 5;
-    const side = sceneryRand(k * 8 + j, 8) < 0.5 ? -1 : 1;
-    const W = halfW(s), cx = PX(s), cy = PY(s), x = cx + side * (W + 8 + sceneryRand(j + k * 8, 12) * 15), z = -(s - s0);
-    if (TRACK.id === 'desert') {
-      const h = 7 + sceneryRand(j + k * 8, 18) * 7;
-      const trunk = new THREE.Mesh(scenery.palmTrunk, sceneryMats.trunk); trunk.position.set(x, cy + h / 2 - 5, z); trunk.scale.y = h; trunk.rotation.z = side * -0.08; group.add(trunk);
-      const crown = new THREE.Group(); crown.position.set(x, cy + h - 5, z); group.add(crown);
-      for (let f = 0; f < 7; f++) { const a = f * Math.PI * 2 / 7; const frond = new THREE.Mesh(scenery.leaf, f % 2 ? sceneryMats.leaf : sceneryMats.leafLight); frond.position.set(Math.cos(a) * 2.4, -0.35 - (f % 3) * 0.18, Math.sin(a) * 2.4); frond.scale.set(2.6, 0.22, 0.62); frond.rotation.y = -a; frond.rotation.z = -0.25; crown.add(frond); }
-    } else if (TRACK.id === 'jungle') {
-      const h = 7 + sceneryRand(j + k * 8, 21) * 8;
-      const trunk = new THREE.Mesh(treeGeo, sceneryMats.trunk); trunk.position.set(x, cy + h / 2 - 5, z); trunk.scale.y = h; trunk.rotation.z = side * 0.06; group.add(trunk);
-      for (let c = 0; c < 4; c++) { const canopy = new THREE.Mesh(scenery.leaf, c % 2 ? sceneryMats.leaf : sceneryMats.leafLight); canopy.position.set(x + (c - 1.5) * 1.25, cy + h - 4 + (c % 2), z + (c % 2) * 1.5); canopy.scale.set(2.5, 1.9, 2.4); group.add(canopy); }
-    } else if (TRACK.id === 'ice') {
-      const h = 8 + sceneryRand(j + k * 8, 25) * 11;
-      const hill = new THREE.Mesh(scenery.snowHill, j % 2 ? sceneryMats.snow : sceneryMats.snowShade); hill.position.set(x, cy + h * 0.32 - 5, z); hill.scale.set(8 + h * 0.2, h, 15 + sceneryRand(j, 29) * 13); group.add(hill);
-      const cap = new THREE.Mesh(scenery.snowHill, sceneryMats.snow); cap.position.set(x - side * 1.7, cy + h * 0.76 - 5, z - 2); cap.scale.set(4, h * 0.55, 9); group.add(cap);
+
+  // Procedural track-specific terrain landmarks, rim foliage, waterfalls, spires & distant skylines.
+  const sr = (n, salt) => hash2(n * 1.37 + salt, salt * 13.7);
+  const rimY = dx => dx <= 2.2 ? lerp(5, 10, clamp((dx - 0.8) / 1.4, 0, 1))
+    : dx <= 5 ? lerp(10, 16, (dx - 2.2) / 2.8)
+    : dx <= 12 ? lerp(16, 26, (dx - 5) / 7)
+    : dx <= 28 ? lerp(26, 42, (dx - 12) / 16) : 42 + (dx - 28) * 0.12;
+  const addM = (g, mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => {
+    const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz);
+    if (rx || ry || rz) m.rotation.set(rx, ry, rz); group.add(m); return m;
+  };
+  for (let j = 0; j < 14; j++) {
+    const id = k * 14 + j;
+    const s = s0 + 4 + j * 6.3 + sr(id, 3) * 4;
+    const c = closureAt(s), W = halfW(s), cx = PX(s), cy = PY(s), z = -(s - s0);
+    const side = j % 2 === 0 ? -1 : 1;
+    if (c > 0.58) {
+      // Inside caves: rim stalactites & floor stalagmites tucked along the outer edges
+      if (j % 2 === 0) {
+        const x = cx + side * (W * R(0.88, 1.02)), h = 2.4 + sr(id, 41) * 3.0;
+        addM(scenery.spire, tid === 'ice' ? sceneryMats.iceSpire : tid === 'desert' ? sceneryMats.mesaSand : sceneryMats.rockDark,
+          x, cy + FLOOR + h * 0.45, z, 0.8 + sr(id, 42) * 0.7, h, 0.8 + sr(id, 43) * 0.7, 0, sr(id, 44) * 6, 0);
+      }
+      continue;
+    }
+    const tier = sr(id, 12);
+    const dx = 3.2 + tier * 16;
+    const x = cx + side * (W + dx);
+    const baseY = cy + rimY(dx) - 1.2;
+    const pick = sr(id, 19);
+
+    if (tid === 'ice') {
+      if (pick < 0.4) {
+        // Towering glacial ice spire cluster on the slope/rim
+        const h = 11 + sr(id, 25) * 14, r = 2.4 + sr(id, 26) * 2.4;
+        addM(scenery.spire, sceneryMats.iceSpire, x, baseY + h * 0.45, z, r, h, r, 0, sr(id, 27) * 6, side * -0.14);
+        addM(scenery.spire, sceneryMats.snowShade, x + side * r * 0.8, baseY + h * 0.28, z + 1.2, r * 0.65, h * 0.62, r * 0.65, 0, sr(id, 28) * 6, side * 0.16);
+      } else if (pick < 0.76) {
+        // Snowy alpine pine tree perched on the canyon slope
+        const h = 8.5 + sr(id, 29) * 7;
+        addM(scenery.treeTrunk, sceneryMats.trunk, x, baseY + 1.8, z, 1.0, 3.8, 1.0);
+        addM(scenery.pine, sceneryMats.pineDark, x, baseY + h * 0.48 + 1.2, z, 3.0, h * 0.6, 3.0);
+        addM(scenery.pine, sceneryMats.snow, x, baseY + h * 0.82 + 1.2, z, 2.2, h * 0.45, 2.2);
+      } else {
+        // Sculpted snowdrift ridge along the upper rim (never poking through lower wall)
+        const h = 7 + sr(id, 31) * 9, sx = cx + side * (W + Math.max(dx, 9));
+        const sy = cy + rimY(Math.max(dx, 9)) - 1.5;
+        addM(scenery.snowHill, j % 2 ? sceneryMats.snow : sceneryMats.snowShade, sx, sy + h * 0.35, z, 6.5, h * 0.75, 11 + sr(id, 32) * 8);
+        addM(scenery.snowHill, sceneryMats.snow, sx - side * 1.4, sy + h * 0.7, z - 1.5, 3.5, h * 0.45, 6.5);
+      }
+    } else if (tid === 'river') {
+      if (pick < 0.18 && tier < 0.5) {
+        // Foaming waterfall pouring down the canyon cliff into the river
+        const wx = cx + side * (W + 0.7), wh = 17 + sr(id, 33) * 8, ww = 2.8 + sr(id, 34) * 2.2;
+        addM(scenery.waterfall, sceneryMats.waterfall, wx, cy + FLOOR + WATER_Y + wh * 0.48, z, ww, wh, 1, 0, side * Math.PI * 0.5, 0);
+        addM(scenery.snowHill, sceneryMats.foam, wx - side * 0.3, cy + FLOOR + WATER_Y + 0.4, z, ww * 0.55, 0.9, ww * 0.8);
+      } else if (pick < 0.72) {
+        // Alpine pine & riverside broadleaf forest lining the canyon ledges
+        const h = 9.5 + sr(id, 35) * 8;
+        addM(scenery.treeTrunk, sceneryMats.trunk, x, baseY + h * 0.28, z, 1.1, h * 0.56, 1.1, 0, 0, side * 0.05);
+        if (j % 3 === 0) {
+          addM(scenery.leaf, sceneryMats.leaf, x, baseY + h * 0.65, z, 3.4, 2.6, 3.4);
+          addM(scenery.leaf, sceneryMats.leafLight, x - side * 1.3, baseY + h * 0.82, z + 0.8, 2.5, 2.0, 2.5);
+        } else {
+          addM(scenery.pine, sceneryMats.pineDark, x, baseY + h * 0.52, z, 3.2, h * 0.58, 3.2);
+          addM(scenery.pine, sceneryMats.leaf, x, baseY + h * 0.85, z, 2.3, h * 0.44, 2.3);
+        }
+      } else {
+        // Mossy riverbank rock outcrop tucked right at the water's edge
+        const bx = cx + side * (W + 0.6), r = 1.6 + sr(id, 37) * 1.4;
+        addM(scenery.snowHill, sceneryMats.rockDark, bx, cy + FLOOR + WATER_Y + r * 0.4, z, r * 1.1, r * 0.75, r * 1.4, 0, sr(id, 38) * 6, 0);
+        addM(scenery.snowHill, sceneryMats.rockMoss, bx, cy + FLOOR + WATER_Y + r * 0.82, z, r * 0.85, r * 0.32, r * 1.1);
+      }
+    } else if (tid === 'desert') {
+      if (pick < 0.34) {
+        // Oasis palm tree on the sandstone ledges
+        const h = 9 + sr(id, 18) * 7.5;
+        addM(scenery.palmTrunk, sceneryMats.trunk, x, baseY + h * 0.48, z, 1.15, h, 1.15, 0, 0, side * -0.1);
+        const crown = new THREE.Group(); crown.position.set(x + side * 0.7, baseY + h - 0.3, z); group.add(crown);
+        for (let f = 0; f < 7; f++) {
+          const a = f * Math.PI * 2 / 7, frond = new THREE.Mesh(scenery.leaf, f % 2 ? sceneryMats.leaf : sceneryMats.leafLight);
+          frond.position.set(Math.cos(a) * 2.8, -0.35 - (f % 3) * 0.18, Math.sin(a) * 2.8);
+          frond.scale.set(3.0, 0.25, 0.72); frond.rotation.y = -a; frond.rotation.z = -0.26; crown.add(frond);
+        }
+      } else if (pick < 0.68) {
+        // Saguaro cactus with arms
+        const h = 7 + sr(id, 22) * 5.5;
+        addM(scenery.cactus, sceneryMats.cactus, x, baseY + h * 0.48, z, 1.35, h, 1.35);
+        addM(scenery.cactus, sceneryMats.cactus, x + 1.3, baseY + h * 0.58, z, 0.9, h * 0.38, 0.9, 0, 0, -0.45);
+        addM(scenery.cactus, sceneryMats.cactus, x - 1.2, baseY + h * 0.48, z + 0.2, 0.82, h * 0.34, 0.82, 0, 0, 0.48);
+      } else {
+        // Sandstone hoodoo / stepped red-rock pillar
+        const h = 10 + sr(id, 24) * 12, r = 2.6 + sr(id, 25) * 2.8;
+        addM(scenery.mesa, sceneryMats.mesaRed, x, baseY + h * 0.45, z, r, h, r, 0, sr(id, 26) * 6, 0);
+        addM(scenery.mesa, sceneryMats.mesaSand, x, baseY + h * 0.96, z, r * 1.18, h * 0.24, r * 1.18);
+      }
+    } else if (tid === 'jungle') {
+      const ruinsZone = biomeAt(s) === 2;
+      if ((ruinsZone && pick < 0.38) || pick < 0.16) {
+        // Ancient mossy temple ruins / stepped stone pillars
+        const h = 10 + sr(id, 45) * 11, r = 2.6 + sr(id, 46) * 2.4;
+        addM(scenery.mesa, sceneryMats.ruin, x, baseY + h * 0.42, z, r * 1.2, h * 0.8, r * 1.2, 0, 0.4, 0);
+        addM(scenery.mesa, sceneryMats.rockMoss, x, baseY + h * 0.88, z, r * 0.85, h * 0.28, r * 0.85, 0, 0.4, 0);
+      } else if (pick < 0.78) {
+        // Multi-tiered rainforest tree + hanging vine draping toward the gorge
+        const h = 10 + sr(id, 21) * 10;
+        addM(scenery.treeTrunk, sceneryMats.trunk, x, baseY + h * 0.46, z, 1.25, h, 1.25, 0, 0, side * 0.06);
+        for (let l = 0; l < 4; l++) {
+          addM(scenery.leaf, l % 2 ? sceneryMats.leaf : sceneryMats.leafLight,
+            x + (l - 1.5) * 1.7, baseY + h + (l % 2) * 1.4, z + (l % 2) * 1.8, 3.6, 2.4, 3.4);
+        }
+        if (sr(id, 47) < 0.55) addM(scenery.vine, sceneryMats.vine, x - side * 2.6, baseY + h * 0.4, z, 1.4, h * 0.85, 1.4);
+      } else {
+        // Giant glowing jungle mushroom / bloom on the lower shaded bank
+        const bx = cx + side * (W + 0.5), h = 2.2 + sr(id, 49) * 2.0;
+        addM(scenery.treeTrunk, sceneryMats.ruin, bx, cy + FLOOR + h * 0.5, z, 0.65, h, 0.65);
+        addM(scenery.cap, sceneryMats.bloomGlow, bx, cy + FLOOR + h + 0.4, z, 1.9 + sr(id, 50) * 1.0, 1.5, 1.9 + sr(id, 50) * 1.0);
+      }
     }
   }
-  // glowing crystal clusters growing out of the walls (decoration only)
+  // Distant skyline formations rising boldly above the canyon rim
+  for (let m = 0; m < 4; m++) {
+    const id = k * 4 + m, s = s0 + 12 + m * 22 + sr(id, 61) * 10;
+    if (closureAt(s) > 0.45) continue;
+    const side = m % 2 === 0 ? -1 : 1, W = halfW(s), cx = PX(s), cy = PY(s), z = -(s - s0);
+    const dx = 28 + sr(id, 62) * 24, px = cx + side * (W + dx), by = cy + rimY(dx) - 4;
+    const h = 34 + sr(id, 63) * 32, r = 15 + sr(id, 64) * 15;
+    if (tid === 'ice') {
+      addM(scenery.spire, sceneryMats.icePeak, px, by + h * 0.48, z, r, h, r, 0, sr(id, 65) * 6, 0);
+      addM(scenery.spire, sceneryMats.snow, px, by + h * 0.8, z, r * 0.56, h * 0.45, r * 0.56, 0, sr(id, 65) * 6, 0);
+    } else if (tid === 'desert') {
+      addM(scenery.mesa, sceneryMats.mesaRed, px, by + h * 0.42, z, r * 1.1, h * 0.8, r * 1.1, 0, sr(id, 66) * 6, 0);
+      addM(scenery.mesa, sceneryMats.mesaSand, px, by + h * 0.86, z, r * 0.78, h * 0.25, r * 0.78, 0, sr(id, 66) * 6, 0);
+    } else if (tid === 'river') {
+      addM(scenery.snowHill, sceneryMats.rockMoss, px, by + h * 0.36, z, r * 1.35, h * 0.75, r * 1.4, 0, sr(id, 67) * 6, 0);
+      addM(scenery.pine, sceneryMats.pineDark, px - side * 5, by + h * 0.72, z, 6.5, 18, 6.5);
+    } else {
+      addM(scenery.snowHill, sceneryMats.pineDark, px, by + h * 0.4, z, r * 1.2, h * 0.82, r * 1.25, 0, sr(id, 68) * 6, 0);
+      addM(scenery.leaf, sceneryMats.leaf, px - side * 5, by + h * 0.76, z, r * 0.65, r * 0.42, r * 0.65);
+    }
+  }
+  // glowing crystal / mineral clusters growing out of the walls (decoration only)
   if (deco.length) {
     const src = decoBase.attributes.position.array, n = src.length / 3, out = new Float32Array(deco.length * 3 * n * 3);
     let o = 0;
@@ -279,13 +435,14 @@ function buildChunk(k) {
   scene.add(group);
   return group;
 }
+function disposeChunk(g) { scene.remove(g); g.traverse(o => { if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose(); }); }
 function updateChunks(s) {
   const k0 = Math.floor((s - 60) / CH), k1 = Math.floor((s + 1150) / CH);
-  for (const [k, g] of chunks) if (k < k0 || k > k1 + 1) { scene.remove(g); g.traverse(o => o.geometry?.dispose()); chunks.delete(k); }
+  for (const [k, g] of chunks) if (k < k0 || k > k1 + 1) { disposeChunk(g); chunks.delete(k); }
   let built = 0;
   for (let k = k0; k <= k1; k++) if (!chunks.has(k)) { chunks.set(k, buildChunk(k)); if (++built >= 3 && chunks.size > 6) break; }
 }
-function clearChunks() { for (const [, g] of chunks) { scene.remove(g); g.traverse(o => o.geometry?.dispose()); } chunks.clear(); }
+function clearChunks() { for (const [, g] of chunks) disposeChunk(g); chunks.clear(); }
 
 /* ============================== obstacle art ============================== */
 function jitterGeo(g, a) {
@@ -896,18 +1053,18 @@ function mineMesh() {
 
 /* ---------- spawning ---------- */
 const PATTERNS = [
-  { crystals: 3, boulders: 2, pillars: 2, arch: 1.4, mines: 1, wall: 0.7, rocks: 2 },
-  { crystals: 3, icicles: 2.4, pillars: 1.6, mines: 1.3, wall: 1.1, boulders: 0.6, rocks: 1.5 },
-  { crystals: 2, boulders: 2, pillars: 2, arch: 1.4, mines: 2.3, wall: 0.7, rocks: 1.5 },
-  { wreck: 2.6, boulders: 1.6, mines: 1.7, crystals: 1.5, pillars: 1, wall: 0.7, rocks: 2 },
+  { crystals: 2.6, boulders: 1.8, pillars: 2, arch: 2.1, beams: 1.5, ledges: 1.7, mines: 1, wall: 0.7, rocks: 1.8 },
+  { crystals: 2.6, icicles: 2.2, pillars: 1.5, arch: 1.5, ledges: 1.6, mines: 1.2, wall: 1.0, boulders: 0.6, rocks: 1.4 },
+  { crystals: 2, boulders: 1.8, pillars: 1.9, arch: 2.1, beams: 1.6, ledges: 1.7, mines: 2.1, wall: 0.7, rocks: 1.4 },
+  { wreck: 2.3, boulders: 1.5, mines: 1.6, crystals: 1.5, pillars: 1.1, arch: 1.8, beams: 1.3, ledges: 1.5, wall: 0.7, rocks: 1.8 },
 ];
 function pickPattern(s) {
   const c = closureAt(s), bi = biomeAt(s), early = s - game.startS;
   const w = Object.assign({}, PATTERNS[bi]);
-  if (c > 0.05 && c < 0.95) { for (const k of ['pillars', 'arch', 'wall', 'wreck', 'icicles']) delete w[k]; }
-  if (c > 0.5) delete w.arch;
-  if (early < 1000) { delete w.pillars; delete w.arch; delete w.wreck; }
-  if (early < 600) { delete w.mines; delete w.rocks; }
+  if (c > 0.05 && c < 0.95) { for (const k of ['pillars', 'arch', 'beams', 'ledges', 'wall', 'wreck', 'icicles']) delete w[k]; }
+  if (c > 0.5) delete w.beams;
+  if (early < 600) { delete w.mines; delete w.rocks; delete w.arch; delete w.ledges; }
+  if (early < 950) { delete w.pillars; delete w.beams; delete w.wreck; }
   if (early < 1800) delete w.wall;
   let tot = 0; for (const k in w) tot += w[k];
   let r = Math.random() * tot; for (const k in w) { r -= w[k]; if (r <= 0) return k; }
@@ -939,6 +1096,24 @@ function fallingRock(s, W, c) {
     tFall: Math.sqrt(2 * Math.max(1, y0 - 0.5) / 34) * 1.05, land: FLOOR + r * 0.8, spin: [0, 0] });
 }
 function mine(s, x, y) { return addObs({ type: 'mine', s, x, y, r: 1.7, hp: 1, destr: true, mesh: mineMesh(), spin: [R(-1.5, 1.5), R(-1.5, 1.5)], bob: R(0, 6) }); }
+function makeBeam(s, W, x, y, span, hy, full = true, warnText = null) {
+  const g = new THREE.Group(), len = full ? 2 * W + 26 : span + 6;
+  const b = new THREE.Mesh(GEO.pillar, MAT.pillar); b.rotation.z = Math.PI / 2; b.scale.set(hy * 1.05, len, 3.2); g.add(b);
+  const cap = new THREE.Mesh(GEO.box, MAT.snow); cap.scale.set(len, 0.7, 4); cap.position.y = hy * 0.95; g.add(cap);
+  const halfSpan = full ? W : span * 0.46;
+  if (TRACK.id === 'ice') {
+    const n = full ? 9 : 5;
+    for (let i = 0; i < n; i++) { const ic = new THREE.Mesh(GEO.icicle, MAT.crystal); ic.scale.set(R(0.6, 1), R(1.2, 2.8), R(0.6, 1)); ic.position.set(R(-halfSpan, halfSpan), -hy * 0.9, R(-1.4, 1.4)); g.add(ic); }
+  } else if (TRACK.id === 'jungle') {
+    const n = full ? 6 : 3;
+    for (let i = 0; i < n; i++) {
+      const vn = new THREE.Mesh(scenery.vine, sceneryMats.vine); vn.scale.set(1.4, R(2.0, 4.2), 1.4);
+      vn.position.set(R(-halfSpan, halfSpan), -hy - 1.2, R(-1.1, 1.1)); g.add(vn);
+    }
+  }
+  addObs({ type: 'arch', s, x, y, r: 3, hx: full ? 99 : span / 2, hy: hy + 0.35, hz: 2.4, hp: 1, destr: false, mesh: g });
+  if (warnText) game.warn.push({ s, text: warnText });
+}
 
 function spawnPattern(s) {
   const W = halfW(s), c = closureAt(s), top = ceilY(c), d = diff(s), kind = pickPattern(s);
@@ -970,14 +1145,30 @@ function spawnPattern(s) {
     for (let i = 0; i < 2; i++) floorCrystal(s + R(15, 30), W);
     len = 20;
   } else if (kind === 'arch') {
-    const yc = Math.random() < 0.5 ? R(-1.5, 1.5) : R(4.5, Math.min(top - 4.5, 8)), hy = 2.3, g = new THREE.Group();
-    const b = new THREE.Mesh(GEO.pillar, MAT.pillar); b.scale.set(3.2, 2 * W + 26, 3.2); b.rotation.z = Math.PI / 2; b.scale.y = 2 * W + 26; g.add(b);
-    b.scale.set(hy * 1.05, 2 * W + 26, 3.2);
-    const cap = new THREE.Mesh(GEO.box, MAT.snow); cap.scale.set(2 * W + 26, 0.7, 4); cap.position.y = hy * 0.95; g.add(cap);
-    if (TRACK.id === 'ice') for (let i = 0; i < 9; i++) { const ic = new THREE.Mesh(GEO.icicle, MAT.crystal); ic.scale.set(R(0.6, 1), R(1.4, 3.2), R(0.6, 1)); ic.position.set(R(-W, W), -hy * 0.9, R(-1.4, 1.4)); g.add(ic); }
-    addObs({ type: 'arch', s, x: 0, y: yc, r: 3, hx: 99, hy: hy + 0.4, hz: 2.4, hp: 1, destr: false, mesh: g });
-    game.warn.push({ s, text: TRACK.archName + (yc < 3 ? ' · GO OVER' : ' · GO UNDER') });
+    const low = Math.random() < 0.5;
+    const yc = c > 0.5 ? (low ? R(-2.4, -1.2) : R(3.2, 4.4)) : (low ? R(-1.8, 1.5) : R(4.5, Math.min(top - 4.5, 8)));
+    const hy = c > 0.5 ? 1.5 : 2.2;
+    makeBeam(s, W, 0, yc, 2 * W, hy, true, TRACK.archName + (yc < 2.2 ? ' · GO OVER' : ' · GO UNDER'));
     len = 30;
+  } else if (kind === 'beams') {
+    const firstLow = Math.random() < 0.5, gap = R(30, 40), hy = 1.85;
+    const y1 = firstLow ? R(-2.2, 0.4) : R(4.8, Math.min(top - 4.0, 8.0));
+    const y2 = firstLow ? R(4.8, Math.min(top - 4.0, 8.0)) : R(-2.2, 0.4);
+    makeBeam(s, W, 0, y1, 2 * W, hy, true, TRACK.archName + (firstLow ? ' · OVER THEN UNDER' : ' · UNDER THEN OVER'));
+    makeBeam(s + gap, halfW(s + gap), 0, y2, 2 * halfW(s + gap), hy, true);
+    len = gap + 32;
+  } else if (kind === 'ledges') {
+    const n = RI(2, 3), step = R(22, 30), hy = c > 0.5 ? 1.45 : 1.7;
+    let sd = Math.random() < 0.5 ? -1 : 1;
+    for (let i = 0; i < n; i++) {
+      const ss = s + i * step, Wi = halfW(ss), span = Wi * R(1.05, 1.32);
+      const x = sd * (Wi + 2 - span / 2);
+      const y = c > 0.5 ? R(-2.0, 3.6) : R(-2.0, Math.min(top - 3.5, 7.2));
+      makeBeam(ss, Wi, x, y, span, hy, false);
+      sd = -sd;
+    }
+    if (Math.random() < 0.5) floorCrystal(s + step * 0.5, W);
+    len = n * step + 16;
   } else if (kind === 'wall') {
     const cell = c > 0.5 ? 3.6 : 4.3, rows = [];
     for (let y = FLOOR + cell / 2; y < top + cell * 0.6; y += cell) rows.push(y);
@@ -1063,10 +1254,18 @@ function fireBoom(s, x, y, size = 1, vsB = game.speed * 0.45, debrisCol = METAL)
 }
 function flash(a) { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = Math.min(0.85, a); requestAnimationFrame(() => { f.style.transition = 'opacity .35s'; f.style.opacity = 0; }); }
 
-const POINTS = { crystal: 100, icicle: 100, boulder: 150, rock: 150, mine: 250, block: 40 };
+const POINTS = { crystal: 100, icicle: 100, boulder: 150, rock: 150, mine: 250, block: 40, pillar: 350, arch: 350, wreck: 400 };
 const ROUND = { crystal: 1, icicle: 1, boulder: 1, mine: 1, rock: 1 };
 const popups = [];
-function destroy(o, how = 'laser') {
+function targetPoint(o, rx, ry) {
+  if (o.type === 'pillar') return [o.x, clamp(ry, FLOOR + 2.5, 11)];
+  if (o.type === 'arch') {
+    const lim = Math.min(o.hx - 0.8, halfW(o.s) - 2);
+    return [clamp(rx, o.x - Math.max(0, lim), o.x + Math.max(0, lim)), o.y];
+  }
+  return [o.x, o.y];
+}
+function destroy(o, how = 'laser', hx = null, hy = null) {
   if (o.dead) return; o.dead = true; removeObsMesh(o);
   if (o.type === 'mine') {
     fireBoom(o.s, o.x, o.y, 1.15);
@@ -1075,6 +1274,32 @@ function destroy(o, how = 'laser') {
       const q = p; game.timers.push({ t: game.t + R(0.05, 0.16), fn: () => destroy(q, 'chain') });
     }
     if (game.state === 'play' && Math.hypot(game.s - o.s, game.x - o.x, game.y - o.y) < 9) damage(22);
+  } else if (o.type === 'pillar') {
+    const iy = hy ?? clamp(game.y, FLOOR + 3, 10), vsB = game.speed * 0.4;
+    fireBoom(o.s, o.x, iy, 1.5, vsB, ICE_COL2);
+    for (const dy of [-5, 7, 15]) {
+      for (let i = 0; i < 10; i++) { const a = R(0, 6.28), sp = R(10, 34); debris(o.s + R(-1.5, 1.5), o.x + R(-2, 2), iy + dy, vsB + R(-20, 20), Math.cos(a) * sp, Math.sin(a) * sp + 8, R(0.45, 1.25), i % 3 ? ICE_COL2 : METAL); }
+      emit(SMK, o.s, o.x, iy + dy, vsB * 0.5, R(-4, 4), R(0, 5), R(1.1, 2.0), R(3, 5), R(9, 14), -1, COL.smoke0, COL.smoke1, 0.65, 1.2);
+    }
+    ring(o.s, o.x, iy + 5, 15, COL.fire0, 0.5, vsB);
+    game.freeze = Math.max(game.freeze, 0.08); vibrate([35, 20, 45]);
+  } else if (o.type === 'arch') {
+    const span = Math.min(o.hx, halfW(o.s)), ix = hx ?? clamp(game.x, o.x - span, o.x + span), vsB = game.speed * 0.4;
+    fireBoom(o.s, ix, o.y, 1.45, vsB, ICE_COL2);
+    for (const dx of [-span * 0.55, 0, span * 0.55]) {
+      const px = o.x + dx;
+      for (let i = 0; i < 9; i++) { const a = R(0, 6.28), sp = R(8, 30); debris(o.s + R(-1.5, 1.5), px + R(-2, 2), o.y + R(-1.5, 1.5), vsB + R(-20, 20), Math.cos(a) * sp, Math.sin(a) * sp + 6, R(0.4, 1.15), i % 3 ? ICE_COL : ICE_COL2); }
+      emit(FX, o.s, px, o.y, vsB, R(-6, 6), R(-4, 6), R(0.35, 0.7), R(2, 3.5), R(6, 10), -2, COL.fire2, COL.ember, 0.75, 2);
+    }
+    ring(o.s, ix, o.y, 14, COL.fire0, 0.48, vsB);
+    game.freeze = Math.max(game.freeze, 0.07); vibrate([30, 20, 40]);
+  } else if (o.type === 'wreck') {
+    const vsB = game.speed * 0.4;
+    fireBoom(o.s, o.x, o.y, 1.75, vsB, METAL);
+    for (const ds of [-7, 7]) {
+      for (let i = 0; i < 10; i++) { const a = R(0, 6.28), sp = R(12, 36); debris(o.s + ds, o.x + R(-3, 3), o.y + R(-2, 2), vsB + R(-20, 20), Math.cos(a) * sp, Math.sin(a) * sp + 10, R(0.45, 1.2), i % 3 ? METAL : HOT); }
+    }
+    game.freeze = Math.max(game.freeze, 0.09); vibrate([40, 20, 50]);
   } else if (o.type === 'block') {
     iceBoom(o, 0.6);
   } else {
@@ -1212,7 +1437,7 @@ function killBolt(b) { if (b.tgt) b.tgt.pend = Math.max(0, b.tgt.pend - 1); b.tg
 function clearBolts() { for (const b of bolts) { b.live = false; b.g.visible = false; b.tgt = null; } }
 
 /* ---------- homing missiles (6 max, 3 under each wing) ---------- */
-const MSL = { max: 6, cd: 0.35, splash: 11.5, range: 480 };
+const MSL = { max: 6, cd: 0.35, splash: 16.5, range: 560 };
 const missiles = [];
 const SLOT_ORDER = [0, 1, 2, 3, 4, 5];   // outer-left, outer-right, mid-left, mid-right, inner-left, inner-right
 const SLOT_X = [-3.2, 3.2, -2.55, 2.55, -1.9, 1.9].map(x => x * 0.62);
@@ -1240,12 +1465,13 @@ function wingMissiles() {   // show the ones still on the rails
 function missileTarget() {
   let best = null, bv = 1e9;
   for (const o of obs) {
-    if (o.dead || !o.destr || o.mtgt) continue;
+    if (o.dead || o.mtgt) continue;
     const ds = o.s - game.s; if (ds < 30 || ds > (o.type === 'block' ? 280 : MSL.range)) continue;
-    if (o.type === 'block' && Math.hypot(o.x - game.x, o.y - game.y) > 8) continue;
-    const lat = Math.hypot(o.x - game.x, o.y - game.y), cone = 6 + ds * 0.1;
+    const [tx, ty] = targetPoint(o, game.x, game.y);
+    if (o.type === 'block' && Math.hypot(tx - game.x, ty - game.y) > 8) continue;
+    const lat = Math.hypot(tx - game.x, ty - game.y), cone = 7 + ds * 0.11;
     if (lat > cone) continue;
-    const v = lat / cone + ds * 0.0012 - (o.type === 'mine' ? 0.25 : 0) - (o.hp > 1 ? 0.15 : 0) + (o.type === 'block' ? 0.1 : 0);
+    const v = lat / cone + ds * 0.0012 - (o.type === 'mine' ? 0.25 : 0) - (!o.destr ? 0.18 : 0) - (o.hp > 1 ? 0.15 : 0) + (o.type === 'block' ? 0.1 : 0);
     if (v < bv) { bv = v; best = o; }
   }
   return best;
@@ -1264,13 +1490,18 @@ function fireMissile() {
   m.g.visible = true; SFX.missile(Math.sign(sx) * 0.5); vibrate(20);
 }
 function killMissile(m) { if (m.tgt && m.tgt.mtgt === m) m.tgt.mtgt = null; m.tgt = null; m.live = false; m.g.visible = false; if (m.glow) m.glow.visible = false; }
-function missileBlast(m, hit) {
-  const s = hit ? hit.s : m.s, x = hit ? hit.x : m.x, y = hit ? hit.y : m.y;
-  fireBoom(s, x, y, 1.25, game.speed * 0.4, METAL); ring(s, x, y, 9, COL.fire2, 0.45);
-  game.freeze = Math.max(game.freeze, 0.05); game.trauma = Math.min(1, game.trauma + 0.15);
-  if (hit && hit.destr) destroy(hit, 'missile');
-  for (const o of obs) if (!o.dead && o.destr && o !== hit && Math.hypot(o.s - s, o.x - x, o.y - y) < MSL.splash) {
-    const q = o; game.timers.push({ t: game.t + R(0.04, 0.12), fn: () => destroy(q, 'chain') });
+function missileBlast(m, hit, hx = m.x, hy = m.y) {
+  const s = hit ? hit.s : m.s, x = hit ? hx : m.x, y = hit ? hy : m.y;
+  fireBoom(s, x, y, 1.5, game.speed * 0.4, METAL); ring(s, x, y, 14, COL.fire2, 0.5);
+  game.freeze = Math.max(game.freeze, 0.06); game.trauma = Math.min(1, game.trauma + 0.22);
+  if (hit) destroy(hit, 'missile', x, y);
+  for (const o of obs) {
+    if (o.dead || o === hit) continue;
+    const [tx, ty] = targetPoint(o, x, y);
+    if (Math.hypot(o.s - s, tx - x, ty - y) < MSL.splash) {
+      const q = o, qx = tx, qy = ty;
+      game.timers.push({ t: game.t + R(0.04, 0.12), fn: () => destroy(q, 'chain', qx, qy) });
+    }
   }
   killMissile(m);
 }
@@ -1281,24 +1512,25 @@ function updateMissiles(dt) {
     const s0 = m.s, x0 = m.x, y0 = m.y;
     // drop off the rail for a moment, then light the motor and accelerate
     const lit = m.age > 0.16;
-    if (lit) m.vs = Math.min(game.speed + 520, m.vs + 900 * dt);
+    if (lit) m.vs = Math.min(game.speed + 560, m.vs + 960 * dt);
     else { m.vy -= 20 * dt; }
     if (m.tgt && (m.tgt.dead || m.tgt.s < m.s - 2)) { if (m.tgt.mtgt === m) m.tgt.mtgt = null; m.tgt = null; }
     if (!m.tgt && lit && m.age < 2) { m.tgt = missileTarget(); if (m.tgt) m.tgt.mtgt = m; }
     if (lit && m.tgt) {
-      const tr = Math.max(0.03, (m.tgt.s - m.s) / Math.max(60, m.vs - game.speed * 0)), k = Math.min(1, dt * 9);
-      m.vx += ((m.tgt.x - m.x) / tr - m.vx) * k; m.vy += ((m.tgt.y - m.y) / tr - m.vy) * k;
+      const [tx, ty] = targetPoint(m.tgt, m.x, m.y);
+      const tr = Math.max(0.03, (m.tgt.s - m.s) / Math.max(60, m.vs)), k = Math.min(1, dt * 10);
+      m.vx += ((tx - m.x) / tr - m.vx) * k; m.vy += ((ty - m.y) / tr - m.vy) * k;
     } else if (lit) { m.vx *= 1 - Math.min(1, dt * 2); m.vy *= 1 - Math.min(1, dt * 2); }
     m.s += m.vs * dt; m.x += m.vx * dt; m.y += m.vy * dt;
     // hit test along the path
-    let hit = null, hs = 1e9;
+    let hit = null, hs = 1e9, hx = m.x, hy = m.y;
     for (const o of obs) {
       if (o.dead || o.s + (o.hz || 0) < s0 || o.s - (o.hz || 0) > m.s) continue;
       const f = clamp((o.s - s0) / (m.s - s0 || 1), 0, 1), bx = x0 + (m.x - x0) * f, by = y0 + (m.y - y0) * f;
-      const inside = ROUND[o.type] ? Math.hypot(bx - o.x, by - o.y) < o.r + 1.2 : Math.abs(bx - o.x) < o.hx + 0.6 && Math.abs(by - o.y) < o.hy + 0.6;
-      if (inside && o.s < hs) { hs = o.s; hit = o; }
+      const inside = ROUND[o.type] ? Math.hypot(bx - o.x, by - o.y) < o.r + 1.2 : Math.abs(bx - o.x) < o.hx + 0.8 && Math.abs(by - o.y) < o.hy + 0.8;
+      if (inside && o.s < hs) { hs = o.s; hit = o; hx = bx; hy = by; }
     }
-    if (hit) { m.s = hit.s; missileBlast(m, hit); continue; }
+    if (hit) { m.s = hit.s; missileBlast(m, hit, hx, hy); continue; }
     const W = halfW(m.s), c = closureAt(m.s), gy = FLOOR + (TRACK.water ? WATER_Y : 0);
     if (m.y < gy || Math.abs(m.x) > halfX(m.y, W, c) + 0.5 || (c > 0.5 && m.y > roofAt(m.x, W)) || m.life <= 0) { missileBlast(m, null); continue; }
     wpos(m.s, m.x, m.y, m.g.position);
@@ -1729,7 +1961,7 @@ function menuText() {
   $('controlsTxt').innerHTML = (desk
     ? '<b>WASD / arrows</b> steer (<b>S</b>/<b>down</b> also brakes) · <b>Space</b>/<b>click</b> lasers · <b>E</b>/<b>right-click</b> missile · <b>Shift</b> boost · <b>P</b> pause'
     : '<b>Drag</b> on the left to steer, <b>pull back</b> to brake · hold <b>FIRE</b> · tap <b>MISSILE</b> · tap <b>BOOST</b>')
-    + '<br>Lasers fire straight and drain the <b>laser bar</b>. Your 6 <b>homing missiles</b> find their own target. Shoot anything that <b>glows</b> and dodge the dark rock. At each <b>power-up wall</b>, steer left or right to pick missiles, hull or laser power. Brushing the walls charges your boost.';
+    + '<br>Lasers fire straight and drain the <b>laser bar</b>. Your 6 <b>homing missiles</b> lock on and can even blast through dark rock, towers and bridges. Shoot anything that <b>glows</b> with lasers. At each <b>power-up wall</b>, steer left or right to pick missiles, hull or laser power. Brushing the walls charges your boost.';
   const best = store.get(bestKey(), 0);
   $('bestTxt').textContent = best ? `BEST ON ${TRACK.label.toUpperCase()} ${best.toLocaleString('en-US')}` : '';
   document.querySelectorAll('.trk[data-t]').forEach(b => { b.classList.toggle('on', b.dataset.t === TRACK.id); b.setAttribute('aria-pressed', b.dataset.t === TRACK.id ? 'true' : 'false'); });
