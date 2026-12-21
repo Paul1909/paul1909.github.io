@@ -745,7 +745,6 @@ function audioInit() {
   const revF = ctx.createBiquadFilter(); revF.type = 'lowpass'; revF.frequency.value = 3200;
   AU.rev = ctx.createGain(); AU.rev.gain.value = 0.22;
   AU.fx.connect(AU.rev); AU.rev.connect(rev); rev.connect(revF); revF.connect(AU.sfx);
-  AU.mus = ctx.createGain(); AU.mus.gain.value = settings.music ? 0.3 : 0; AU.mus.connect(comp);
   AU.noise = makeNoiseBuf(ctx, 'white');
   AU.pink = makeNoiseBuf(ctx, 'pink');
   AU.brown = makeNoiseBuf(ctx, 'brown');
@@ -787,12 +786,13 @@ function audioInit() {
   AU.sF = ctx.createBiquadFilter(); AU.sF.type = 'bandpass'; AU.sF.frequency.value = 1600; AU.sF.Q.value = 2.2;
   AU.sG = ctx.createGain(); AU.sG.gain.value = 0;
   loopBuf(AU.pink).connect(AU.sF); AU.sF.connect(AU.sG); AU.sG.connect(AU.eng);
-
-  setInterval(musicTick, 30);
 }
 function setLevels() {
-  if (!AU.ctx) return; const t = AU.ctx.currentTime;
-  AU.sfx.gain.setTargetAtTime(settings.sound ? 0.88 : 0, t, 0.05); AU.mus.gain.setTargetAtTime(settings.music ? 0.3 : 0, t, 0.05);
+  if (AU.ctx) {
+    const t = AU.ctx.currentTime;
+    AU.sfx.gain.setTargetAtTime(settings.sound ? 0.88 : 0, t, 0.05);
+  }
+  MUSIC.apply();
 }
 function tone(type, f0, f1, dur, vol, when = 0, pan = 0, dest = AU.fx, lpf = 0, atk = 0.005) {
   const c = AU.ctx; if (!c) return; const t = c.currentTime + when, o = c.createOscillator(), g = c.createGain();
@@ -977,24 +977,96 @@ function setEngine(dt) {
   AU.sG.gain.setTargetAtTime(st === 'play' && game.scrape > 0 ? 0.055 : 0, t, 0.04);
   void dt;
 }
-// Music: a small synth loop (kick, snare, hats, bass, arpeggio) in C minor.
-const MUS = { next: 0, step: 0 }, SIX = 60 / 142 / 4;
-const PROG = [[36, 48, 51, 55], [32, 44, 48, 51], [34, 46, 50, 53], [31, 43, 47, 50]];
-const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-function musicTick() {
-  const c = AU.ctx; if (!c || !settings.music || c.state !== 'running') { MUS.next = 0; return; }
-  if (MUS.next < c.currentTime) MUS.next = c.currentTime + 0.05;
-  while (MUS.next < c.currentTime + 0.15) { playStep(MUS.step, MUS.next - c.currentTime); MUS.next += SIX; MUS.step = (MUS.step + 1) % 256; }
-}
-function playStep(st, w) {
-  const bar = Math.floor(st / 16) % 4, i = st % 16, ch = PROG[bar], hot = game.state === 'play';
-  const M = AU.mus;
-  if (i % 4 === 0) tone('sine', 150, 42, 0.16, 0.9, w, 0, M);
-  if (hot && (i === 4 || i === 12)) { noiseBurst(0.14, 0.35, 'bandpass', 1900, 1300, w, 0.9, M); tone('triangle', 220, 120, 0.08, 0.2, w, 0, M); }
-  if (i % 2 === 1) noiseBurst(0.035, hot ? 0.12 : 0.06, 'highpass', 8000, 7000, w, 0.7, M);
-  if (i % 2 === 0) tone('sawtooth', mtof(ch[0] + (i % 4 === 2 ? 12 : 0)), mtof(ch[0] + (i % 4 === 2 ? 12 : 0)) * 0.99, SIX * 1.5, 0.22, w, 0, M);
-  if (hot || i % 4 === 0) tone('square', mtof(ch[1 + (i % 3)] + 24), mtof(ch[1 + (i % 3)] + 24), SIX * 0.8, 0.035, w, (i % 2 ? 0.3 : -0.3), M);
-}
+// Music: "Brass and Synthesizers" on the intro page, "Crown of Circuitry" on the track.
+const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+const MUSIC = {
+  files: { intro: 'music-intro.mp3', track: 'music-track.mp3' },
+  vols: { intro: 0.55, track: 0.45 },
+  els: {}, blobs: {}, loading: {}, primed: {}, want: null, held: false, volScale: 1,
+  init() {
+    if (this.els.intro) return;
+    for (const k of ['intro', 'track']) {
+      const a = new Audio(); a.loop = true; a.preload = 'auto';
+      this.els[k] = a;
+    }
+    this.load('intro').then(() => this.load('track'));
+    this.apply();
+  },
+  get intro() { return this.els.intro || null; },
+  get track() { return this.els.track || null; },
+  load(k) {
+    if (this.blobs[k]) return Promise.resolve(this.blobs[k]);
+    if (this.loading[k]) return this.loading[k];
+    this.loading[k] = fetch(this.files[k])
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+      .then(blob => {
+        const url = URL.createObjectURL(blob);
+        this.blobs[k] = url;
+        const a = this.els[k];
+        if (a) { a.src = url; a.loop = true; }
+        if (this.want === k && !this.held && settings.music) this.apply();
+        return url;
+      })
+      .catch(() => { delete this.loading[k]; return null; });
+    return this.loading[k];
+  },
+  apply() {
+    if (!this.els.intro) return;
+    for (const k of ['intro', 'track']) {
+      const a = this.els[k];
+      a.volume = this.vols[k] * (k === this.want ? this.volScale : 1);
+      a.muted = !settings.music;
+    }
+    if (!settings.music || this.held || !this.want) {
+      this.els.intro.pause(); this.els.track.pause();
+    } else {
+      const other = this.els[this.want === 'intro' ? 'track' : 'intro'];
+      other.pause();
+      const cur = this.els[this.want];
+      if (this.blobs[this.want]) {
+        if (cur.src !== this.blobs[this.want]) { cur.src = this.blobs[this.want]; cur.loop = true; }
+        if (cur.paused) cur.play().catch(() => {});
+      } else {
+        this.load(this.want);
+      }
+    }
+  },
+  play(which, fromStart = false, volScale = 1) {
+    this.init();
+    this.want = which;
+    this.held = false;
+    this.volScale = volScale;
+    const other = this.els[which === 'intro' ? 'track' : 'intro'];
+    other.pause();
+    const a = this.els[which];
+    a.volume = this.vols[which] * volScale;
+    a.muted = !settings.music;
+    if (this.blobs[which]) {
+      if (a.src !== this.blobs[which]) { a.src = this.blobs[which]; a.loop = true; }
+      if (fromStart) { try { a.currentTime = 0; } catch {} }
+      if (settings.music) a.play().catch(() => {});
+    } else {
+      if (settings.music && !this.primed[which]) {
+        this.primed[which] = true;
+        a.src = SILENT_WAV; a.loop = false;
+        a.play().catch(() => { this.primed[which] = false; });
+      }
+      this.load(which);
+    }
+  },
+  duck(scale) {
+    this.volScale = scale;
+    if (this.want && this.els[this.want]) this.els[this.want].volume = this.vols[this.want] * scale;
+  },
+  hold() {
+    this.held = true;
+    if (this.els.intro) { this.els.intro.pause(); this.els.track.pause(); }
+  },
+  resume() {
+    this.held = false;
+    this.apply();
+  },
+};
 
 /* ============================== game state ============================== */
 const game = {
@@ -1979,7 +2051,7 @@ function resetWorld() {
   for (const r of RINGS) r.m.visible = false;
 }
 function startRun() {
-  audioInit(); setLevels();
+  audioInit(); setLevels(); MUSIC.play('track', true);
   resetWorld(); clearChunks();
   Object.assign(game, { state: 'play', s: 0, startS: 0, prevS: 0, x: 0, y: 0, vx: 0, vy: 0, hull: 100, boost: 0.25, boosting: false, boostMul: 1, brakeMul: 1, pts: 0, kills: 0,
     combo: 0, lastKill: -9, mult: 1, bestCombo: 0, topKmh: 0, lastHit: -9, fireCd: 0, energy: 100, energyLock: false, freeShots: 0, lastShot: -9, missiles: 6, mslCd: 0, nextPickup: 900, invuln: 0, lastHealthS: 0, freeze: 0, slow: 1, trauma: 0, nextSpawn: 650, biome: 0, zone: 0,
@@ -1997,16 +2069,16 @@ function startRun() {
 }
 function pauseGame() {
   if (game.state !== 'play') return;
-  game.state = 'paused'; show('pause'); hudVisible(false); $('hudui').classList.remove('hidden'); refreshToggles(); releaseWake();
+  game.state = 'paused'; show('pause'); hudVisible(false); $('hudui').classList.remove('hidden'); refreshToggles(); releaseWake(); MUSIC.hold();
 }
 function resumeGame() {
   if (game.state !== 'paused') return;
-  game.state = 'play'; show(null); hudVisible(true); $('stickHint').classList.add('hidden'); requestWake();
+  game.state = 'play'; show(null); hudVisible(true); $('stickHint').classList.add('hidden'); requestWake(); MUSIC.resume();
   try { history.pushState({ ff: 1 }, ''); } catch {}
 }
 function toMenu() {
   removeFinishGate(); resetWorld(); clearChunks(); game.state = 'menu'; game.s = 0; game.x = game.y = game.vx = game.vy = 0; game.speed = 110; game.boostMul = 1;
-  ship.root.visible = true; show('menu'); hudVisible(false); refreshToggles(); menuText(); releaseWake();
+  ship.root.visible = true; show('menu'); hudVisible(false); refreshToggles(); menuText(); releaseWake(); MUSIC.play('intro');
 }
 document.querySelectorAll('.trk[data-mode]').forEach(b => b.addEventListener('click', () => { settings.mode = b.dataset.mode; saveSettings(); menuText(); audioInit(); SFX.ui(); }));
 document.querySelectorAll('.trk[data-diff]').forEach(b => b.addEventListener('click', () => {
@@ -2020,8 +2092,18 @@ $('playBtn').onclick = startRun; $('againBtn').onclick = startRun; $('restartBtn
 $('resumeBtn').onclick = resumeGame; $('pauseBtn').onclick = pauseGame; $('quitBtn').onclick = toMenu; $('menuBtn').onclick = toMenu;
 $('shareBtn').onclick = () => share(true); $('shareMenuBtn').onclick = () => share(false);
 addEventListener('popstate', () => { if (game.state === 'play') pauseGame(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
-addEventListener('pointerdown', () => audioInit(), { once: true });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { pauseGame(); MUSIC.hold(); AU.ctx?.suspend?.(); }
+  else { AU.ctx?.resume?.(); if (game.state === 'menu' || game.state === 'over') MUSIC.resume(); else if (game.state === 'play') { requestWake(); MUSIC.resume(); } }
+});
+function unlockAudio(e) {
+  audioInit();
+  if (e?.type === 'pointerdown' && e.target?.closest?.('#playBtn, #againBtn, #restartBtn, #tMusic, #pMusic')) return;
+  if (e?.type === 'keydown' && e.code === 'Enter' && (game.state === 'menu' || game.state === 'over')) return;
+  if (game.state === 'menu' && settings.music && (!MUSIC.intro || MUSIC.intro.paused)) MUSIC.play('intro');
+}
+addEventListener('pointerdown', unlockAudio, true);
+addEventListener('keydown', unlockAudio, true);
 
 let finishGate = null;
 function makeFinishGate() {
@@ -2068,7 +2150,7 @@ function showOver(won = false) {
   const extra = trackMode() ? (won ? [['Time', fmtTime(game.runT) + (isBestT ? ' ★' : '')], ['Best time', fmtTime(game.result.bestT)], ['Finish bonus', '+' + game.finishBonus.toLocaleString('en-US')]] : [['Reached', game.result.dist.toFixed(2) + ' / ' + (FINISH / 1000).toFixed(1) + ' km']]) : [];
   $('overStats').innerHTML = [...extra, ['Distance', game.result.dist.toFixed(2) + ' km'], ['Top speed', game.result.top + ' km/h'], ['Targets destroyed', game.kills], ['Best combo', game.bestCombo + '×'], ['Best ever', Math.max(best, score).toLocaleString('en-US')]]
     .map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('');
-  hudVisible(false); show('over');
+  hudVisible(false); show('over'); MUSIC.duck(0.45);
   recap = buildRecap(game.result);
 }
 
@@ -2256,7 +2338,7 @@ function frame(now) {
 }
 setTrack(TRACK.id);
 applyQuality(2);
-refreshToggles(); menuText(); updateChunks(0);
+refreshToggles(); menuText(); updateChunks(0); MUSIC.play('intro');
 requestAnimationFrame(frame);
 // for automated checks
-window.__ff = { game, obs, fallingRock, setTrack, TRACKS, startRun, destroy, fire, BIOMES, toMenu, damage, die, applyQuality, SFX, AU, audioInit };
+window.__ff = { game, obs, fallingRock, setTrack, TRACKS, startRun, destroy, fire, BIOMES, toMenu, damage, die, applyQuality, SFX, AU, audioInit, MUSIC };

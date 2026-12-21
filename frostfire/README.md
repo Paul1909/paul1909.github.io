@@ -25,9 +25,11 @@ Best scores are kept per track.
 
 ## Files
 - `index.html` – screens, HUD and styles
-- `app.js` – the whole game (three.js scene, canyon generator, lasers, missiles, pickups, explosions, synth audio, share)
+- `app.js` – the whole game (three.js scene, canyon generator, lasers, missiles, pickups, explosions, synth SFX, music player, share)
 - `models.js` – ship tail plate and wing missiles, flying missile and the three pickups (built from three.js shapes)
 - `logo.svg` – the start-page wordmark
+- `music-intro.mp3` – intro page music (*Brass and Synthesizers*)
+- `music-track.mp3` – in-game track music (*Crown of Circuitry*)
 - `three.min.js` – three.js r187 + post-processing (same bundle as Rally Havoc), loaded as a module
 - `fonts/` – Orbitron 900 (OFL)
 - `sw.js`, `manifest.webmanifest`, icons – offline install
