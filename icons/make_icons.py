@@ -480,6 +480,22 @@ def g_teleretro(k, a):
             f'<path d="M362 290H386M362 316H386" {S(k,12)}/>'
             f'<path d="M160 372L146 404M352 372L366 404" {S(k,20)}/>')
 
+def g_dragons_mine(k, a):
+    """Symmetrical horned dragon head guarding a faceted gold nugget."""
+    horns = (f'<path d="M188 182C150 156 132 126 140 98C166 112 192 126 218 158Z" fill="{k}"/>'
+             f'<path d="M324 182C362 156 380 126 372 98C346 112 320 126 294 158Z" fill="{k}"/>')
+    crest = (f'<path d="M148 242L108 214L138 286Z" {T(k, .35)} {S(k, 14)}/>'
+             f'<path d="M364 242L404 214L374 286Z" {T(k, .35)} {S(k, 14)}/>')
+    head = (
+        'M256 144L318 172L356 238L332 316L294 344L256 328L218 344L180 316L156 238L194 172Z'
+    )
+    eyes = (f'<path d="M188 228L238 244L216 266Z" fill="{a}"/>'
+            f'<path d="M324 228L274 244L296 266Z" fill="{a}"/>')
+    nostrils = (f'<circle cx="234" cy="296" r="10" fill="{a}"/>'
+                f'<circle cx="278" cy="296" r="10" fill="{a}"/>')
+    nugget = f'<path d="M256 346L296 382L256 418L216 382Z" {T(k, .38)} {S(k, 16)}/>'
+    return horns + crest + f'<path d="{head}" fill="{k}"/>' + eyes + nostrils + nugget
+
 APPS = [
     ('game-of-life', '#ff7a59', g_life),
     ('glowbox', '#f07a1a', g_glowbox),
@@ -512,6 +528,7 @@ APPS = [
     ('tic-tac-toe', '#20a496', g_tictactoe),
     ('frostfire', '#e5302c', g_frostfire),
     ('teleretro', '#2b4fd6', g_teleretro),
+    ('dragons-mine', '#e85d2a', g_dragons_mine),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
