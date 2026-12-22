@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#dde1e4">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cube Dojo">
+<meta name="description" content="A 3D 3x3x3 cube: play it, solve your real one, learn the moves.">
+<title>Cube Dojo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+@font-face{font-family:Rubik;src:url(rubik.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{--stage:#dde1e4;--ink:#15161a;--soft:#5b626b;--body:#17181c;--well:#25272d;--line:#383b43;--pale:#eceef0;--mute:#a3a9b3;--hot:#ff2d96;
+  --U:#f5f5f1;--R:#d3122a;--F:#0a9a48;--D:#ffd208;--L:#ff6d0a;--B:#1a5fd6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--body);color:var(--pale);font:500 16px/1.25 Rubik,system-ui,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+[hidden]{display:none!important}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
+#app{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1fr)}
+#stage{position:relative;background:radial-gradient(circle at 50% 44%,#f3f5f6,var(--stage) 72%);color:var(--ink);min-height:0;overflow:hidden}
+#cube{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#cube:active{cursor:grabbing}
+#top{position:absolute;inset:0 0 auto;padding:calc(env(safe-area-inset-top) + 8px) 8px 0 16px;display:flex;align-items:center;pointer-events:none}
+#top h1{font-size:19px;font-weight:800;margin:0;flex:1;letter-spacing:-.01em}
+#top button{pointer-events:auto;width:44px;height:44px;display:grid;place-items:center;border-radius:12px}
+#top button[aria-pressed=false]{color:#9aa1a9}
+#clock{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-weight:700;font-size:20px;font-variant-numeric:tabular-nums;pointer-events:none}
+#clock span{color:var(--soft);font-weight:500;margin-left:10px;font-size:16px}
+#panel{background:var(--body);height:282px;padding:14px 12px 6px;position:relative;overflow:hidden}
+#panel>section{height:100%;display:flex;flex-direction:column;gap:10px;max-width:520px;margin:0 auto}
+#tabs{background:var(--body);display:grid;grid-template-columns:repeat(3,1fr);padding:0 12px calc(env(safe-area-inset-bottom) + 6px);border-top:1px solid var(--line)}
+#tabs button{height:50px;font-weight:700;color:var(--mute);position:relative}
+#tabs button[aria-selected=true]{color:#fff}
+#tabs button[aria-selected=true]::before{content:"";position:absolute;top:-1px;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:var(--hot)}
+/* sticker keys: every move wears the colour of its face */
+.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.k{height:50px;border-radius:11px;font-weight:800;font-size:20px;background:var(--c,var(--well));color:var(--t,#fff);display:grid;place-items:center;box-shadow:inset 0 2px 0 rgb(255 255 255/.28),inset 0 -3px 0 rgb(0 0 0/.18)}
+.k:active{transform:translateY(1px) scale(.97)}
+.k.on{outline:3px solid var(--hot);outline-offset:2px}
+[data-f=U]{--c:var(--U);--t:#15161a}[data-f=R]{--c:var(--R)}[data-f=F]{--c:var(--F)}[data-f=D]{--c:var(--D);--t:#15161a}[data-f=L]{--c:var(--L);--t:#15161a}[data-f=B]{--c:var(--B)}
+[data-f=M],[data-f=E],[data-f=S]{--c:#6b727c}[data-f=x],[data-f=y],[data-f=z]{--c:#363a42}
+.row{display:flex;gap:8px;align-items:center}
+.b{min-height:46px;border-radius:12px;background:var(--well);padding:0 14px;font-weight:600;display:flex;gap:8px;align-items:center;justify-content:center;flex:1;white-space:nowrap}
+.b:active{background:var(--line)}
+.b.main{background:var(--pale);color:var(--ink);font-weight:700}
+.b.sq{flex:0 0 48px;padding:0}
+.b.on{background:var(--hot);color:#fff}
+.seg{display:flex;background:var(--well);border-radius:12px;padding:3px;flex:1}
+.seg button{flex:1;height:40px;border-radius:9px;font-weight:600;color:var(--mute);padding:0 6px}
+.seg button.on{background:#4a4e58;color:#fff}
+.say{text-align:center;color:var(--mute);min-height:20px;font-size:15px}
+.say b{color:#fff;font-weight:700}
+.push{margin-top:auto}
+.strip{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:4px;margin:-4px;min-height:44px;flex:none}
+.strip::-webkit-scrollbar{display:none}
+.strip .k{flex:0 0 auto;min-width:36px;height:36px;font-size:15px;border-radius:8px;padding:0 6px}
+.strip .k.past{opacity:.35}
+.strip.fit{justify-content:safe center}
+/* palette */
+.pal .k{height:54px;font-size:15px;font-variant-numeric:tabular-nums}
+.pal .k.over{animation:nag .5s infinite alternate}@keyframes nag{to{opacity:.4}}
+#faces{flex:1;display:flex;justify-content:center;gap:4px}
+#faces button{width:32px;height:44px;display:grid;place-items:center}
+#faces i{width:18px;height:18px;border-radius:5px;background:var(--c);opacity:.45}
+#faces .on i{opacity:1;outline:2px solid #fff;outline-offset:2px}
+#now{display:flex;align-items:center;justify-content:center;gap:16px;flex:1}
+#now .k{width:76px;height:76px;font-size:32px;border-radius:16px}
+#now div{min-width:130px;color:var(--mute)}#now div b{display:block;color:#fff;font-size:20px;font-weight:700}
+/* loops */
+#list{overflow-y:auto;flex:1;margin:0 -4px;padding:0 4px 8px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#list h2{font-size:14px;font-weight:600;color:var(--mute);margin:12px 0 6px}#list h2:first-child{margin-top:0}
+#list>div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.card{background:var(--well);border-radius:12px;padding:8px 4px;display:grid;justify-items:center;gap:3px;font-size:14px;font-weight:600}
+.card svg{width:62px;height:66px}.card em{font-style:normal;color:var(--mute);font-weight:500}
+#loop h2{margin:0;font-size:18px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#bars{width:100%;height:44px;display:block;flex:0 1 44px;min-height:26px}
+#loop.own{gap:7px}#loop.own .k{height:40px;font-size:17px}#loop.own .strip{min-height:38px}#loop.own .strip .k{height:30px}#loop.own #fx{display:none}#loop.own #bars{flex-basis:28px}
+.count{font-weight:700;font-variant-numeric:tabular-nums;color:var(--mute)}.count b{color:#fff}
+/* dialogs */
+dialog{border:0;border-radius:18px;padding:22px;background:var(--body);color:var(--pale);width:min(360px,calc(100vw - 32px));box-shadow:0 24px 70px rgb(0 0 0/.35)}
+dialog::backdrop{background:rgb(20 22 28/.45)}
+#win{text-align:center}#win strong{display:block;font-size:54px;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums;margin:2px 0}#win p{margin:0 0 18px;color:var(--mute)}#win h2{margin:0;font-size:18px}
+#sharePanel{width:min(480px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
+#sharePanel header{display:flex;justify-content:space-between;align-items:center}#sharePanel h2{margin:0;font-size:20px}
+#sharePanel img{display:block;max-width:100%;max-height:42vh;margin:14px auto 0;border-radius:12px}
+#sharePanel textarea{display:block;width:100%;margin-top:14px;padding:10px;font:inherit;color:inherit;background:var(--well);border:0;border-radius:10px;resize:none;-webkit-user-select:text;user-select:text}
+#sharePanel div{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#sharePanel button{min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;background:var(--well);font-weight:600}
+#sharePanel p{color:var(--mute);margin:0;font-size:15px}
+/* camera */
+#scan{position:fixed;inset:0;background:#0c0d10;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 20px)}
+#scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#scan>*:not(video){position:relative}
+#scan .row{width:100%;justify-content:space-between}
+#scan .b{flex:0 0 48px;padding:0;background:rgb(12 13 16/.75)}
+#aim{width:min(72vw,46vh);aspect-ratio:1;position:relative}
+#aim>div{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#aim>div i{border:3px solid rgb(255 255 255/.85);border-radius:12px;display:grid;place-items:center}
+#aim>div i::after{content:"";width:34%;aspect-ratio:1;border-radius:50%;background:var(--c,transparent);border:2px solid rgb(0 0 0/.4)}
+#aim>b{position:absolute;border-radius:6px;background:var(--c);box-shadow:0 0 0 2px rgb(0 0 0/.35)}
+#aim>b:nth-of-type(1){left:18%;right:18%;top:-26px;height:14px}#aim>b:nth-of-type(2){top:18%;bottom:18%;right:-26px;width:14px}#aim>b:nth-of-type(3){left:18%;right:18%;bottom:-26px;height:14px}#aim>b:nth-of-type(4){top:18%;bottom:18%;left:-26px;width:14px}
+#dots{display:flex;gap:8px;padding:10px 12px;background:rgb(12 13 16/.75);border-radius:14px}#dots i{width:22px;height:22px;border-radius:6px;background:var(--c);opacity:.3}#dots i.done{opacity:1}#dots i.on{opacity:1;outline:2px solid #fff;outline-offset:2px}
+#shot{width:78px;height:78px;border-radius:50%;background:#fff;border:6px solid rgb(12 13 16/.75);box-shadow:0 0 0 4px #fff}
+#shot:active{transform:scale(.94)}
+@media (min-width:760px),(orientation:landscape) and (max-height:520px){
+  #app{grid-template:minmax(0,1fr) auto/minmax(0,1fr) min(400px,48vw)}
+  #stage{grid-row:1/3}#panel{height:auto;padding:20px 18px;min-height:0;overflow-y:auto}#tabs{padding-bottom:8px}
+  #panel>section{gap:14px}
+}
+@media (min-width:760px) and (min-height:600px){.push{margin-top:0}#now{flex:none;padding:14px 0}#loop #bars{flex:0 0 110px}.keys{gap:8px}.k{height:54px}#moves .keys{grid-template-columns:repeat(3,1fr)}#wrapStrip .strip{flex-wrap:wrap;overflow:visible}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></symbol>
+<symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 108-8 8 8 0 00-6 2.7L4 9M4 4v5h5"/></symbol>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.200 1 2.100h5c0-.9.400-1.600 1-2.100A6 6 0 0012 3z"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+<symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 2l3 3-3 3M4 11V9a4 4 0 014-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 01-4 4H4"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></symbol>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 010 6"/></symbol>
+<symbol id="i-del" viewBox="0 0 24 24"><path d="M8 5h13v14H8l-6-7zM12 9.500l5 5M17 9.500l-5 5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+</defs></svg>
+<div id="app">
+  <main id="stage">
+    <canvas id="cube" aria-label="3D cube. Drag a sticker to turn a layer, drag outside to look around."></canvas>
+    <div id="top"><h1>Cube Dojo</h1>
+      <button id="abc" aria-label="Letters on the cube" style="font-weight:800">F</button>
+      <button id="snd" aria-label="Sound"><svg class="i"><use href="#i-sound"/></svg></button>
+      <button id="shr" aria-label="Share"><svg class="i"><use href="#i-share"/></svg></button>
+    </div>
+    <div id="clock" aria-live="off"></div>
+  </main>
+  <div id="panel">
+    <section id="play">
+      <div class="keys" id="pad"></div>
+      <div class="row"><div class="seg" id="depth" role="group" aria-label="Scramble turns"></div><button class="b main" id="mix">Scramble</button></div>
+      <div class="row push"><button class="b sq" id="undo" aria-label="Undo"><svg class="i"><use href="#i-undo"/></svg></button><button class="b sq" id="redo" aria-label="Redo"><svg class="i"><use href="#i-redo"/></svg></button><button class="b sq" id="reset" aria-label="Reset"><svg class="i"><use href="#i-reset"/></svg></button><button class="b sq" id="hint" aria-label="Hint"><svg class="i"><use href="#i-bulb"/></svg></button><button class="b" id="solveit">Solve it</button></div>
+    </section>
+    <section id="edit" hidden>
+      <div class="row"><button class="b main" id="scanit"><svg class="i"><use href="#i-cam"/></svg>Scan</button><button class="b" id="copy">Copy from Play</button><button class="b sq" id="wipe" aria-label="Clear"><svg class="i"><use href="#i-reset"/></svg></button></div>
+      <div class="keys pal" id="pal"></div>
+      <div class="row"><button class="b sq" id="fprev" aria-label="Previous face"><svg class="i"><use href="#i-left"/></svg></button><div id="faces"></div><button class="b sq" id="fnext" aria-label="Next face"><svg class="i"><use href="#i-right"/></svg></button></div>
+      <button class="b push" id="go" style="flex:0 0 48px"></button>
+    </section>
+    <section id="steps" hidden>
+      <div class="row"><button class="b sq" id="sback" aria-label="Back"><svg class="i"><use href="#i-left"/></svg></button><div class="say" id="scount" style="flex:1"></div><button class="b sq" id="speed" aria-label="Speed">1×</button></div>
+      <div id="wrapStrip"><div class="strip" id="sstrip"></div></div>
+      <div id="now"></div>
+      <div class="row push"><button class="b" id="sprev" aria-label="Previous move"><svg class="i"><use href="#i-left"/></svg></button><button class="b" id="splay" aria-label="Play"><svg class="i"><use href="#i-play"/></svg></button><button class="b main" id="snext" aria-label="Next move"><svg class="i"><use href="#i-right"/></svg></button></div>
+    </section>
+    <section id="learn" hidden>
+      <div class="seg" id="ltabs" style="flex:none"></div>
+      <div id="moves" style="display:flex;flex-direction:column;gap:10px;flex:1"><div class="keys" id="mkeys"></div><div class="seg" id="mod" style="flex:none"></div><div class="say" id="msay"></div></div>
+      <div id="list" hidden></div>
+      <div id="quiz" hidden style="display:flex;flex-direction:column;gap:12px;flex:1"><div class="row"><div class="count" id="qscore" style="flex:1"></div><button class="b sq" id="qagain" aria-label="Show again"><svg class="i"><use href="#i-reset"/></svg></button></div><div class="keys" id="qkeys" style="grid-template-columns:repeat(4,1fr)"></div><div class="say" id="qsay"></div></div>
+    </section>
+    <section id="loop" hidden>
+      <div class="row"><button class="b sq" id="lback" aria-label="Back" style="min-height:40px"><svg class="i"><use href="#i-left"/></svg></button><h2 id="lname"></h2><span class="count" id="lcount"></span><button class="b sq" id="eye" aria-label="Show what changes" style="min-height:40px"><svg class="i"><use href="#i-eye"/></svg></button></div>
+      <div class="strip fit" id="lstrip"></div>
+      <div class="keys" id="own" hidden></div>
+      <div class="say" id="fx"></div>
+      <canvas id="bars" aria-hidden="true"></canvas>
+      <div class="row push"><button class="b sq" id="lzero" aria-label="Reset"><svg class="i"><use href="#i-reset"/></svg></button><button class="b" id="lstep">Step</button><button class="b" id="lonce">× 1</button><button class="b main" id="lrun"><svg class="i"><use href="#i-loop"/></svg>Loop</button></div>
+    </section>
+  </div>
+  <nav id="tabs" role="tablist"><button role="tab" data-m="play">Play</button><button role="tab" data-m="solve">Solve</button><button role="tab" data-m="learn">Learn</button></nav>
+</div>
+<div id="scan" hidden><video playsinline muted autoplay></video>
+  <div class="row"><button class="b" id="cback" aria-label="Back one"><svg class="i"><use href="#i-left"/></svg></button><div id="dots"></div><button class="b" id="cx" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div id="aim"><b></b><b></b><b></b><b></b><div></div></div>
+  <button id="shot" aria-label="Capture face"></button></div>
+<dialog id="win"><h2 id="wt">Solved</h2><strong id="w1"></strong><p id="w2"></p><div class="row"><button class="b" id="wshare">Share ↗</button><button class="b main" id="wagain">Again</button></div></dialog>
+<script src="three.min.js"></script>
+<script src="cube.js"></script>
+<script src="lessons.js"></script>
+<script src="view3d.js"></script>
+<script src="share.js"></script>
+<script src="scan.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

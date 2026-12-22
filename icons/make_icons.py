@@ -496,7 +496,29 @@ def g_dragons_mine(k, a):
     nugget = f'<path d="M256 346L296 382L256 418L216 382Z" {T(k, .38)} {S(k, 16)}/>'
     return horns + crest + f'<path d="{head}" fill="{k}"/>' + eyes + nostrils + nugget
 
+def g_cubedojo(k, a):
+    # a corner-on cube with its top layer mid-twist: solid top, two glass sides cut 3x3
+    import math as m
+    c = .866; u = 65
+    def P(x, y, z, t=0):
+        x -= 1.5; z -= 1.5; q = m.radians(t); X, Z = x * m.cos(q) + z * m.sin(q), -x * m.sin(q) + z * m.cos(q)
+        return f'{256 + (X - Z) * c * u:.1f} {258 + ((X + Z) * .5 + y - 1.5) * u:.1f}'
+    def tile(f, fill, g=.07):
+        return f'<path {fill} stroke-width="9" stroke-linejoin="round" d="M{f(g*2,g*2)}L{f(1-g*2,g*2)}L{f(1-g*2,1-g*2)}L{f(g*2,1-g*2)}Z"/>'
+    ink, gl, gr = f'fill="{k}" stroke="{k}"', 'fill="#fff" stroke="#fff" opacity=".62"', 'fill="#fff" stroke="#fff" opacity=".36"'
+    out = ''
+    for i in range(3):
+        for r in (1, 2):
+            out += tile(lambda s, t: P(i + s, r + t + .06, 3), gl) + tile(lambda s, t: P(3, r + t + .06, 3 - i - s), gr)
+    T0 = 24
+    for i in range(3):
+        out += tile(lambda s, t: P(i + s, t - .06, 3, T0), gl) + tile(lambda s, t: P(3, t - .06, 3 - i - s, T0), gr)
+        for j in range(3):
+            out += tile(lambda s, t: P(i + s, -.06, j + t, T0), ink)
+    return out
+
 APPS = [
+    ('cube-dojo', '#0fa958', g_cubedojo),
     ('game-of-life', '#ff7a59', g_life),
     ('glowbox', '#f07a1a', g_glowbox),
     ('matrix-message', '#00ff41', g_matrix), ('swatch', '#ff7a9c', g_swatch),
