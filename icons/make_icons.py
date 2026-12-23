@@ -496,6 +496,14 @@ def g_dragons_mine(k, a):
     nugget = f'<path d="M256 346L296 382L256 418L216 382Z" {T(k, .38)} {S(k, 16)}/>'
     return horns + crest + f'<path d="{head}" fill="{k}"/>' + eyes + nostrils + nugget
 
+def g_imaginary(k, a):
+    """A chunky gold-key bow and blade, the mark of Key's castle."""
+    return (f'<circle cx="188" cy="256" r="86" fill="{k}"/>'
+            f'<circle cx="188" cy="256" r="36" fill="{a}"/>'
+            f'<rect x="250" y="228" width="168" height="56" rx="18" fill="{k}"/>'
+            f'<rect x="328" y="284" width="32" height="58" rx="10" fill="{k}"/>'
+            f'<rect x="372" y="284" width="32" height="40" rx="10" fill="{k}"/>')
+
 def g_cubedojo(k, a):
     # a corner-on cube with its top layer mid-twist: solid top, two glass sides cut 3x3
     import math as m
@@ -518,6 +526,7 @@ def g_cubedojo(k, a):
     return out
 
 APPS = [
+    ('imaginary', '#e0a020', g_imaginary),
     ('cube-dojo', '#0fa958', g_cubedojo),
     ('game-of-life', '#ff7a59', g_life),
     ('glowbox', '#f07a1a', g_glowbox),
