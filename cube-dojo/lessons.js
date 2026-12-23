@@ -16,14 +16,14 @@ const LESSONS = [
     ['Two turns', 'R U'], ['Back and forth', "R U'"], ['Longest', "R U2 D' B D'"],
   ]],
 ];
-// The eight steps: name, goal, buttons for the sequences
+// The eight steps: name, goal
 const STEPS = [
-  ['Daisy', '4 white edges around the yellow centre', []],
-  ['White cross', 'Match each side colour, then turn that side twice', []],
-  ['White corners', 'Corner above its gap, gap at front right. Repeat', [['corner', 'Righty']]],
-  ['Middle edges', 'Edge at the front, colours matching. Send it left or right', [['left', '← Left'], ['right', 'Right →']]],
-  ['Yellow cross', 'Dot, corner shape, line, cross', [['cross', 'Yellow cross']]],
-  ['Match the cross', 'Two matching neighbours at back and right', [['sune', 'Sune']]],
-  ['Place corners', 'One good corner at front right. Repeat', [['place', '3 corners']]],
-  ['Twist corners', 'Repeat until yellow is up, then turn only the top', [['twist', 'Twister']]],
+  ['Daisy', 'White edges around the yellow centre'],
+  ['White cross', 'A white cross below, sides matching'],
+  ['White corners', 'The whole bottom layer'],
+  ['Middle edges', 'The whole middle layer'],
+  ['Yellow cross', 'A yellow cross on top'],
+  ['Match the cross', 'The cross matches the sides'],
+  ['Place corners', 'Each corner in its place, any way round'],
+  ['Twist corners', 'All corners yellow side up: solved'],
 ];

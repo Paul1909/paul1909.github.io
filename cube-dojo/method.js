@@ -27,7 +27,7 @@ const Method = (() => {
   // first quarter turns of `f` that make test() true
   const spin = (s, f, test) => { for (const q of [null, ...TURN]) { const r = q === null ? s : C.apply(s, f + q); if (test(r)) return q === null ? [] : [f + q]; } return null; };
   const act = (m, why, focus = []) => ({ m: Array.isArray(m) ? m : seq(m), why, focus });
-  const HOLD = 'Turn the whole cube';
+  const HOLD = 'Turn the cube';
 
   // where each move sends a sticker
   const send = {}; for (const f of 'URFDLB') for (const q of TURN) { const t = []; C.move(f + q).from.forEach((a, b) => t[a] = b); send[f + q] = t; }
@@ -90,8 +90,14 @@ const Method = (() => {
       for (let k = 0; k < n; k++) for (let a; (a = next(s, k));) s = C.run(s, a.m); if (!done[n](s)) return s;
     }
   }
+  // how much of step n's goal is reached, 0 to 1
+  const share = (a, f) => a.filter(f).length / a.length;
+  const score = (s, n) => done[n](s) ? 1 : Math.min(.92, [() => share(UE, k => petal(s, k)), () => share(DE, k => home(s, k)), () => share(DC, k => home(s, k)), () => share(ME, k => home(s, k)),
+    () => share(UE, k => col(s, top(k)) === Y), () => share(UE, k => home(s, k)), () => share(UC, k => cols(s, k) === want(s, k)), () => share([...UC, ...DC], k => home(s, k))][n]());
+  // everything to do from here to the end of step n
+  function plan(s, n) { const out = []; for (let a; (a = next(s, n));) { s = C.run(s, a.m); out.push({ ...a, score: score(s, n) }); } return out; }
   // which pieces matter by step n (by sticker id, so it follows the piece around)
   const care = n => new Set(C.PIECES.map((_, k) => k).filter(k => { const c = C.PIECES[k].s.map(C.faceOf), e = C.PIECES[k].kind; return e === 'centre' || (c.includes(W) ? e === 'edge' || n > 1 : c.includes(Y) ? n > 3 && (e === 'edge' || n > 5) : n > 2); }));
-  return { T, done, ready, next, start, care };
+  return { T, done, ready, next, start, care, plan };
 })();
 if (typeof module !== 'undefined') module.exports = Method;

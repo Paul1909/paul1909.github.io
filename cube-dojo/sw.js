@@ -1,6 +1,6 @@
 // Offline cache. Change VERSION whenever any file changes, so installed copies update.
 const APP = 'cube-dojo';
-const VERSION = APP + '-v2';
+const VERSION = APP + '-v3';
 const FILES = [
   './', './index.html', './app.js', './cube.js', './solver.js', './lessons.js', './method.js', './view3d.js', './share.js', './scan.js',
   './three.min.js', './rubik.woff2', './OFL-rubik.txt', './manifest.webmanifest',

@@ -99,9 +99,8 @@ $('#hint').onclick = async () => { if (mixing || View.busy) return; const t = to
 $('#solveit').onclick = () => { if (mixing || View.busy) return; const c = level(cube.play.st).map(Cube.faceOf); go('solve'); setPaint(c); startSolve(); };
 // roll the whole cube until white is up and green is in front
 function level(s) { for (const a of ['', 'x', 'x2', "x'", 'z', "z'"]) for (const b of ['', 'y', 'y2', "y'"]) { const r = Cube.run(s, [a, b].filter(Boolean)); if (Cube.faceOf(r[4]) === 0 && Cube.faceOf(r[22]) === 2) return r; } return s; }
-View.on.canTwist = () => mode === 'play' ? !mixing && !P.busy : mode === 'learn' && !$('#step').hidden && !H.busy;
+View.on.canTwist = () => mode === 'play' && !mixing && !P.busy;
 View.on.twist = async (n, done) => {
-  if (mode === 'learn') return dragStep(n, done);
   P.busy = true; const t = token, ok = await done; P.busy = false; if (!ok || t !== token) return; if (n) { cube.play.st = Cube.apply(cube.play.st, n); show(); click(); logMove(n); } pump();
 };
 let winShare = null;
@@ -215,7 +214,7 @@ $('#qkeys').onclick = async e => {
 };
 
 // loops
-const X = { name: '', seq: [], k: 0, i: 0, N: 1, eff: null, eye: store.get('eye', true), fill: [], own: false }; let looping = false;
+const X = { name: '', seq: [], k: 0, i: 0, N: 1, eff: null, eye: store.get('eye', true), fill: [], own: false }, LX = X; let looping = false;
 const thumb = seq => { const e = Cube.effect(seq), s = Cube.run(Cube.solved(), seq); return isoSVG(s.map(i => e.touched.has(Cube.pieceAt[i]) ? Cube.faceOf(i) : 'dim')); };
 $('#list').innerHTML = LESSONS.map(([g, L], a) => `<h2>${g}</h2><div>${L.map(([n, s, use], b) => `<button class="card" data-l="${a},${b}">${thumb(Cube.parse(s))}${n}<em>${use ? use + ' · ' : ''}×${Cube.order(Cube.parse(s))}</em></button>`).join('')}</div>`).join('')
   + `<h2>Yours</h2><div><button class="card" data-l="own">${isoSVG(Array(54).fill(-1))}Make one<em>× ?</em></button></div>`;
@@ -233,9 +232,9 @@ function drawLoop(full) {
   $('#lrun').innerHTML = icon(looping ? 'pause' : 'loop') + (looping ? 'Pause' : 'Loop'); $('#eye').classList.toggle('on', X.eye); $('#eye').setAttribute('aria-pressed', X.eye); for (const b of ['#lrun', '#lonce', '#lstep']) $(b).disabled = !X.seq.length; bars();
 }
 // one bar per repeat: how much of the cube is back home. The last one is always full.
-function bars() {
-  const c = $('#bars'), w = c.clientWidth, h = c.clientHeight; if (!w) return; const r = Math.min(devicePixelRatio || 1, 2); c.width = w * r; c.height = h * r; const x = c.getContext('2d'); x.scale(r, r);
-  if (!X.seq.length) return; const n = X.N, gap = n < 60 ? 4 : n < 130 ? 1 : 0, bw = Math.min(56, (w - gap * (n - 1)) / n), x0 = (w - bw * n - gap * (n - 1)) / 2;
+function bars(c = $('#bars'), X = LX) {
+  const w = c.clientWidth, h = c.clientHeight; if (!w) return; const r = Math.min(devicePixelRatio || 1, 2); c.width = w * r; c.height = h * r; const x = c.getContext('2d'); x.scale(r, r);
+  if (!X.N || X.seq && !X.seq.length) return; const n = X.N, gap = n < 60 ? 4 : n < 130 ? 1 : 0, bw = Math.min(56, (w - gap * (n - 1)) / n), x0 = (w - bw * n - gap * (n - 1)) / 2;
   X.fill.forEach((f, i) => { const H = Math.max(3, f * h), done = i < X.k; x.fillStyle = i === n - 1 ? (done ? '#17c264' : '#0a5a30') : done ? '#eceef0' : '#3a3e47'; x.beginPath(); const X0 = x0 + i * (bw + gap); if (bw > 8 && x.roundRect) { x.roundRect(X0, h - H, bw, H, 4); x.fill(); } else x.fillRect(X0, h - H, Math.max(bw, .6), H); });
 }
 new ResizeObserver(() => { if (!$('#loop').hidden) bars(); }).observe($('#bars'));
@@ -285,41 +284,43 @@ $('#ikeys').onclick = intro;
 $('#iprev').onclick = () => { ip--; intro(); }; $('#inext').onclick = () => { if (ip < INTRO.length - 1) { ip++; intro(); } else { ip = 0; page = 'method'; store.set('tab', page); openLearn(); } };
 
 // the eight steps, on a practice cube that carries on from step to step
-const H = { n: 0, hist: [], busy: false, st: null, was: false }, flip = Cube.apply(Cube.solved(), 'z2');
+const H = { n: 0, plan: [], N: 0, k: 0, i: 0, fill: [], run: false }, flip = Cube.apply(Cube.solved(), 'z2');
 const goalView = (() => {
   const petals = Cube.run(flip, ['F2', 'R2', 'B2', 'L2']), twisted = Cube.run(flip, Cube.parse(LESSONS[1][1][4][1]));
   return n => { const m = Method.care(n), s = n === 0 ? petals : n === 6 ? twisted : flip; return s.map((id, i) => !m.has(Cube.pieceAt[id]) || n === 4 && i > 8 && Cube.faceOf(id) !== 3 && Cube.PIECES[Cube.pieceAt[i]].p[1] === 1 ? 'dim' : Cube.faceOf(id)); };
 })();
-$('#method').innerHTML = STEPS.map(([n], i) => `<button class="card" data-n="${i}">${isoSVG(goalView(i))}<span><b>${i + 1}</b> ${n}</span></button>`).join('') + '<div class="say">These 8 steps solve any cube</div>';
+$('#method').innerHTML = '<h2>8 steps, in order, solve any cube</h2><div>' + STEPS.map(([n], i) => `<button class="card" data-n="${i}">${isoSVG(goalView(i))}${n}<em>step ${i + 1}</em></button>`).join('') + '</div>';
 $('#method').onclick = e => { const c = e.target.closest('.card'); if (c) openStep(+c.dataset.n); };
-const tint = n => Cube.FACES[Cube.faceOf(cur.st['URFDLB'.indexOf(n[0]) * 9 + 4])];                 // keys follow the centres when the cube is turned
-function openStep(n, st) { halt(); dive(); screen('step'); View.arrow(null); View.look(); Object.assign(H, { n, hist: [], busy: false, tip: null, was: false }); cur.st = st || Method.start(n); cur.mask = Method.care(n); H.was = Method.done[n](cur.st); drawStep(); }
+const tint = n => Cube.FACES[Cube.faceOf(cur.st['URFDLB'.indexOf(n[0]) * 9 + 4])];                 // chips follow the centres when the cube is turned
+// a fair example: long enough to show the trick, short enough to follow
+function example(n) { let best = null; for (let i = 0; i < 25; i++) { const st = Method.start(n), plan = Method.plan(st, n), off = Math.abs(plan.length - [4, 6, 9, 8, 3, 4, 3, 10][n]) + (n > 1 && !plan.some(a => a.m.length > 3) ? 99 : 0); if (!best || off < best.off) best = { st, plan, off }; if (off < 2) break; } return best; }
+function openStep(n, st) {
+  halt(); dive(); screen('step'); View.look(); if (st && Method.done[n](st)) st = null; const e = st ? { st, plan: Method.plan(st, n) } : example(n);
+  Object.assign(H, { n, plan: e.plan, N: e.plan.length, fill: e.plan.map(a => a.score), k: 0, i: 0, run: false }); cur.st = e.st; chips(); drawStep();
+}
+const chips = () => { const a = H.plan[H.k]; $('#mstrip').innerHTML = a ? a.m.map(m => `<button class="k" data-f="${m[0] === 'y' ? 'y' : tint(m)}" tabindex="-1" aria-label="${spoken(m)}">${pretty(m)}</button>`).join('') : ''; };
 function drawStep() {
-  const [name, goal, tr] = STEPS[H.n], ok = Method.done[H.n](cur.st), lost = !ok && !Method.ready(cur.st, H.n), a = ok || lost ? null : Method.next(cur.st, H.n), line = H.tip && a ? a : null, m = line ? line.m.join(' ') : '';
-  $('#mname').innerHTML = `<em>${H.n + 1}</em>${name}`; const g = $('#mgoal'); g.className = 'say' + (ok ? ' good' : lost ? ' off' : ''); g.textContent = ok ? 'Done ✓' : lost ? 'Mid-trick, or off track: undo' : line ? line.why : goal;
-  $('#mtricks').innerHTML = tr.map(([k, t]) => `<button data-t="${k}" class="${m === Method.T[k] ? 'hint' : ''}">${t}<span>${Cube.parse(Method.T[k]).map(n => `<i data-f="${tint(n)}">${pretty(n)}</i>`).join('')}</span></button>`).join('');
-  const free = H.n < 2, keys = free ? ['R', 'L', 'U', 'D', 'F', 'B', "R'", "L'", "U'", "D'", "F'", "B'"] : ['U', "U'", 'y', "y'"], first = line && !line.m.join(' ').includes(' ') ? m : line && free ? line.m[0] : '';
-  $('#mpad').style.gridTemplateColumns = free ? '' : 'repeat(4,1fr)';
-  $('#mpad').innerHTML = keys.map(n => { const w = n[0] === 'y'; return `<button class="k ${first && (first === n || first === n + '2' || first === n[0] + '2' && n === n[0]) ? 'hint' : ''}" data-f="${w ? 'y' : tint(n)}" data-n="${n}" aria-label="${w ? 'Turn the whole cube ' + (n === 'y' ? 'left' : 'right') : spoken(n)}">${w ? (n === 'y' ? '← Cube' : 'Cube →') : pretty(n)}</button>`; }).join('');
-  $('#mundo').disabled = !H.hist.length; $('#mshow').disabled = ok; $('#mshow').lastChild.textContent = lost ? 'Undo' : 'Show me'; $('#mnext').classList.toggle('main', ok); $('#mshow').classList.toggle('main', !ok); $('#mnext').textContent = H.n === 7 ? 'Again' : 'Next step';
-  // pink = the piece to work on and the gap it goes to
-  show(a && H.n < 4 ? a.focus.flatMap(k => Cube.PIECES[k].s) : []);
+  const [name, goal] = STEPS[H.n], a = H.plan[H.k], end = !a; $('#mname').innerHTML = `<em>${H.n + 1}</em>${name}`; $('#mcount').innerHTML = `<b>${H.k}</b> / ${H.N}`;
+  $('#msayx').classList.toggle('good', end); $('#msayx').innerHTML = `<b>${end ? 'Done ✓' : a.why}</b>Goal: ${goal[0].toLowerCase() + goal.slice(1)}`;
+  $('#mstrip').querySelectorAll('.k').forEach((k, i) => { k.classList.toggle('past', i < H.i); k.classList.toggle('on', i === H.i); });
+  $('#mturn').disabled = $('#mpart').disabled = end; $('#mrun').innerHTML = end ? (H.n < 7 ? `Step ${H.n + 2}${icon('right')}` : 'Again') : icon(H.run ? 'pause' : 'play') + (H.run ? 'Pause' : 'Play');
+  $('#meye').classList.toggle('on', X.eye); $('#meye').setAttribute('aria-pressed', X.eye); cur.mask = X.eye ? Method.care(H.n) : null; View.arrow(X.eye && a ? a.m[H.i] : null);
+  show(X.eye && a && !H.i ? a.focus.flatMap(k => Cube.PIECES[k].s) : []); bars($('#mbars'), H);          // pink = the piece to move and its gap
 }
-function settle() {
-  const ok = Method.done[H.n](cur.st); if (ok && !H.was) { H.tip = null; const n = H.n; if (n < 7) chime([659, 988]); else finale('Any cube, solved', '8', 'steps', flip.map(Cube.faceOf), 'I learned to solve any cube in 8 steps:', () => openStep(0)); } H.was = ok; H.busy = false; drawStep();
+async function oneTurn(ms) {
+  const a = H.plan[H.k]; if (!a || View.busy) return false; if (!await turn(a.m[H.i], ms)) return false;
+  if (++H.i >= a.m.length) { H.i = 0; H.k++; chips(); if (H.k === H.N) { H.run = false; if (H.n < 7) chime([659, 988]); else finale('Any cube, solved', '8', 'steps', flip.map(Cube.faceOf), 'I learned to solve any cube in 8 steps:', () => openStep(0)); } }
+  drawStep(); return true;
 }
-// play one or more turns on the practice cube; each press is one undo
-async function doStep(m, ms = 260, log = true) { if (H.busy || View.busy) return; H.busy = true; for (const n of m) { View.arrow(m.length < 3 ? n : null); if (!await turn(n, ms)) { H.busy = false; return; } } View.arrow(null); if (log) H.hist.push(m); settle(); }
-async function dragStep(n, done) { H.busy = true; const t = token, ok = await done; H.busy = false; if (!ok || t !== token) return; if (n) { cur.st = Cube.apply(cur.st, n); H.hist.push([n]); H.tip = null; click(); settle(); } else show(); }
-const undoStep = () => { if (!H.busy && H.hist.length) { H.tip = null; doStep(H.hist.pop().slice().reverse().map(Cube.inverse), 160, false); } };
-$('#mtricks').onclick = e => { const k = e.target.closest('button')?.dataset.t; if (k) { H.tip = null; doStep(Cube.parse(Method.T[k]), 240); } };
-$('#mpad').onclick = e => { const n = e.target.closest('.k')?.dataset.n; if (n) { H.tip = null; doStep([n]); } };
-$('#mundo').onclick = undoStep; $('#mnew').onclick = () => openStep(H.n);
-$('#mnext').onclick = () => { if (H.n === 7) return openStep(0); const s = cur.st, ok = Method.done[H.n](s); openStep(H.n + 1, ok ? s : null); };
-$('#mshow').onclick = async () => {
-  if (H.busy || View.busy) return; if (!Method.ready(cur.st, H.n)) return undoStep(); const a = Method.next(cur.st, H.n); if (!a) return;
-  H.tip = true; drawStep(); H.busy = true; const t = token; if (a.m.length < 3) View.arrow(a.m[0]); await wait(900); if (t !== token) return; H.busy = false; H.tip = true; await doStep(a.m, 380);
+$('#mturn').onclick = () => { H.run = false; oneTurn(420); };
+$('#mpart').onclick = async () => { H.run = false; if (View.busy) return; const k = H.k, t = token; while (H.k === k && t === token && await oneTurn(340)); };
+$('#mrun').onclick = async () => {
+  if (H.k === H.N) return H.n < 7 ? openStep(H.n + 1, cur.st) : openStep(0); H.run = !H.run; drawStep(); if (!H.run || View.busy) return; const t = token;
+  while (H.run) { if (!H.i) { await wait(750); if (t !== token || !H.run) return; } if (!await oneTurn(400)) return; }
 };
+$('#mnew').onclick = () => openStep(H.n);
+$('#meye').onclick = () => { X.eye = !X.eye; store.set('eye', X.eye); if (!View.busy) drawStep(); };
+new ResizeObserver(() => { if (!$('#step').hidden) bars($('#mbars'), H); }).observe($('#mbars'));
 
 // ---- top bar, keyboard ----
 let abc = store.get('letters', true);

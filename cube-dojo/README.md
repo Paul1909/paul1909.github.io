@@ -10,7 +10,7 @@ A 3×3×3 cube in 3D. **Play** it, **Solve** your real one, **Learn** the moves 
 | `cube.js` | Cube maths: moves, order of a sequence, what it changes, validity check |
 | `solver.js` | Two-phase solver, runs in a worker |
 | `scan.js` | Reads a real cube with the camera |
-| `method.js` | The beginner's method: 8 steps that solve any cube, and the coach behind Show me |
+| `method.js` | The beginner's method: 8 steps that solve any cube, and what to do next at each one |
 | `lessons.js` | Names of the steps and the list of sequences: add one line to add one |
 | `share.js` | Share button and pictures |
 | `three.min.js` | three.js r188, only the parts used |
