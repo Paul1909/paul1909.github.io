@@ -11,6 +11,7 @@ import { createTrain, CABIN } from './train.js';
 import { createCabin } from './cabin.js';
 import { createCatenary } from './catenary.js';
 import { createChristmas } from './christmas.js';
+import { createDream } from './dream.js';
 import { createCameras } from './cameras.js';
 import { createStreamer } from './streamer.js';
 import { createWorld } from './line/world/world.js';
@@ -58,7 +59,7 @@ export async function createRide({ canvas, quality = 1, christmas = false, worke
     t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
     return t;
   };
-  progress(0.15, 'Growing the woods'); await wait(0);
+  progress(0.15, 'Waiting for the blossom'); await wait(0);
   applyHour(tod.params);
 
   const train = createTrain(scene, track);
@@ -67,7 +68,7 @@ export async function createRide({ canvas, quality = 1, christmas = false, worke
   const ground = createGround(scene, origin);
   const water = createWater(scene, origin, world);
   const trees = createTrees({ renderer, scene, origin, world });
-  progress(0.3, 'Sowing the wheat'); await wait(0);
+  progress(0.3, 'Flooding the paddies'); await wait(0);
   const grass = createGrass(scene);
   const shadows = createShadows(renderer, scene, quality > 1 ? 2048 : 1536);
   const ctx = {
@@ -78,6 +79,7 @@ export async function createRide({ canvas, quality = 1, christmas = false, worke
   const structures = createStructures(ctx);
   const catenary = createCatenary({ scene, origin, world, materials: ctx.materials, helpers: ctx.helpers });
   const xmas = createChristmas({ scene, origin, world, train, cabin, trees, helpers: ctx.helpers });
+  const dream = createDream(scene, train);
   const cams = createCameras({ world, train });
 
   streamer.onChunk({
@@ -101,7 +103,7 @@ export async function createRide({ canvas, quality = 1, christmas = false, worke
     if (level === state.level) return;
     state.level = level;
     trees.settings.near = [38, 58, 78][level]; trees.settings.cast = [95, 150, 200][level]; trees.density = [0.6, 0.85, 1][level];
-    grass.build(level); xmas.quality(level);
+    grass.build(level); xmas.quality(level); dream.quality(level);
   }
   applyQuality(quality);
 
@@ -242,7 +244,8 @@ export async function createRide({ canvas, quality = 1, christmas = false, worke
     if (state.frames % 24 === 0) for (const o of scene.children) if (o.name === 'rail-fittings' || o.name === 'ballast-grit-far' || o.name === 'ballast-toe-far') o.layers[state.level > 1 ? 'enable' : 'disable'](0);
     catenary.update(cam.z, origin.z, frame.jumped);
     xmas.update(frame, { dt, snow: state.snow, time: state.time, s: state.s, v: state.v, shot: state.shotId, shotTime: state.shotTime, side: c.side ?? -1, cam, inside });
-    sky.update(dt, cam, camera, size.h * renderer.getPixelRatio(), state.cut, size.w / size.h, state.shotId === 'seat');
+    dream.update(frame, { dt, shot: state.shotId, v: state.v, snow: state.snow, lamps: p.lamps, land: state.valley + 33 - 4 });
+    sky.update(dt, cam, camera, size.h * renderer.getPixelRatio(), state.cut, size.w / size.h, state.shotId === 'seat' ? c.side ?? -1 : 0, p.t);
     const X = track.X(cam.z);
     grass.update(cam, camera, origin.z, X, cam.y - track.Y(cam.z) < 60 && inside < 0.5);
 
@@ -321,7 +324,7 @@ export async function createRide({ canvas, quality = 1, christmas = false, worke
     /** Christmas on or off; `now` skips the snowfall that brings it in. */
     setChristmas(on, now) { state.christmas = !!on; if (now) state.snow = on ? 1 : 0; },
     setScale(x) { state.scale = x; resize(size.w, size.h, size.dpr); },
-    nextStation() { const z = track.zOfS(state.s), g = layout.nextOfType('town', z); return { name: g.town.name, metres: track.sOfZ(g.town.z) - state.s }; },
+    nextStation() { const z = track.zOfS(state.s), g = layout.nextOfType('town', z); return { name: g.town.name, kanji: g.town.kanji, metres: track.sOfZ(g.town.z) - state.s }; },
     inTunnel: () => lineDark(state.s - 40),
     onBridge: () => { const st = terrain.lineStateAt(track.zOfS(state.s - 60)); return st.bridge; },
     place: () => layout.segmentAt(track.zOfS(state.s)).type,

@@ -1,5 +1,5 @@
 // The permanent way, streamed per 200 m chunk: a ragged ballast shoulder and two flat-bottomed rails with
-// fishplates every RAIL_JOINT (one mesh), timber sleepers with baseplates (instanced, pooled), and a
+// fishplates every RAIL_JOINT (one mesh), concrete sleepers with baseplates (instanced, pooled), and a
 // window of loose crushed stones around any camera that gets down close to the line.
 import * as THREE from 'three';
 import { Writer } from './writer.js';
@@ -79,7 +79,7 @@ export function createTrackway({ ctx, helpers, materials }) {
   function sleeperGeometry() {
     const w = new Writer({ aColor: 3, aInfo: 4 });
     const top = SLEEPER_TOP, bottom = SLEEPER_TOP - 0.135;
-    w.set('aColor', ...rgb(0x3d3027)).set('aInfo', KIND.SLEEPER, 0, 5, 0);
+    w.set('aColor', ...rgb(0x9a9892)).set('aInfo', KIND.STONE, 0, 0, 0);
     const ring = (hx, hz, y) => [[-hx, y, -hz], [hx, y, -hz], [hx, y, hz], [-hx, y, hz]];
     w.hexa(ring(1.28, 0.128, bottom), ring(1.28, 0.128, top - 0.022), { top: true, bottom: true });
     w.hexa(ring(1.28, 0.128, top - 0.022), ring(1.263, 0.106, top), { bottom: true });

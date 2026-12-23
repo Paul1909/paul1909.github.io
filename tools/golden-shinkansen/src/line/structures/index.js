@@ -10,6 +10,7 @@ import { buildViaduct } from './viaduct.js';
 import { buildRiverBridge } from './riverbridge.js';
 import { buildTunnel } from './tunnel.js';
 import { createTownBuilder } from './town.js';
+import { buildSite } from './japan.js';
 import { createLineside } from './lineside.js';
 import { clearSites } from './terrainfix.js';
 import {
@@ -217,7 +218,7 @@ export function create(ctx) {
   }
 
   const town = createTownBuilder(shared);
-  const builders = { viaduct: buildViaduct, river: buildRiverBridge, tunnel: buildTunnel, town: town.build };
+  const builders = { viaduct: buildViaduct, river: buildRiverBridge, tunnel: buildTunnel, town: town.build, lake: buildSite, fields: buildSite };
   const lineside = createLineside(shared, town.prefabs);
 
   const cab = new THREE.Vector3(), head = new THREE.Vector3();

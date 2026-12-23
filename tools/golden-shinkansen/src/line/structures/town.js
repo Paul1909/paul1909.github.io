@@ -1,9 +1,9 @@
-// The market town round the station: houses on their streets (instanced prefabs), the church and its
-// churchyard, garden walls and fences, gas street lamps and the warm pools they throw after dark.
+// The town round the station: houses on their streets (instanced prefabs), the pagoda and its
+// precinct, garden walls and bamboo fences, street lamps and the warm pools they throw after dark.
 import { KIND } from './materials.js';
 import { Writer } from './writer.js';
 import { builtWriter, paint, setHorizon } from './buildkit.js';
-import { createHousePrefabs, writeChurch, HOUSE_COUNT } from './houses.js';
+import { createHousePrefabs, writePagoda, writeTorii, writeToro, HOUSE_COUNT } from './japan.js';
 import { buildStation, writeLamp } from './station.js';
 import { instancedPrefab, fillInstances } from './instances.js';
 import { hashFloat } from '../core/rng.js';
@@ -64,7 +64,7 @@ export function createTownBuilder(shared) {
     });
     yield;
 
-    // ---- church and churchyard ----
+    // ---- pagoda and its precinct ----
     let w = builtWriter();
     const ch = plan.church;
     const cx = track.X(ch.z) + ch.d;
@@ -73,35 +73,21 @@ export function createTownBuilder(shared) {
     setHorizon(w, churchHorizon);
     const churchYaw = ch.yaw + (ch.d < 0 ? Math.PI : 0);
     w.at(cx, cy, ch.z - zRef, churchYaw);
-    yield* writeChurch(w);
+    yield* writePagoda(w);
     w.pop();
     yield;
-    emit(w.geometry(), materials.built, zRef, { cast: true, name: 'church' });
+    emit(w.geometry(), materials.built, zRef, { cast: true, name: 'pagoda' });
     w = builtWriter();
     setHorizon(w, churchHorizon);
     yield;
-    // gravestones in loose rows, and the churchyard wall
-    const cos = Math.cos(churchYaw), sin = Math.sin(churchYaw);
+        const cos = Math.cos(churchYaw), sin = Math.sin(churchYaw);
     const yard = (lx, lz) => {
       const x = cx + lx * cos + lz * sin, z = ch.z - lx * sin + lz * cos;
       return [x, terrain.height(x, z), z];
     };
-    for (let i = 0; i < 46; i++) {
-      const lx = -13 + hashFloat(i, 11) * 29, lz = (hashFloat(i, 12) < 0.7 ? 1 : -1) * (7.6 + Math.floor(hashFloat(i, 13) * 3) * 1.7);
-      if (lx > -5.6 && lx < -0.9 && lz > 0 && lz < 11) continue;
-      const [x, y, z] = yard(lx, lz);
-      paint(w, KIND.COPING, hashFloat(i, 14) < 0.3 ? 0x77756c : 0x9c968a);
-      w.at(x, y, z - zRef, churchYaw + Math.PI / 2 + (hashFloat(i, 15) - 0.5) * 0.25);
-      const h = 0.55 + hashFloat(i, 16) * 0.5, wide = 0.45 + hashFloat(i, 17) * 0.22;
-      if (hashFloat(i, 18) < 0.12) {
-        w.box(-0.07, -0.2, -0.06, 0.07, h + 0.45, 0.06);
-        w.box(-0.3, h + 0.05, -0.06, 0.3, h + 0.2, 0.06);
-      } else {
-        w.box(-wide / 2, -0.2, -0.065, wide / 2, h, 0.065);
-        w.frustum(0, h, 0, wide, 0.13, wide * 0.45, 0.13, 0.14);
-      }
-      w.pop();
-    }
+    // a torii at the gate and stone lanterns up the path
+    { const [x, y, z] = yard(-3.25, 13.2); w.at(x, y, z - zRef, churchYaw); writeTorii(w, 5.8, -0.8); w.pop(); }
+    for (let i = 0; i < 4; i++) for (const e of [-1, 1]) { const [x, y, z] = yard(-3.25 + e * 2.1, 7.4 + i * 1.6 - (e > 0 ? 0 : 0.01)); writeToro(w, x, y, z - zRef, 0.9); if (i % 2) pools.push({ x, y, z: z - zRef, r: 2.6 }); }
     const ring = [[-15.5, 12.5], [18.5, 12.5], [18.5, -12.5], [-15.5, -12.5]];
     for (let k = 0; k < 4; k++) {
       const a = ring[k], b = ring[(k + 1) % 4];
@@ -111,7 +97,7 @@ export function createTownBuilder(shared) {
         if (k === 0 && Math.abs(a[0] + ((b[0] - a[0]) * (i + 0.5)) / n + 3.25) < 1.8) continue;   // the lych gate
         const p = yard(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n);
         const q = yard(a[0] + ((b[0] - a[0]) * (i + 1)) / n, a[1] + ((b[1] - a[1]) * (i + 1)) / n);
-        wallRun(w, p, q, zRef, 'stone', 1.05);
+        wallRun(w, p, q, zRef, 'stone', 1.35);
       }
     }
     yield;
@@ -235,13 +221,12 @@ export function wallRun(w, a, b, zRef, type, height) {
     [at(t0, -half, y1), at(t1, -half, y1), at(t1, half, y1), at(t0, half, y1)],
   );
   if (type === 'stone' || type === 'brick') {
-    paint(w, type === 'stone' ? KIND.ASHLAR : KIND.BRICK, type === 'stone' ? 0x948a77 : 0x8a4a36);
-    prism(0.15, -0.35, height);
-    paint(w, KIND.COPING, 0xa49b88);
-    prism(0.2, height, height + 0.1);
+    paint(w, KIND.STONE, 0x8b877e); prism(0.17, -0.35, 0.25);
+    paint(w, KIND.PLASTER, type === 'stone' ? 0xebe6d8 : 0xc9ac7c); prism(0.13, 0.25, height + 0.2);
+    paint(w, KIND.SLATE, 0x4b535f); prism(0.32, height + 0.2, height + 0.28); prism(0.12, height + 0.28, height + 0.42);
   } else {
     const picket = type === 'picket';
-    paint(w, picket ? KIND.WHITE : KIND.TIMBER, picket ? 0xdcd5c0 : 0x6a563e);
+    paint(w, KIND.TIMBER, picket ? 0xa8935a : 0x5a4636);       // bamboo, or charred boards
     const pitch = picket ? 0.17 : 0.24;
     const half = picket ? 0.035 : 0.075;
     for (let s = pitch / 2; s < len; s += pitch) {

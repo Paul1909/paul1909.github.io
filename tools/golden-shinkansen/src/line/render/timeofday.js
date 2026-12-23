@@ -5,47 +5,47 @@ import { clamp, lerp, smoothstep } from '../core/math.js';
 
 const COLOR_KEYS = [
   'sunColor', 'skyZenith', 'skyMid', 'skyHorizonSun', 'skyHorizonAway', 'skyGlow',
-  'fogSun', 'fogAway', 'hemiSky', 'hemiGround', 'cloudLit', 'cloudShade',
+  'fogSun', 'fogAway', 'hemiSky', 'hemiGround', 'cloudLit', 'cloudShade', 'moonColor',
 ];
 
 // t, then numbers, then sRGB colours. `groundFill` scales how much sky light reaches the ground and the
 // crop (they shade themselves): low while the sun is up, so that sunlit and shaded ground stand well apart.
 const KEYS = [
   {
-    t: 0.0, sunElevation: 11.0, sunIntensity: 5.4, hemiIntensity: 1.0, groundFill: 0.64, fogDensity: 0.00019, valleyDensity: 0.0017,
-    exposure: 0.98, lamps: 0.0, cloudAmount: 0.46, glow: 1.0, stars: 0,
-    sunColor: 0xffc683, skyZenith: 0x537aa9, skyMid: 0xa8b2bb, skyHorizonSun: 0xf6cd98, skyHorizonAway: 0xe3cbac, skyGlow: 0xffbd72,
-    fogSun: 0xe9bd8c, fogAway: 0xc3b1a6, hemiSky: 0xb3bbd2, hemiGround: 0x97744a, cloudLit: 0xffe0b6, cloudShade: 0x93929f,
+    t: 0.0, sunElevation: 11.0, sunIntensity: 5.2, hemiIntensity: 1.06, groundFill: 0.68, fogDensity: 0.0002, valleyDensity: 0.0024,
+    exposure: 0.98, lamps: 0.0, cloudAmount: 0.4, glow: 1.0, stars: 0, moon: 0.62, moonColor: 0xfff3e2,
+    sunColor: 0xffc890, skyZenith: 0x5f7fbd, skyMid: 0xb3b2d2, skyHorizonSun: 0xfad2a8, skyHorizonAway: 0xe9cbcb, skyGlow: 0xffbd80,
+    fogSun: 0xecc3a0, fogAway: 0xc9b6c4, hemiSky: 0xbab8dc, hemiGround: 0x8a7462, cloudLit: 0xffe3cf, cloudShade: 0x9d96b4,
   },
   {
-    t: 0.24, sunElevation: 6.2, sunIntensity: 5.0, hemiIntensity: 0.92, groundFill: 0.68, fogDensity: 0.00021, valleyDensity: 0.0021,
-    exposure: 1.02, lamps: 0.0, cloudAmount: 0.48, glow: 1.15, stars: 0,
-    sunColor: 0xffac5e, skyZenith: 0x48699c, skyMid: 0x949db2, skyHorizonSun: 0xffbd78, skyHorizonAway: 0xc4aca8, skyGlow: 0xffa653,
-    fogSun: 0xea9f68, fogAway: 0xa19dac, hemiSky: 0x93a8d2, hemiGround: 0x7f5b3c, cloudLit: 0xffc08a, cloudShade: 0x7f7890,
+    t: 0.24, sunElevation: 6.2, sunIntensity: 4.8, hemiIntensity: 0.98, groundFill: 0.72, fogDensity: 0.00021, valleyDensity: 0.0028,
+    exposure: 1.02, lamps: 0.0, cloudAmount: 0.42, glow: 1.12, stars: 0.04, moon: 0.72, moonColor: 0xffeeda,
+    sunColor: 0xffb070, skyZenith: 0x5269ac, skyMid: 0xa49dc8, skyHorizonSun: 0xffc090, skyHorizonAway: 0xdaafbd, skyGlow: 0xffa668,
+    fogSun: 0xeda780, fogAway: 0xb3a0ba, hemiSky: 0xa3a4da, hemiGround: 0x74594e, cloudLit: 0xffc8a6, cloudShade: 0x897ea6,
   },
   {
-    t: 0.46, sunElevation: 1.8, sunIntensity: 2.9, hemiIntensity: 1.12, groundFill: 0.84, fogDensity: 0.00022, valleyDensity: 0.0022,
-    exposure: 1.12, lamps: 0.3, cloudAmount: 0.5, glow: 1.25, stars: 0,
-    sunColor: 0xff7a34, skyZenith: 0x3d5880, skyMid: 0x8a8b92, skyHorizonSun: 0xff8c44, skyHorizonAway: 0x93809e, skyGlow: 0xff7a30,
-    fogSun: 0xd57a52, fogAway: 0x7a7494, hemiSky: 0x978cb4, hemiGround: 0x77492f, cloudLit: 0xff8d58, cloudShade: 0x584f73,
+    t: 0.46, sunElevation: 1.8, sunIntensity: 2.8, hemiIntensity: 1.28, groundFill: 0.86, fogDensity: 0.00022, valleyDensity: 0.0029,
+    exposure: 1.12, lamps: 0.35, cloudAmount: 0.46, glow: 1.2, stars: 0.18, moon: 0.95, moonColor: 0xffe6cc,
+    sunColor: 0xff8048, skyZenith: 0x434f93, skyMid: 0x9583ae, skyHorizonSun: 0xff9560, skyHorizonAway: 0xc089ab, skyGlow: 0xff7f48,
+    fogSun: 0xdc8468, fogAway: 0x9479a2, hemiSky: 0xa18dc4, hemiGround: 0x684640, cloudLit: 0xff9e80, cloudShade: 0x665684,
   },
   {
-    t: 0.6, sunElevation: -1.2, sunIntensity: 0.62, hemiIntensity: 0.9, groundFill: 1.0, fogDensity: 0.00022, valleyDensity: 0.002,
-    exposure: 1.24, lamps: 0.78, cloudAmount: 0.5, glow: 0.9, stars: 0.08,
-    sunColor: 0xff6a46, skyZenith: 0x233763, skyMid: 0x51598a, skyHorizonSun: 0xe8784e, skyHorizonAway: 0x5d628c, skyGlow: 0xf2663a,
-    fogSun: 0x9c6366, fogAway: 0x51587c, hemiSky: 0x6674ae, hemiGround: 0x332a33, cloudLit: 0xe97a6a, cloudShade: 0x353a5c,
+    t: 0.6, sunElevation: -1.0, sunIntensity: 0.62, hemiIntensity: 1.3, groundFill: 1.0, fogDensity: 0.00022, valleyDensity: 0.0026,
+    exposure: 1.24, lamps: 0.8, cloudAmount: 0.46, glow: 0.88, stars: 0.42, moon: 1.15, moonColor: 0xffecd8,
+    sunColor: 0xff7258, skyZenith: 0x283479, skyMid: 0x6a5c9e, skyHorizonSun: 0xee8068, skyHorizonAway: 0x8f6aa0, skyGlow: 0xf27050,
+    fogSun: 0xa8697a, fogAway: 0x6a5b92, hemiSky: 0x7a72bc, hemiGround: 0x4a4056, cloudLit: 0xf08a8c, cloudShade: 0x413d6c,
   },
   {
-    t: 0.78, sunElevation: -4.2, sunIntensity: 0.3, hemiIntensity: 0.84, groundFill: 1.0, fogDensity: 0.0002, valleyDensity: 0.0017,
-    exposure: 1.38, lamps: 1.0, cloudAmount: 0.46, glow: 0.55, stars: 0.4,
-    sunColor: 0x8a8fd0, skyZenith: 0x142348, skyMid: 0x2e3d6c, skyHorizonSun: 0x9c6270, skyHorizonAway: 0x34426c, skyGlow: 0xb05a58,
-    fogSun: 0x584a66, fogAway: 0x2f3b61, hemiSky: 0x4d609c, hemiGround: 0x1d1c28, cloudLit: 0x84607a, cloudShade: 0x222b4a,
+    t: 0.78, sunElevation: -4.2, sunIntensity: 0.34, hemiIntensity: 1.35, groundFill: 1.0, fogDensity: 0.0002, valleyDensity: 0.0024,
+    exposure: 1.38, lamps: 1.0, cloudAmount: 0.42, glow: 0.52, stars: 0.75, moon: 1.3, moonColor: 0xf4f0ee,
+    sunColor: 0x9aa0e4, skyZenith: 0x14205a, skyMid: 0x3a3f82, skyHorizonSun: 0xa56a8c, skyHorizonAway: 0x51508c, skyGlow: 0xb05c70,
+    fogSun: 0x5f4f7c, fogAway: 0x3c4378, hemiSky: 0x5964b0, hemiGround: 0x33324e, cloudLit: 0x8f6c94, cloudShade: 0x29305a,
   },
   {
-    t: 1.0, sunElevation: -7.5, sunIntensity: 0.26, hemiIntensity: 0.76, groundFill: 1.0, fogDensity: 0.00018, valleyDensity: 0.0014,
-    exposure: 1.5, lamps: 1.0, cloudAmount: 0.42, glow: 0.28, stars: 0.85,
-    sunColor: 0x7c8cc8, skyZenith: 0x0b1634, skyMid: 0x1c2a54, skyHorizonSun: 0x574a6c, skyHorizonAway: 0x212e55, skyGlow: 0x5c4668,
-    fogSun: 0x35344f, fogAway: 0x1f2a4a, hemiSky: 0x394c86, hemiGround: 0x141520, cloudLit: 0x453e60, cloudShade: 0x161d38,
+    t: 1.0, sunElevation: -7.5, sunIntensity: 0.3, hemiIntensity: 1.35, groundFill: 1.0, fogDensity: 0.00018, valleyDensity: 0.0021,
+    exposure: 1.5, lamps: 1.0, cloudAmount: 0.38, glow: 0.26, stars: 1.0, moon: 1.4, moonColor: 0xe6eeff,
+    sunColor: 0x8a9ade, skyZenith: 0x0a1442, skyMid: 0x20306c, skyHorizonSun: 0x5c4e80, skyHorizonAway: 0x2e3d74, skyGlow: 0x5c4878,
+    fogSun: 0x3a3a62, fogAway: 0x26356a, hemiSky: 0x4258a2, hemiGround: 0x272c4a, cloudLit: 0x51507e, cloudShade: 0x1a244c,
   },
 ];
 

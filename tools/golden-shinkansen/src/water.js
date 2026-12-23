@@ -23,17 +23,17 @@ export function createWater(scene, origin, world) {
         vec2 d = texture(uSlope, vec2(xz.x * 2. - xz.y, xz.y * 2. + xz.x) / 64. + vec2(.004, .007) * uTime).xy - .5;
         float foot = dist * uPix / max(V.y, .006);
         float k = mix(1., .3, smoothstep(.4, 5., foot));
-        vec2 s = ((a * .35 + b * .4) * k + d * .25) * mix(.05, .34, wind);
+        vec2 s = ((a * .35 + b * .4) * k + d * .25) * mix(.035, .24, wind);
         vec3 N = normalize(vec3(-s.x, 1., -s.y));
         float nv = max(dot(N, V), 0.);
         vec3 R = reflect(-V, N); R.y = abs(R.y) + .004 + wind * .03; R = normalize(R);
-        vec3 sky = skyBase(R);
+        vec3 sky = mirrorSky(R);
         vec2 proj = R.xz / (R.y + .11);
         float cl = texture(uNoise, proj * .115 + uCloudSh).r * .7 + texture(uNoise, proj * .36 + uCloudSh).g * .3;
         sky = mix(sky, mix(uCloudS, uCloudL, .6), smoothstep(.58, .8, cl) * smoothstep(.03, .25, R.y) * .7);
         float line = texture(uNoise, R.xz * 1.9 + vec2(.21, .63)).g * .1;
         sky = mix(sky, haze(R) * vec3(.3, .3, .26), smoothstep(line + .02, line - .015, R.y) * .85);
-        float fr = .068 + .932 * pow(1. - max(nv, wind * .1), 5.);
+        float fr = .16 + .84 * pow(1. - max(nv, wind * .1), 4.);
         float hz = horizonVis(vA.w);
         vec3 deep = mix(vec3(.092, .066, .027), vec3(.0095, .022, .027), 1. - exp(max(depth, 0.) * -1.15));
         vec3 light = uMid * .72 + uZen * .38 + uHorA * .18 + uSunC * (max(uSunDir.y, 0.) * .6 + .025) * hz * uSunVis;
@@ -47,6 +47,9 @@ export function createWater(scene, origin, world) {
         float fac = pow(texture(uNoise, xz / 2. + vec2(.05, .08) * uTime).b * texture(uNoise, xz / 1.3 - vec2(.07, .03) * uTime).b * 2.4, 4.);
         float up = smoothstep(-.008, .028, uSunDir.y) * uSunVis * hz;
         o += min(uSunC * lobe * (fac * 1.6 + .25) * up * .55, vec3(14.));
+        // and a silver road under the moon
+        vec3 hm = normalize(V + uMoonDir); vec2 mm = -hm.xz / max(hm.y, .05) - s;
+        o += uMoonC * exp(dot(mm, mm) / (var * -3.)) * (fac * 1.5 + .2) * (.25 + uStars * .5);
         // the lake is frozen, half under snow; the river only at its edges
         float still = uSnow * (1. - smoothstep(.05, .35, length(vA.yz)) * smoothstep(.3, 1.1, depth));
         if (still > .01) {

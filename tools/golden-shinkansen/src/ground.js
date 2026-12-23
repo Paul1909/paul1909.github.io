@@ -1,4 +1,4 @@
-// The land: terrain chunks and their material. Field rows, crops, forest floor, rock, cinders and roads are
+// The land: terrain chunks and their material. Field rows, crops, flooded paddies, forest floor, rock, cinders and roads are
 // painted per pixel over the colours the world generator gives each vertex.
 import * as THREE from 'three';
 import { material } from './gfx.js';
@@ -25,7 +25,7 @@ export function createGround(scene, origin) {
         c = mix(c, c * vec3(1.34, 1.16, .68), smoothstep(.5, .72, tB.r * .62 + tA.g * .38) * grass * .7);
         c = mix(c, c * vec3(.74, .9, .62), smoothstep(.53, .72, tA.r) * max(grass, rows) * .55);
         // standing crop and drill rows along the field's own direction
-        float way = step(.5, vF.y);
+        float way = step(.5, vF.y) * step(vF.y, 1.02);
         c *= 1. + (n8.a - .5) * wheat * .34;
         float along = mix(xz.x * 4. - xz.y, xz.x + xz.y * 4., way) * .25;
         float row = along + (n8.g - .5) * .22 + (n32.r - .5) * .55;
@@ -50,6 +50,24 @@ export function createGround(scene, origin) {
         float scald = n256.g * .7 + tA.r * .3, worked = max(rows, wheat * .6);
         c = mix(c, c * vec3(.62, .5, .38), smoothstep(.56, .7, scald) * worked * .8);
         c = mix(c, c * vec3(1.2, 1.18, 1.08), smoothstep(.4, .26, scald) * worked * .7);
+        // paddies: level basins between grassy banks, which run square on the flat and along the contours on a slope.
+        // Some lie flooded and hold the sky, some are planted out in rows, some stand green
+        float paddy = smoothstep(1.25, 1.6, vF.y), flood = 0., young = 0.;
+        if (paddy > .004) {
+          float tilt = sqrt(max(1. - vN.y * vN.y, 0.)), px = dist * uPix / max(abs(to.y) / dist, .05);
+          vec2 cell = vec2(34., 64.), g = xz + vec2(n32.r - .5, n32.g - .5) * 1.6, id = floor(g / cell), e2 = (.5 - abs(fract(g / cell) - .5)) * cell;
+          float lev = vW.y / .62 + (n32.b - .5) * .3, rise = abs(fract(lev) - .5);
+          float bank = min(min(e2.x, e2.y), (.5 - rise) * .62 / max(tilt, .012));
+          float bund = smoothstep(1.05 + min(px * .5, 1.5), .45, bank + (n2.b - .5) * .35) * min(1., 1.5 / max(px * .8, .001));
+          float h = fract(sin(dot(mod(id, 512.), vec2(12.9898, 78.233))) * 43758.5453);
+          float green = smoothstep(.76, .78, h); young = smoothstep(.4, .42, h) * (1. - green);
+          vec3 sprout = mix(vec3(.05, .115, .02), vec3(.12, .2, .035), n8.g);
+          float rowp = smoothstep(.1, .75, cos(xz.x * 6.28318 / .33 + (n2.r - .5) * 1.2)) * smoothstep(.2, .6, n2.a + .15), close = smoothstep(.3, .1, px / .33 * .6);
+          float plants = mix(.34, rowp * .85, close) * (young * .8 + .06);
+          c = mix(c, mix(mix(vec3(.05, .042, .034), sprout, plants), sprout * (n8.b * .5 + .75) * (rowp * .5 * close + .72), green), paddy);
+          c = mix(c, mix(vec3(.075, .105, .03), vec3(.16, .15, .055), n8.r) * (n2.g * .6 + .7), bund * paddy);
+          flood = paddy * (1. - bund) * (1. - green) * (1. - plants * .75);
+        }
         // woodland floor, rock, scrub on the steep
         c = mix(c, vec3(.13, .072, .024), smoothstep(.58, .82, n2.g) * forest * .6) * (1. + (n8.r - .5) * forest * .7);
         float steep = smoothstep(.05, .16, 1. - vN.y) * (1. - cinder);
@@ -94,6 +112,19 @@ export function createGround(scene, origin) {
         // toward the sun, crops and grass glow along their edges
         float mu = max(dot(to / dist, uSunDir), 0.);
         o += c * uSunC * pow(mu, 5.) * cover * .34 * uSunVis * hz * (1. - sn);
+        if (flood > .01) {                                                    // still water, a hand deep
+          vec3 V = -to / dist;
+          vec2 rip = (texture(uSlope, xz / 9. + vec2(.011, .017) * uTime).xy - .5) * .035 + (texture(uSlope, xz / 40. - vec2(.004, .006) * uTime).xy - .5) * .03;
+          vec3 R = reflect(-V, normalize(vec3(-rip.x, 1., -rip.y))); R.y = abs(R.y) + .003;
+          vec3 sky = mirrorSky(R);
+          vec2 proj = R.xz / (R.y + .11);
+          float cl = texture(uNoise, proj * .115 + uCloudSh).r * .7 + texture(uNoise, proj * .36 + uCloudSh).g * .3;
+          sky = mix(sky, mix(uCloudS, uCloudL, .7), smoothstep(.56, .8, cl) * smoothstep(.03, .25, R.y) * .6);
+          float fr = .3 + .7 * pow(1. - max(V.y, 0.), 2.6);
+          vec3 hs = normalize(V + uSunDir); vec2 miss = -hs.xz / max(hs.y, .05) - rip;
+          sky += min(uSunC * exp(dot(miss, miss) * -900.) * uSunVis * hz * 2.2, vec3(9.));
+          o = mix(o, sky + o * .3, flood * fr * mix(1., .8, smoothstep(150., 900., dist)) * (1. - uSnow * .8));
+        }
         gl_FragColor = vec4(fogged(o), 1.);
         /*OUT*/
       }`,

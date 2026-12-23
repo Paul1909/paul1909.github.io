@@ -69,5 +69,5 @@ export function planTown(seg) {
   for (const s of streets) {
     for (let z = s.z0 + 10; z < s.z1; z += 34) lamps.push({ d: s.d + s.width / 2 + 0.6, z: z + r.range(-3, 3), kind: 'street' });
   }
-  return { name: seg.town.name, zc, side, station, streets, lanes, church, houses, lamps };
+  return { ...seg.town, name: seg.town.name, zc, side, station, streets, lanes, church, houses, lamps };
 }

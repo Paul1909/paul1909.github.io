@@ -19,7 +19,7 @@ const WIRES = [[-0.74, -0.2], [-0.38, -0.2], [0.38, -0.2], [0.74, -0.2], [-0.58,
 // ------------------------------------------------------------------------------------ prefabs
 function poleGeometry() {
   const w = builtWriter();
-  paint(w, KIND.TIMBER, 0x55463a);
+  paint(w, KIND.STONE, 0x9b9994);
   w.cylinder(0, -12.5, 0, 0.155, 0.1, 12.5, 7, { cap: true });
   for (const [y, half] of [[-0.34, 0.92], [-0.86, 0.74]]) {
     paint(w, KIND.TIMBER, 0x4a3d31);
@@ -516,8 +516,6 @@ export function createLineside({ ctx, helpers, materials }, housePrefabs) {
     yield;
 
     const state = { biome: terrain.biomeAt(z0 + 100) };
-    planBales(data, record, sample);
-    yield;
     drawn.horizon = sample.horizon;
     planToe(data, record, drawn);
     yield;
@@ -555,13 +553,15 @@ export function createLineside({ ctx, helpers, materials }, housePrefabs) {
   function planFarm(data, record) {
     const index = data.index;
     if (hashFloat(index, 401) > 0.55) return;
-    for (let attempt = 0; attempt < 7; attempt++) {
+    for (let attempt = 0; attempt < 18; attempt++) {
       const r = (k) => hashFloat(index, attempt * 31 + k, 402);
       const sideSign = r(1) < 0.5 ? -1 : 1;
       const d = sideSign * (52 + r(2) * r(2) * 230);
       const z = data.z0 + 30 + r(3) * 140;
       if (spanNear(z, 90) || townAt(z, 330)) continue;
       const x = track.X(z) + d;
+      const plot = terrain.fieldAt(x, z);
+      if ((plot.kind !== 0 && plot.kind !== 4) || plot.edge < 5) continue;         // nobody builds in a paddy
       if (openGround(x, z, d, 14) === null || treesNear(data, x, z, 17) > 1) continue;
       // the house looks across its yard toward the railway
       const base = (sideSign > 0 ? -Math.PI / 2 : Math.PI / 2) + (r(4) - 0.5) * 1.1;
@@ -571,10 +571,10 @@ export function createLineside({ ctx, helpers, materials }, housePrefabs) {
         const y = terrain.height(px, pz) - 0.05;
         record.items[`farm${variant}`].push({ x: px, y, z: pz, yaw: base + turn, sx: scale, sy: scale, sz: scale, d0: r(seedKey), d1: helpers.horizonTan(px, y + 4, pz), d3: r(seedKey + 1) });
       };
-      put(r(5) < 0.6 ? 4 : 2, 0, 0, 0, 1.02, 6);
+      put(r(5) < 0.55 ? 4 : 1, 0, 0, 0, 1.02, 6);
       put(5, 13.5, 8, -Math.PI / 2, 1.0, 8);
       if (r(10) < 0.55) put(5, -4, 21, Math.PI, 0.78, 11);
-      if (r(13) < 0.4) put(1, -14, 3, Math.PI / 2, 0.92, 14);
+      if (r(13) < 0.4) put(2, -14, 3, Math.PI / 2, 0.92, 14);
       record.yards.push({ x, z, rx, rz, fx, fz });
       // a walled yard, open toward the lane
       const corners = [[-21, -7], [22, -7], [22, 27], [-21, 27]].map(([a, f]) => [x + rx * a + fx * f, z + rz * a + fz * f]);
@@ -586,55 +586,6 @@ export function createLineside({ ctx, helpers, materials }, housePrefabs) {
         record.items[i % 3 === 1 ? 'oldBales' : 'bales'].push({ x: px, y: terrain.height(px, pz) - 0.1 + (i >= 4 ? 0.04 : 0), z: pz, yaw: base + (r(20 + i) - 0.5) * 0.3, sy: 0.93 + r(40 + i) * 0.12, d0: r(30 + i), d1: -0.2 });
       }
       return;
-    }
-  }
-
-  function planBales(data, record, sample) {
-    const CELL = 15;
-    for (let j = 0; j < Math.floor(CHUNK_LEN / CELL); j++) {
-      for (const sideSign of [-1, 1]) {
-        for (let i = 0; i < 9; i++) {
-          const r = (k) => hashFloat(data.index * 977 + j, i * 2 + (sideSign > 0 ? 1 : 0), 500 + k);
-          // Dropped where the baler happened to be: thick in one corner of a field, none in the next.
-          const bunch = hashFloat(Math.floor((data.z0 + j * CELL) / 46), Math.floor(i / 3) + (sideSign > 0 ? 40 : 0), 519);
-          if (r(0) > (bunch > 0.68 ? 0.72 : 0.07)) continue;
-          const d = sideSign * (14 + (i + 0.15 + r(1) * 0.7) * CELL);
-          const z = data.z0 + (j + 0.15 + r(2) * 0.7) * CELL;
-          if (Math.abs(d) > 126) continue;
-          const x = track.X(z) + d;
-          const field = terrain.fieldAt(x, z);
-          if (field.kind !== 2 || field.edge < 4 || terrain.biomeAt(z).viaduct > 0.35) continue;
-          const row = field.row;
-          if (spanNear(z, 10) || townAt(z, 230) || terrain.waterLevelAt(x, z) !== null) continue;
-          const y = sample.height(d, z);
-          if (Math.abs(sample.height(d + (Math.abs(d) < 122 ? 3 : -3), z) - y) > 0.5) continue;
-          if (terrain.forestAt(x, z, y, 0.05, d, terrain.biomeAt(z)) > 0.2) continue;
-          // Mostly dropped along the swathe, but some have rolled or been shoved well off it.
-          const kind = r(7) < 0.36 ? 'oldBales' : 'bales';
-          const askew = r(8) < 0.24 ? (r(9) - 0.5) * 2.6 : (r(3) - 0.5) * 0.75;
-          const size = 0.87 + r(10) * 0.24;
-          const yaw = -0.23 + (row ? Math.PI / 2 : 0) + askew;
-          const horizon = sample.horizon(d, z);
-          record.items[kind].push({
-            x, y: y - 0.1, z, yaw,
-            pitch: (r(11) - 0.5) * 0.07, roll: (r(12) - 0.5) * 0.09,
-            sx: size * (0.9 + r(4) * 0.2), sy: size * (0.9 + r(5) * 0.17), sz: size * (0.93 + r(13) * 0.14), d0: r(6), d1: horizon,
-          });
-          // Some have been pushed up together, waiting for the cart.
-          if (r(14) < 0.3) {
-            const beside = r(15) < 0.5 ? 1 : -1;
-            const ox = Math.sin(yaw + Math.PI / 2) * beside, oz = Math.cos(yaw + Math.PI / 2) * beside;
-            const gap = 1.35 + r(16) * 0.5;
-            const px = x + ox * gap, pz = z + oz * gap;
-            if (pz > data.z0 && pz < data.z0 + CHUNK_LEN) {
-              record.items[r(17) < 0.5 ? 'bales' : 'oldBales'].push({
-                x: px, y: terrain.height(px, pz) - 0.1, z: pz, yaw: yaw + (r(18) - 0.5) * 0.9,
-                sx: size * 0.9, sy: size * (0.82 + r(19) * 0.2), sz: size * 0.92, d0: r(20), d1: horizon,
-              });
-            }
-          }
-        }
-      }
     }
   }
 
@@ -664,7 +615,7 @@ export function createLineside({ ctx, helpers, materials }, housePrefabs) {
   function* planWalls(data, record, biome) {
     // upland walls crowd the viaduct valley and the fells by the tunnels; elsewhere they are occasional
     const upland = Math.max(biome.viaduct, biome.tunnel * 0.6);
-    const runs = upland > 0.35 ? 7 : hashFloat(data.index, 601) < 0.45 ? 2 : 0;
+    const runs = upland > 0.35 ? 5 : 0;
     const FIELD_ANGLE = -0.23;
     for (let run = 0; run < runs; run++) {
       const r = (k) => hashFloat(data.index, run * 53 + k, 602);

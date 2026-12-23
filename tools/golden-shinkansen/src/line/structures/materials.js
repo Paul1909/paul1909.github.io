@@ -49,9 +49,9 @@ export function createMaterials(ctx, surf, ivyTexture, signs) {
     uK0: { value: KINDS.map((k) => new THREE.Vector4(k.layer, 1 / k.metres, k.tone, k.grain)) },
     uK1: { value: KINDS.map((k) => new THREE.Vector4(...lin(k.joint), k.jointAmount)) },
     uK2: { value: KINDS.map((k) => new THREE.Vector4(k.bump, k.ao, k.hue, k.weather)) },
-    uRender: { value: pal([0xe4dccb, 0xd9c7a0, 0xcfab74, 0xc7a291, 0xaeb29c, 0xe9e6de, 0xbfa98c, 0xd6d0c2]) },
+    uRender: { value: pal([0xece7da, 0xe4dcc6, 0xd2b98c, 0xeeeae2, 0xc9b088, 0xe9e6de, 0xdccfb0, 0xe6e2d8]) },
     uBrick: { value: pal([0x9a4f34, 0x8a4a35, 0xa9603c, 0x7c4636, 0x93593f, 0xa05a45, 0x86503a, 0x995038]) },
-    uRoof: { value: pal([0x93543e, 0x7d4636, 0x59606b, 0x9a6548, 0x4c525c, 0x765045, 0x626772, 0x876152]) },
+    uRoof: { value: pal([0x4b535f, 0x59616d, 0x434a55, 0x6a6f78, 0x4f5a6b, 0x5c5350, 0x3f4651, 0x6b5548]) },
     uDoor: { value: pal([0x234a37, 0x6d2621, 0x233a5e, 0xd8d2c0, 0x3b3028, 0x2c5551, 0x5a1f2b, 0x1d3026]) },
   };
   const makeBuilt = (inst) => material({
@@ -177,7 +177,7 @@ export function createMaterials(ctx, surf, ivyTexture, signs) {
         vec2 st = rubble ? vUv * .31 : deck ? vUv : pitched ? vUv * vec2(.074, .148) : (dressed || coping) ? vUv * .19 : vUv * .25;
         float layer = (deck || pitched || rubble) ? ${SURF.BALLAST}. : (dressed || coping) ? ${SURF.PAVING}. : ${SURF.ASHLAR}.;
         vec4 a = texture(uA, vec3(st, layer)), b = texture(uB, vec3(st, layer));
-        vec3 c = mix(${v3(0x858279)}, ${v3(0x8f8272)}, vWl.x);
+        vec3 c = mix(${v3(0xa3a5a8)}, ${v3(0xaca59e)}, vWl.x);
         c *= (a.r - .5) * (rubble ? .3 : dressed ? .34 : pitched ? .95 : .62) + 1.;
         c *= (a.b - .5) * .62 + 1.;
         c *= 1. + vec3(.22, .03, -.2) * (b.z - .5) * .55;

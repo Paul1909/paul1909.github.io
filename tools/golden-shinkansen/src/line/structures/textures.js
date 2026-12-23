@@ -412,48 +412,32 @@ export function createIvyTexture() {
   return tex;
 }
 
-/** Enamel station signs. One canvas per pool slot, redrawn when a new town comes up the line. */
+/** Station name boards: kana, kanji and Roman letters over a band with the stops on either side. One canvas per pool slot. */
 export function createSignTexture() {
   const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 192;
+  canvas.width = 1024; canvas.height = 384;
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
-  function draw(name) {
+  const JP = '"Zen Kaku Gothic New", "Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif';
+  function draw(t, side = 1) {
     // a CPU canvas: its cost is small and steady, with no stall waiting on the busy GPU
     const c = canvas.getContext('2d', { willReadFrequently: true });
-    c.fillStyle = '#e9e1c8';
-    c.fillRect(0, 0, 1024, 192);
-    c.strokeStyle = '#1f3a2c';
-    c.lineWidth = 14;
-    c.strokeRect(13, 13, 998, 166);
-    c.lineWidth = 3;
-    c.strokeRect(30, 30, 964, 132);
-    const text = name.toUpperCase();
-    // one measurement, then scale to fit: repeated font changes are surprisingly dear
-    const font = (size) => `700 ${size}px "Gill Sans MT", "Gill Sans", "Trebuchet MS", Georgia, sans-serif`;
-    c.font = font(100);
-    c.font = font(Math.max(40, Math.min(104, Math.floor((100 * 900) / c.measureText(text).width))));
-    c.fillStyle = '#1d2f25';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText(text, 512, 101);
-    // years of rain: faint grime along the bottom and a couple of rust spots
-    const grime = c.createLinearGradient(0, 110, 0, 192);
-    grime.addColorStop(0, 'rgba(90,70,40,0)');
-    grime.addColorStop(1, 'rgba(90,70,40,0.3)');
-    c.fillStyle = grime;
-    c.fillRect(0, 110, 1024, 82);
-    const rand = mulberry32(name.length * 977 + name.charCodeAt(0));
-    for (let i = 0; i < 26; i++) {
-      c.fillStyle = `rgba(120,62,24,${0.12 + rand() * 0.3})`;
-      c.beginPath();
-      c.arc(rand() * 1024, rand() < 0.5 ? rand() * 24 : 168 + rand() * 24, 1 + rand() * 5, 0, Math.PI * 2);
-      c.fill();
-    }
+    c.fillStyle = '#f7f7f3'; c.fillRect(0, 0, 1024, 384);
+    c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillStyle = '#15181f';
+    const fit = (text, y, weight, size, wide) => { c.font = `${weight} ${size}px ${JP}`; const m = c.measureText(text).width; if (m > wide) c.font = `${weight} ${Math.floor((size * wide) / m)}px ${JP}`; c.fillText(text, 512, y); };
+    fit(t.kanji, 92, 900, 132, 900);
+    fit(t.kana, 188, 700, 38, 800);
+    fit(t.name, 242, 700, 56, 900);
+    c.fillStyle = '#e8792b'; c.fillRect(0, 290, 1024, 60);
+    c.fillStyle = '#1b3f94'; c.fillRect(0, 350, 1024, 10);
+    // seen from the platform's own side, the train runs off to the left or to the right
+    const [left, right] = side > 0 ? [t.after, t.before] : [t.before, t.after];
+    c.fillStyle = '#fff'; c.font = `700 40px ${JP}`;
+    c.textAlign = 'left'; c.fillText(left, 40, 322); c.textAlign = 'right'; c.fillText(right, 984, 322);
+    c.beginPath(); const e = side > 0 ? -1 : 1; c.moveTo(512 + e * 34, 320); c.lineTo(512 - e * 18, 300); c.lineTo(512 - e * 18, 340); c.fill();
     tex.needsUpdate = true;
   }
-  draw('Thorncombe Junction');   // primes the font cache behind the loading screen
+  draw({ name: 'Shin-Fuji', kanji: '新富士', kana: 'しんふじ', before: 'Mishima', after: 'Shizuoka' });   // primes the font cache behind the loading screen
   return { texture: tex, draw };
 }

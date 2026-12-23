@@ -16,7 +16,7 @@ export const COLUMNS = [...HALF_COLUMNS.slice(1).reverse().map((v) => -v), ...HA
 const HORIZON_STEPS = [7, 14, 24, 36, 52, 72, 98, 130, 170, 220, 285, 365, 465, 590, 740];
 
 // The planting of the opening shot, placed by hand: [z, metres from the line, kind, scale]. A broken line of
-// poplars along the lane on the sun side, in ones, twos and threes so that no two shadows are alike, and a
+// cherry trees along the lane on the sun side, in ones, twos and threes so that no two shadows are alike, and a
 // few standard trees in the far hedge. With the sun eight degrees up each throws a stripe sixty to a
 // hundred metres long, back and across the crop toward the camera. All stand beyond the train, so none can
 // ever come between the lens and the engine.
@@ -402,7 +402,8 @@ function buildTrees(world, z0, z1) {
   // The composed opening (see OPENING_TREES). Placed straight into the list: these are meant to stand
   // between the line and the lake. The seed picks the prototype within the species (see SPECIES_PROTOS).
   for (let i = 0; i < OPENING_TREES.length; i++) {
-    const [z, d, kind, scale] = OPENING_TREES[i];
+    const [z, d, was, size] = OPENING_TREES[i];
+    const cedar = was === P && i % 5 === 4, kind = cedar ? P : O, scale = was === P && !cedar ? 0.42 + size * 0.34 : size;   // an avenue of cherries
     if (z < z0 || z >= z1) continue;
     const x = track.X(z) + d;
     const key = 90001 + i;
@@ -430,7 +431,7 @@ function buildTrees(world, z0, z1) {
       const h = terrain.height(x, at, false);
       const level = terrain.waterLevelAt(x, at);
       if ((level !== null && h < level + 0.3) || terrain.lineStateAt(at).tunnel || terrain.lineStateAt(at).bridge) continue;
-      if (h - track.Y(at) > 1.6) continue;
+      if (h - track.Y(at) > 1.6 || hashFloat(key, 119) < 0.5) continue;
       list.push({
         x, y: h - 0.12, z: at, d, type: TREE.BUSH, scale: 0.2 + 0.3 * hashFloat(key, 104 + i),
         yaw: hashFloat(key, 108 + i) * 6.283, tint: hashFloat(key, 112 + i), seed: hashFloat(key, 116 + i),

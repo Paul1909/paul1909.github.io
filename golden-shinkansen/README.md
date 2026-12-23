@@ -1,12 +1,14 @@
 # Golden Shinkansen
 
-An endless bullet train ride for Paolo's Arcade: wheat fields, lakes, pine woods, tunnels, station towns and a great stone viaduct, from golden hour into the blue hour. Eight views (director, drone, window seat, trackside, viaduct, tunnel, station, driver), speed up to 320 km/h, a horn, postcards to share.
+An endless bullet train ride for Paolo's Arcade through a dreamlike Japan: flooded paddies that mirror the sky, golden rice, cherry blossom, cedars, torii in the lakes, tiled towns with a pagoda, tunnels and a great viaduct, from golden hour into the moonlit blue hour. Petals drift by day, paper lanterns rise after dusk. Eight views (director, drone, window seat, trackside, viaduct, tunnel, station, driver), speed up to 320 km/h, a horn, postcards to share.
 
-Mount Fuji rises on the horizon: it is too far away to move, so each new camera finds it somewhere in view, and from the window seat it sits in the glass.
+Mount Fuji is drawn from its real figures (3,776 m, a 0.7 km summit, logarithmic flanks) as seen from 25 km. It is lit by the actual sun position, and the summit keeps the last red light after the land goes dark. The moon is about ten times its real size, but its phase follows from where the sun stands. Both are too far away to move, so each new camera finds them somewhere in view.
+
+The stops are the 17 stations of the Tokaido Shinkansen in their true order (`src/line/world/layout.js`), there and back for ever. The seasons are mixed on purpose.
 
 **Christmas mode** (the tree button, the switch on the first screen, the X key, or a link ending in `?xmas=1`): snow on the land and in the air, frozen lakes, strings of lights on the train, viaducts and streets, decorated trees along the line, and Santa with nine reindeer. The sound adds sleigh bells and the opening of "Jingle Bells" (James Lord Pierpont, 1857, public domain).
 
-The countryside is the one from [The Golden Line](https://github.com/StarKnightt/golden-line) by Prasenjit (StarKnightt), MIT licence (`LICENSE.txt`). That ride needs WebGPU and a desktop graphics card. This one has a new WebGL 2 engine made for phones, and a Shinkansen of our own design instead of the steam engine.
+The landscape engine started from [The Golden Line](https://github.com/StarKnightt/golden-line) by Prasenjit (StarKnightt), MIT licence (`LICENSE.txt`). That ride needs WebGPU and a desktop graphics card. This one has a new WebGL 2 engine made for phones, and a Shinkansen of our own design instead of the steam engine.
 
 - `app.js`: the ride, bundled and minified
 - `worker.js`: builds the landscape in the background

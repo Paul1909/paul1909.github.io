@@ -102,7 +102,7 @@ function loop(now) {
     tick = 0;
     const n = ride.nextStation(), t = ride.tod.t, kmh = Math.round(v * 3.6);
     const dist = n.metres < 950 ? `${Math.max(0, Math.round(n.metres / 50) * 50)} m` : `${(n.metres / 1000).toFixed(1)} km`;
-    put(hud.clock, clockAt(t)); put(hud.sky, ride.inTunnel() && s.inside > 0.1 ? 'In the tunnel' : skyAt(t)); put(hud.stop, n.name); put(hud.dist, dist); put(hud.kmh, String(kmh));
+    put(hud.clock, clockAt(t)); put(hud.sky, ride.inTunnel() && s.inside > 0.1 ? 'In the tunnel' : skyAt(t)); put(hud.stop, `${n.name} ${n.kanji}`); put(hud.dist, dist); put(hud.kmh, String(kmh));
     ride.cabin.sign(n.metres < 2600 ? `Next: ${n.name}` : `${kmh} km/h  ·  ${n.name} ${dist}`);
     if (s.shotId === 'cab') ride.cabin.instruments({ kmh, max: MAX_KMH, next: n.name, dist, clock: clockAt(t) });
     if (n.metres < v * 16 && chimed !== n.name) { chimed = n.name; if (s.shotId === 'seat' || s.shotId === 'station') sound?.chime(xmas); }
@@ -239,7 +239,7 @@ setInterval(flow, 2000);
 // ---------------------------------------------------------------- postcards
 const GAME_URL = new URL('./', location.href).href.replace(/[?#].*$/, '');
 const onComputer = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
-const PLACE = { fields: 'the wheat fields', lake: 'the lake', pine: 'the pine woods', tunnel: 'the tunnel', viaduct: 'the great viaduct', town: 'the station', river: 'the river' };
+const PLACE = { fields: 'the rice fields', lake: 'the lake', pine: 'the cedar woods', tunnel: 'the tunnel', viaduct: 'the great viaduct', town: 'the station', river: 'the river' };
 
 function postcard() {
   ride.draw(0);

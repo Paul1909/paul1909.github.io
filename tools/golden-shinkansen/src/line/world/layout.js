@@ -19,9 +19,18 @@ const OPENING = [
   ['viaduct', 840], ['fields', 620], ['town', 640], ['river', 480],
 ];
 
-const NAMES_A = ['Ash', 'Elm', 'Mill', 'Kings', 'Alder', 'Raven', 'Stone', 'Otter', 'Hollin', 'Brack', 'Wick', 'Thorn', 'Marl', 'Fern', 'Gold', 'Harrow', 'Linden', 'Cray', 'Wren', 'Birch'];
-const NAMES_B = ['ford', 'combe', 'bury', 'wick', 'stead', 'ley', 'brook', 'mere', 'holt', 'by', 'dale', 'worth', 'field', 'gate', 'moor', 'thorpe'];
-const NAMES_C = ['', '', '', ' Halt', ' Junction', ' Road', ' Vale', ' St. Anne'];
+// The stops of the Tokaido Shinkansen in their true order: name, kanji, kana. The line runs there and back for ever.
+export const STATIONS = [
+  ['Tokyo', '東京', 'とうきょう'], ['Shinagawa', '品川', 'しながわ'], ['Shin-Yokohama', '新横浜', 'しんよこはま'], ['Odawara', '小田原', 'おだわら'],
+  ['Atami', '熱海', 'あたみ'], ['Mishima', '三島', 'みしま'], ['Shin-Fuji', '新富士', 'しんふじ'], ['Shizuoka', '静岡', 'しずおか'],
+  ['Kakegawa', '掛川', 'かけがわ'], ['Hamamatsu', '浜松', 'はままつ'], ['Toyohashi', '豊橋', 'とよはし'], ['Mikawa-Anjo', '三河安城', 'みかわあんじょう'],
+  ['Nagoya', '名古屋', 'なごや'], ['Gifu-Hashima', '岐阜羽島', 'ぎふはしま'], ['Maibara', '米原', 'まいばら'], ['Kyoto', '京都', 'きょうと'], ['Shin-Osaka', '新大阪', 'しんおおさか'],
+];
+const FIRST = 3;                                  // the ride begins between Shin-Yokohama and Odawara
+function stationAt(n) {
+  const last = STATIONS.length - 1, k = (((n + FIRST) % (2 * last)) + 2 * last) % (2 * last);
+  return STATIONS[k <= last ? k : 2 * last - k];
+}
 
 export function createLayout(seed) {
   const segments = [];
@@ -29,15 +38,7 @@ export function createLayout(seed) {
   let nextZ = LAYOUT_BEGIN_Z;
   let bag = [];
   let lastType = null;
-  const townNames = new Set();
-
-  function makeName(r) {
-    for (let i = 0; i < 20; i++) {
-      const n = r.pick(NAMES_A) + r.pick(NAMES_B) + r.pick(NAMES_C);
-      if (!townNames.has(n)) { townNames.add(n); return n; }
-    }
-    return r.pick(NAMES_A) + r.pick(NAMES_B);
-  }
+  let stops = 0;
 
   function refillBag() {
     // Every bag holds each marquee view once, so the shots keep coming back without a fixed rhythm.
@@ -81,7 +82,8 @@ export function createLayout(seed) {
     } else if (type === 'river') {
       seg.river = { z: zc + r.range(-50, 50), width: r.range(13, 19), phase: r.range(0, 6.283), amp: r.range(35, 70), skew: r.range(-0.25, 0.25) };
     } else if (type === 'town') {
-      seg.town = { z: zc, name: makeName(r) };
+      const n = stops++, [name, kanji, kana] = stationAt(n);
+      seg.town = { z: zc, name, kanji, kana, before: stationAt(n - 1)[0], after: stationAt(n + 1)[0] };
     }
     segments.push(seg);
     nextZ = z1;

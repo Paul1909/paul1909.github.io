@@ -300,7 +300,7 @@ export function createTerrain(layout, track, noise) {
   }
 
   // ---- farmland patchwork ----
-  // Field kinds: 0 standing wheat, 1 pasture, 2 stubble, 3 plough, 4 hay meadow, 5 green crop.
+  // Field kinds: 0 ripe golden rice, 1, 2, 3 and 5 paddies (the ground shader floods them), 4 meadow.
   const FC = Math.cos(0.23), FS = Math.sin(0.23);
   const field = { id: 0, kind: 0, edge: 0, tint: 0, hedge: false, track: false, row: 0 };
 
@@ -315,11 +315,11 @@ export function createTerrain(layout, track, noise) {
     const green = d >= o.green;
     const toLane = Math.abs(d - o.lane), toGreen = Math.abs(d - o.green), toHedge = Math.abs(d - o.hedge);
     field.id = green ? -3 : sunSide ? -2 : -1;
-    field.kind = green ? 5 : 0;
+    field.kind = green || !sunSide ? 5 : 0;
     field.tint = green ? 0.45 : sunSide ? 0.28 : 0.8;
     field.row = sunSide ? 0 : 1;
     field.edge = Math.min(ends, d - o.near, o.far - d, sunSide ? Math.min(toLane + 0.9, toGreen + 1.9, toHedge) : 99);
-    field.hedge = toHedge < Math.min(toLane, toGreen) && ends > 4;
+    field.hedge = false;
     field.track = sunSide && toLane <= Math.min(toHedge, toGreen);
     return true;
   }
@@ -352,7 +352,7 @@ export function createTerrain(layout, track, noise) {
     field.edge = (second - best) * 44;
     field.tint = hashFloat(bi, bj, 14);
     const pair = hashFloat(Math.min(bi, si) * 31 + Math.max(bi, si), Math.min(bj, sj) * 31 + Math.max(bj, sj), 15);
-    field.hedge = pair < 0.56;
+    field.hedge = pair < 0.07;
     field.track = pair > 0.87;
     field.row = hashFloat(bi, bj, 16) < 0.5 ? 0 : 1;
     return field;
@@ -415,16 +415,16 @@ export function createTerrain(layout, track, noise) {
 
   // ---- ground colour ----
   const COL = {
-    wheatA: lin(0xc49a44), wheatB: lin(0xd9b862), wheatC: lin(0xab8234),
+    wheatA: lin(0xcaa24a), wheatB: lin(0xdcbd66), wheatC: lin(0xb4903c),
     pasture: lin(0x566a26), pastureB: lin(0x758032),
-    stubble: lin(0xc2a268), plough: lin(0x5a4532), meadow: lin(0x817f36),
+    stubble: lin(0xc2a268), plough: lin(0x5a4532), meadow: lin(0x6c8238),
     beet: lin(0x45581f), beetB: lin(0x5d6a24),
-    verge: lin(0x77743a), dry: lin(0xa88f52), soil: lin(0x6f5a43),
+    verge: lin(0x66793a), dry: lin(0x94944e), soil: lin(0x6f5a43),
     forest: lin(0x363018), forestMoss: lin(0x45431d), farForest: lin(0x27321d),
     rock: lin(0x7b7065), rockWarm: lin(0x93806a), scree: lin(0x8c8272),
-    sand: lin(0x8f7b58), mud: lin(0x4f4330), sedge: lin(0x55501f), reedBed: lin(0x6e5a2a), road: lin(0x93805f),
+    sand: lin(0x8f7b58), mud: lin(0x4f4330), sedge: lin(0x50602a), reedBed: lin(0x6e5a2a), road: lin(0x8f8c88),
     garden: lin(0x6c7436), yard: lin(0x8a775a), track: lin(0xa08a66),
-    cinder: lin(0x716452), heath: lin(0x6e5f3c),
+    cinder: lin(0x716452), heath: lin(0x5f6a3e),
   };
   const tmp = [0, 0, 0];
 
@@ -445,19 +445,16 @@ export function createTerrain(layout, track, noise) {
     const farOpen = smoothstep(900, 600, ad);
     w[0] = 0; w[1] = 0; w[2] = 0; w[3] = 0; e[0] = 0; e[1] = 0; e[2] = 0;
     // Stubble shows its rows plainly, plough furrows nearly as much, standing wheat only faintly.
-    let rows = kind === 2 ? 1 : kind === 3 ? 0.9 : kind === 0 ? 0.3 : kind === 5 ? 0.55 : 0;
+    let rows = kind === 0 ? 0.3 : 0, paddy = kind === 0 || kind === 4 ? 0 : 1;
 
     if (kind === 0) { mix3(c, COL.wheatA, fld.tint > 0.5 ? COL.wheatB : COL.wheatC, Math.abs(fld.tint - 0.5) * 1.6); w[1] = 1; }
-    else if (kind === 1) { mix3(c, COL.pasture, COL.pastureB, fld.tint); w[0] = 1; }
-    else if (kind === 2) { mix3(c, COL.stubble, COL.dry, fld.tint * 0.6); w[1] = 0.25; w[0] = 0.25; }
-    else if (kind === 3) { mix3(c, COL.plough, COL.soil, fld.tint * 0.7); }
-    else if (kind === 5) { mix3(c, COL.beet, COL.beetB, fld.tint); w[0] = 1; }
+    else if (paddy) mix3(c, COL.beet, COL.pasture, fld.tint);
     else { mix3(c, COL.meadow, COL.dry, fld.tint); w[0] = 0.9; }
 
     // Field margins and cart tracks.
     const margin = smoothstep(3.4, 1.4, fld.edge) * farOpen;
     if (margin > 0) {
-      rows *= 1 - margin;
+      rows *= 1 - margin; paddy *= 1 - margin;
       const edgeCol = fld.track ? COL.track : COL.verge;
       mix3(c, c, edgeCol, margin);
       w[1] *= 1 - margin; w[0] = lerp(w[0], fld.track ? 0 : 1, margin);
@@ -470,7 +467,7 @@ export function createTerrain(layout, track, noise) {
       mix3(tmp, COL.meadow, COL.heath, saturate(0.5 + n1));
       mix3(c, c, tmp, wild);
       w[1] *= 1 - wild; w[0] = lerp(w[0], 0.8, wild);
-      rows *= 1 - wild;
+      rows *= 1 - wild; paddy *= 1 - smoothstep(0.35, 0.8, wild);
     }
 
     // Over a tunnel or under a bridge there is no railway on the ground, so none of its paint either.
@@ -490,7 +487,7 @@ export function createTerrain(layout, track, noise) {
       mix3(tmp, COL.verge, COL.dry, saturate(0.55 + n2 * 0.8));
       mix3(c, c, tmp, verge);
       w[1] *= 1 - verge; w[0] = lerp(w[0], 1, verge); e[2] *= 1 - verge;
-      rows *= 1 - verge;
+      rows *= 1 - verge; paddy *= 1 - verge;
     }
 
     const forest = forestAt(x, z, h, slope, d, biome);
@@ -501,7 +498,7 @@ export function createTerrain(layout, track, noise) {
       mix3(tmp, tmp, COL.farForest, smoothstep(350, 800, ad));
       mix3(c, c, tmp, k);
       w[2] = k; w[1] *= 1 - k; w[0] *= 1 - k * 0.65;
-      rows *= 1 - k;
+      rows *= 1 - k; paddy *= 1 - k;
     }
 
     const rocky = Math.max(smoothstep(0.62, 0.95, slope + 0.1 * n1), smoothstep(185, 235, h - track.Y(z) + 30 * n1) * 0.9);
@@ -509,7 +506,7 @@ export function createTerrain(layout, track, noise) {
       mix3(tmp, COL.rock, COL.rockWarm, saturate(0.5 + noise.noise2(x / 21, h / 6)));
       mix3(c, c, tmp, rocky);
       w[3] = rocky; w[0] *= 1 - rocky; w[1] *= 1 - rocky; w[2] *= 1 - rocky * 0.7;
-      rows *= 1 - rocky;
+      rows *= 1 - rocky; paddy *= 1 - rocky;
     }
 
     const town = townInfluence(x, z);
@@ -518,7 +515,7 @@ export function createTerrain(layout, track, noise) {
       mix3(tmp, COL.garden, COL.yard, smoothstep(-0.15, 0.35, noise.noise2(x / 14, z / 14)));
       mix3(c, c, tmp, k);
       w[1] *= 1 - k; w[2] *= 1 - k; w[0] = lerp(w[0], 0.7, k);
-      rows *= 1 - k;
+      rows *= 1 - k; paddy *= 1 - k;
       let road = 0;
       for (const s of town.plan.streets) if (z > s.z0 && z < s.z1) road = Math.max(road, smoothstep(s.width / 2 + 0.9, s.width / 2 - 0.3, Math.abs(d - s.d)));
       for (const l of town.plan.lanes) {
@@ -537,7 +534,7 @@ export function createTerrain(layout, track, noise) {
         mix3(tmp, tmp, COL.mud, smoothstep(level + 0.12, level - 1.6, h));
         mix3(c, c, tmp, wet);
         e[1] = wet; w[0] *= 1 - wet; w[1] *= 1 - wet; w[2] *= 1 - wet;
-        rows *= 1 - wet;
+        rows *= 1 - wet; paddy *= 1 - wet;
       }
     }
 
@@ -546,10 +543,11 @@ export function createTerrain(layout, track, noise) {
     if (cinder > 0) {
       mix3(c, c, COL.cinder, cinder);
       e[0] = cinder; w[0] *= 1 - cinder; w[1] *= 1 - cinder;
-      rows *= 1 - cinder;
+      rows *= 1 - cinder; paddy *= 1 - cinder;
     }
+    if (paddy > 0.4) { w[0] = 0; w[1] = 0; }
     // The headland: round the edge of a field the drill has turned and run the other way.
-    if (out.f) { out.f[0] = rows; out.f[1] = fld.id > 0 || fld.id < -3 ? (fld.edge < 10 ? 1 - fld.row : fld.row) : fld.row; }
+    if (out.f) { out.f[0] = rows; out.f[1] = fld.id > 0 || fld.id < -3 ? (fld.edge < 10 ? 1 - fld.row : fld.row) : fld.row; if (paddy > 0.02) out.f[1] = 1 + paddy; }
 
     // Patchy sun-bleached and damp areas keep big surfaces from reading as one flat tone.
     const shade = 1 + 0.13 * n1 + 0.07 * n2 + 0.08 * noise.noise2(x / 170, z / 170);

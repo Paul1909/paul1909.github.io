@@ -45,7 +45,11 @@ export function createCameras({ world, train }) {
           lift = dt === 0 ? want : lift + (want - lift) * (1 - Math.exp(-dt * (want > lift ? 2.6 : 0.7)));
           o.pos.y += lift;
           o.pos.x += 0.25 * n1(t * 0.35, 41); o.pos.y += 0.18 * n1(t * 0.4, 43);
-          o.target.y += 0.5; o.fov = 36; o.near = 0.6; o.roll = 0.004 * n1(t * 0.3, 47);
+          o.target.y += 0.5;
+          // a wide screen has little height to spare: look up a little, so the summit and the moon stay in the frame
+          const wide = smoothstep(1, 1.6, c.aspect), dist2 = Math.hypot(o.target.x - o.pos.x, o.target.z - o.pos.z), dip = (o.pos.y - o.target.y) / dist2;
+          o.target.y += (dip - Math.max(0.04, dip - 0.22)) * dist2 * wide * (1 - smoothstep(0.15, 0.6, look.pitch));
+          o.fov = 36 + 6 * wide; o.near = 0.6; o.roll = 0.004 * n1(t * 0.3, 47);
           o.shadow = { half: [26, 150], at: 0.9 };
         } };
       },
