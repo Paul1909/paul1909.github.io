@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#16351f">
+<meta name="description" content="Pick Lampy, Angel or Flyer and chase Key from the ruined village to the castle.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Imaginary">
+<title>Imaginary</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  /* System fonts only: a Google Fonts link would fail offline. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: #16351f; color: #fff8e8; overflow: hidden;
+    -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; cursor: pointer; user-select: none; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; background: #16351f; }
+  .screen {
+    position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, #1d4a2c, #102418);
+    text-align: center; z-index: 4; overflow: auto;
+  }
+  .screen.on { display: flex; }
+  h1 { margin: 0 0 6px; font-size: clamp(40px, 12vw, 72px); letter-spacing: .04em; text-shadow: 0 4px 0 #8a5a10, 0 8px 18px rgba(0,0,0,.35); }
+  .cast { display: flex; justify-content: center; align-items: flex-end; gap: 4px; margin: 4px 0 10px; }
+  .cast img { width: min(78px, 20vw); height: 110px; object-fit: contain; }
+  .sub { margin: 0 0 18px; max-width: 28em; line-height: 1.35; color: #f3e2b8; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .btn {
+    min-height: 48px; min-width: 120px; padding: 0 18px; border: 0; border-radius: 999px;
+    background: #f0b429; color: #2a1a04; font-weight: 800; box-shadow: 0 4px 0 #8a5a10;
+  }
+  .btn.ghost { background: #2d5a3c; color: #fff8e8; box-shadow: 0 4px 0 #16351f; }
+  .heroes { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 8px 0 16px; width: min(420px, 100%); }
+  .hero {
+    border: 3px solid transparent; border-radius: 18px; padding: 8px 10px; background: rgba(255,248,232,.12);
+    min-height: 44px; display: grid; grid-template-columns: 84px 1fr; grid-template-rows: auto auto; column-gap: 10px;
+    text-align: left; align-items: center;
+  }
+  .hero.pick { border-color: #f0b429; background: rgba(240,180,41,.2); }
+  .hero img { width: 84px; height: 84px; object-fit: contain; display: block; grid-row: 1 / span 2; }
+  .hero b { display: block; }
+  .hero span { display: block; font-size: 13px; color: #f3e2b8; line-height: 1.3; }
+  @media (min-width: 720px) {
+    .heroes { grid-template-columns: repeat(3, minmax(140px, 180px)); width: auto; }
+    .hero { display: block; text-align: center; }
+    .hero img { width: 100%; height: 120px; }
+  }
+  #hud {
+    position: fixed; left: 0; right: 0; top: 0; z-index: 3; display: none;
+    padding: calc(8px + env(safe-area-inset-top)) 10px 0; pointer-events: none;
+  }
+  #hud.on { display: block; }
+  .bar { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+  .chip { pointer-events: auto; background: rgba(12,28,18,.78); border-radius: 14px; padding: 6px 10px; font-weight: 700; font-size: 13px; line-height: 1.25; max-width: 46vw; }
+  .chip button { border: 0; background: transparent; color: inherit; min-width: 44px; min-height: 36px; font-weight: 800; }
+  #areaChip { max-width: 28vw; text-align: center; }
+  .bar .chip:last-child { max-width: none; display: flex; }
+  #msg {
+    margin-top: 8px; display: inline-block; max-width: 92vw; background: rgba(12,28,18,.78);
+    border-radius: 12px; padding: 8px 12px; font-size: 14px; line-height: 1.3;
+  }
+  #pad { position: fixed; inset: 0; z-index: 3; display: none; pointer-events: none; }
+  #pad.on { display: block; }
+  #stick {
+    pointer-events: auto; position: absolute; left: calc(18px + env(safe-area-inset-left));
+    bottom: calc(22px + env(safe-area-inset-bottom)); width: 128px; height: 128px; border-radius: 50%;
+    background: rgba(255,248,232,.16); border: 2px solid rgba(255,248,232,.35); touch-action: none;
+    display: grid; place-items: center;
+  }
+  #knob {
+    width: 54px; height: 54px; border-radius: 50%; background: #f0b429; box-shadow: 0 3px 0 #8a5a10;
+  }
+  .acts {
+    pointer-events: auto; position: absolute; right: calc(14px + env(safe-area-inset-right));
+    bottom: calc(18px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 72px 72px; gap: 10px;
+  }
+  .acts button {
+    width: 72px; height: 72px; border: 0; border-radius: 50%; font-weight: 800; font-size: 13px;
+    background: #f0b429; color: #2a1a04; box-shadow: 0 4px 0 #8a5a10; touch-action: none;
+  }
+  .acts button.alt { background: #7ad0ff; color: #062033; box-shadow: 0 4px 0 #1d6f99; }
+  .acts button.use { background: #9be37a; color: #14300c; box-shadow: 0 4px 0 #3d7a28; grid-column: 1 / span 2; width: 100%; height: 52px; border-radius: 999px; }
+  #endArt { width: min(180px, 42vw); height: auto; margin-bottom: 8px; }
+  #sharePanel{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:20px;border:0;border-radius:12px;background:#fff8e8;color:#1b1535}
+  #sharePanel::backdrop{background:rgb(0 0 0/.6)}
+  #sharePanel header{display:flex;justify-content:space-between;align-items:center}
+  #sharePanel h2{margin:0}
+  #sharePanel img{display:block;max-width:100%;max-height:42vh;margin:14px auto 0}
+  #sharePanel textarea{display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:10px;font:inherit;color:inherit;background:transparent;border:1px solid;border-radius:6px;resize:none}
+  #sharePanel div{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  #sharePanel button{min-height:44px;padding:0 16px}
+</style>
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div class="bar">
+    <div class="chip" id="hpChip">HP</div>
+    <div class="chip" id="areaChip">Village</div>
+    <div class="chip">
+      <button type="button" id="muteBtn" aria-label="Mute">Sound</button>
+      <button type="button" id="pauseBtn">Pause</button>
+    </div>
+  </div>
+  <div id="msg">Wake up…</div>
+</div>
+
+<div id="pad">
+  <div id="stick"><div id="knob"></div></div>
+  <div class="acts">
+    <button type="button" id="atkBtn">Hit</button>
+    <button type="button" class="alt" id="skillBtn">Skill</button>
+    <button type="button" class="use" id="useBtn">Jump</button>
+  </div>
+</div>
+
+<section class="screen on" id="title">
+  <h1>Imaginary</h1>
+  <div class="cast">
+    <img src="art/lampy.png" alt="Lampy">
+    <img src="art/angel.png" alt="Angel">
+    <img src="art/flyer.png" alt="Flyer">
+    <img src="art/key.png" alt="Key">
+  </div>
+  <p class="sub">Key ruined the village. Pick a hero and go after the revenge.</p>
+  <div class="row">
+    <button class="btn" type="button" id="playBtn">Play</button>
+  </div>
+</section>
+
+<section class="screen" id="pick">
+  <h1 style="font-size:clamp(28px,8vw,44px)">Choose a hero</h1>
+  <p class="sub">Lampy and Angel are boys. Flyer is a girl.</p>
+  <div class="heroes">
+    <button class="hero pick" type="button" data-hero="lampy">
+      <img src="art/lampy.png" alt="Lampy">
+      <b>Lampy (M)</b>
+      <span>Lightning, splash burn, a cloud that soaks one hit.</span>
+    </button>
+    <button class="hero" type="button" data-hero="angel">
+      <img src="art/angel.png" alt="Angel">
+      <b>Angel (M)</b>
+      <span>Crown shots. Tuck the wings into a shield.</span>
+    </button>
+    <button class="hero" type="button" data-hero="flyer">
+      <img src="art/flyer.png" alt="Flyer">
+      <b>Flyer (F)</b>
+      <span>Tail spikes up close, wind from far. No shield.</span>
+    </button>
+  </div>
+  <div class="row">
+    <button class="btn" type="button" id="goBtn">Start</button>
+    <button class="btn ghost" type="button" id="backBtn">Back</button>
+  </div>
+</section>
+
+<section class="screen" id="story">
+  <img id="storyArt" src="art/lampy.png" alt="" style="width:140px;height:160px;object-fit:contain">
+  <h1 style="font-size:clamp(26px,7vw,40px)">The village is in ruins</h1>
+  <p class="sub" id="storyText">You wake among broken houses. Key did this. You want revenge. Cross the jungle, take the spaceship, and find Key in the castle.</p>
+  <button class="btn" type="button" id="storyBtn">Walk on</button>
+</section>
+
+<section class="screen" id="pause">
+  <h1 style="font-size:clamp(28px,8vw,44px)">Paused</h1>
+  <div class="row">
+    <button class="btn" type="button" id="resumeBtn">Resume</button>
+    <button class="btn ghost" type="button" id="quitBtn">Title</button>
+  </div>
+</section>
+
+<section class="screen" id="end">
+  <img id="endArt" src="art/key.png" alt="Key">
+  <h1 style="font-size:clamp(28px,8vw,44px)" id="endTitle">Key is beaten</h1>
+  <p class="sub" id="endText"></p>
+  <div class="row">
+    <button class="btn" type="button" id="shareBtn">Share ↗</button>
+    <button class="btn ghost" type="button" id="againBtn">Play again</button>
+  </div>
+</section>
+
+<script src="app.js"></script>
+</body>
+</html>
