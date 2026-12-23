@@ -80,10 +80,25 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 #list>div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .card{background:var(--well);border-radius:12px;padding:8px 4px;display:grid;justify-items:center;gap:3px;font-size:14px;font-weight:600}
 .card svg{width:62px;height:66px}.card em{font-style:normal;color:var(--mute);font-weight:500}
-#loop h2{margin:0;font-size:18px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#loop h2,#step h2{margin:0;font-size:18px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #bars{width:100%;height:44px;display:block;flex:0 1 44px;min-height:26px}
 #loop.own{gap:7px}#loop.own .k{height:40px;font-size:17px}#loop.own .strip{min-height:38px}#loop.own .strip .k{height:30px}#loop.own #fx{display:none}#loop.own #bars{flex-basis:28px}
 .count{font-weight:700;font-variant-numeric:tabular-nums;color:var(--mute)}.count b{color:#fff}
+#ltabs button{font-size:15px;padding:0 2px}
+#intro{display:flex;flex-direction:column;gap:12px;flex:1}
+.big{font-size:17px;min-height:46px;color:var(--mute)}.big b{display:block;font-size:21px;margin-bottom:3px}
+#ikeys .k{min-width:52px;height:46px;font-size:20px;border-radius:11px}
+#idots{flex:1;display:flex;justify-content:center;gap:7px}#idots i{width:8px;height:8px;border-radius:50%;background:var(--line)}#idots i.on{background:var(--hot)}
+#method{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;flex:1;align-content:start;overflow-y:auto}
+#method .card{padding:5px 2px 6px;font-size:12.5px;line-height:1.1;text-align:center;gap:2px;align-content:start;min-height:84px}#method .card svg{width:46px;height:50px}#method .card b{color:var(--mute);font-weight:600}
+#method .say{grid-column:1/-1}
+#moves h2{font-size:14px;font-weight:600;color:var(--mute);margin:0 0 -5px}#moves .k{height:40px;font-size:18px}#moves .seg button{height:34px}#moves{gap:9px!important}
+#step{gap:8px!important}#step h2 em{font-style:normal;color:var(--mute);margin-right:7px}
+#mgoal{min-height:38px;display:grid;align-content:center;line-height:1.2}#mgoal.good{color:#3ddc84;font-weight:700;font-size:18px}#mgoal.off{color:#ff8cc4}
+#mtricks{display:flex;gap:6px;height:56px}#mtricks:empty{display:none}
+#mtricks button{flex:1;border-radius:12px;background:var(--well);font-weight:700;display:grid;justify-items:center;align-content:center;gap:4px;font-size:14px}#mtricks button.hint{outline:3px solid var(--hot);outline-offset:-3px}
+#mtricks span{display:flex;gap:2px}#mtricks span i{font-style:normal;font-size:12px;font-weight:700;border-radius:4px;min-width:17px;padding:2px 3px;text-align:center;background:var(--c);color:var(--t,#fff)}
+#mpad .k{height:40px;font-size:17px}#mpad .hint{outline:3px solid var(--hot);outline-offset:1px}
 /* dialogs */
 dialog{border:0;border-radius:18px;padding:22px;background:var(--body);color:var(--pale);width:min(360px,calc(100vw - 32px));box-shadow:0 24px 70px rgb(0 0 0/.35)}
 dialog::backdrop{background:rgb(20 22 28/.45)}
@@ -114,7 +129,7 @@ dialog::backdrop{background:rgb(20 22 28/.45)}
   #stage{grid-row:1/3}#panel{height:auto;padding:20px 18px;min-height:0;overflow-y:auto}#tabs{padding-bottom:8px}
   #panel>section{gap:14px}
 }
-@media (min-width:760px) and (min-height:600px){.push{margin-top:0}#now{flex:none;padding:14px 0}#loop #bars{flex:0 0 110px}.keys{gap:8px}.k{height:54px}#moves .keys{grid-template-columns:repeat(3,1fr)}#wrapStrip .strip{flex-wrap:wrap;overflow:visible}}
+@media (min-width:760px) and (min-height:600px){.push{margin-top:0}#now{flex:none;padding:14px 0}#loop #bars{flex:0 0 110px}.keys{gap:8px}.k{height:54px}#wrapStrip .strip{flex-wrap:wrap;overflow:visible}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
@@ -167,9 +182,18 @@ dialog::backdrop{background:rgb(20 22 28/.45)}
     </section>
     <section id="learn" hidden>
       <div class="seg" id="ltabs" style="flex:none"></div>
-      <div id="moves" style="display:flex;flex-direction:column;gap:10px;flex:1"><div class="keys" id="mkeys"></div><div class="seg" id="mod" style="flex:none"></div><div class="say" id="msay"></div></div>
+      <div id="moves" style="display:flex;flex-direction:column;gap:10px;flex:1"><div class="seg" id="mod" style="flex:none"></div><h2>Six sides: all you need</h2><div class="keys" id="mkeys"></div><h2>Extra: middle layers, whole cube</h2><div class="keys" id="mmore"></div><div class="say" id="msay"></div></div>
+      <div id="intro" hidden><div class="say big" id="isay"></div><div class="strip fit" id="ikeys"></div><div class="row push"><button class="b sq" id="iprev" aria-label="Back"><svg class="i"><use href="#i-left"/></svg></button><div id="idots"></div><button class="b main" id="inext" style="flex:0 0 112px">Next</button></div></div>
+      <div id="method" hidden></div>
       <div id="list" hidden></div>
       <div id="quiz" hidden style="display:flex;flex-direction:column;gap:12px;flex:1"><div class="row"><div class="count" id="qscore" style="flex:1"></div><button class="b sq" id="qagain" aria-label="Show again"><svg class="i"><use href="#i-reset"/></svg></button></div><div class="keys" id="qkeys" style="grid-template-columns:repeat(4,1fr)"></div><div class="say" id="qsay"></div></div>
+    </section>
+    <section id="step" hidden>
+      <div class="row"><button class="b sq" id="mback" aria-label="Back" style="min-height:40px"><svg class="i"><use href="#i-left"/></svg></button><h2 id="mname"></h2><button class="b sq" id="mundo" aria-label="Undo" style="min-height:40px"><svg class="i"><use href="#i-undo"/></svg></button><button class="b sq" id="mnew" aria-label="New cube" style="min-height:40px"><svg class="i"><use href="#i-reset"/></svg></button></div>
+      <div class="say" id="mgoal"></div>
+      <div id="mtricks"></div>
+      <div class="keys" id="mpad"></div>
+      <div class="row push"><button class="b" id="mshow"><svg class="i"><use href="#i-bulb"/></svg>Show me</button><button class="b" id="mnext">Next step</button></div>
     </section>
     <section id="loop" hidden>
       <div class="row"><button class="b sq" id="lback" aria-label="Back" style="min-height:40px"><svg class="i"><use href="#i-left"/></svg></button><h2 id="lname"></h2><span class="count" id="lcount"></span><button class="b sq" id="eye" aria-label="Show what changes" style="min-height:40px"><svg class="i"><use href="#i-eye"/></svg></button></div>
@@ -190,6 +214,7 @@ dialog::backdrop{background:rgb(20 22 28/.45)}
 <script src="three.min.js"></script>
 <script src="cube.js"></script>
 <script src="lessons.js"></script>
+<script src="method.js"></script>
 <script src="view3d.js"></script>
 <script src="share.js"></script>
 <script src="scan.js"></script>
