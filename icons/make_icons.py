@@ -517,7 +517,16 @@ def g_cubedojo(k, a):
             out += tile(lambda s, t: P(i + s, -.06, j + t, T0), ink)
     return out
 
+def g_imageenary(k, a):
+    # the family face of the drawings: tall joined eyes looking sideways, wild hair strands and a big grin
+    hair = ''.join(f'<path d="M256 150C{256+sx*60} {40+i*14} {256+sx*(150+i*8)} {70+i*26} {256+sx*(168-i*14)} {196+i*34}" fill="none" {S(k, 20)} stroke-linecap="round"/>' for sx in (-1, 1) for i in range(3))
+    return (hair + f'<ellipse cx="212" cy="246" rx="50" ry="92" fill="{k}"/><ellipse cx="304" cy="238" rx="50" ry="92" fill="{k}"/>'
+            f'<path d="M258 180V306" {S(a, 12)} stroke-linecap="round"/>'
+            f'<rect x="222" y="206" width="26" height="82" rx="13" fill="{a}"/><rect x="314" y="198" width="26" height="82" rx="13" fill="{a}"/>'
+            f'<path d="M158 354C200 382 312 382 354 350C346 420 300 442 256 442C212 442 168 420 158 354Z" fill="{k}"/>')
+
 APPS = [
+    ('imageenary', '#3fae2e', g_imageenary),
     ('cube-dojo', '#0fa958', g_cubedojo),
     ('game-of-life', '#ff7a59', g_life),
     ('glowbox', '#f07a1a', g_glowbox),
