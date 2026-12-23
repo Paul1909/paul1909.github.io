@@ -66,6 +66,7 @@
   #goal i { font-style: normal; width: 25px; height: 25px; border: 3px solid var(--ink); border-radius: 50%; display: grid; place-items: center; font: bold 13px/1 system-ui; color: #fff; }
   #boss { position: absolute; top: calc(var(--st) + 12px); left: 50%; transform: translateX(-50%); width: min(36vw, 420px); text-align: center; font: 400 21px/1 Londrina; color: var(--paper); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; } #boss div { height: 19px; border: 4px solid var(--ink); border-radius: 9px; background: #5a4a4a; overflow: hidden; margin-top: 2px; } #boss i { display: block; height: 100%; background: var(--red); transform-origin: left; }
   #tr { position: absolute; right: calc(var(--sr) + 12px); top: calc(var(--st) + 10px); display: flex; flex-direction: row-reverse; gap: 10px; align-items: flex-start; } #pauseB { pointer-events: auto; width: 48px; padding: 0; font-size: 20px; } #map { width: 104px; height: 104px; border: 4px solid var(--ink); border-radius: 12px 9px 13px 8px; background: var(--paper); }
+  .col { display: grid; gap: 8px; } .fs { width: 48px; height: 48px; padding: 0; display: grid; place-items: center; pointer-events: auto; } .fs svg { width: 26px; height: 26px; } #title > .fs { position: absolute; right: calc(var(--sr) + 12px); top: calc(var(--st) + 10px); }
   #tip { position: absolute; left: 50%; bottom: calc(var(--sb) + 18px); transform: translateX(-50%); max-width: min(46vw, 480px); background: var(--paper); border: 3px solid var(--ink); border-radius: 12px 9px 13px 8px; padding: 6px 16px 8px; text-align: center; font-size: 20px; opacity: 0; transition: opacity .2s; } #tip.show { opacity: 1; }
   #talk { position: absolute; left: 50%; bottom: calc(var(--sb) + 14px); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; background: var(--paper); border: 4px solid var(--ink); border-radius: 16px 11px 18px 10px; padding: 6px 20px 8px 10px; max-width: min(56vw, 560px); font-size: 22px; } #talk img { height: 74px; margin: -26px 0 0; } #talk b { font: 400 22px/1 Londrina; display: block; color: var(--red); }
   #arrow { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px; }
@@ -94,11 +95,12 @@
   <div id="tip" role="status"></div>
   <div id="talk" hidden><img src="art/key.webp" alt=""><span><b></b><em style="font-style:normal"></em></span></div>
   <div id="pad"><div id="stickZone"><div id="stick"><i></i></div></div><div class="pb" id="bA"><span>Attack</span></div><div class="pb" id="bS"><span>Shield</span></div><div class="pb" id="bJ"><span>Jump</span></div></div>
-  <div id="tr"><button id="pauseB" aria-label="Pause">II</button><canvas id="map" width="208" height="208"></canvas></div>
+  <div id="tr"><div class="col"><button id="pauseB" aria-label="Pause">II</button><button class="fs" aria-label="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="#17120f" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path/></svg></button></div><canvas id="map" width="208" height="208"></canvas></div>
 </div>
 <div id="red"></div>
 
 <section class="screen" id="title" hidden>
+  <button class="fs" aria-label="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="#17120f" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path/></svg></button>
   <h1>Image<b>e</b>nary</h1>
   <p>Drawings on paper, alive in 3D. Key has smashed your village. Go and get her.</p>
   <div class="row"><button class="go" id="contB" hidden>Continue</button><button class="go" id="newB">New game</button><button id="howB">How to play</button><button id="shareT">Share ↗</button></div>
@@ -115,7 +117,7 @@
 <section class="screen veil" id="how" hidden><div class="sheet"><h2>How to play</h2><div class="keys" id="keysH"></div><div class="row"><button class="go" id="howX">Got it</button><button data-set="sfx">Sound</button><button data-set="music">Music</button></div></div></section>
 <section class="screen veil" id="dead" hidden><div class="sheet"><h2>Key is laughing</h2><p style="margin:0" id="deadT"></p><div class="row"><button class="go" id="againB">Try again</button><button id="deadQ">Quit to title</button></div></div></section>
 <section class="screen veil" id="end" hidden><div class="sheet"><img id="recap" alt="Recap picture"><div><h2>Key is beaten!</h2><div class="stats" id="stats"></div><div class="row"><button class="go" id="shareE">Share ↗</button><button id="endB">Play again</button></div></div></div></section>
-<div id="turn"><svg viewBox="0 0 120 120" fill="#f4ece6" stroke="#17120f" stroke-width="6" stroke-linejoin="round"><rect x="12" y="38" width="96" height="50" rx="9"/><path d="M34 22 Q60 6 86 22 M86 22 l-3 -13 M86 22 l-13 2" fill="none" stroke-linecap="round"/></svg><h2>Turn your phone sideways</h2></div>
+<div id="turn"><svg viewBox="0 0 120 120" fill="#f4ece6" stroke="#17120f" stroke-width="6" stroke-linejoin="round"><rect x="12" y="38" width="96" height="50" rx="9"/><path d="M34 22 Q60 6 86 22 M86 22 l-3 -13 M86 22 l-13 2" fill="none" stroke-linecap="round"/></svg><h2>Turn your phone sideways</h2><button class="go fsText">Or go fullscreen</button></div>
 <div id="load">Drawing the world…</div>
 <script type="module" src="app.js"></script>
 </body>

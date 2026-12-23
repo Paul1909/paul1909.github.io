@@ -142,6 +142,12 @@ $('#pauseB').onclick = pause; $('#resB').onclick = resume; $('#titleB').addEvent
 addEventListener('popstate', () => { if (mode === 'play') pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'play') pause(); else audio.suspend(); } else { if (mode !== 'pause') audio.resume(); if (mode === 'play') wake(true); } });
 let lock = null; async function wake(on) { try { if (on) lock = await navigator.wakeLock?.request('screen'); else { lock?.release(); lock = null; } } catch {} }
 
+// ---------- fullscreen button (hidden when installed, which is already fullscreen, and where the browser can't do it)
+{ const el = document.documentElement, can = (document.fullscreenEnabled || document.webkitFullscreenEnabled) && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches, isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const icon = () => $$('.fs').forEach(b => { b.setAttribute('aria-label', isFs() ? 'Leave fullscreen' : 'Fullscreen'); b.querySelector('path').setAttribute('d', isFs() ? 'M9 3V9H3 M15 3V9H21 M9 21V15H3 M15 21V15H21' : 'M3 9V3H9 M21 9V3H15 M3 15V21H9 M21 15V21H15'); });
+  const flip = async () => { sfx('ui'); try { if (isFs()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { await (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); } } catch {} };
+  $$('.fs, .fsText').forEach(b => { b.hidden = !can; b.onclick = e => { flip(); e.currentTarget.blur(); }; }); for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, icon); icon(); }
+
 // ---------- share
 const GAME_URL = new URL('./', location.href).href.replace(/[?#].*$/, ''), onComputer = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
 const img = src => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = src; });
