@@ -47,6 +47,8 @@
   #choose h2 { font-size: clamp(38px, 11vh, 62px); } #choose ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; } #choose li { padding-left: 20px; position: relative; } #choose li::before { content: ''; position: absolute; left: 2px; top: .5em; width: 9px; height: 9px; background: var(--hc, var(--gold)); border: 2.5px solid var(--ink); border-radius: 50%; }
   .seg { display: flex; gap: 6px; } .seg button { flex: 1; padding: 4px 6px; font-size: 19px; min-height: 44px; border-width: 3px; } #dnote { margin: 0; font-size: 16px; }
 
+  .opt { display: flex; gap: 10px; align-items: center; } .opt button { flex: none; font-size: 18px; padding: 4px 12px; min-height: 44px; border-width: 3px; } .opt p { margin: 0; font-size: 16px; line-height: 1.1; }
+
   /* story */
   #story { background: rgba(23, 18, 15, .55); align-items: center; justify-content: center; cursor: pointer; }
   #story .sheet { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; width: min(760px, 100%); padding: 18px 24px; } #story .pics { display: flex; } #story .pics img { height: min(50vh, 300px); max-width: 34vw; object-fit: contain; } #story .pics img + img { margin-left: -14%; } #story .pics.many img { height: min(38vh, 220px); max-width: 15vw; }
@@ -56,7 +58,7 @@
   .veil { background: rgba(23, 18, 15, .55); align-items: center; justify-content: center; }
   .sheet { touch-action: pan-y; } .veil .sheet { width: min(620px, 100%); max-height: 100%; overflow: auto; display: grid; gap: 12px; } .veil h2 { font-size: clamp(36px, 10vh, 56px); }
   .keys { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 18px; } .keys b { font-weight: 400; font-family: Londrina; }
-  #end .sheet { grid-template-columns: minmax(0, 250px) 1fr; align-items: center; gap: 18px; width: min(700px, 100%); } #end img { width: 100%; border: 4px solid var(--ink); border-radius: 12px; } .stats { display: grid; grid-template-columns: auto auto; gap: 2px 18px; justify-content: start; font-size: 20px; margin: 6px 0 12px; } .stats b { font: 400 23px Londrina; }
+  #end .sheet { grid-template-columns: minmax(0, 250px) 1fr; align-items: center; gap: 18px; width: min(700px, 100%); } #end img { width: 100%; border: 4px solid var(--ink); border-radius: 12px; } .stats { display: grid; grid-template-columns: auto auto; gap: 0 18px; justify-content: start; font-size: 18px; margin: 4px 0 8px; } .stats b { font: 400 23px Londrina; }
 
   /* in game */
   #hud { position: fixed; inset: 0; pointer-events: none; }
@@ -104,19 +106,20 @@
   <h1>Image<b>e</b>nary</h1>
   <p>Drawings on paper, alive in 3D. Key has smashed your village. Go and get her.</p>
   <div class="row"><button class="go" id="contB" hidden>Continue</button><button class="go" id="newB">New game</button><button id="howB">How to play</button><button id="shareT">Share ↗</button></div>
+  <p class="credit">Created by Sofia and Patricia</p>
 </section>
 <section class="screen" id="choose" hidden>
   <div class="papers" id="papers"></div>
-  <div class="sheet"><h2 id="hname"></h2><ul id="hlines"></ul><div class="seg" id="diff"><button data-d="easy">Easy</button><button data-d="normal">Normal</button><button data-d="hard">Hard</button></div><p id="dnote"></p><div class="row"><button class="go" id="startB">Start</button><button id="backB">Back</button></div></div>
+  <div class="sheet"><h2 id="hname"></h2><ul id="hlines"></ul><div class="seg" id="diff"><button data-d="easy">Easy</button><button data-d="normal">Normal</button><button data-d="hard">Hard</button></div><p id="dnote"></p><div class="opt"><button data-set="guide">Guide arrow</button><p id="gnote"></p></div><div class="row"><button class="go" id="startB">Start</button><button id="backB">Back</button></div></div>
 </section>
 <section class="screen" id="story" hidden><div class="sheet"><div class="pics"></div><div><h2></h2><p></p><button class="go">Next</button></div></div></section>
 <section class="screen veil" id="pause" hidden><div class="sheet"><h2>Paused</h2>
   <div class="row"><button class="go" id="resB">Keep playing</button><button id="titleB">Quit to title</button><button id="shareP">Share ↗</button></div>
-  <div class="row"><button data-set="sfx">Sound</button><button data-set="music">Music</button><button data-set="vib">Vibration</button></div>
+  <div class="row"><button data-set="sfx">Sound</button><button data-set="music">Music</button><button data-set="vib">Vibration</button><button data-set="guide">Guide arrow</button></div>
   <div class="keys" id="keysP"></div></div></section>
 <section class="screen veil" id="how" hidden><div class="sheet"><h2>How to play</h2><div class="keys" id="keysH"></div><div class="row"><button class="go" id="howX">Got it</button><button data-set="sfx">Sound</button><button data-set="music">Music</button></div></div></section>
 <section class="screen veil" id="dead" hidden><div class="sheet"><h2>Key is laughing</h2><p style="margin:0" id="deadT"></p><div class="row"><button class="go" id="againB">Try again</button><button id="deadQ">Quit to title</button></div></div></section>
-<section class="screen veil" id="end" hidden><div class="sheet"><img id="recap" alt="Recap picture"><div><h2>Key is beaten!</h2><div class="stats" id="stats"></div><div class="row"><button class="go" id="shareE">Share ↗</button><button id="endB">Play again</button></div></div></div></section>
+<section class="screen veil" id="end" hidden><div class="sheet"><img id="recap" alt="Recap picture"><div><h2>Key is beaten!</h2><p style="margin:3px 0 0">Created by Sofia and Patricia</p><div class="stats" id="stats"></div><div class="row"><button class="go" id="shareE">Share ↗</button><button id="endB">Play again</button></div></div></div></section>
 <div id="turn"><svg viewBox="0 0 120 120" fill="#f4ece6" stroke="#17120f" stroke-width="6" stroke-linejoin="round"><rect x="12" y="38" width="96" height="50" rx="9"/><path d="M34 22 Q60 6 86 22 M86 22 l-3 -13 M86 22 l-13 2" fill="none" stroke-linecap="round"/></svg><h2>Turn your phone sideways</h2><button class="go fsText">Or go fullscreen</button></div>
 <div id="load">Drawing the world…</div>
 <script type="module" src="app.js"></script>

@@ -1,5 +1,5 @@
 // Sound effects and music, all made in the browser. No files.
-let ac, master, sfxBus, musBus, noise; export const prefs = { sfx: true, music: true, vib: true };
+let ac, master, sfxBus, musBus, noise; export const prefs = { sfx: true, music: true, vib: true, guide: true };
 export function unlock() { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createDynamicsCompressor(); master.connect(ac.destination); sfxBus = ac.createGain(); musBus = ac.createGain(); sfxBus.connect(master); musBus.connect(master); const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; noise = b; apply(); } if (ac.state === 'suspended') ac.resume().catch(() => {}); }
 export function apply() { if (!ac) return; sfxBus.gain.value = prefs.sfx ? .55 : 0; musBus.gain.value = prefs.music ? .2 : 0; }
 export const suspend = () => ac && ac.state === 'running' && ac.suspend(), resume = () => ac && ac.state === 'suspended' && ac.resume().catch(() => {});

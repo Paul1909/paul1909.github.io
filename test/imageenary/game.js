@@ -7,7 +7,7 @@ import { sfx, buzz, music } from './audio.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), hyp = Math.hypot, TAU = Math.PI * 2;
 const angTo = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 export const HEROES = {
-  lampy: { name: 'Lampy', spd: 6.3, cd: .62, range: 9.5, spCd: 5, c: '#ffcb2b', atk: 'Lightning', sp: 'Cloud', lines: ['Lightning splashes and burns', 'His cloud absorbs 1 hit, then recharges for 5 s'] },
+  lampy: { name: 'Lampy', spd: 6.3, cd: .62, range: 9.5, spCd: 5, c: '#ffcb2b', atk: 'Lightning', sp: 'Cloud', lines: ['Lightning splashes and burns', 'Cloud absorbs 1 hit, recharges in 5 s'] },
   angel: { name: 'Angel', spd: 6.2, cd: .42, range: 11, spCd: 3, c: '#fff3c9', atk: 'Crowns', sp: 'Wings', lines: ['Throws crowns that hit hard', 'Hold to fold his wings into a shield'] },
   flyer: { name: 'Flyer', spd: 7.3, cd: .4, range: 3.1, spCd: 1.5, c: '#ff9fc8', atk: 'Tails', sp: 'Wind', lines: ['Tails hit like spikes up close', 'Blows wind from a distance. No shield, but fast'] },
 };
@@ -206,7 +206,7 @@ export class Walk {
   // --- chapter rules
   jungle(dt) {
     const h = this.H, p = this.place, { ctx, fx } = this; for (const n of this.nests) { n.cool -= dt; if (n.cool > 0 || this.foes.length > 5) continue; if (hyp((n.gx ?? n.x) - h.pos.x, (n.gz ?? n.z) - h.pos.z) < (n.R || 8.5)) { n.cool = 75; [...n.k].forEach((c, i) => this.spawn(c === 'c' ? 'cheetah' : 'gorilla', n.x + i * .8, n.z + i * .5, 'river')); if (!ctx.save.seen) { ctx.save.seen = 1; ctx.ui.tip('They jump out of the river! Keep moving and watch the red circles.'); } } }
-    p.stars.forEach((s, i) => { if (!s.got && hyp(s.x - h.pos.x, s.z - h.pos.z) < 2.1) { s.got = true; ctx.save.stars = [...(ctx.save.stars || []), i]; ctx.save.chapter = 'jungle'; ctx.persist(); h.hp = h.max; ctx.ui.hearts(h); sfx('star'); buzz([20, 30, 40]); fx.puff(V(s.x, 1.8, s.z), 14, 0xffe04a, .4, 5); fx.word('STAR!', V(s.x, 2.4, s.z), '#ffe04a', 1.4); ctx.save.check = [h.pos.x, h.pos.z]; ctx.persist(); const n = 3 - ctx.save.stars.length; ctx.ui.goal(this); ctx.ui.tip(n ? `Star battery found. ${n} to go.` : 'All 3 batteries! Follow the arrow to the spaceship.'); } });
+    p.stars.forEach((s, i) => { if (!s.got && hyp(s.x - h.pos.x, s.z - h.pos.z) < 2.1) { s.got = true; ctx.save.stars = [...(ctx.save.stars || []), i]; ctx.save.chapter = 'jungle'; ctx.persist(); h.hp = h.max; ctx.ui.hearts(h); sfx('star'); buzz([20, 30, 40]); fx.puff(V(s.x, 1.8, s.z), 14, 0xffe04a, .4, 5); fx.word('STAR!', V(s.x, 2.4, s.z), '#ffe04a', 1.4); ctx.save.check = [h.pos.x, h.pos.z]; ctx.persist(); const n = 3 - ctx.save.stars.length; ctx.ui.goal(this); ctx.ui.tip(n ? `Star battery found. ${n} to go.` : ctx.ui.guided() ? 'All 3 batteries! Follow the arrow to the spaceship.' : 'All 3 batteries! Now find the spaceship.'); } });
     const sd = hyp(SPOTS.ship[0] - h.pos.x, SPOTS.ship[1] - h.pos.z); if (sd < 3.6) { if ((ctx.save.stars || []).length >= 3) { this.over = true; h.inv = 99; sfx('star'); ctx.ui.boarding(); } else if (!this.told || this.t - this.told > 6) { this.told = this.t; ctx.ui.tip(`The spaceship needs ${3 - (ctx.save.stars || []).length} more star batteries.`); } }
   }
   goalPoint() { const h = this.H.pos, s = this.ctx.save; if (this.kind === 'jungle') { const l = this.place.stars.filter(q => !q.got); if (!l.length) return SPOTS.ship; l.sort((a, b) => hyp(a.x - h.x, a.z - h.z) - hyp(b.x - h.x, b.z - h.z)); return [l[0].x, l[0].z]; }

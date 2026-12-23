@@ -4,9 +4,12 @@ An open-world 3D adventure made from paper drawings. Choose Lampy, Angel or Flye
 
 Everything is built in code from the design document and the four drawings. The drawings themselves appear in the hero menu, the story and the recap picture.
 
+Created by Sofia and Patricia.
+
 ## Controls
 - Phone (sideways): left thumb walks or steers, right thumb attacks, uses the special power and jumps.
 - Computer: WASD or arrows, mouse aims, left click or J attacks, right click / Shift / K special, Space jumps, P or Esc pauses.
+- **Guide arrow** (hero screen or pause menu): turn it off to explore with no arrow and no goals on the map.
 
 ## Files
 - `index.html`: screens, HUD and styles
