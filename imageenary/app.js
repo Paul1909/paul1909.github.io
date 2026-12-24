@@ -36,7 +36,7 @@ const stage = (() => {
 })();
 
 // ---------- layout + loop
-function resize() { W = innerWidth; H = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); stage.lay(); scene?.resize?.(W, H); }
+function resize() { W = gl.clientWidth || innerWidth; H = gl.clientHeight || innerHeight; /* not innerWidth alone: on iPhone it shrinks when the page is zoomed */ renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); stage.lay(); scene?.resize?.(W, H); }
 addEventListener('resize', resize);
 const now = () => mode === 'play' && scene;
 function frame(t) {
@@ -71,9 +71,18 @@ addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { if (Math
 addEventListener('contextmenu', e => e.preventDefault());
 { const z = $('#stickZone'), s = $('#stick'), n = $('#stick i'); let id = null, ox = 0, oy = 0; const R = 50;
   const mv = e => { let dx = e.clientX - ox, dy = e.clientY - oy; const d = Math.hypot(dx, dy); if (d > R) { ox += dx * (1 - R / d) * .5; oy += dy * (1 - R / d) * .5; dx *= R / d; dy *= R / d; } n.style.transform = `translate(${dx}px,${dy}px)`; const k = Math.min(1, d / R), dead = k < .16 ? 0 : 1; tch.x = dead * dx / R; tch.y = -dead * dy / R; };
-  z.addEventListener('pointerdown', e => { if (id !== null || e.pointerType === 'mouse') return; id = e.pointerId; try { z.setPointerCapture(id); } catch {} const r = z.getBoundingClientRect(); ox = e.clientX; oy = e.clientY; s.style.left = ox - r.left + 'px'; s.style.top = oy - r.top + 'px'; mv(e); }); z.addEventListener('pointermove', e => { if (e.pointerId === id) mv(e); });
-  const end = e => { if (e.pointerId !== id) return; id = null; tch.x = tch.y = 0; n.style.transform = ''; s.style.left = s.style.top = ''; }; z.addEventListener('pointerup', end); z.addEventListener('pointercancel', end);
-  for (const [q, k] of [['#bA', 'a'], ['#bS', 's'], ['#bJ', 'j']]) { const b = $(q); let p = null; b.addEventListener('pointerdown', e => { e.preventDefault(); p = e.pointerId; try { b.setPointerCapture(p); } catch {} tch[k] = true; if (k === 'j') inp.jump = true; b.classList.add('dn'); }); const up = e => { if (e.pointerId === p) { tch[k] = false; p = null; b.classList.remove('dn'); } }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); } }
+  z.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; id = e.pointerId; /* the newest thumb always wins, so a lost touch can't block the stick */ try { z.setPointerCapture(id); } catch {} const r = z.getBoundingClientRect(); ox = e.clientX; oy = e.clientY; s.style.left = ox - r.left + 'px'; s.style.top = oy - r.top + 'px'; mv(e); }); z.addEventListener('pointermove', e => { if (e.pointerId === id) mv(e); });
+  const free = [], end = e => { if (e && e.pointerId !== id) return; id = null; tch.x = tch.y = 0; n.style.transform = ''; s.style.left = s.style.top = ''; }; z.addEventListener('pointerup', end); z.addEventListener('pointercancel', end); free.push(() => end());
+  for (const [q, k] of [['#bA', 'a'], ['#bS', 's'], ['#bJ', 'j']]) { const b = $(q); let p = null; b.addEventListener('pointerdown', e => { e.preventDefault(); p = e.pointerId; try { b.setPointerCapture(p); } catch {} tch[k] = true; if (k === 'j') inp.jump = true; b.classList.add('dn'); }); const up = e => { if (!e || e.pointerId === p) { tch[k] = false; p = null; b.classList.remove('dn'); } }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); free.push(() => up()); }
+  // Last finger lifted: let go of everything, even if the browser swallowed the pointer event.
+  for (const n of ['touchend', 'touchcancel']) addEventListener(n, e => { if (!e.touches.length) free.forEach(f => f()); }); addEventListener('blur', () => free.forEach(f => f())); }
+
+// iPhones ignore user-scalable=no: two thumbs would pinch-zoom the page and quick taps would double-tap zoom it.
+{ const no = e => { if (e.cancelable) e.preventDefault(); }, opt = { passive: false }; for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, no, opt);
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1) no(e); }, opt); for (const q of [$('#pad'), gl]) for (const n of ['touchstart', 'touchmove', 'touchend']) q.addEventListener(n, no, opt);
+  // If the page still ends up zoomed, writing the viewport tag again brings it back to normal size.
+  const vv = window.visualViewport, meta = $('meta[name=viewport]'), base = meta.content; let t = 0; vv?.addEventListener('resize', () => { if (vv.scale < 1.02) return; clearTimeout(t); t = setTimeout(() => { meta.content = base + ', minimum-scale=1'; setTimeout(() => { meta.content = base; scrollTo(0, 0); }, 60); }, 150); }); }
+addEventListener('click', () => audio.unlock(), true);
 
 // ---------- HUD
 const { ui } = ctx; const heartSvg = f => `<svg viewBox="0 0 32 30"><path d="M16 28 C2 18 2 4 10 3.500 C14 3.500 16 7 16 9 C16 7 18 3.500 22 3.500 C30 4 30 18 16 28Z" fill="#5a4a4a"/>${f ? `<path d="M16 28 C2 18 2 4 10 3.500 C14 3.500 16 7 16 9 ${f > 1 ? 'C16 7 18 3.500 22 3.500 C30 4 30 18 16 28Z' : 'Z'}" fill="#ff4f6d"/>` : ''}<path d="M16 28 C2 18 2 4 10 3.500 C14 3.500 16 7 16 9 C16 7 18 3.500 22 3.500 C30 4 30 18 16 28Z" fill="none" stroke="#17120f" stroke-width="3.500" stroke-linejoin="round"/></svg>`;

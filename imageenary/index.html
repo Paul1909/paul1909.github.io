@@ -56,7 +56,7 @@
 
   /* panels */
   .veil { background: rgba(23, 18, 15, .55); align-items: center; justify-content: center; }
-  .sheet { touch-action: pan-y; } .veil .sheet { width: min(620px, 100%); max-height: 100%; overflow: auto; display: grid; gap: 12px; } .veil h2 { font-size: clamp(36px, 10vh, 56px); }
+  button { touch-action: manipulation; } .sheet { touch-action: pan-y; } .veil .sheet { width: min(620px, 100%); max-height: 100%; overflow: auto; display: grid; gap: 12px; } .veil h2 { font-size: clamp(36px, 10vh, 56px); }
   .keys { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 18px; } .keys b { font-weight: 400; font-family: Londrina; }
   #end .sheet { grid-template-columns: minmax(0, 250px) 1fr; align-items: center; gap: 18px; width: min(700px, 100%); } #end img { width: 100%; border: 4px solid var(--ink); border-radius: 12px; } .stats { display: grid; grid-template-columns: auto auto; gap: 0 18px; justify-content: start; font-size: 18px; margin: 4px 0 8px; } .stats b { font: 400 23px Londrina; }
 
@@ -74,7 +74,7 @@
   #arrow { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px; }
   #red { position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 90px 26px rgba(226, 58, 46, .85); opacity: 0; } #red.go { animation: red .45s; } @keyframes red { 0% { opacity: 1; } 100% { opacity: 0; } }
   #pad { position: fixed; inset: 0; } #stickZone, .pb { pointer-events: auto; } #stickZone { position: absolute; left: 0; bottom: 0; top: 22%; width: 46%; touch-action: none; }
-  #stick { position: absolute; width: 124px; height: 124px; margin: -62px; border: 4px solid var(--ink); border-radius: 50%; background: rgba(244, 236, 230, .34); left: calc(var(--sl) + 104px); top: calc(78vh - var(--sb) - 92px); pointer-events: none; } #stick i { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px; border-radius: 50%; border: 4px solid var(--ink); background: var(--paper); }
+  #stick { position: absolute; width: 124px; height: 124px; margin: -62px; border: 4px solid var(--ink); border-radius: 50%; background: rgba(244, 236, 230, .34); left: calc(var(--sl) + 104px); top: calc(100% - var(--sb) - 92px); pointer-events: none; } #stick i { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px; border-radius: 50%; border: 4px solid var(--ink); background: var(--paper); }
   .pb { position: absolute; border-radius: 50%; border: 4px solid var(--ink); display: grid; place-items: center; font: 400 21px/1 Londrina; background: rgba(244, 236, 230, .88); touch-action: none; overflow: hidden; } .pb span { position: relative; } .pb.dn { transform: scale(.93); background: #fff; } .pb::before { content: ''; position: absolute; inset: 0; background: rgba(23, 18, 15, .42); clip-path: inset(0 0 calc(100% - var(--c, 0%)) 0); }
   #bA { width: 98px; height: 98px; right: calc(var(--sr) + 22px); bottom: calc(var(--sb) + 24px); font-size: 24px; background: var(--hc, var(--gold)); } #bS { width: 74px; height: 74px; right: calc(var(--sr) + 134px); bottom: calc(var(--sb) + 18px); } #bS.gauge { border-style: dashed; } #bJ { width: 74px; height: 74px; right: calc(var(--sr) + 92px); bottom: calc(var(--sb) + 116px); }
   body:not(.touch) #pad { display: none; } body.touch #tip { max-width: 42vw; font-size: 17px; padding: 4px 12px 6px; bottom: calc(var(--sb) + 12px); } body.touch #talk { max-width: 46vw; font-size: 18px; gap: 8px; bottom: calc(var(--sb) + 10px); } body.touch #talk img { height: 58px; margin-top: -16px; }
