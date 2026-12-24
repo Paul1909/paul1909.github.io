@@ -1494,14 +1494,14 @@ async function changePhoto() {
   const has = store.get('photo', '');
   let v = 'pick';
   if (has) v = await choose('Profile photo', '', [{ v: 'pick', label: 'Choose a new photo', icon: I.image }, { v: 'del', label: 'Remove photo', icon: I.trash, danger: true }]);
-  if (v === 'del') { store.del('photo'); return renderTab(); }
+  if (v === 'del') { store.del('photo'); save(true); return renderTab(); }
   if (v !== 'pick') return;
   const file = await pickFile('image/*'); if (!file) return;
   try {
     const img = await createImageBitmap(file);
     const s = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 320;
     c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 320, 320);
-    if (!store.set('photo', c.toDataURL('image/jpeg', .85))) toast('Could not save the photo');
+    if (store.set('photo', c.toDataURL('image/jpeg', .85))) save(true); else toast('Could not save the photo');   // save: also syncs the photo
     renderTab();
   } catch { toast('That picture could not be read'); }
 }
