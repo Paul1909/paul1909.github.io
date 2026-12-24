@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#141029">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Imagynary">
+<title>Imagynary</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root {
+    --bg: #141029;
+    --panel: #1f173f;
+    --panel-2: #2b2054;
+    --text: #f7f4ff;
+    --muted: #b9b0d9;
+    --gold: #ffd43b;
+    --cyan: #38d9ff;
+    --pink: #ff5c8a;
+    --green: #48d988;
+    --border: rgba(255, 255, 255, 0.14);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    user-select: none;
+  }
+  body {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    border: 0;
+    border-radius: 12px;
+    min-height: 44px;
+    padding: 0 16px;
+    font-weight: 700;
+    transition: transform 0.1s ease, filter 0.15s ease;
+  }
+  button:active { transform: scale(0.96); }
+
+  /* Fullscreen game canvas */
+  #gameCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  /* Overlay screens */
+  .screen {
+    position: fixed;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    background: radial-gradient(circle at 50% 15%, #2b1d5e 0%, #141029 72%);
+    overflow-y: auto;
+    z-index: 20;
+  }
+  .screen.active { display: flex; }
+  .screen.dim { background: rgba(12, 8, 28, 0.78); backdrop-filter: blur(6px); }
+
+  .card {
+    width: min(720px, 100%);
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  }
+
+  .title-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .logo {
+    margin: 0;
+    font-size: clamp(24px, 6.5vw, 40px);
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    background: linear-gradient(90deg, #ffd43b, #ff85b3, #38d9ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .tagline {
+    margin: 0 0 16px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  .icon-btn {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    min-width: 44px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #ffd43b, #ff922b);
+    color: #1d1230;
+    font-weight: 900;
+    font-size: 16px;
+    padding: 0 24px;
+  }
+  .btn-secondary {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-share {
+    background: linear-gradient(135deg, #38d9ff, #5c7cfa);
+    color: #0e1024;
+    font-weight: 800;
+  }
+
+  /* Hero Select Grid */
+  .hero-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 560px) {
+    .hero-grid { grid-template-columns: 1fr; }
+  }
+  .hero-card {
+    background: var(--panel-2);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .hero-card.selected {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 2px rgba(255, 212, 59, 0.3), 0 8px 22px rgba(0, 0, 0, 0.35);
+    background: #332569;
+  }
+  .hero-card canvas {
+    width: 84px;
+    height: 84px;
+    border-radius: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    flex-shrink: 0;
+  }
+  .hero-card h3 { margin: 0; font-size: 17px; color: var(--gold); }
+  .hero-card p { margin: 0; font-size: 12.5px; color: var(--muted); text-align: center; line-height: 1.35; }
+  @media (max-width: 560px) {
+    .hero-card { flex-direction: row; text-align: left; }
+    .hero-card p { text-align: left; }
+    .hero-card canvas { width: 68px; height: 68px; }
+  }
+
+  /* Act Select Pills */
+  .act-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .act-pill {
+    flex: 1 1 130px;
+    background: var(--panel-2);
+    border: 1.5px solid var(--border);
+    font-size: 13px;
+    padding: 8px 12px;
+  }
+  .act-pill.selected {
+    border-color: var(--cyan);
+    background: rgba(56, 217, 255, 0.18);
+    color: #fff;
+  }
+  .act-pill:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  .actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .meta-note {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  /* Story Intro */
+  .story-box {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin: 12px 0 18px;
+    background: var(--panel-2);
+    border-radius: 16px;
+    padding: 14px;
+  }
+  .story-box canvas {
+    width: 96px;
+    height: 96px;
+    border-radius: 14px;
+    border: 2px solid var(--gold);
+    flex-shrink: 0;
+  }
+  @media (max-width: 520px) {
+    .story-box { flex-direction: column; text-align: center; }
+  }
+
+  /* HUD */
+  #hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+    display: none;
+    padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  #hud.active { display: block; }
+
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .hud-pill {
+    pointer-events: auto;
+    background: rgba(20, 14, 42, 0.82);
+    border: 1.5px solid rgba(255, 255, 255, 0.18);
+    border-radius: 14px;
+    padding: 8px 12px;
+    backdrop-filter: blur(4px);
+  }
+  .hp-wrap { min-width: 175px; }
+  .hp-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+  .bar-track {
+    width: 100%;
+    height: 10px;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ff5c8a, #ffd43b);
+    border-radius: 999px;
+    transition: width 0.12s ease;
+  }
+  .hud-sub {
+    margin-top: 5px;
+    font-size: 12px;
+    color: var(--cyan);
+    font-weight: 700;
+  }
+  .hud-right {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .score-badge {
+    font-weight: 800;
+    font-size: 14px;
+    color: var(--gold);
+  }
+
+  /* Boss / Space Progress Bar */
+  #bossBarWrap {
+    position: fixed;
+    top: max(62px, calc(env(safe-area-inset-top) + 56px));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(320px, calc(100vw - 40px));
+    display: none;
+    background: rgba(20, 14, 42, 0.86);
+    border: 1.5px solid var(--gold);
+    border-radius: 12px;
+    padding: 6px 10px;
+  }
+  #bossBarWrap.active { display: block; }
+  #bossBarLabel { font-size: 12px; font-weight: 800; color: var(--gold); margin-bottom: 4px; text-align: center; }
+
+  /* Touch Controls */
+  #touchControls {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 0 max(16px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+  }
+  #joyZone {
+    pointer-events: auto;
+    width: 126px;
+    height: 126px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    position: relative;
+    touch-action: none;
+  }
+  #joyKnob {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: rgba(255, 212, 59, 0.85);
+    border: 2px solid #1d1430;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .action-pad {
+    pointer-events: auto;
+    display: grid;
+    grid-template-columns: repeat(2, 68px);
+    gap: 10px;
+    align-items: end;
+  }
+  .pad-btn {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    padding: 0;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    touch-action: none;
+  }
+  .pad-primary { background: linear-gradient(135deg, #ffd43b, #ff8833); color: #1b112c; }
+  .pad-secondary { background: linear-gradient(135deg, #38d9ff, #4c6ef5); color: #0f1126; }
+  .pad-jump {
+    grid-column: span 2;
+    width: 146px;
+    height: 50px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #5ce68a, #20b86b);
+    color: #0e1f17;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    #touchControls { opacity: 0.45; }
+    #touchControls:hover { opacity: 0.95; }
+  }
+
+  /* End Screen */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 14px 0 18px;
+  }
+  .stat-box {
+    background: var(--panel-2);
+    border-radius: 12px;
+    padding: 10px;
+    text-align: center;
+  }
+  .stat-box strong { display: block; font-size: 20px; color: var(--gold); }
+  .stat-box span { font-size: 12px; color: var(--muted); }
+
+  /* Share Panel (adapted from resources/share.css) */
+  #sharePanel {
+    width: min(520px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    box-sizing: border-box;
+    padding: 20px;
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    background: var(--panel);
+    color: var(--text);
+  }
+  #sharePanel::backdrop { background: rgb(0 0 0 / 0.65); }
+  #sharePanel header { display: flex; justify-content: space-between; align-items: center; }
+  #sharePanel h2 { margin: 0; color: var(--gold); }
+  #sharePanel img { display: block; max-width: 100%; max-height: 42vh; margin: 14px auto 0; border-radius: 10px; }
+  #sharePanel textarea {
+    display: block; width: 100%; box-sizing: border-box; margin-top: 14px; padding: 10px;
+    font: inherit; color: inherit; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; resize: none;
+  }
+  #sharePanel div { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  #sharePanel button { min-height: 44px; padding: 0 16px; background: var(--panel-2); border: 1px solid var(--border); color: var(--text); }
+  #sharePanel p[role=status] { margin: 0; font-size: 13px; color: var(--muted); }
+</style>
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+  <canvas id="gameCanvas" aria-label="Imagynary game canvas"></canvas>
+
+  <!-- Title & Character Select Screen -->
+  <section id="titleScreen" class="screen active">
+    <div class="card">
+      <div class="title-bar">
+        <h1 class="logo">IMAGYNARY</h1>
+        <div style="display:flex;gap:8px;">
+          <button id="titleShareBtn" type="button" class="icon-btn btn-share">Share ↗</button>
+          <button id="muteBtn" type="button" class="icon-btn" aria-label="Toggle sound">🔊</button>
+          <button id="vibBtn" type="button" class="icon-btn" aria-label="Toggle vibration">📳</button>
+        </div>
+      </div>
+      <p class="tagline">Key ruined your village! Choose your kawaii hero, cross the open-world jungle, fly the spaceship through purple aliens, and storm Key's Golden Castle.</p>
+
+      <div class="hero-grid" id="heroGrid">
+        <button type="button" class="hero-card selected" data-hero="lampy">
+          <canvas id="portraitLampy" width="120" height="120"></canvas>
+          <div>
+            <h3>Lampy (M)</h3>
+            <p>Shoots splash-burn lightning. Cloud absorbs 1 hit (5s recharge).</p>
+          </div>
+        </button>
+        <button type="button" class="hero-card" data-hero="angel">
+          <canvas id="portraitAngel" width="120" height="120"></canvas>
+          <div>
+            <h3>Angel (M)</h3>
+            <p>Throws physical crowns. Tucks wings to form a golden shield.</p>
+          </div>
+        </button>
+        <button type="button" class="hero-card" data-hero="flyer">
+          <canvas id="portraitFlyer" width="120" height="120"></canvas>
+          <div>
+            <h3>Flyer (F)</h3>
+            <p>Spiky tail close strike &amp; ranged wind gust. Fast, no shield.</p>
+          </div>
+        </button>
+      </div>
+
+      <div class="act-row" id="actRow">
+        <button type="button" class="act-pill selected" data-act="1">Act 1: Jungle</button>
+        <button type="button" class="act-pill" data-act="2" disabled>Act 2: Spaceship 🔒</button>
+        <button type="button" class="act-pill" data-act="3" disabled>Act 3: Golden Castle 🔒</button>
+      </div>
+
+      <div class="actions-row">
+        <span class="meta-note" id="bestScoreNote">Best Score: 0 · Controls: WASD/Stick, Z/Attack, X/Special, Space/Jump</span>
+        <button id="startBtn" type="button" class="btn-primary">PLAY ADVENTURE ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Story Intro Modal -->
+  <section id="storyScreen" class="screen dim">
+    <div class="card" style="max-width:540px;">
+      <h2 style="margin:0 0 8px;color:var(--gold);">THE VILLAGE IN RUINS...</h2>
+      <div class="story-box">
+        <canvas id="portraitKey" width="140" height="140"></canvas>
+        <p style="margin:0;line-height:1.48;font-size:14.5px;">
+          You wake up to find your village destroyed by <strong>KEY</strong>! Seeking revenge, you must cross the wild jungle, jump the rivers, reach the <strong>Spaceship</strong>, battle purple aliens in space, and kick the Key Trees inside her <strong>Golden Castle</strong> to unlock the way to Key!
+        </p>
+      </div>
+      <div class="actions-row" style="justify-content:flex-end;">
+        <button id="storyBackBtn" type="button" class="btn-secondary">Back</button>
+        <button id="storyGoBtn" type="button" class="btn-primary">BEGIN! ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- In-Game HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="hud-pill hp-wrap">
+        <div class="hp-label">
+          <span id="hudHero">Lampy · Act 1</span>
+          <span id="hudHpText">110/110</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="hudHpBar" style="width:100%;"></div></div>
+        <div class="hud-sub" id="hudExtra">Cloud: READY</div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-pill score-badge" id="hudScore">0 pts</div>
+        <button id="pauseBtn" type="button" class="hud-pill icon-btn" aria-label="Pause">⏸</button>
+      </div>
+    </div>
+
+    <div id="bossBarWrap">
+      <div id="bossBarLabel">KEY — CASTLE VILLAIN</div>
+      <div class="bar-track"><div class="bar-fill" id="bossBarFill" style="width:100%;background:linear-gradient(90deg,#c77dff,#ffd43b);"></div></div>
+    </div>
+
+    <div id="touchControls">
+      <div id="joyZone" aria-label="Move joystick"><div id="joyKnob"></div></div>
+      <div class="action-pad">
+        <button type="button" id="btnSecondary" class="pad-btn pad-secondary">DASH</button>
+        <button type="button" id="btnPrimary" class="pad-btn pad-primary">ZAP</button>
+        <button type="button" id="btnJump" class="pad-btn pad-jump">JUMP</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <section id="pauseScreen" class="screen dim">
+    <div class="card" style="max-width:400px;text-align:center;">
+      <h2 style="margin:0 0 14px;color:var(--gold);">PAUSED</h2>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button id="resumeBtn" type="button" class="btn-primary">Resume ▶</button>
+        <button id="restartActBtn" type="button" class="btn-secondary">Restart Current Act</button>
+        <button id="quitBtn" type="button" class="btn-secondary">Title &amp; Character Select</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Victory / Game Over Screen -->
+  <section id="endScreen" class="screen dim">
+    <div class="card" style="max-width:500px;text-align:center;">
+      <h2 id="endTitle" style="margin:0 0 6px;font-size:28px;color:var(--gold);">VICTORY!</h2>
+      <p id="endSubtitle" style="margin:0;color:var(--muted);font-size:14px;">You defeated Key and avenged your village!</p>
+
+      <div class="stats-grid">
+        <div class="stat-box"><strong id="endScore">0</strong><span>Score</span></div>
+        <div class="stat-box"><strong id="endTime">0s</strong><span>Time</span></div>
+        <div class="stat-box"><strong id="endFoes">0</strong><span>Foes Defeated</span></div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
+        <button id="endShareBtn" type="button" class="btn-share">Share ↗</button>
+        <button id="endRetryBtn" type="button" class="btn-primary">Play Again ▶</button>
+        <button id="endTitleBtn" type="button" class="btn-secondary">Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="audio.js"></script>
+  <script src="art.js"></script>
+  <script src="game.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

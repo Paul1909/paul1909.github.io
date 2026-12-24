@@ -525,7 +525,20 @@ def g_imageenary(k, a):
             f'<rect x="222" y="206" width="26" height="82" rx="13" fill="{a}"/><rect x="314" y="198" width="26" height="82" rx="13" fill="{a}"/>'
             f'<path d="M158 354C200 382 312 382 354 350C346 420 300 442 256 442C212 442 168 420 158 354Z" fill="{k}"/>')
 
+def g_imagynary(k, a):
+    # Lampy's iconic silhouette: pointy hat with lightning bolt cut-out, floating puffs & cute face
+    puffs = (f'<circle cx="248" cy="116" r="22" fill="{k}" opacity=".9"/>'
+             f'<circle cx="268" cy="78" r="15" {T(.42)}/>')
+    hat = f'<path d="M138 308Q176 230 232 146H276Q332 230 374 308Q256 332 138 308Z" fill="{k}"/>'
+    bolt = f'<path d="M274 176L212 246H258L222 302L302 228H256Z" fill="{a}"/>'
+    body = f'<ellipse cx="256" cy="364" rx="100" ry="62" {T(.38)}/><ellipse cx="256" cy="364" rx="100" ry="62" fill="none" {S(k, 20)}/>'
+    eyes = (f'<ellipse cx="226" cy="356" rx="16" ry="24" fill="{k}"/>'
+            f'<ellipse cx="286" cy="356" rx="16" ry="24" fill="{k}"/>'
+            f'<path d="M236 392Q256 410 276 392" fill="none" {S(k, 14)}/>')
+    return puffs + hat + bolt + body + eyes
+
 APPS = [
+    ('imagynary', '#7c3aed', g_imagynary),
     ('imageenary', '#3fae2e', g_imageenary),
     ('cube-dojo', '#0fa958', g_cubedojo),
     ('game-of-life', '#ff7a59', g_life),
