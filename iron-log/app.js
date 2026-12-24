@@ -137,6 +137,15 @@ async function snapshot() {
     await idbDo('readwrite', s => s.put({ at: Date.now(), n, db: raw, photo }, 'snap'));
   } catch {}
 }
+const browserName = () => { const u = navigator.userAgent;
+  return /SamsungBrowser/.test(u) ? 'Samsung Internet' : /EdgA?\//.test(u) ? 'Edge' : /Firefox\//.test(u) ? 'Firefox' : /OPR\//.test(u) ? 'Opera' : /Chrome\//.test(u) ? 'Chrome' : 'this browser'; };
+async function storageStatus() {
+  let p = null, used = '';
+  try { p = await navigator.storage.persisted(); if (!p) p = await navigator.storage.persist(); } catch {}
+  try { const e = await navigator.storage.estimate(); used = ` · ${(e.usage / 1e6).toFixed(1)} MB used`; } catch {}
+  const b = browserName(), app = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches ? 'installed app' : 'browser tab';
+  return (p ? `Protected: the phone will not clear it on its own` : `Not protected: the browser may clear it`) + ` · ${b}, ${app}${used}`;
+}
 async function restoreSnap(snap) {
   db = Object.assign(blank(), JSON.parse(snap.db)); db.alias = db.alias || {};
   if (snap.photo) store.set('photo', snap.photo);
@@ -1273,10 +1282,12 @@ function renderMe() {
       <button class="list-btn" data-act="howto">${I.info}<span>Coming from another app?<small>How to export your history from it</small></span></button>
       <button class="list-btn" data-act="template">${I.table}<span>Get an empty CSV template<small>One row per gym visit: the date, then the kg for each exercise (3 × 12 unless you write e.g. 4x10@40)</small></span></button>
       <button class="list-btn" data-act="offline">${I.cloud}<span>Save all exercise pictures offline<small id="offmsg">${store.get('allimgs', false) ? 'Done: all pictures are on this phone' : 'About 16 MB. Pictures you use are saved automatically'}</small><div class="bar-wrap" id="offbar" hidden><div></div></div></span></button>
+      <div class="list-btn" style="cursor:default">${I.info}<span>Storage on this phone<small id="storemsg">Checking…</small></span></div>
       <button class="list-btn" data-act="snap">${I.swap}<span>Restore the automatic copy<small id="snapmsg">Iron Log keeps a copy of your log on this phone</small></span></button>
       <button class="list-btn" data-act="wipe" style="color:var(--danger)">${I.trash}<span>Delete all data</span></button>
     </div>
     <p class="sub" style="margin:18px 4px 0;font-size:13px">Your log stays on this phone only. Export a backup now and then. Exercise pictures and instructions: <a href="https://github.com/yuhonas/free-exercise-db" style="color:var(--acc)">free-exercise-db</a> (public domain).</p>`;
+  storageStatus().then(t => { const m = $('#storemsg', el); if (m) m.textContent = t; });
   snapGet().then(sn => { const m = $('#snapmsg', el); if (m && sn) { const d = new Date(sn.at); m.textContent = `${sn.n} trainings · saved ${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())}`; } });
   if (bw.length > 1) lineChart($('#bwchart', el), bw.map(x => ({ t: +parseKey(x.d), y: x.kg, d: x.d })), { h: 150 });
   $$('input[data-p]', el).forEach(i => {
