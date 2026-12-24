@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffe3d3">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kawaii Maker">
+<title>Kawaii Maker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<main id="home" class="screen">
+  <header class="bar">
+    <button class="ico" id="homeSound" aria-label="Sound"></button>
+    <span class="grow"></span>
+    <button class="pill" id="shareApp">Share ↗</button>
+  </header>
+  <h1>Kawaii Maker</h1>
+  <p class="lead">Who do you want to make?</p>
+  <div class="kinds" id="kinds"></div>
+  <section id="mine" hidden>
+    <h2>My characters</h2>
+    <div class="cards" id="chars"></div>
+  </section>
+  <section>
+    <h2>My scenes</h2>
+    <div class="cards" id="scenes"></div>
+  </section>
+</main>
+
+<main id="editor" class="screen" hidden>
+  <header class="bar">
+    <button class="ico" data-act="home" aria-label="Back"></button>
+    <input id="name" maxlength="18" placeholder="Give me a name" autocomplete="off" spellcheck="false" aria-label="Name">
+    <button class="ico" data-act="undo" aria-label="Undo"></button>
+    <button class="pill" data-act="done">Done</button>
+  </header>
+  <div id="stageRow">
+    <div id="photo" hidden>
+      <canvas id="photoCv"></canvas>
+      <div class="zoom"><button class="ico" data-act="zout" aria-label="Zoom out">−</button><button class="ico" data-act="zin" aria-label="Zoom in">+</button></div>
+    </div>
+    <div id="stage" role="button" tabindex="0" aria-label="Your character. Tap to make it react.">
+      <div id="bg"></div><div id="who" class="live"></div><div id="fx"></div>
+    </div>
+    <div class="tools">
+      <button class="ico" data-act="dice" aria-label="Surprise me"></button>
+      <button class="ico" data-act="photo" aria-label="Copy from a photo"></button>
+      <button class="ico" data-act="sound" aria-label="Sound"></button>
+    </div>
+  </div>
+  <div id="picker" hidden></div>
+  <nav id="tabs" aria-label="What to change"></nav>
+  <div id="subs"></div>
+  <div id="panel"></div>
+</main>
+
+<main id="scene" class="screen" hidden>
+  <header class="bar">
+    <button class="ico" data-act="home" aria-label="Back"></button>
+    <input id="sceneName" maxlength="24" placeholder="Name this scene" autocomplete="off" spellcheck="false" aria-label="Scene name">
+    <button class="pill" data-act="sceneDone">Done</button>
+  </header>
+  <div id="sceneWrap"><svg id="sceneSvg" class="live" viewBox="0 0 800 1000" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  <div id="sceneTools" class="toolrow"></div>
+  <div id="sceneSubs"></div>
+  <div id="sceneStrip"></div>
+</main>
+
+<div id="toast" role="status"></div>
+<div id="printArea" aria-hidden="true"></div>
+<input type="file" id="file" accept="image/*" hidden>
+<script src="art-face.js"></script>
+<script src="art-animals.js"></script>
+<script src="art-wear.js"></script>
+<script src="art-objects.js"></script>
+<script src="art-rig.js"></script>
+<script src="art-places.js"></script>
+<script src="sound.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -537,6 +537,13 @@ def g_imagynary(k, a):
             f'<path d="M236 392Q256 410 276 392" fill="none" {S(k, 14)}/>')
     return puffs + hat + bolt + body + eyes
 
+def g_kawaii(k, a):   # a cat face with big sparkly eyes
+    eye = lambda x: f'<ellipse cx="{x}" cy="272" rx="25" ry="33" fill="{a}"/><circle cx="{x-9}" cy="258" r="10" fill="{k}"/><circle cx="{x+8}" cy="286" r="5" fill="{k}"/>'
+    return (f'<path d="M126 262C122 200 128 140 142 116Q150 104 164 112L216 146Q256 138 296 146L348 112Q362 104 370 116C384 140 390 200 386 262C382 344 326 388 256 388S130 344 126 262Z" fill="{k}"/>'
+            + eye(196) + eye(316) +
+            f'<path d="M232 318Q244 332 256 318Q268 332 280 318" fill="none" {S(a,13)}/>'
+            f'<ellipse cx="162" cy="322" rx="20" ry="12" fill="{a}" fill-opacity=".45"/><ellipse cx="350" cy="322" rx="20" ry="12" fill="{a}" fill-opacity=".45"/>')
+
 APPS = [
     ('imagynary', '#7c3aed', g_imagynary),
     ('imageenary', '#3fae2e', g_imageenary),
@@ -573,6 +580,7 @@ APPS = [
     ('frostfire', '#e5302c', g_frostfire),
     ('teleretro', '#2b4fd6', g_teleretro),
     ('dragons-mine', '#e85d2a', g_dragons_mine),
+    ('kawaii-maker', '#ff6f91', g_kawaii),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
