@@ -96,15 +96,16 @@ function save(now) {
   const go = () => {
     const raw = JSON.stringify(db);
     try { localStorage.setItem(DBKEY, raw); lastRaw = raw; dirty = false; } catch { toast('Storage is full: export a backup'); }
-    snapshotSoon();
+    snapshotSoon(); ghSoon();
   };
   now ? go() : (saveT = setTimeout(go, 250));
 }
 // Write only unsaved changes. A copy of the app left open in the background (an old tab, another window)
 // must never write its out-of-date data over what was saved meanwhile.
-const flush = () => { if (dirty) save(true); };
+const flush = () => { if (dirty) save(true); if (ghPending) ghSync(); };
 addEventListener('pagehide', flush);
-document.addEventListener('visibilitychange', () => document.hidden ? flush() : syncFromStorage());
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else { syncFromStorage(); ghSync({ pull: Date.now() - ghPulled > 60e3 }); } });
+addEventListener('online', () => ghSync());
 addEventListener('focus', () => syncFromStorage());
 addEventListener('storage', e => { if (e.key === DBKEY || e.key === null) syncFromStorage(); });
 // Another copy saved newer data: load it instead of showing stale data.
@@ -136,6 +137,147 @@ async function snapshot() {
     const raw = JSON.stringify(db), photo = store.get('photo', null);
     await idbDo('readwrite', s => s.put({ at: Date.now(), n, db: raw, photo }, 'snap'));
   } catch {}
+}
+/* ---------- sync with a private GitHub repo ----------
+   The whole log is one file (the same format as Export backup) in a repo the user owns.
+   Every sync is a commit, so the repo also keeps a dated history. */
+const GH_FILE = 'iron-log.json';
+let gh = store.get('gh', null);            // { repo, token, sha, hash, at, err }
+let ghT, ghBusy = false, ghPending = false, ghPulled = 0, ghForce = false;
+const ghSaveCfg = () => store.set('gh', gh);
+const payload = () => JSON.stringify({ app: 'iron-log', version: 1, exported: new Date().toISOString(), db, photo: store.get('photo', '') });
+const hashStr = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36) + t.length.toString(36); };
+const localHash = () => hashStr(JSON.stringify([db, store.get('photo', '')]));
+const toB64 = t => { const b = new TextEncoder().encode(t); let r = ''; for (let i = 0; i < b.length; i += 0x8000) r += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(r); };
+const fromB64 = c => new TextDecoder().decode(Uint8Array.from(atob(c.replace(/\s/g, '')), ch => ch.charCodeAt(0)));
+function ghFetch(path, opt = {}, cfg = gh) {
+  return fetch(`https://api.github.com/repos/${cfg.repo}${path}`, { ...opt, cache: 'no-store', headers: {
+    Authorization: `Bearer ${cfg.token}`, Accept: opt.raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28',
+    ...(opt.body ? { 'Content-Type': 'application/json' } : {}) } });
+}
+const ghError = r => r.status === 401 ? 'The token was refused: connect again with a new one'
+  : r.status === 403 || r.status === 404 ? 'No access to this repo: check its name and the token\'s permissions' : `GitHub error ${r.status}`;
+async function ghPull(cfg = gh) {
+  const r = await ghFetch(`/contents/${GH_FILE}`, {}, cfg);
+  if (r.status === 404) { const repo = await ghFetch('', {}, cfg); if (repo.ok) return null; throw new Error(ghError(repo)); }
+  if (!r.ok) throw new Error(ghError(r));
+  const j = await r.json();
+  let text = j.content && j.encoding === 'base64' ? fromB64(j.content) : null;
+  if (text === null) { const rr = await ghFetch(`/contents/${GH_FILE}`, { raw: true }, cfg); if (!rr.ok) throw new Error(ghError(rr)); text = await rr.text(); }
+  const data = JSON.parse(text);
+  if (!data || data.app !== 'iron-log' || !data.db) throw new Error(`${GH_FILE} in the repo is not an Iron Log file`);
+  return { sha: j.sha, data };
+}
+// both sides changed: keep everything, and this phone's version of anything edited on both
+function mergeDb(local, remote) {
+  const m = Object.assign(blank(), remote, { days: { ...remote.days, ...local.days }, custom: { ...remote.custom, ...local.custom }, alias: { ...(remote.alias || {}), ...(local.alias || {}) } });
+  const ids = new Set(local.routines.map(r => r.id)); m.routines = [...local.routines, ...(remote.routines || []).filter(r => !ids.has(r.id))];
+  m.profile = { ...remote.profile }; for (const [k, v] of Object.entries(local.profile || {})) if (v) m.profile[k] = v;
+  const bwd = new Set(local.bw.map(x => x.d)); m.bw = [...local.bw, ...(remote.bw || []).filter(x => !bwd.has(x.d))].sort((a, b) => a.d < b.d ? -1 : 1);
+  return m;
+}
+function adopt(d, photo) {
+  db = Object.assign(blank(), d); db.alias = db.alias || {};
+  if (photo !== undefined) photo ? store.set('photo', photo) : store.del('photo');
+  dirty = true; clearTimeout(saveT); const raw = JSON.stringify(db);
+  try { localStorage.setItem(DBKEY, raw); lastRaw = raw; dirty = false; } catch {}
+  snapshotSoon(); dayPics.clear();
+  if (!document.getElementById('boot') && !stack.length && !sheet) renderTab();
+}
+const ghSync = opt => ghSyncRetry(opt);
+function ghSoon() { if (!gh) return; ghPending = true; clearTimeout(ghT); ghT = setTimeout(() => ghSync(), 15e3); }
+async function ghSyncOnce({ pull = false } = {}) {
+  if (!gh || !gh.token) return;
+  if (ghBusy) { ghPending = true; return; }
+  if (!navigator.onLine) { ghPending = true; return; }
+  clearTimeout(ghT); ghBusy = true; ghPending = false;
+  try {
+    let h = localHash(), sha = gh.sha;
+    const changedHere = h !== gh.hash || ghForce;
+    if (pull || !changedHere || !sha) {
+      const rem = await ghPull(); ghPulled = Date.now();
+      if (rem && rem.sha !== gh.sha) {
+        // a wiped or new phone takes the repo's copy as it is; otherwise both sides are merged
+        if (!changedHere || (!Object.keys(db.days).length && !ghForce)) adopt(rem.data.db, rem.data.photo || '');
+        else adopt(mergeDb(db, rem.data.db), store.get('photo', '') || rem.data.photo || '');
+        h = localHash(); gh.hash = hashStr(JSON.stringify([rem.data.db, rem.data.photo || '']));
+      }
+      sha = rem ? rem.sha : undefined;
+    }
+    if (h !== gh.hash || !sha || ghForce) {
+      const n = Object.keys(db.days).length;
+      const r = await ghFetch(`/contents/${GH_FILE}`, { method: 'PUT', body: JSON.stringify({ message: `Iron Log: ${n} trainings`, content: toB64(payload()), ...(sha ? { sha } : {}) }) });
+      if ((r.status === 409 || r.status === 422) && !ghSync.retried) { gh.sha = null; ghSync.retry = true; return; }  // changed elsewhere meanwhile
+      if (!r.ok) throw new Error(ghError(r));
+      sha = (await r.json()).content.sha; ghForce = false;
+    }
+    Object.assign(gh, { sha, hash: h, at: Date.now(), err: '' });
+  } catch (e) {
+    gh.err = e instanceof TypeError ? 'Offline: it will sync later' : (e.message || 'Sync failed');
+    if (!(e instanceof TypeError)) ghPending = false; else ghPending = true;
+  } finally {
+    ghBusy = false; ghSaveCfg(); ghShowStatus();
+    if (ghPending && gh && !gh.err) ghSoon();
+  }
+}
+// sync, and once more if the repo changed elsewhere while this phone was writing
+async function ghSyncRetry(opt) {
+  ghSync.retry = false;
+  await ghSyncOnce(opt);
+  if (ghSync.retry) { ghSync.retry = false; ghSync.retried = true; try { await ghSyncOnce({ pull: true }); } finally { ghSync.retried = false; } }
+}
+function ghStatusText() {
+  if (!gh) return 'Off: your log is only on this phone';
+  if (gh.err) return gh.err;
+  if (!gh.at) return `${gh.repo} · syncing…`;
+  const m = Math.round((Date.now() - gh.at) / 60e3);
+  return `${gh.repo} · synced ${m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : shortDate(keyOf(new Date(gh.at)))}`;
+}
+function ghShowStatus() { const m = $('#ghmsg'); if (m) { m.textContent = ghStatusText(); m.style.color = gh && gh.err ? 'var(--danger)' : ''; } }
+async function ghConnect(repo, token) {
+  repo = repo.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/+$/, '');
+  token = token.trim();
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return 'Write the repo as owner/name';
+  if (!token) return 'Paste the token';
+  const cfg = { repo, token };
+  let rem; try { rem = await ghPull(cfg); } catch (e) { return e instanceof TypeError ? 'No connection to GitHub' : e.message; }
+  gh = { repo, token, sha: null, hash: null, at: 0, err: '' };
+  if (rem) {
+    if (!Object.keys(db.days).length) adopt(rem.data.db, rem.data.photo || '');
+    else adopt(mergeDb(db, rem.data.db), store.get('photo', '') || rem.data.photo || '');
+    gh.sha = rem.sha; gh.hash = hashStr(JSON.stringify([rem.data.db, rem.data.photo || '']));
+  }
+  ghSaveCfg(); await ghSync();
+  return gh.err || '';
+}
+function openGitHub() {
+  if (gh) return choose('Sync with GitHub', esc(ghStatusText()), [
+    { v: 'now', label: 'Sync now', icon: I.cloud },
+    { v: 'off', label: 'Disconnect', sub: 'The repo keeps its copy', icon: I.trash, danger: true },
+  ]).then(v => {
+    if (v === 'now') { toast('Syncing…'); ghSync({ pull: true }).then(() => toast(gh && gh.err ? gh.err : 'Synced')); }
+    if (v === 'off') { gh = null; store.del('gh'); ghShowStatus(); toast('Disconnected'); }
+  });
+  return openSheet(`<h3>Sync with GitHub</h3>
+    <p>Your log is saved to a private repo of yours after every change. If this phone ever loses it, connect again here and it comes back.</p>
+    <form autocomplete="on">
+      <input class="input" name="username" autocomplete="username" placeholder="owner/repo, e.g. Paul1909/iron-log-data" value="${esc(store.get('ghrepo', ''))}" style="margin:6px 0 10px">
+      <input class="input" name="password" type="password" autocomplete="current-password" placeholder="Token (github_pat_…)" style="margin-bottom:8px">
+      <p class="sub" style="font-size:13px;margin:0 0 12px"><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:var(--acc)">Create a token</a>: repository access <b>Only select repositories</b> → your repo, permission <b>Contents: Read and write</b>.</p>
+      <p class="sub" id="gherr" style="color:var(--danger);margin:0 0 10px" hidden></p>
+      <div class="row"><button type="button" class="btn grow" data-x>Cancel</button><button class="btn pri grow">Connect</button></div>
+    </form>`, (el, done) => {
+    const f = $('form', el), [ri, ti] = $$('input', el), err = $('#gherr', el), go = $('.btn.pri', el);
+    $('[data-x]', el).onclick = () => done(undefined);
+    f.onsubmit = async e => {
+      e.preventDefault(); go.disabled = true; go.textContent = 'Connecting…'; err.hidden = true;
+      store.set('ghrepo', ri.value.trim());
+      const msg = await ghConnect(ri.value, ti.value);
+      go.disabled = false; go.textContent = 'Connect';
+      if (msg) { err.textContent = msg; err.hidden = false; return; }
+      toast(`Synced with ${gh.repo}`); done(true); renderTab();
+    };
+  });
 }
 const browserName = () => { const u = navigator.userAgent;
   return /SamsungBrowser/.test(u) ? 'Samsung Internet' : /EdgA?\//.test(u) ? 'Edge' : /Firefox\//.test(u) ? 'Firefox' : /OPR\//.test(u) ? 'Opera' : /Chrome\//.test(u) ? 'Chrome' : 'this browser'; };
@@ -1276,6 +1418,7 @@ function renderMe() {
 
     <div class="label">Your data</div>
     <div class="card" style="padding:4px 16px">
+      <button class="list-btn" data-act="gh">${I.cloud}<span>Sync with GitHub<small id="ghmsg"${gh && gh.err ? ' style="color:var(--danger)"' : ''}>${esc(ghStatusText())}</small></span></button>
       <button class="list-btn" data-act="export">${I.down}<span>Export backup<small>Everything, as one file you can import again</small></span></button>
       <button class="list-btn" data-act="csv">${I.table}<span>Export as spreadsheet (CSV)<small>One row per set: date, exercise, reps, kg</small></span></button>
       <button class="list-btn" data-act="import">${I.up}<span>Import backup or spreadsheet<small>Iron Log backup, a CSV, or an export from Strong, Hevy, FitNotes or Fitbod</small></span></button>
@@ -1304,6 +1447,7 @@ function renderMe() {
     if (a === 'shareapp') return shareApp();
     if (a === 'settings') return openSettings();
     if (a === 'export') return exportBackup();
+    if (a === 'gh') return openGitHub();
     if (a === 'snap') { const snap = await snapGet(); if (!snap) return toast('No automatic copy yet');
       const d = new Date(snap.at);
       if (await confirmSheet('Restore the automatic copy?', `${snap.n} trainings, saved on ${d.getDate()} ${MONTH[d.getMonth()]} ${d.getFullYear()}. It replaces what is on this phone now.`, 'Restore', true)) restoreSnap(snap); return; }
@@ -1313,7 +1457,7 @@ function renderMe() {
     if (a === 'howto') return exportHelp();
     if (a === 'offline') return saveAllPictures();
     if (a === 'wipe') {
-      if (await confirmSheet('Delete everything?', 'All trainings, routines, your profile and photo. Export a backup first if you might want them back.', 'Delete all data', true)) { db = blank(); snapDel(); store.del('photo'); store.del('starters'); STARTERS.forEach(st => addStarter(st.id)); store.set('starters', true); save(true); toast('All data deleted'); renderTab(); }
+      if (await confirmSheet('Delete everything?', 'All trainings, routines, your profile and photo. Export a backup first if you might want them back.', 'Delete all data', true)) { db = blank(); snapDel(); ghForce = true; store.del('photo'); store.del('starters'); STARTERS.forEach(st => addStarter(st.id)); store.set('starters', true); save(true); toast('All data deleted'); renderTab(); }
     }
   };
 }
@@ -1621,5 +1765,6 @@ $('nav.bar').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) r
       if (await confirmSheet('Restore your trainings?', `Iron Log found an automatic copy with ${snap.n} trainings, saved on ${d.getDate()} ${MONTH[d.getMonth()]} ${d.getFullYear()}.`, 'Restore')) restoreSnap(snap);
     }
   } else snapshotSoon();
+  ghSync({ pull: true });
   setTimeout(() => cacheImgs(usedIds()), 1500);
 })();

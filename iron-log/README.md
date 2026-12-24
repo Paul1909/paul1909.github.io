@@ -9,6 +9,7 @@ A calm gym logbook for Paolo's Arcade. No timers and no rep counting: it only re
 - **Progress**: how each weight went up over the years, then-vs-now for every exercise, training days per year, volume per month, and a shareable recap picture.
 - **Me**: name, photo, sex, height, weight, BMI and a body-weight chart.
 - **Data**: export a full backup (JSON) or a spreadsheet (CSV), import either one. The CSV template helps you type in old history on a computer.
+- **Sync with GitHub** (optional): Me → Your data → Sync with GitHub saves the log as `iron-log.json` in a private repo of yours after every change, with a fine-grained token limited to that repo (Contents: read and write). If the phone loses its data, connect again and it comes back. The app still works offline; changes sync once online.
 
 ## Files
 
@@ -39,7 +40,7 @@ One row per set. `exercise_id` is optional; without it the exercise is matched b
 - iPhone: Safari → Share → **Add to Home Screen**.
 - Open it once while online. After that it works offline.
 
-Your log lives only on the phone (browser storage), so export a backup now and then.
+Your log lives on the phone (browser storage), which Android can clear. Turn on Sync with GitHub, or export a backup now and then.
 
 ## Updating
 
