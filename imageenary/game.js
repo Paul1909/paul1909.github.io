@@ -1,5 +1,5 @@
 // The walking chapters: hero powers, animals, rats, key trees, doors and Key herself.
-import { THREE, INK, U, MAT, P, moved, merge, inked, G } from './toon.js';
+import { THREE, INK, U, MAT, P, moved, merge, inked, showHidden, G } from './toon.js';
 import { makeChar, pose, keyParts, crownParts } from './models.js';
 import { buildJungle, buildCastle, LOCKS, ROOMS, RATS, roomAt, symbolTexture, hex, SPOTS } from './world.js';
 import { FX } from './fx.js';
@@ -38,7 +38,7 @@ export class Walk {
     for (const e of this.foes) this.scene.remove(e.c.root, e.bar); for (const s of this.shots) this.scene.remove(s.m); for (const i of this.items) this.scene.remove(i.m); this.foes = []; this.shots = []; this.items = []; this.fx.clear();
     if (this.H) this.scene.remove(this.H.c.root);
     const c = makeChar(ctx.save.hero), h = this.H = { c, type: ctx.save.hero, d: HEROES[ctx.save.hero], pos: V(), vel: V(), yaw: .785, hp: D.hp, max: D.hp, inv: 0, cd: 0, sp: 0, atk: 0, kick: 0, wind: 0, stam: 1, cloud: true, land: V(), coy: 0, st: {}, buf: 0, knock: V(), shield: false, keys: new Set() };
-    c.root.scale.setScalar(ctx.save.hero === 'lampy' ? .8 : .9); this.scene.add(c.root); this.D = D; this.boss = null; this.wave = 0; this.sleep = 0; this.over = false; this.token = 0;
+    c.root.scale.setScalar(ctx.save.hero === 'lampy' ? .8 : .9); showHidden(c.meshes, 0x2f6bff); this.scene.add(c.root); this.D = D; this.boss = null; this.wave = 0; this.sleep = 0; this.over = false; this.token = 0;
     if (this.kind === 'jungle') {
       (ctx.save.stars || []).forEach(i => p.stars[i].got = true); p.stars.forEach((s, i) => { if (!(ctx.save.stars || []).includes(i)) s.got = false; });
       const s = SPOTS.village; h.pos.set(s[0], 0, s[1]); if (chapter === 'village') { this.sleep = 3.2; h.pos.y = .75; } else { const k = ctx.save.check || [s[0] + 3, s[1] - 1]; h.pos.set(k[0], 0, k[1]); } p.shipSolid.on = true;
@@ -55,7 +55,7 @@ export class Walk {
   }
   // --- helpers
   spawn(type, x, z, how = 'pop') {
-    const f = FOE[type], c = makeChar(type), hp = f.hp * this.D.ehp; this.scene.add(c.root);
+    const f = FOE[type], c = makeChar(type), hp = f.hp * this.D.ehp; showHidden(c.meshes, 0x3a2f45); this.scene.add(c.root);
     const bar = new THREE.Group(), bk = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ color: INK })), fg = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ color: 0xff4438 })); bk.scale.set(1.3, .22, .02); fg.scale.set(1.2, .12, .02); fg.position.z = .02; bar.add(bk, fg); bar.visible = false; this.scene.add(bar);
     const e = { type, f, c, bar, fg, pos: V(x, 0, z), vel: V(), yaw: Math.random() * 6, hp, max: hp, s: 'chase', t: 0, wait: .5 + Math.random() * .8, st: {}, burn: 0, stun: 0, kn: V(), r: c.r * .8, y: 0, strafe: Math.random() < .5 ? 1 : -1, room: this.kind === 'castle' ? roomAt(x, z) : '' };
     if (type === 'ratC') c.root.scale.setScalar(1.2); if (type === 'key') { c.root.scale.setScalar(1.45); e.r = 1; }
@@ -76,7 +76,7 @@ export class Walk {
     if (e.type === 'ratC' && this.foes.every(o => o === e || o.type !== 'ratC' || o.hp <= 0)) this.keyFights();
     if (e.type === 'key') this.win();
   }
-  drop(kind, at, id) { const c = kind === 'heart' ? heart() : keyGeo(kind === 'gold' ? 0xffc62e : id === 'throne' ? 0x6a4fa0 : LOCKS[id].c), m = inked(c); m.scale.setScalar(kind === 'gold' ? .8 : 1.15); this.scene.add(m); const a = Math.random() * 6.283; this.items.push({ kind, id, m, pos: V(at.x, at.y, at.z), v: V(Math.cos(a) * 2.4, 5, Math.sin(a) * 2.4), t: 0 }); }
+  drop(kind, at, id) { const c = kind === 'heart' ? heart() : keyGeo(kind === 'gold' ? 0xffc62e : id === 'throne' ? 0x6a4fa0 : LOCKS[id].c), m = inked(c); showHidden([m], kind === 'heart' ? 0xff4f6d : 0xffc62e); m.scale.setScalar(kind === 'gold' ? .8 : 1.15); this.scene.add(m); const a = Math.random() * 6.283; this.items.push({ kind, id, m, pos: V(at.x, at.y, at.z), v: V(Math.cos(a) * 2.4, 5, Math.sin(a) * 2.4), t: 0 }); }
   hurt(dmg, from, opt = {}) {
     const h = this.H, { fx, ctx } = this; if (h.inv > 0 || this.over || this.sleep > 0) return false; const at = V(h.pos.x, h.pos.y + 1, h.pos.z), dx = h.pos.x - from.x, dz = h.pos.z - from.z, d = hyp(dx, dz) || 1;
     if (h.shield && !opt.raw) { h.stam = Math.max(0, h.stam - .12 * dmg); fx.word('CLANG', at, '#ffc62e'); fx.ring(at, 1.8, 0xffe08a); sfx('block'); buzz(12); h.inv = .25; h.knock.set(dx / d * 4, 0, dz / d * 4); return false; }
@@ -224,6 +224,6 @@ export class Walk {
     this.cam.position.set(l.x + 30 + sx, 33 + 1, l.z + 30 + sz); this.cam.lookAt(l.x + sx, 1, l.z + sz); this.cam.updateMatrixWorld(); this.sun.position.set(l.x + 6, 26, l.z + 15); this.sun.target.position.set(l.x, 0, l.z);
   }
   render(r) {
-    const s = r.getDrawingBufferSize(new THREE.Vector2()), p = V(this.H.pos.x, this.H.pos.y + 1, this.H.pos.z).project(this.cam); U.uHero.value.set((p.x + 1) / 2 * s.x, (p.y + 1) / 2 * s.y, (p.z + 1) / 2 - .012); U.uFadeR.value = s.y * .3; U.uPersp.value = 0; U.uW.value = .034; r.render(this.scene, this.cam);
+    U.uPersp.value = 0; U.uW.value = .034; r.render(this.scene, this.cam);
   }
 }

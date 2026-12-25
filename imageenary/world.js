@@ -19,16 +19,16 @@ export class Place {
   }
   blocked(x, z, r = .1) { const p = { x, z }; this.solve(p, r); return Math.hypot(p.x - x, p.z - z) > .001; }
   // Many copies of one thing, in chunks so that only what's on screen is drawn.
-  scatter(geo, items, { fade = true, chunk = 32, cast = true } = {}) {
+  scatter(geo, items, { chunk = 32, cast = true } = {}) {
     const by = new Map(); for (const it of items) { const k = Math.floor(it.x / chunk) + ',' + Math.floor(it.z / chunk); if (!by.has(k)) by.set(k, []); by.get(k).push(it); }
     const o = new THREE.Object3D(), c = new THREE.Color();
     for (const list of by.values()) {
-      const m = new THREE.InstancedMesh(geo, fade ? MAT.toonF : MAT.toon, list.length), k = new THREE.InstancedMesh(geo, fade ? MAT.inkF : MAT.ink, list.length);
+      const m = new THREE.InstancedMesh(geo, MAT.toon, list.length), k = new THREE.InstancedMesh(geo, MAT.ink, list.length);
       list.forEach((it, i) => { o.position.set(it.x, it.y || 0, it.z); o.rotation.set(it.rx || 0, it.ry || 0, it.rz || 0); o.scale.setScalar(it.s || 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (it.c) m.setColorAt(i, c.set(it.c)); });
       k.instanceMatrix = m.instanceMatrix; m.castShadow = cast; m.receiveShadow = false; m.computeBoundingSphere(); k.boundingSphere = m.boundingSphere; this.group.add(m, k);
     }
   }
-  add(geo, x, z, ry = 0, y = 0, s = 1, fade = true) { const m = inked(geo, { fade }); m.position.set(x, y, z); m.rotation.y = ry; m.scale.setScalar(s); this.group.add(m); return m; }
+  add(geo, x, z, ry = 0, y = 0, s = 1) { const m = inked(geo); m.position.set(x, y, z); m.rotation.y = ry; m.scale.setScalar(s); this.group.add(m); return m; }
   update(dt) { this.t += dt; }
 }
 
@@ -119,7 +119,7 @@ export function buildJungle() {
   const altar = merge([P(G.cyl, 0xb4bac2, [0, .2, 0], [0, 0, 0], [1.3, .4, 1.3]), P(G.cyl, 0x9aa0a8, [0, .55, 0], [0, 0, 0], [.8, .4, .8]), ...[0, 1, 2, 3].map(i => P(G.rock, 0x9aa0a8, [Math.cos(i * 1.57) * 2.6, .5, Math.sin(i * 1.57) * 2.6], [i, i, 0], [.4, .9, .4]))]);
   w.stars = SPOTS.stars.map(([x, z], i) => { w.add(altar, x, z, i); w.circle(x, z, 1.25); for (let k = 0; k < 4; k++) { const a = k * 1.57 - i; w.circle(x + Math.cos(a) * 2.6, z + Math.sin(a) * 2.6, .4); } const m = w.add(starGeo, x, z, .785, 1.75, 1.15); return { x, z, m, got: false }; });
   const sh = makeChar('ship'); sh.root.position.set(SPOTS.ship[0], 1.25, SPOTS.ship[1]); sh.root.rotation.y = .5; sh.root.scale.setScalar(1.35); w.group.add(sh.root); w.ship = sh; w.shipSolid = w.circle(SPOTS.ship[0], SPOTS.ship[1], 2);
-  const pad = merge([P(G.cyl, 0xb4bac2, [0, .06, 0], [0, 0, 0], [3.6, .14, 3.6]), ...[0, 1, 2, 3, 4, 5].map(i => P(G.sph, 0xffe04a, [Math.cos(i * 1.047) * 3.2, .2, Math.sin(i * 1.047) * 3.2], [0, 0, 0], .2))]); w.add(pad, ...SPOTS.ship, 0, 0, 1, false);
+  const pad = merge([P(G.cyl, 0xb4bac2, [0, .06, 0], [0, 0, 0], [3.6, .14, 3.6]), ...[0, 1, 2, 3, 4, 5].map(i => P(G.sph, 0xffe04a, [Math.cos(i * 1.047) * 3.2, .2, Math.sin(i * 1.047) * 3.2], [0, 0, 0], .2))]); w.add(pad, ...SPOTS.ship);
   w.update = dt => { w.t += dt; w.uT.value += dt; w.stars.forEach((s, i) => { s.m.visible = !s.got; s.m.position.y = 1.85 + Math.sin(w.t * 2.4 + i) * .15; s.m.rotation.y = .785 + Math.sin(w.t * 1.5 + i) * .6; }); };
   return w;
 }
@@ -147,7 +147,7 @@ export function buildCastle() {
   mat.customProgramCacheKey = () => 'castle';
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(56.6, 88).rotateX(-Math.PI / 2), mat); fl.position.set(0, 0, -22); fl.receiveShadow = true; w.group.add(fl);
   const cloud = merge([P(G.sph, 0xffffff, [0, 0, 0], [0, 0, 0], [4, 1.6, 3]), P(G.sph, 0xffffff, [3, .3, 1], [0, 0, 0], [3, 1.4, 2.4]), P(G.sph, 0xffffff, [-3, .1, .6], [0, 0, 0], [2.8, 1.2, 2.2])]);
-  for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283; w.add(cloud, Math.cos(a) * (37 + R() * 9), -22 + Math.sin(a) * (53 + R() * 9), a, -3.4 - R() * 2, 1 + R() * .6, false); }
+  for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283; w.add(cloud, Math.cos(a) * (37 + R() * 9), -22 + Math.sin(a) * (53 + R() * 9), a, -3.4 - R() * 2, 1 + R() * .6); }
 
   // walls with openings; [axis, position, from, to, doors[], height]
   const parts = []; const T = .5;
@@ -158,7 +158,7 @@ export function buildCastle() {
   wall('z', 0, -28, 28, [0], 2.4); wall('z', -18, -28, 28, [0], H); wall('z', -36, -28, 28, [0], 2.4);
   wall('x', -10, -18, 0, [-9], H); wall('x', -10, -36, -18, [-27], H); wall('x', 10, -18, 0, [-9], H); wall('x', 10, -36, -18, [-27], H);
   wall('x', -28, -36, 0, [], HO); wall('x', 28, -36, 0, [], 1.3); wall('x', -16, 0, 22, [], 1.6); wall('x', 16, 0, 22, [], 1); wall('z', 22, -16, 16, [], .8); wall('x', -18, -66, -36, [], HO); wall('x', 18, -66, -36, [], 1.3); wall('z', -66, -18, 18, [], HO);
-  for (const [, , ps] of parts) { const m = inked(merge(ps), { fade: true }); w.group.add(m); }
+  for (const [, , ps] of parts) { const m = inked(merge(ps)); w.group.add(m); }
   const tower = merge([P(G.cyl, GO, [0, 2.4, 0], [0, 0, 0], [1.5, 4.8, 1.5]), P(G.cyl, GO3, [0, 4.8, 0], [0, 0, 0], [1.75, .4, 1.75]), P(G.cone, 0xd21f3c, [0, 6.2, 0], [0, 0, 0], [1.9, 2.6, 1.9]), P(G.sph, GO3, [0, 7.6, 0], [0, 0, 0], .24), P(G.cyl, INK, [0, 3.4, 1.42], [1.57, 0, 0], [.26, .2, .26], true), P(G.box, INK, [0, 2.95, 1.46], [0, 0, 0], [.2, .7, .16], true)]);
   for (const [x, z] of [[-28, 0], [-16, 22], [-28, -36], [-18, -66], [18, -66], [-28, -18], [28, -36], [28, 0]]) { w.add(tower, x, z, .785); w.circle(x, z, 1.5); }
   // decoy doors on the walls: the rats burst out of these
@@ -170,8 +170,8 @@ export function buildCastle() {
   // locked doors
   const leaf = merge([P(G.box, 0xffffff, [0, 1.35, 0], [0, 0, 0], [3.3, 2.7, .34])]), frame = merge([P(G.box, GO3, [-1.95, 1.7, 0], [0, 0, 0], [.6, 3.4, 1.3]), P(G.box, GO3, [1.95, 1.7, 0], [0, 0, 0], [.6, 3.4, 1.3]), P(G.box, GO3, [0, 3.2, 0], [0, 0, 0], [4.5, .55, 1.3]), P(G.sph, GO, [-1.95, 3.6, 0], [0, 0, 0], .34), P(G.sph, GO, [1.95, 3.6, 0], [0, 0, 0], .34)]);
   w.doors = [['gate', 0, 0, 0], ['red', -10, -9, 1], ['blue', 10, -9, 1], ['green', 0, -18, 0], ['purple', -10, -27, 1], ['orange', 10, -27, 1], ['throne', 0, -36, 0]].map(([id, x, z, v]) => {
-    const L = LOCKS[id], g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = v ? 1.571 : 0; w.group.add(g); const f = inked(frame, { fade: true }); g.add(f);
-    const lf = inked(leaf.clone(), { fade: true }); lf.material = toonMat({ color: L.c, fade: true }); g.add(lf); const tex = symbolTexture(L.s, hex(L.c));
+    const L = LOCKS[id], g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = v ? 1.571 : 0; w.group.add(g); const f = inked(frame); g.add(f);
+    const lf = inked(leaf.clone()); lf.material = toonMat({ color: L.c }); g.add(lf); const tex = symbolTexture(L.s, hex(L.c));
     for (const s of [1, -1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: tex, transparent: true })); p.position.set(0, 1.45, s * .19); if (s < 0) p.rotation.y = Math.PI; lf.add(p); }
     const top = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true })); top.position.set(0, 4.35, 0); top.scale.setScalar(1.1); g.add(top);
     return { id, x, z, v, leaf: lf, top, open: false, k: 0, box: v ? w.box(x - .4, z - 1.7, x + .4, z + 1.7) : w.box(x - 1.7, z - .4, x + 1.7, z + .4) }; });

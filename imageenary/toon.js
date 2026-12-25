@@ -6,27 +6,16 @@ export const INK = 0x17120f;
 const g = new THREE.DataTexture(new Uint8Array([120, 190, 255]), 3, 1, THREE.RedFormat);
 g.minFilter = g.magFilter = THREE.NearestFilter; g.needsUpdate = true;
 
-// Shared uniforms: scenery between the camera and the hero is dotted away inside a circle.
-export const U = { uHero: { value: new THREE.Vector3(0, 0, -1) }, uFadeR: { value: 1 }, uW: { value: 0.035 }, uPersp: { value: 0 } };
-const FADE_PARS = 'uniform vec3 uHero; uniform float uFadeR;';
-const FADE = `if (gl_FragCoord.z < uHero.z) { float fd = distance(gl_FragCoord.xy, uHero.xy) / uFadeR;
-  if (fd < 1.0) { vec2 q = mod(floor(gl_FragCoord.xy / 2.0), 2.0); float th = (q.x * 2.0 + abs(q.x - q.y) + .5) / 4.0; if (th > fd * fd * fd - .05) discard; } }`;
-
-export function toonMat({ color = 0xffffff, vc = true, fade = false, map = null, side = THREE.FrontSide, emissive = 0, transparent = false, opacity = 1 } = {}) {
+// Shared uniforms for the outlines.
+export const U = { uW: { value: 0.035 }, uPersp: { value: 0 } };
+export function toonMat({ color = 0xffffff, vc = true, map = null, side = THREE.FrontSide, emissive = 0, transparent = false, opacity = 1 } = {}) {
   const m = new THREE.MeshToonMaterial({ color, vertexColors: vc, gradientMap: g, map, side, emissive, transparent, opacity });
-  if (fade) {
-    m.onBeforeCompile = s => {
-      s.uniforms.uHero = U.uHero; s.uniforms.uFadeR = U.uFadeR;
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FADE_PARS).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + FADE);
-    };
-    m.customProgramCacheKey = () => 'fade';
-  }
   return m;
 }
-export function inkMat({ fade = false, color = INK, w = 1 } = {}) {
+export function inkMat({ color = INK, w = 1 } = {}) {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide,
-    uniforms: { uHero: U.uHero, uFadeR: U.uFadeR, uW: U.uW, uPersp: U.uPersp, uC: { value: new THREE.Color(color) }, uK: { value: w } },
+    uniforms: { uW: U.uW, uPersp: U.uPersp, uC: { value: new THREE.Color(color) }, uK: { value: w } },
     vertexShader: `attribute vec3 sn; uniform float uW, uPersp, uK; void main() {
       vec4 p = vec4(position, 1.0); vec3 n = sn;
       #ifdef USE_INSTANCING
@@ -35,12 +24,12 @@ export function inkMat({ fade = false, color = INK, w = 1 } = {}) {
       vec4 mv = modelViewMatrix * p; n = normalMatrix * n; float l = length(n);
       if (l > .001) mv.xyz += n / l * uW * uK * mix(1.0, clamp(-mv.z * .07, .5, 6.0), uPersp);
       gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform vec3 uC; ${FADE_PARS} void main() { ${fade ? FADE.replace('uHero.z', 'uHero.z + .035') : ''} gl_FragColor = vec4(uC, 1.0); 
+    fragmentShader: `uniform vec3 uC; void main() { gl_FragColor = vec4(uC, 1.0); 
       #include <colorspace_fragment>
     }`,
   });
 }
-export const MAT = { toon: toonMat(), ink: inkMat(), toonF: toonMat({ fade: true }), inkF: inkMat({ fade: true }),
+export const MAT = { toon: toonMat(), ink: inkMat(),
   flash: new THREE.MeshBasicMaterial({ color: 0xffffff }), hurt: new THREE.MeshBasicMaterial({ color: 0xff6a5a }) };
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), EU = new THREE.Euler();
@@ -72,10 +61,18 @@ export function merge(parts) {
   o.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); o.setAttribute('sn', new THREE.Float32BufferAttribute(sn, 3));
   o.computeBoundingSphere(); return o;
 }
-export function inked(geo, { fade = false, cast = true, receive = true } = {}) {
-  const m = new THREE.Mesh(geo, fade ? MAT.toonF : MAT.toon), o = new THREE.Mesh(geo, fade ? MAT.inkF : MAT.ink);
+export function inked(geo, { cast = true, receive = true } = {}) {
+  const m = new THREE.Mesh(geo, MAT.toon), o = new THREE.Mesh(geo, MAT.ink);
   m.castShadow = cast; m.receiveShadow = receive; m.add(o); return m;
 }
+// Scenery is always solid. Where it hides someone, their flat shape is painted over it, so you never lose them.
+// Draw order: scenery 0, hidden shapes 1, characters 2, effects 3.
+const HID = {}, hid = c => HID[c] ||= new THREE.ShaderMaterial({ depthFunc: THREE.GreaterDepth, depthWrite: false, uniforms: { uC: { value: new THREE.Color(c) } },
+  vertexShader: 'varying float vY; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vY = w.y; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `uniform vec3 uC; varying float vY; void main() { if (vY < .12) discard; gl_FragColor = vec4(uC, 1.0);
+    #include <colorspace_fragment>
+  }` });
+export function showHidden(meshes, color) { for (const m of meshes) { const k = new THREE.Mesh(m.geometry, hid(color)); k.renderOrder = 1; m.renderOrder = 2; for (const c of m.children) if (c.material === MAT.ink) c.renderOrder = 2; m.add(k); } }
 // Tapered curved tube through points: hair, tails, whiskers, grass.
 export function strand(pts, r0, r1, seg = 8, rad = 5) {
   const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), t = new THREE.TubeGeometry(c, seg, 1, rad, false), p = t.attributes.position, v = new THREE.Vector3(), o = new THREE.Vector3();

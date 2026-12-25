@@ -5,6 +5,18 @@ import { FX } from './fx.js';
 import { DIFF } from './game.js';
 import { sfx, buzz, music } from './audio.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), LIM = [11, 5.6];
+// Exhaust: a blue-white core with shock diamonds inside a softer orange plume, brightest where you look through most gas.
+const FLAME = { uT: { value: 0 }, uL: { value: 1 } };
+function plume() {
+  const g = new THREE.Group(), cone = (r, len, kind) => { const pts = Array.from({ length: 19 }, (_, i) => { const t = i / 18; return new THREE.Vector2(r * Math.min(1 + t * 1.1, 1.16) * Math.pow(1 - t, kind ? .8 : .62) + .001, -t); });
+    const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 22).rotateX(Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { ...FLAME, uLen: { value: len }, uS: { value: Math.random() * 9 } },
+      vertexShader: `uniform float uT, uL, uLen, uS; varying float vA, vN; void main() { float t = -position.z; vA = t; float fl = 1.0 + .07 * sin(uT * 47.0 + uS) + .05 * sin(uT * 83.0 + uS * 2.0); vec3 p = position; p.z *= uLen * uL * fl; p.xy *= 1.0 + .05 * t * sin(uT * 61.0 + t * 9.0 + uS);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0); vN = abs(dot(normalize(normalMatrix * normal), normalize(mv.xyz))); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: kind ? `uniform float uT; varying float vA, vN; void main() { float d = .72 + .5 * pow(.5 + .5 * cos(vA * 30.0 - .6), 3.0); vec3 c = mix(vec3(.95, .98, 1.0), vec3(.22, .5, 1.0), smoothstep(.0, .75, vA)); gl_FragColor = vec4(c * d, pow(vN, 1.2) * pow(1.0 - vA, 1.1) * .85); }`
+        : `uniform float uT; varying float vA, vN; void main() { vec3 c = mix(vec3(1.0, .62, .2), vec3(1.0, .2, .06), smoothstep(.1, .8, vA)); gl_FragColor = vec4(c, pow(vN, 1.7) * pow(1.0 - vA, 1.6) * .6); }` })); m.renderOrder = 4; m.frustumCulled = false; m.position.z = -.62; return m; };
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(.4, 28), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'varying vec2 v; void main() { v = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 v; void main() { float r = length(v); gl_FragColor = vec4(mix(vec3(1.0), mix(vec3(.6, .85, 1.0), vec3(1.0, .42, .1), smoothstep(.45, .95, r)), smoothstep(.1, .5, r)), 1.0 - smoothstep(.75, 1.0, r)); }' })); glow.position.z = -.66; glow.renderOrder = 3;
+  g.add(glow, cone(.4, 3.6, 0), cone(.27, 2.5, 1)); return g;
+}
 const WAVES = [[3, 'v', 3], [9, 'line', 4], [16, 'rocks', 7], [21, 'swoop', 5], [28, 'v', 5], [34, 'hard', 2], [41, 'rocks', 10], [45, 'line', 6], [52, 'swoop', 6], [58, 'hard', 3], [66, 'rocks', 8], [68, 'v', 7], [76, 'mother', 1]];
 export class Flight {
   constructor(ctx) {
@@ -20,7 +32,7 @@ export class Flight {
     const col = [0x8f7ad6, 0xa58ff0, 0x7663bd]; this.rockG = [0, 1].map(k => merge([P(G.rock, col[k], [0, 0, 0], [k, k, 0], [1, .85, .95]), P(G.rock, col[2], [.6, .4, .2], [1, 0, 0], .5), P(G.sph, 0x5a4a9a, [-.3, .3, .8], [0, 0, 0], [.22, .22, .1])]));
     this.las = merge([P(G.sph, 0x7af6ff, [0, 0, 0], [0, 0, 0], [.13, .13, 1.5], true)]); this.elas = merge([P(G.sph, 0xff5fd2, [0, 0, 0], [0, 0, 0], .42)]); this.tor = merge([P(G.cap, 0xff7a3c, [0, 0, 0], [1.57, 0, 0], [.24, .7, .24]), P(G.cone, 0xfff3da, [0, 0, .8], [1.57, 0, 0], [.24, .5, .24]), P(G.box, INK, [0, 0, -.6], [0, 0, 0], [.9, .06, .3]), P(G.box, INK, [0, 0, -.6], [0, 0, 0], [.06, .9, .3])]);
     this.lasM = new THREE.MeshBasicMaterial({ vertexColors: true });
-    const s = this.ship = makeChar('ship'); this.scene.add(s.root); this.dome = new THREE.Mesh(new THREE.SphereGeometry(.92, 20, 12, 0, 6.3, 0, 1.6), new THREE.MeshToonMaterial({ color: 0xbff4ff, transparent: true, opacity: .28, depthWrite: false })); this.dome.position.set(0, .62, .1); s.root.add(this.dome);
+    const s = this.ship = makeChar('ship'); this.scene.add(s.root); this.dome = new THREE.Mesh(new THREE.SphereGeometry(.92, 20, 12, 0, 6.3, 0, 1.6), new THREE.MeshToonMaterial({ color: 0xbff4ff, transparent: true, opacity: .28, depthWrite: false })); this.dome.position.set(0, .62, .1); s.root.add(this.dome); for (const n of ['engL', 'engR']) s.b[n].add(plume());
     this.ret = [0, 1].map(i => { const m = new THREE.Mesh(new THREE.RingGeometry(.8 - i * .25, 1 - i * .25, 4), new THREE.MeshBasicMaterial({ color: i ? 0xfff27a : 0xffffff, transparent: true, opacity: .85, depthTest: false })); m.renderOrder = 8; this.scene.add(m); return m; });
   }
   resize(w, h) { this.cam.aspect = w / h; this.cam.fov = w > h ? 58 : 80; this.cam.updateProjectionMatrix(); }
@@ -67,9 +79,11 @@ export class Flight {
     const O = this._o ||= new THREE.Object3D(); this.sp.forEach((s, i) => { s.z += speed * dt * (this.end ? 1.6 : 1); if (s.z > 12) s.z -= 260; O.position.set(s.x, s.y, s.z); O.scale.set(s.s, s.s, s.s * (this.end ? 9 : 2.4)); O.updateMatrix(); this.stars.setMatrixAt(i, O.matrix); }); this.stars.instanceMatrix.needsUpdate = true;
     const prog = Math.min(1, this.t / 80); this.jungle.position.z += dt * 6; this.jungle.position.y -= dt * 1.4; this.castle.position.z = -420 + prog * 170; this.castle.position.y = 30 - prog * 16; if (this.end) { this.end += dt; this.castle.position.z = -250 + this.end * 52; this.castle.position.y = Math.max(-3, 14 - this.end * 4); this.castle.scale.setScalar(5 + this.end * .6); if (this.end > 3.6 && !this.over) { this.over = true; this.ctx.ui.landing(); } }
     const s = this.ship.root; s.position.copy(h.pos); s.rotation.set(0, Math.PI, 0); s.rotation.order = 'YXZ'; h.roll += (-h.vel.x * .045 - h.roll) * Math.min(1, dt * 8); s.rotation.z = -h.roll; s.rotation.x = -h.vel.y * .03; s.visible = !this.over || this.end > 0 ? !(h.inv > 0 && h.inv < 1.2 && (this.t * 16 | 0) % 2) : false; pose(this.pilot, dt, { move: 0, cloud: true }); this.pilot.root.rotation.y = 0; this.ship.tick(dt);
-    if (s.visible) for (const k of [-1, 1]) fx.puffs.add({ p: V(h.pos.x + k * .5, h.pos.y - .05, 2.3), v: V(h.vel.x, h.vel.y, 20), life: .11, s: .4, c: k > 0 ? 0xffe04a : 0xff8c2b, grow: true });
+    // the bells swivel against the turn, and the flames stretch with thrust
+    const push = this.end ? 1.75 : 1 + Math.hypot(h.vel.x, h.vel.y) * .022, q0 = Math.min(1, dt * 9); for (const n of ['engL', 'engR']) { const e = this.ship.b[n]; e.rotation.y += (h.vel.x * .017 - e.rotation.y) * q0; e.rotation.x += (h.vel.y * .02 - e.rotation.x) * q0; }
+    FLAME.uT.value = this.t; FLAME.uL.value += (push - FLAME.uL.value) * Math.min(1, dt * 5);
     const a = this.aim; if (a) { this.ret[0].position.lerp(V(a.x, a.y, Math.max(a.z, -60)), .3); this.ret[0].rotation.z += dt; this.ret[0].scale.setScalar(1.1 - this.ret[0].position.z * .02); this.ret[1].position.set(h.pos.x + h.vel.x * .1, h.pos.y + h.vel.y * .1, -22); this.ret[1].scale.setScalar(.9); for (const r of this.ret) r.visible = !this.over && !this.end; }
     const q = fx.shake; this.cam.position.set(h.pos.x * .72 + (Math.random() - .5) * q, h.pos.y * .72 + 2.6 + (Math.random() - .5) * q, 10.5); this.cam.lookAt(h.pos.x * .84, h.pos.y * .84 + .9, -20);
   }
-  render(r) { U.uHero.value.z = -1; U.uPersp.value = 1; U.uW.value = .045; r.render(this.scene, this.cam); }
+  render(r) { U.uPersp.value = 1; U.uW.value = .045; r.render(this.scene, this.cam); }
 }

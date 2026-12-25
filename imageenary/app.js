@@ -32,7 +32,7 @@ const stage = (() => {
       else { c[pick].root.position.set(tall ? 0 : -r * .16, 0, 2); c[pick].root.scale.setScalar(1.12); } off = kind === 'title' ? .55 : tall ? -1.4 : .35; cam.position.y = 3.4 + off; },
     still(on) { st.calm = on; if (on) for (let i = 0; i < 30; i++) this.step(.04); },
     step(dt) { st.pop = Math.max(0, (st.pop || 0) - dt); for (const t in c) if (c[t].root.visible) { const r = c[t].root; r.rotation.y = kind === 'title' ? (t === 'key' ? -.15 : .1) : st.calm ? .12 : Math.sin(performance.now() / 900) * .5; const q = kind !== 'title' && t === pick && !st.calm, n = performance.now() / 1000 % 4; pose(c[t], dt, q ? { atk: n > 2.8 && n < 3.2 ? 1 : 0, shield: t === 'angel' && n > 1 && n < 2, wind: t === 'flyer' && n > 1 && n < 1.6, cloud: n > .8, move: 0 } : { cloud: true }); if (q) r.scale.y = 1.12 * (1 + Math.sin(st.pop * 20) * st.pop * .4); } },
-    render(r) { U.uHero.value.z = -1; U.uPersp.value = 0; U.uW.value = kind === 'title' ? .036 : .03; r.render(s, cam); } };
+    render(r) { U.uPersp.value = 0; U.uW.value = kind === 'title' ? .036 : .03; r.render(s, cam); } };
 })();
 
 // ---------- layout + loop
