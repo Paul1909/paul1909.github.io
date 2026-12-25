@@ -544,13 +544,13 @@ def g_kawaii(k, a):   # a cat face with big sparkly eyes
             f'<path d="M232 318Q244 332 256 318Q268 332 280 318" fill="none" {S(a,13)}/>'
             f'<ellipse cx="162" cy="322" rx="20" ry="12" fill="{a}" fill-opacity=".45"/><ellipse cx="350" cy="322" rx="20" ry="12" fill="{a}" fill-opacity=".45"/>')
 
-def g_raceboat(k, a):                       # a hedgehog riding a canal boat
-    sp = ' '.join(f"{'M' if i == 0 else 'L'}{246 + (142 if i % 2 else 104) * math.cos(math.radians(180 + i * 11.25)):.0f} {292 + (142 if i % 2 else 104) * math.sin(math.radians(180 + i * 11.25)):.0f}" for i in range(17))
-    return (f'<path d="{sp} Z" fill="{k}" stroke="{k}" stroke-width="10" stroke-linejoin="round"/>'
-            f'<path d="M262 292 C262 226 316 214 344 244 L388 274 Q396 292 372 292 Z" fill="{a}" stroke="{k}" stroke-width="14" stroke-linejoin="round"/>'
-            f'<circle cx="322" cy="258" r="11" fill="{k}"/><circle cx="386" cy="276" r="14" fill="{k}"/>'
-            f'<path d="M92 306 H420 L380 384 H136 Z" fill="{k}" stroke="{k}" stroke-width="16" stroke-linejoin="round"/>'
-            + ''.join(f'<circle cx="{x}" cy="344" r="14" fill="{a}"/>' for x in (176, 256, 336)))
+def g_raceboat(k, a):                       # Race to the Plane: a plane with hedgehog spikes along its back
+    n = 7; sp = 'M160 268 ' + ' '.join(f'L{168 + i * 27} {196 + abs(i - 3) * 6} L{190 + i * 27} 262' for i in range(n))
+    return (f'<g transform="rotate(-14 256 256)"><path d="{sp} L352 290 H160 Z" fill="{k}" stroke="{k}" stroke-width="9" stroke-linejoin="round"/>'
+            f'<path d="M96 178 H132 L176 258 H352 Q420 262 432 298 Q420 332 352 334 H164 Q124 328 112 262 Z" fill="{k}" stroke="{k}" stroke-width="12" stroke-linejoin="round"/>'
+            f'<path d="M236 300 H308 L226 414 H188 Z" fill="{k}" stroke="{a}" stroke-width="13" stroke-linejoin="round"/>'
+            f'<path d="M108 268 H158 L112 312 H86 Z" fill="{k}" stroke="{a}" stroke-width="10" stroke-linejoin="round"/>'
+            + ''.join(f'<circle cx="{x}" cy="284" r="10" fill="{a}"/>' for x in (200, 236, 272, 308)) + f'<path d="M352 270 H376 Q396 274 402 288 H352 Z" fill="{a}"/></g>')
 
 APPS = [
     ('imagynary', '#7c3aed', g_imagynary),

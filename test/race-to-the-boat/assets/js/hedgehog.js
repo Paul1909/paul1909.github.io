@@ -51,7 +51,7 @@
     const pose = POSES.includes(o.pose) ? o.pose : "stand";
     const k = idxOf(c) + ":" + pose;
     const cls = `hh${pose === "face" ? " face" : ""}${o.flip ? " flip" : ""}${pose === "happy" ? " happy" : ""}`;
-    const label = o.label === false ? 'aria-hidden="true"' : `role="img" aria-label="${esc((c && c.name) || "Ouriço")}"`;
+    const label = o.label === false ? 'aria-hidden="true"' : `role="img" aria-label="${esc((c && c.name) || "Hedgehog")}"`;
     return `<span class="${cls}" ${label}><img class="hh-img" alt="" data-k="${k}" src="${urls[k]}"></span>`;
   }
 

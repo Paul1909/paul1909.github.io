@@ -1,12 +1,8 @@
 /* ==========================================================================
-   Corrida para o Barco — side-scrolling platformer drawn in 3D (three.js).
-   Airport → Heroes' Square → Christmas market → Chain Bridge → Danube bank →
-   boat, countdown and fireworks.
-
-   The hedgehogs run from left to right. World units: a hedgehog is about 1 unit
-   tall. d = distance from the start, z = -d; the camera looks from +x, so the
-   screen's right is -z. Everything playable is at x = 0 and every solid thing is
-   a box in `solids`; scenery stands behind, at x < 0.
+   Race to the Plane: side-scrolling platformer drawn in 3D (three.js).
+   Engine and hedgehogs by Beatriz Ferreira (chouricocasteiro); the course is in
+   amsterdam.js. World units: a hedgehog is about 1 unit tall. d = distance from
+   the start, z = -d; the camera looks from +x, so the screen's right is -z.
    ========================================================================== */
 import { THREE, stage, canvasTex, snowNormal, waterNormal, rounded, bake, props } from "./assets/js/gfx.js";
 import { TEXT, LOOK, amsterdam } from "./amsterdam.js";
@@ -19,36 +15,36 @@ const $ = (id) => document.getElementById(id);
 const AMS = true;      // this build holds only the Amsterdam course
 
 I18n.add({
-  "r.title": { pt: "Corrida para o Barco", en: "Race to the Boat" },
-  "r.story": { pt: "{a} e {b} aterraram em Budapeste e são 23:50 de 31 de dezembro! O barco no Danúbio sai à meia-noite para o fogo de artifício. Atravessem a cidade a correr!", en: "{a} and {b} just landed in Budapest and it's 23:50 on New Year's Eve! The boat on the Danube leaves at midnight for the fireworks. Run across the city!" },
-  "r.hMove": { pt: "andar", en: "walk" }, "r.space": { pt: "Espaço", en: "Space" },
-  "r.hJump": { pt: "saltar (carregar mais = mais alto)", en: "jump (hold longer = higher)" },
-  "r.hStomp": { pt: "saltem em cima dos pombos e das bolas de neve", en: "stomp on pigeons and snowballs" },
-  "r.hBox": { pt: "batam com a cabeça nos presentes", en: "head-bump the gift boxes" },
-  "r.hLangos": { pt: "um lángos dá mais um coração", en: "a lángos gives an extra heart" },
-  "r.touch": { pt: "No telemóvel: setas à esquerda, saltar à direita. Deitem o telemóvel para ver mais longe!", en: "On a phone: arrows on the left, jump on the right. Turn it sideways to see further!" },
-  "r.left": { pt: "Andar para a esquerda", en: "Walk left" }, "r.right": { pt: "Andar para a direita", en: "Walk right" }, "r.flag": { pt: "🚩 Bandeira! +{n} 🥐", en: "🚩 Flag! +{n} 🥐" },
-  "r.start": { pt: "▶ Correr!", en: "▶ Run!" }, "r.go": { pt: "Já!", en: "Go!" },
-  "r.pause": { pt: "Pausa", en: "Pause" }, "r.paused": { pt: "Pausa", en: "Paused" },
-  "r.pausedP": { pt: "O relógio também parou.", en: "The clock stopped too." },
-  "r.resume": { pt: "▶ Continuar", en: "▶ Continue" },
-  "r.jump": { pt: "Saltar", en: "Jump" }, "r.jumpS": { pt: "Saltar", en: "Jump" },
-  "r.best": { pt: "Recorde: {n} kürtőskalács 🥐", en: "Record: {n} chimney cakes 🥐" },
-  "r.left2": { pt: "faltam {n} min", en: "{n} min to go" },
-  "r.aboard": { pt: "🛥️ A bordo!", en: "🛥️ All aboard!" }, "r.justInTime": { pt: "Mesmo a tempo", en: "Just in time" },
-  "r.winH": { pt: "Boldog új évet! 🎆", en: "Boldog új évet! 🎆" },
-  "r.winT": { pt: "{a} e {b} apanharam o barco com {m} min {s} s de folga e {c} kürtőskalács na mão.", en: "{a} and {b} caught the boat with {m} min {s} s to spare and {c} chimney cakes in hand." },
-  "r.lateH": { pt: "O barco partiu… 🥲", en: "The boat has left… 🥲" },
-  "r.lateT": { pt: "Deu a meia-noite antes de chegarem ao cais. Ao menos o fogo de artifício vê-se bem daqui!", en: "Midnight struck before you reached the pier. At least the fireworks look great from here!" },
-  "r.overH": { pt: "Sem energia! 😵", en: "Out of hearts! 😵" },
-  "r.overT": { pt: "Os pombos de Budapeste são duros. Tentem outra vez — dica: os presentes às vezes têm lángos.", en: "Budapest pigeons are tough. Try again — tip: gift boxes sometimes hide a lángos." },
-  "r.share": { pt: "Partilhar ↗", en: "Share ↗" }, "r.shareT": { pt: "Apanhei o barco em {city} com {c} {i}! A tua vez: {u}", en: "I caught the boat in {city} with {c} {i}! Your turn: {u}" },
-  "r.shImg": { pt: "Copiar imagem", en: "Copy picture" }, "r.shTxt": { pt: "Copiar texto + link", en: "Copy text + link" }, "r.shSave": { pt: "Descarregar imagem", en: "Download picture" }, "r.shMore": { pt: "Mais…", en: "More…" }, "r.shClose": { pt: "Fechar", en: "Close" }, "r.shDone": { pt: "Copiado.", en: "Copied." }, "r.shSaved": { pt: "Imagem descarregada.", en: "Picture downloaded." },
-  "r.bud": { pt: "Budapeste", en: "Budapest" }, "r.ams": { pt: "Amesterdão", en: "Amsterdam" }, "r.toBud": { pt: "Budapeste ▶", en: "Budapest ▶" }, "r.toAms": { pt: "Amesterdão ▶", en: "Amsterdam ▶" },
-  "r.credit": { pt: "Jogo original de Beatriz Ferreira", en: "Original game by Beatriz Ferreira" },
-  "r.sec0": { pt: "Aeroporto Liszt Ferenc", en: "Liszt Ferenc Airport" }, "r.sec1": { pt: "Praça dos Heróis", en: "Heroes' Square" },
-  "r.sec2": { pt: "Mercado de Natal", en: "Christmas Market" }, "r.sec3": { pt: "Ponte das Correntes", en: "Chain Bridge" },
-  "r.sec4": { pt: "Margem do Danúbio", en: "Danube Bank" },
+  "r.title": { en: "Race to the Plane" },
+  "r.story": { en: "{a} and {b} just landed in Budapest and it's 23:50 on New Year's Eve! The boat on the Danube leaves at midnight for the fireworks. Run across the city!" },
+  "r.hMove": { en: "walk" }, "r.space": { en: "Space" },
+  "r.hJump": { en: "jump (hold longer = higher)" },
+  "r.hStomp": { en: "stomp on pigeons and snowballs" },
+  "r.hBox": { en: "head-bump the gift boxes" },
+  "r.hLangos": { en: "a lángos gives an extra heart" },
+  "r.touch": { en: "On a phone: arrows on the left, jump on the right. Turn it sideways to see further!" },
+  "r.left": { en: "Walk left" }, "r.right": { en: "Walk right" }, "r.flag": { en: "🚩 Flag! +{n} 🥐" },
+  "r.start": { en: "▶ Run!" }, "r.go": { en: "Go!" },
+  "r.pause": { en: "Pause" }, "r.paused": { en: "Paused" },
+  "r.pausedP": { en: "The clock stopped too." },
+  "r.resume": { en: "▶ Continue" },
+  "r.jump": { en: "Jump" }, "r.jumpS": { en: "Jump" },
+  "r.best": { en: "Record: {n} chimney cakes 🥐" },
+  "r.left2": { en: "{n} min to go" },
+  "r.aboard": { en: "✈️ Now boarding!" }, "r.justInTime": { en: "Just in time" },
+  "r.winH": { en: "Boldog új évet! 🎆" },
+  "r.winT": { en: "{a} and {b} caught the boat with {m} min {s} s to spare and {c} chimney cakes in hand." },
+  "r.lateH": { en: "The plane has left… 🥲" },
+  "r.lateT": { en: "Midnight struck before you reached the gate. At least the fireworks look great from here!" },
+  "r.overH": { en: "Out of hearts! 😵" },
+  "r.overT": { en: "Budapest pigeons are tough. Try again — tip: gift boxes sometimes hide a lángos." },
+  "r.share": { en: "Share ↗" }, "r.shareT": { en: "I caught my flight at Schiphol with {c} {i}! Your turn: {u}" },
+  "r.shImg": { en: "Copy picture" }, "r.shTxt": { en: "Copy text + link" }, "r.shSave": { en: "Download picture" }, "r.shMore": { en: "More…" }, "r.shClose": { en: "Close" }, "r.shDone": { en: "Copied." }, "r.shSaved": { en: "Picture downloaded." },
+  "r.ams": { en: "Amsterdam" },
+  "r.credit": { en: "Original game by Beatriz Ferreira" },
+  "r.sec0": { en: "Liszt Ferenc Airport" }, "r.sec1": { en: "Heroes' Square" },
+  "r.sec2": { en: "Christmas Market" }, "r.sec3": { en: "Chain Bridge" },
+  "r.sec4": { en: "Danube Bank" },
 });
 
 if (AMS) I18n.add(TEXT);
@@ -227,20 +223,13 @@ const tram = new THREE.Group(); tram.rotation.y = Math.PI / 2; scene.add(tram);
 for (const c of [-4.1, 4.1]) { mesh(tram, G.rbox, M(C.tram[0], { roughness: 0.3 }), c, 1, 0, 7.8, 1.5, 2); mesh(tram, G.rbox, M(C.tram[1]), c, 2.3, 0, 7.8, 1.4, 2); mesh(tram, G.rbox, M(C.tram[2]), c, 3.05, 0, 7.4, 0.3, 1.9); mesh(tram, G.rbox, white, c, 3.24, 0, 7.4, 0.2, 1.9); for (let i = 0; i < 5; i++) mesh(tram, G.rbox, glow(0xffdf9a, 1.7), c - 2.9 + i * 1.45, 2.3, 0.98, 1.15, 0.9, 0.1, false); for (const w of [-2.4, 2.4]) mesh(tram, G.rbox, darkM, c + w, 0.2, 0, 1.8, 0.5, 1.8); }
 mesh(tram, G.low, glow(0xfff2c0, 5), 8.05, 0.9, 0.5, 0.14, 0.14, 0.14, false); sign(tram, "2", 0.9, 0.7, 7.2, 2.3, 1.06, "#13204a", "#ffd76e"); bake(tram);
 
-/* boat, moored lengthwise at the end of the pier */
-const boat = new THREE.Group(); let boatD = 0;
-function buildBoat() {
-  boatD = 300.6; boat.rotation.y = Math.PI / 2; boat.position.set(-0.2, WATER + 0.3, -boatD); scene.add(boat);
-  const shape = new THREE.Shape(); shape.moveTo(-9, 1.6); shape.lineTo(10, 1.6); shape.lineTo(8.4, -0.4); shape.lineTo(-7.6, -0.4);
-  const hull = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 4.4, bevelEnabled: false }), white); hull.position.z = -2.2; boat.add(hull);
-  mesh(boat, G.box, M(C.hull), 0.4, 0.35, 0, 16.4, 0.4, 4.5, false); mesh(boat, G.box, wood, 0.4, 1.62, 0, 18, 0.08, 4.2, false);
-  mesh(boat, G.box, M(0xf4f7ff, { roughness: 0.4 }), 4, 2.9, -0.4, 8, 2.4, 3); mesh(boat, G.rbox, red, 4, 4.2, -0.4, 8.6, 0.24, 3.5);
-  sign(boat, C.boat, 4.8, 0.85, -3.2, 4.3, -0.9, "#13204a", "#f2c14e"); for (const x of [-5.5, -0.9]) mesh(boat, G.cyl, M(0x59627f), x, 3.1, -0.95, 0.06, 3, 0.06);
-  for (let i = 0; i < 6; i++) mesh(boat, G.rbox, glow(0xffd48a, 1.7), 0.9 + i * 1.24, 3, 1.1, 0.9, 1.1, 0.08, false); for (let i = 0; i < 9; i++) mesh(boat, G.cyl, goldM, -6.4 + i * 1.9, 0.75, 2.22, 0.2, 0.06, 0.2, false).rotation.x = 1.57; mesh(boat, G.rbox, white, 4, 4.42, -0.4, 8.6, 0.22, 3.5);
-  mesh(boat, G.cyl, M(0x59627f), 4, 6.6, -0.4, 0.08, 4.8, 0.08);
-  for (let i = 0; i <= 26; i++) { const k = i / 26, x = -8.6 + k * 18, y = 9 - Math.abs(x - 4) * (x < 4 ? 0.56 : 1.1); mesh(boat, G.low, glow(LIGHTS[i % 4], 3), x, y, -0.4, 0.13, 0.13, 0.13, false); }
-  (AMS ? C.flag : [0xce2939, 0xffffff, 0x477050]).forEach((c, i) => mesh(boat, G.box, M(c), 9.2, 4 - i * 0.35, 0, 1.4, 0.35, 0.05)); mesh(boat, G.cyl, M(0x59627f), 9.9, 2.9, 0, 0.05, 2.8, 0.05);
-}
+/* the plane waiting at the end of the course; its nose points right */
+const boat = new THREE.Group(), DOOR = 294.6, SILL = 1.75; let boatD = 299, faces = null;
+function buildBoat() { boat.rotation.y = Math.PI / 2; scene.add(boat); ams.plane(boat, DOOR - boatD, SILL); }
+function buildFaces() { faces = new THREE.Group(); boat.add(faces); ams.faces(faces, DOOR - boatD); faces.visible = false; }
+// how far along the runway, and how high, `s` seconds after take-off began
+const flight = (s) => ({ far: 95 * (1 - Math.exp(-((s / 6.5) ** 2))), up: 13 * (1 - Math.exp(-((Math.max(0, s - 1.7) / 2.6) ** 2))), tilt: 0.24 * Math.min(1, Math.max(0, (s - 1.4) / 0.9)) * Math.exp(-Math.max(0, s - 5) / 3) });
+const flown = () => flight(ending && ending.fly != null ? ending.fly : 0);
 
 /* ------------------------------------------------------ dynamic things */
 function newCake(x, y, z) { const m = AMS ? ams.make.cake() : prop("kurtos"); m.position.set(x, y, z); m.rotation.z = AMS ? 0.15 : 0.45; dyn.add(m); return m; }
@@ -287,7 +276,7 @@ function reset() {
   clock = CLOCK_START; cakeN = 0; hearts = 3; section_ = -1; checkpoint = 1; ending = null; lastEnd = null; flag.position.set(0, 7.1, -flagD);
   spawn(1); camera(1, true); updateHud();
 }
-function spawn(d) { Object.assign(p, { x: 0, y: 0, z: -d, vx: 0, vy: 0, vz: 0, ground: true, on: null, inv: 1.2, hurt: 0, face: RIGHT, dir: 1 }); Object.assign(mate, { y: 0, z: -d + 1.2, face: RIGHT, off: 1.2 }); trail = []; }
+function spawn(d) { Object.assign(p, { x: 0, y: 0, z: -d, vx: 0, vy: 0, vz: 0, ground: true, on: null, inv: 1.2, hurt: 0, face: RIGHT, dir: 1 }); Object.assign(mate, { x: -0.7, y: 0, z: -d + 1.2, face: RIGHT, off: 1.2 }); trail = []; }
 
 /* ------------------------------------------------------------ physics */
 function each(fn) { for (const s of solids) if (s.z0 < p.z + 1 && s.z1 > p.z - 1) fn(s); }
@@ -434,17 +423,20 @@ function arrive() {
 function late() { state = "late"; ending = { t: 0 }; $("pad").hidden = true; $("pause-btn").hidden = true; clock = MIDNIGHT; sfx.bad(); }
 function finale(dt) {
   const e = ending; e.t += dt; const c01 = (v) => Math.max(0, Math.min(1, v));
-  if (state === "late") { if (!p.ground) physics(dt); if (Math.random() < dt * 2) launch(); if (e.t > 1.4 && !e.shown) { e.shown = true; showEnd("late"); } return; }
-  const k0 = c01(e.t / 0.7), k1 = c01((e.t - 0.8) / 1.7), k2 = c01((e.t - 2.5) / 0.7), deck = boat.position.y + 1.66, from = -flagD - 0.5, edge = -290.4, seat = -boatD + 5.6; flag.position.y = 7.1 - k0 * 5.6;
-  p.z = k2 > 0 ? edge + (seat - edge) * k2 : k1 > 0 ? from + (edge - from) * k1 : -flagD + 0.35; p.y = k2 > 0 ? deck * k2 + Math.sin(k2 * Math.PI) * 1.8 : e.y * (1 - k0); p.ground = k2 === 0 || k2 === 1; p.moving = k1 > 0 && k2 < 1; if (p.moving) p.dist += 6.5 * dt; p.face = k2 < 1 ? RIGHT : Math.PI / 2 + 0.25;
-  const mz = k2 > 0 ? p.z + 1.25 : p.z + 1.05; Object.assign(mate, { y: k2 > 0 || k1 > 0 ? p.y : 0, z: mz, face: k2 < 1 ? RIGHT : Math.PI / 2 - 0.25, dist: p.dist, moving: p.moving });
-  if (e.t > 3.7 && !e.counting) { e.counting = true; countdown(10); }
+  if (e.fly != null) e.fly += dt;
+  if (state === "late") { if (e.fly == null) { e.fly = 0; sfx.whoosh(); } if (!p.ground) physics(dt); if (Math.random() < dt * 2) launch(); if (e.t > 1.4 && !e.shown) { e.shown = true; showEnd("late"); } return; }
+  const k0 = c01(e.t / 0.7), k1 = c01((e.t - 0.8) / 1.7), k2 = c01((e.t - 2.5) / 1.1), from = -flagD - 0.5, edge = -290.4; flag.position.y = 7.1 - k0 * 5.6;      // slide down, run along the carpet, up the steps, in
+  const at = (q) => ({ z: q <= 0 ? null : edge + (-DOOR - edge) * q, y: SILL * q });
+  p.z = k2 > 0 ? at(k2).z : k1 > 0 ? from + (edge - from) * k1 : -flagD + 0.35; p.y = k2 > 0 ? at(k2).y : e.y * (1 - k0); p.x = 0.55 * Math.min(1, k1 * 1.4); p.ground = true; p.moving = k1 > 0 && k2 < 1; if (p.moving) p.dist += 6.5 * dt; p.face = RIGHT;
+  const mz = p.z + 1.1; Object.assign(mate, { x: k1 > 0 ? p.x : -0.7, y: Math.max(0, Math.min(SILL, (edge - mz) / (edge + DOOR) * SILL)), z: mz, face: RIGHT, dist: p.dist, moving: p.moving });
+  if (e.t > 3.75 && !e.aboard) { e.aboard = true; sfx.shimmer(); }
+  if (e.t > 4 && !e.counting) { e.counting = true; countdown(10); }
   if (state === "party" && Math.random() < dt * 3.2) launch();
 }
 function countdown(n) {
   if (n > 0) { showCount(n); clock = MIDNIGHT - n; sfx.click(); if (n <= 3) sfx.good(); setTimeout(() => countdown(n - 1), 600); return; }
-  clock = MIDNIGHT; showCount(`${C.year}<br>${NEXT_YEAR}!`, "small"); state = "party"; sfx.fanfare(); for (let i = 0; i < 5; i++) setTimeout(launch, i * 170);
-  setTimeout(() => { showCount(""); showEnd("win"); }, 4200);
+  clock = MIDNIGHT; showCount(`${C.year}<br>${NEXT_YEAR}!`, "small"); state = "party"; ending.fly = 0; sfx.whoosh(); sfx.fanfare(); for (let i = 0; i < 5; i++) setTimeout(launch, i * 170);
+  setTimeout(() => { showCount(""); showEnd("win"); }, 5200);
 }
 function showEnd(kind, relabel) {
   lastEnd = kind; const [a, b] = pair, won = kind === "win"; const mood = won ? "happy" : "sad";
@@ -457,7 +449,7 @@ function showEnd(kind, relabel) {
   $("end").hidden = false; if (!relabel) $("end").scrollTop = 0;
 }
 function labels() {
-  document.title = t("r.title") + " · " + (I18n.lang === "pt" ? (AMS ? "Amesterdão" : "Budapeste") : (AMS ? "Amsterdam" : "Budapest"));
+  document.title = t("r.title");
   $("story").textContent = t("r.story", { a: pair[0].name, b: pair[1].name }); const best = store.get(BEST, null); $("best-line").textContent = best != null ? t("r.best", { n: best }) : "";
   if (lastEnd && !$("end").hidden) showEnd(lastEnd, true);
 }
@@ -471,16 +463,16 @@ $("start-btn").addEventListener("click", awake); document.addEventListener("visi
 
 /* sharing: a picture of the party with the score, and the link to this city */
 const GAME_URL = new URL("./", location.href).href.replace(/[?#].*$/, "");
-let recap = null; const shareText = () => t("r.shareT", { c: cakeN, i: C.cake, city: t(AMS ? "r.ams" : "r.bud"), u: GAME_URL });
+let recap = null; const shareText = () => t("r.shareT", { c: cakeN, i: C.cake, city: t("r.ams"), u: GAME_URL });
 function buildRecap() {
   draw(0); const c = document.createElement("canvas"), g = c.getContext("2d"), s = $("scene"), W = 1080, H = 1080, k = Math.max(W / s.width, H / s.height); c.width = W; c.height = H;
   g.drawImage(s, (W - s.width * k) / 2, (H - s.height * k) / 2, s.width * k, s.height * k); const f = g.createLinearGradient(0, 0, 0, H); f.addColorStop(0, "rgba(8,14,40,.85)"); f.addColorStop(0.3, "rgba(8,14,40,0)"); f.addColorStop(0.7, "rgba(8,14,40,0)"); f.addColorStop(1, "rgba(8,14,40,.92)"); g.fillStyle = f; g.fillRect(0, 0, W, H);
-  const font = (z) => { g.font = `800 ${z}px "Baloo 2", sans-serif`; }, l = Math.max(0, Math.round(ending.left)); g.textAlign = "center"; g.fillStyle = "#fff"; font(84); g.fillText(t("r.title"), W / 2, 112); g.fillStyle = "#f2c14e"; font(52); g.fillText(`${t(AMS ? "r.ams" : "r.bud")} ${NEXT_YEAR}`, W / 2, 180);
+  const font = (z) => { g.font = `800 ${z}px "Baloo 2", sans-serif`; }, l = Math.max(0, Math.round(ending.left)); g.textAlign = "center"; g.fillStyle = "#fff"; font(84); g.fillText(t("r.title"), W / 2, 112); g.fillStyle = "#f2c14e"; font(52); g.fillText(`${t("r.ams")} ${NEXT_YEAR}`, W / 2, 180);
   g.fillStyle = "#fff"; font(70); g.fillText(`${C.cake} ${cakeN}   ⏱ ${Math.floor(l / 60)}:${String(l % 60).padStart(2, "0")}   ${"❤️".repeat(hearts)}`, W / 2, 960); font(32); g.fillStyle = "#dbe3f5"; g.fillText(GAME_URL.replace(/^https?:\/\/|\?.*$/g, ""), W / 2, 1030);
   return new Promise((ok) => c.toBlob(ok, "image/png"));
 }
 $("share-btn").addEventListener("click", async () => {
-  const text = shareText(), title = t("r.title"), blob = recap && await recap.catch(() => null), file = blob && new File([blob], "race-to-the-boat.png", { type: "image/png" });
+  const text = shareText(), title = t("r.title"), blob = recap && await recap.catch(() => null), file = blob && new File([blob], "race-to-the-plane.png", { type: "image/png" });
   if (matchMedia("(hover: hover) and (pointer: fine)").matches) return sharePanel(file, text);
   try {
     if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text });
@@ -538,7 +530,7 @@ const look = new THREE.Vector3(), want = new THREE.Vector3(); let ahead = 2, bas
 function camera(dt, snap) {
   const party = state === "party" || (state === "arrive" && ending.t > 2.4), k = (r) => (snap ? 1 : Math.min(1, dt * r));
   ahead += ((party ? 0 : p.dir * (portrait ? 1.7 : 3.4)) - ahead) * k(2.2); baseY += (Math.max(0, p.y) * (state === "dying" ? 0 : 0.62) - baseY) * k(4);
-  const z = party ? -(boatD - (portrait ? 5 : 1)) : p.z - ahead; want.set(DIST + (party && !portrait ? 5 : 0), baseY + (portrait ? 4.6 : 4.1), z); cam.position.lerp(want, k(party ? 2 : 9)); want.set(0, baseY + (portrait ? 2.1 : 2.75) + (party ? 1.2 : 0), z); look.lerp(want, k(party ? 2 : 9)); cam.lookAt(look);
+  const fl = party ? flown() : { far: 0, up: 0 }, z = party ? -(boatD - (portrait ? 1.6 : 0)) - fl.far : p.z - ahead; want.set(DIST + (party && !portrait ? 5 : 0), baseY + (portrait ? 4.6 : 4.1) + fl.up * 0.8, z); cam.position.lerp(want, k(party ? 5 : 9)); want.set(0, baseY + (portrait ? 2.1 : 2.75) + (party ? 0.9 : 0) + fl.up * 0.9, z); look.lerp(want, k(party ? 5 : 9)); cam.lookAt(look);
 }
 const m4 = new THREE.Matrix4(); let tramD = -20;
 function draw(dt) {
@@ -550,10 +542,11 @@ function draw(dt) {
   [p, mate].forEach((q, i) => { const f = floorUnder(q.y, q.z); blobs[i].visible = f > -50 && state !== "party" && state !== "arrive"; blobs[i].position.set(q.x, f + 0.05, q.z); blobs[i].scale.setScalar(Math.max(0.45, 1 - (q.y - f) * 0.14)); });
   sun.position.set(14, 19, cz + 9); sun.target.position.set(-3, 0, cz); rim.position.set(-14, 9, cz - 12); rim.target.position.set(0, 1, cz);
   sky.position.z = cz; water.position.z = Math.round(cz / 10) * 10; wn.offset.set(time * 0.03, time * 0.05);
-  decor.forEach((g, i) => { const end = sections[i + 1] ?? 330; g.visible = -cz > sections[i] - 46 && -cz < end + 46; }); if (ams) ams.tick(dt); live.visible = -cz > 205; decor[3].visible = -cz > 118 && -cz < 290; world.userData.parliament.visible = d > 205; for (const s of springs) s.spring.g.visible = Math.abs(s.z0 - cz) < 28; world.userData.far.visible = d < 215;
+  decor.forEach((g, i) => { const end = sections[i + 1] ?? 480; g.visible = -cz > sections[i] - 46 && -cz < end + 46; }); if (ams) ams.tick(dt); live.visible = -cz < 95; decor[3].visible = -cz > 118 && -cz < 290; world.userData.parliament.visible = d > 205; for (const s of springs) s.spring.g.visible = Math.abs(s.z0 - cz) < 28; world.userData.far.visible = d < 215;
   for (const list of [cakesA, enemies]) for (const o of list) o.m.visible = Math.abs(o.z - cz) < 26; for (const s of solids) if (s.mesh) s.mesh.visible = Math.abs(s.z0 - cz) < 28;
   tramD += dt * 5.5; if (tramD > -cz + 46) tramD = -cz - 46; if (tramD < -cz - 60) tramD = -cz - 46; tram.position.set(-10.4, -0.5, -tramD); tram.visible = tramD > 70 && tramD < 108;
-  flag.children.forEach((c, i) => { c.rotation.y = Math.sin(time * 4 + i * 0.4) * 0.12; }); boat.visible = d > 235; boat.position.y = WATER + 0.3 + Math.sin(time * 1.3) * 0.05;
+  flag.children.forEach((c, i) => { c.rotation.y = Math.sin(time * 4 + i * 0.4) * 0.12; }); boat.visible = d > 235; { const f = flown(); boat.position.set(-1.9, f.up + (f.up > 1 ? Math.sin(time * 1.3) * 0.12 : 0), -boatD - f.far); boat.rotation.set(0, Math.PI / 2, f.tilt, "YXZ"); }
+  const aboard = !!(ending && ending.aboard); faces.visible = aboard; faces.children.forEach((g, i) => { if (g.userData.face) { g.position.y = g.userData.y + Math.abs(Math.sin(time * 5 + i)) * 0.09; g.rotation.z = Math.sin(time * 5 + i) * 0.1; } }); if (aboard) heroes[0].visible = heroes[1].visible = false; else heroes[1].visible = true;
   for (let i = 0; i < 150; i++) { const z = cz + 32 - ((i * 37.7 + cz % 64 + 640) % 64); m4.makeScale(0.35 + Math.sin(time * 2 + i) * 0.3, 0.012, 0.035 + (i % 4) * 0.02).setPosition(-2.8 - (i * 3.3) % (d > 160 && d < 250 ? 60 : 2.2), WATER + 0.02, z); glints.setMatrixAt(i, m4); } glints.instanceMatrix.needsUpdate = true;
   if (!AMS) for (let i = 0; i < SNOW; i++) { let y = snowPos[i * 3 + 1] - dt * (1 + (i % 5) * 0.3); if (y < -4) y += 24; snowPos[i * 3 + 1] = y; snowPos[i * 3 + 2] += Math.sin(time + i) * dt * 0.3; } snow.geometry.attributes.position.needsUpdate = true; snow.position.set(0, baseY, cz);
   view.render(dt);
@@ -563,7 +556,7 @@ if (/debug/.test(location.search)) window.__race = { p, keys, level: () => ({ sp
 
 /* --------------------------------------------------------------- loop */
 if (document.fonts) await Promise.race([document.fonts.load("800 40px 'Baloo 2'"), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});     // signs are painted with it
-buildLevel(); buildBoat(); decor.forEach((g) => bake(g)); bake(world.userData.parliament); bake(boat); bake(world.userData.far); bake(world, [...decor, world.userData.parliament, world.userData.far]); reset(); labels();
+buildLevel(); buildBoat(); decor.forEach((g) => bake(g)); bake(world.userData.parliament); bake(boat); buildFaces(); bake(world.userData.far); bake(world, [...decor, world.userData.parliament, world.userData.far]); reset(); labels();
 let last = performance.now();
 (function frame(now) {
   requestAnimationFrame(frame);

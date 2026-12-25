@@ -8,10 +8,10 @@
   "use strict";
   const { t } = I18n, NAMES = Hedgehog.DEFAULTS.map((d) => d.name);
   I18n.add({
-    "acc.button": { pt: "Conta: a jogar com {n}. Mudar de personagem", en: "Account: playing as {n}. Change character" },
-    "acc.title": { pt: "Quem és tu?", en: "Who are you?" },
-    "acc.text": { pt: "Escolhe a tua personagem. Vai à frente em todos os jogos.", en: "Choose your character. They take the lead in every game." },
-    "acc.done": { pt: "Pronto", en: "Done" },
+    "acc.button": { en: "Account: playing as {n}. Change character" },
+    "acc.title": { en: "Who are you?" },
+    "acc.text": { en: "Choose your character. They take the lead." },
+    "acc.done": { en: "Done" },
   });
 
   const css = document.createElement("style");

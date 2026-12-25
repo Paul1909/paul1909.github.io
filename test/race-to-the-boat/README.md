@@ -1,6 +1,6 @@
-# Race to the Boat
+# Race to the Plane
 
-Two hedgehogs run across a city on New Year's Eve to catch the boat before midnight. Plain HTML/JS with three.js, works offline.
+Two hedgehogs run across Amsterdam on New Year's Eve to catch their flight at Schiphol before midnight. Plain HTML/JS with three.js, works offline.
 
 **Credit:** the game, the hedgehogs, and the engine are by Beatriz Ferreira ([beatrizferreirasw/chouricocasteiro](https://github.com/beatrizferreirasw/chouricocasteiro), game "Corrida para o Barco"). The Amsterdam course was added for Paolo's Arcade; this build holds only that course.
 

@@ -252,7 +252,7 @@
   const ICON_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg>';
   function updateMuteButton(btn) {
     btn.innerHTML = muted ? ICON_OFF : ICON_ON;
-    const t = window.I18n ? window.I18n.t : (k) => (k === "sound.on" ? "Ligar o som" : "Desligar o som");
+    const t = window.I18n ? window.I18n.t : (k) => (k === "sound.on" ? "Sound on" : "Sound off");
     btn.setAttribute("aria-label", t(muted ? "sound.on" : "sound.off"));
     btn.setAttribute("aria-pressed", String(muted));
   }

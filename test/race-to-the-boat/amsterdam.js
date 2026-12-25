@@ -1,31 +1,32 @@
 /* ==========================================================================
-   amsterdam.js — the Amsterdam course for Race to the Boat.
-   Schiphol → canal belt → flower market → Magere Brug → De Gooyer windmill and
-   the IJ, then onto the canal boat. Same engine, sizes and units as race.js,
-   which passes its building blocks in as `k`. Everything here is drawn in code.
+   amsterdam.js: the course of Race to the Plane.
+   De Gooyer windmill → canal belt → flower market → Magere Brug → Schiphol,
+   then up the steps and off. Same units as race.js, which passes its building
+   blocks in as `k`. Everything here is drawn in code.
    ========================================================================== */
 export const TEXT = {
-  "r.story": { pt: "{a} e {b} aterraram em Amesterdão e são 23:50 de 31 de dezembro! O barco no IJ sai à meia-noite para o fogo de artifício. Atravessem a cidade a correr, e cuidado com as bicicletas!", en: "{a} and {b} just landed in Amsterdam and it's 23:50 on New Year's Eve! The boat on the IJ leaves at midnight for the fireworks. Run across the city, and mind the bikes!" },
-  "r.hStomp": { pt: "saltem em cima dos pombos, queijos e bicicletas", en: "stomp on pigeons, cheeses and bikes" },
-  "r.hLangos": { pt: "um oliebol dá mais um coração", en: "an oliebol gives an extra heart" },
-  "r.flag": { pt: "🚩 Bandeira! +{n} 🧇", en: "🚩 Flag! +{n} 🧇" },
-  "r.best": { pt: "Recorde: {n} stroopwafels 🧇", en: "Record: {n} stroopwafels 🧇" },
-  "r.winH": { pt: "Gelukkig Nieuwjaar! 🎆", en: "Gelukkig Nieuwjaar! 🎆" },
-  "r.winT": { pt: "{a} e {b} apanharam o barco com {m} min {s} s de folga e {c} stroopwafels na mão.", en: "{a} and {b} caught the boat with {m} min {s} s to spare and {c} stroopwafels in hand." },
-  "r.overT": { pt: "As bicicletas de Amesterdão não travam. Tentem outra vez — dica: os presentes às vezes têm oliebollen.", en: "Amsterdam bikes don't brake. Try again — tip: gift boxes sometimes hide an oliebol." },
-  "r.sec0": { pt: "Aeroporto de Schiphol", en: "Schiphol Airport" }, "r.sec1": { pt: "Anel de Canais", en: "Canal Belt" },
-  "r.sec2": { pt: "Mercado das Flores", en: "Flower Market" }, "r.sec3": { pt: "Magere Brug", en: "Skinny Bridge" },
-  "r.sec4": { pt: "Moinho De Gooyer", en: "De Gooyer Windmill" },
+  "r.story": { en: "{a} and {b} have a plane to catch! It's 23:50 on New Year's Eve and their flight leaves Schiphol at midnight. Run across Amsterdam, and mind the bikes!" },
+  "r.hStomp": { en: "stomp on pigeons, cheeses and bikes" },
+  "r.hLangos": { en: "an oliebol gives an extra heart" },
+  "r.flag": { en: "🚩 Flag! +{n} 🧇" },
+  "r.best": { en: "Record: {n} stroopwafels 🧇" },
+  "r.winH": { en: "Gelukkig Nieuwjaar! 🎆" },
+  "r.winT": { en: "{a} and {b} caught the flight with {m} min {s} s to spare and {c} stroopwafels in hand." },
+  "r.overT": { en: "Amsterdam bikes don't brake. Try again — tip: gift boxes sometimes hide an oliebol." },
+  "r.sec0": { en: "De Gooyer Windmill" }, "r.sec1": { en: "Canal Belt" },
+  "r.sec2": { en: "Flower Market" }, "r.sec3": { en: "Skinny Bridge" },
+  "r.sec4": { en: "Schiphol Airport" },
 };
 export const LOOK = {
-  icons: ["✈️", "🚲", "🌷", "🌉", "🌬️"], cake: "🧇", life: "🧆", year: "Gelukkig<br>Nieuwjaar", best: "race-best-amsterdam",
+  icons: ["🌬️", "🚲", "🌷", "🌉", "✈️"], cake: "🧇", life: "🧆", year: "Gelukkig<br>Nieuwjaar", best: "race-best-amsterdam",
   sky: [[0, "#04122b"], [0.35, "#0f3260"], [0.56, "#3d5f92"], [0.7, "#c07f6a"], [1, "#f4ad6c"]], fog: 0x34507e, water: 0x17506b,
-  sides: ["#7a86ab", "#9a5443", "#a9714c", "#a3a7b4", "#86503f"], tram: [0xf4f7ff, 0x2458b8, 0x16305f], flag: [0xae1c28, 0xffffff, 0x21468b], carpet: 0xff7a1a, boat: "GELUKKIG NIEUWJAAR", hull: 0x1c2b4a,
+  sides: ["#86503f", "#9a5443", "#a9714c", "#a3a7b4", "#7a86ab"], tram: [0xf4f7ff, 0x2458b8, 0x16305f], flag: [0xae1c28, 0xffffff, 0x21468b], carpet: 0xff7a1a,
 };
 
 export function amsterdam(k) {
   const { THREE, G, M, glow, mesh, bake, canvasTex, sign, prop, R, world, facing, lamp, tree, put, garland, stone, white, darkM, wood, red, goldM, copper } = k;
   const ORANGE = M(0xff7a1a, { roughness: 0.45 }), CREAM = M(0xfff6e2, { roughness: 0.5 }), TULIPS = [0xe8274b, 0xffc21f, 0xff7eb6, 0x9b4dd6, 0xff7a1a, 0xfff6ea].map((c) => M(c, { roughness: 0.45 })), LEAF = M(0x2f9a55);
+  const wb = M(0xf6f8ff, { roughness: 0.55 });
   const turning = [];
   // a bar between two points of a group
   function bar(g, m, a, b, r = 0.05, shadow = true) {
@@ -81,7 +82,7 @@ export function amsterdam(k) {
     mesh(parent, G.rbox, darkM, 0, h * 0.925, 0.5, 0.16, 0.18, 1.1); mesh(parent, G.low, darkM, 0, h * 0.925 - 0.22, 0.95, 0.08, 0.14, 0.08, false);      // the hoisting beam
     mesh(parent, G.rbox, stone, -w * 0.286, 0.16, 0.4, w * 0.26, 0.32, 0.8);
   }
-  function row_(d0, d1, x = -13.6) { let d = d0, n = Math.round(d0); while (d < d1 - 3) { const w = 3.5 + R() * 1.1; canalHouse(facing(x, -0.5, d + w / 2), w, 9.4 + R() * 2.8, n += 1 + Math.floor(R() * 3)); d += w + 0.05; } }
+  function row_(d0, d1, x = -13.6) { let d = d0, n = Math.abs(Math.round(d0)); while (d < d1 - 3) { const w = 3.5 + R() * 1.1; canalHouse(facing(x, -0.5, d + w / 2), w, 9.4 + R() * 2.8, n += 1 + Math.floor(R() * 3)); d += w + 0.05; } }
 
   /* ------------------------------------------------------ small things */
   function bikeOn(g, color, x = 0, y = 0, z = 0) {        // side view in the x-y plane, 1.9 long
@@ -136,20 +137,18 @@ export function amsterdam(k) {
       const front = facing(2.12, -1.6, d + 4); for (let i = 0; i <= 14; i++) { const a = Math.PI * i / 14; mesh(front, G.low, glow(0xffd48a, 3), Math.cos(a) * 3.1, Math.sin(a) * 1.75, 0, 0.085, 0.085, 0.085, false); }
     }
 
-    /* 0 · Schiphol */
+    /* 0 · De Gooyer windmill, by the IJ */
     section(0); prom(-30, 57);
-    ground(-16, 21.6); cakes(4, 3); row(8.4, "GBG"); enemy("pigeon", 13.6, 1.9); crate(17, 1, "suitcase"); crate(18.03, 2, "suitcase"); cakes(17, 2, 1.7, 1.03, 1);
+    ground(-16, 21.6); cakes(4, 3); row(8.4, "GBG"); enemy("pigeon", 13.6, 1.9); crate(17, 1, "barrel"); crate(18.03, 2, "barrel"); cakes(17, 2, 1.7, 1.03, 1);
     slab(23.4, 26.6, 1.1); slab(28.2, 31.4, 2.1); cakes(24, 3, 1.9, 1); cakes(28.8, 3, 2.9, 1); arc(31.8, 34.6, 2.6, 0.6, 3);
     ground(33.6, 56); enemy("bike", 40.2, 2.3, 0.8); row(37.4, "BGB", 1); row(41, "GG", -1, 2.15); spring(45.4); slab(48, 53, 4.5); cakes(48.6, 4, 5.3, 1.1); row(49.8, "GG", 0, 6.65); enemy("pigeon", 50.6, 2.2, 1.2);
-    { const g = facing(-17, -0.5, 11), glass = new THREE.MeshStandardMaterial({ color: 0x9fd0e8, emissive: 0x2f7ea6, emissiveIntensity: 0.55, roughness: 0.08, metalness: 0.6 });
-      mesh(g, G.box, glass, 0, 3.4, 0, 34, 6.6, 8); for (let i = -8; i <= 8; i++) mesh(g, G.rbox, M(0xf4f7ff), i * 2.12, 3.4, 4.05, 0.16, 6.6, 0.3); mesh(g, G.rbox, M(0xf4f7ff), 0, 3.4, 4.05, 34, 0.16, 0.26); for (let i = 0; i < 16; i++) if (i % 4 !== 1) mesh(g, G.rbox, glow(0xffdca0, 1.3), -15.9 + i * 2.12, i % 2 ? 1.6 : 5, 4.02, 1.6, 1.5, 0.05, false);
-      mesh(g, G.rbox, M(0xf4f7ff), 0, 7, 0.8, 36, 0.6, 11); mesh(g, G.rbox, white, 0, 7.4, 0.8, 36, 0.4, 11); sign(g, "SCHIPHOL AMSTERDAM ✈", 16, 1.6, 0, 8.8, 4.6, "#ffc81e", "#14161f", 0.75); for (const q of [-6, 6]) mesh(g, G.cyl, darkM, q, 7.8, 4.4, 0.1, 1.4, 0.1); }
-    { const g = facing(-13, 1.6, 41), sky = M(0x39a7e8, { roughness: 0.3 }), hull = M(0xffffff, { roughness: 0.25 });      // parked plane
-      mesh(g, G.sph, hull, 0, 0.8, 0, 7.4, 1.35, 1.35); mesh(g, G.sph, sky, 0, 1.02, 0, 7.2, 1.2, 1.31, false); for (let i = -5; i <= 5; i++) mesh(g, G.rbox, glow(0xffe2a0, 1.6), i * 0.95 + 0.3, 1.15, 1.28, 0.36, 0.4, 0.1, false);
-      mesh(g, G.rbox, M(0xdfe7fa, { roughness: 0.3 }), -0.6, 0.35, 3, 2.3, 0.2, 5.6).rotation.y = 0.3; mesh(g, G.rbox, ORANGE, -6.3, 2.7, 0, 1.8, 3, 0.24).rotation.z = 0.35; mesh(g, G.rbox, M(0xdfe7fa), -6.4, 1.3, 0, 1.1, 0.14, 4); mesh(g, G.cyl, sky, 0.2, -0.28, 3.4, 0.58, 1.7, 0.58).rotation.z = 1.57; mesh(g, G.cyl, hull, 1, -0.28, 3.4, 0.62, 0.3, 0.62).rotation.z = 1.57;
-      for (const x of [-1.5, 4.6]) { mesh(g, G.cyl, M(0xb8c4e0, { metalness: 0.5 }), x, -1, 0.4, 0.11, 1.3, 0.11); mesh(g, G.cyl, darkM, x, -1.62, 0.65, 0.44, 0.26, 0.44).rotation.x = 1.57; } mesh(g, G.rbox, M(0x1d2c55, { roughness: 0.08, metalness: 0.4 }), 6.15, 1.25, 0.55, 0.95, 0.42, 0.75).rotation.set(0, 0.35, -0.22); mesh(g, G.rbox, white, 0, 2.05, 0, 7, 0.26, 1.1); }
-    { const g = facing(-20, -0.5, 54); mesh(g, G.cyl, M(0xd6def2), 0, 7, 0, 1.1, 14, 1.1); mesh(g, G.cyl, M(0xf4f7ff), 0, 13.6, 0, 2.7, 0.5, 2.7); mesh(g, G.cyl, glow(0x7fe0ff, 1.4), 0, 14.7, 0, 2.3, 1.6, 2.3); mesh(g, G.cyl, white, 0, 15.7, 0, 2.8, 0.45, 2.8); mesh(g, G.cyl, darkM, 0, 17.2, 0, 0.09, 3, 0.09); mesh(g, G.low, glow(0xff3355, 5), 0, 18.8, 0, 0.25, 0.25, 0.25, false); }
-    for (let d = -10; d < 56; d += 10) lamp(d); tree(27, -8, 1.2); tree(30, -9.5, 0.9); planter(23.5, 2); parked(32.5, 3); clogs(50);
+    for (let d = -10; d < 56; d += 10) lamp(d); row_(-14, 12, -15); row_(38, 56, -15); tree(33, -8, 1.2); tree(36, -9.5, 0.9); planter(14, 2); planter(34, 4); parked(4, 3); parked(29.5, 3); clogs(47);
+    { const g = facing(-13, -0.5, 24), brick = M(0x9a5443), th = M(0x54402f), oct = new THREE.CylinderGeometry(0.62, 1, 1, 8).toNonIndexed(); oct.computeVertexNormals();     // the windmill
+      const oct2 = new THREE.CylinderGeometry(0.93, 1, 1, 8).toNonIndexed(); oct2.computeVertexNormals(); mesh(g, oct2, brick, 0, 2.2, 0, 3.9, 4.4, 3.9); mesh(g, G.cyl, wood, 0, 4.5, 0, 5, 0.22, 5); for (let i = 0; i < 24; i++) { const a = i / 24 * 6.2832; mesh(g, G.box, wb, Math.cos(a) * 4.85, 5.05, Math.sin(a) * 4.85, 0.09, 0.9, 0.09, false); if (i % 2) mesh(g, G.low, glow(k.LIGHTS[(i >> 1) % 4], 2.8), Math.cos(a) * 4.85, 5.6, Math.sin(a) * 4.85, 0.12, 0.12, 0.12, false); }
+      mesh(g, G.ring, wb, 0, 5.45, 0, 4.85, 1, 4.85, false); mesh(g, oct, th, 0, 8.2, 0, 3.3, 7.4, 3.3); mesh(g, G.cyl, wb, 0, 11.85, 0, 2.2, 0.3, 2.2); mesh(g, G.sph, th, 0, 12.4, -0.1, 2.1, 1.7, 2.4); mesh(g, G.rbox, M(0x1f5b45), 0, 1.15, 3.5, 1.5, 2.3, 0.5); for (const [x, y, z] of [[-2, 1.9, 3.12], [2, 1.9, 3.12], [0, 7.2, 2.72], [0, 9.8, 2.05]]) { mesh(g, G.rbox, wb, x, y, z, 0.95, 1.15, 0.2); mesh(g, G.rbox, glow(0xffd48a, 1.7), x, y, z + 0.1, 0.65, 0.85, 0.12, false); }
+      mesh(g, G.cyl, darkM, 0, 12.3, 2.9, 0.28, 2, 0.28).rotation.x = Math.PI / 2;
+      const s = new THREE.Group(); for (let i = 0; i < 4; i++) { const a = new THREE.Group(); a.rotation.z = i * Math.PI / 2; s.add(a); mesh(a, G.rbox, M(0x6a4528), 0, 3.3, 0, 0.26, 6.8, 0.2); mesh(a, G.box, CREAM, 0.72, 3.9, -0.03, 1.1, 5.1, 0.04); for (let j = 0; j < 8; j++) mesh(a, G.box, M(0x6a4528), 0.68, 1.5 + j * 0.69, 0.03, 1.3, 0.07, 0.07, false); mesh(a, G.box, M(0x6a4528), 1.3, 3.9, 0.03, 0.07, 5.1, 0.07, false); for (let j = 0; j < 9; j++) mesh(a, G.low, glow(0xffdc9a, 3), 0, 0.9 + j * 0.7, 0.16, 0.09, 0.09, 0.09, false); }
+      mesh(s, G.sph, goldM, 0, 0, 0.15, 0.4, 0.4, 0.3); bake(s); s.position.set(-9, 11.8, -24); s.rotation.y = Math.PI / 2; k.live.add(s); turning.push(s); }
 
     /* 1 · Canal belt */
     section(56); prom(57, 112);
@@ -171,7 +170,7 @@ export function amsterdam(k) {
     ground(174, 184, 0, deep); enemy("pigeon", 179.4, 2.2, 1.2); cakes(176, 3); mover(185, 189, 0.5, "y", 0.5, 1.1); mover(190.2, 194, 0.5, "y", 0.5, -1.1); cakes(186.3, 1, 2.6); cakes(191.4, 1, 2.6);
     ground(194.9, 206.4, 0, deep); row(197, "GBG", 0); enemy("bike", 200, 3, 1.3); spring(204.8); arc(205.8, 210.6, 4, 1.8, 5); ground(209.2, 219.4, 0, deep); crate(212, 1, "cheese"); crate(213.03, 2, "cheese"); cakes(212, 2, 1.8, 1.03, 1); enemy("snowball", 216.2, 1.4, 1.4);
     mover(220.7, 224.5, 0.3, "z", 0.5, 1); cakes(221.8, 2, 1.4, 1.2); mover(225.9, 229, 0.6, "y", 0.6, 1); cakes(227.2, 1, 2.8); ground(230.2, 238, 0, deep); row(232.4, "GB"); enemy("pigeon", 235, 1.6, 1.4);
-    const wb = M(0xf6f8ff, { roughness: 0.55 }); for (const d of [178, 199, 214, 234]) mesh(deco(), G.rbox, k.SIDES[3], -0.2, -5, -d, 3.2, 8, 1.6);
+    for (const d of [178, 199, 214, 234]) mesh(deco(), G.rbox, k.SIDES[3], -0.2, -5, -d, 3.2, 8, 1.6);
     for (const [d, s] of [[186.6, 1], [226.4, -1]]) {        // the two white lifting frames, with their balance beams
       const g = facing(-4, 0, d); for (const x of [-1.7, 1.7]) for (const z of [-1.3, 0.8]) { mesh(g, G.rbox, wb, x, 2.7, z, 0.34, 8.6, 0.34); mesh(g, G.rbox, white, x, 7.1, z, 0.5, 0.2, 0.5); }
       for (const z of [-1.3, 0.8]) { mesh(g, G.rbox, wb, 0, 6.7, z, 4.2, 0.36, 0.36); mesh(g, G.rbox, wb, 0, 4.6, z, 3.5, 0.22, 0.22); bar(g, wb, [-1.6, 4.7, z], [1.6, 6.6, z], 0.09); bar(g, wb, [1.6, 4.7, z], [-1.6, 6.6, z], 0.09); bar(g, wb, [-s * 5.4, 9.2, z], [s * 7, 6.1, z], 0.2); bar(g, darkM, [s * 6.8, 6.1, z], [s * 6.8, 0.6, z], 0.05); for (let i = 0; i <= 22; i++) { const a = i / 22; mesh(g, G.low, glow(0xffdc9a, 3.4), s * (-5.4 + a * 12.4), 9.2 - a * 3.1 + 0.26, z + 0.1, 0.1, 0.1, 0.1, false); } }
@@ -181,25 +180,28 @@ export function amsterdam(k) {
     for (let d = 176; d < 238; d += 6) { mesh(deco(), G.cyl, wood, -2.6, -2, -d, 0.2, 3.6, 0.2); }
     { const c = picture(3072, 1024, 120, 40, skyline); c.position.y = 17.5; facing(-95, -2, 206).add(c); }
 
-    /* 4 · De Gooyer and the IJ */
-    section(238); prom(238, 283);
-    ground(238, 253.6); cakes(240, 2); crate(242.4, 1, "barrel"); row(245, "BGGB", 1); enemy("bike", 247.6, 2.8, 1.3); spring(251.8); slab(254.6, 259, 4.3); cakes(255.2, 4, 5.1, 1); row(256.4, "G", -1, 6.5);
-    ground(255.6, 261.4); ground(263.8, 291); enemy("snowball", 267.6, 1.6, 1.4); for (let i = 0; i < 4; i++) crate(271 + i * 1.02, i + 1, "cheese"); cakes(271, 4, 1.8, 1.02, 1); k.flag(278);
-    for (let d = 241; d < 282; d += 10) lamp(d); row_(238, 246, -15); tree(262, -8.2, 1.1); tree(266, -9.6, 1.3); planter(259, 2); parked(243, 2); parked(268.6, 3); planter(248.5, 4); planter(265, 1);
-    { const g = facing(-13, -0.5, 254.5), brick = M(0x9a5443), th = M(0x54402f), oct = new THREE.CylinderGeometry(0.62, 1, 1, 8).toNonIndexed(); oct.computeVertexNormals();     // the windmill
-      const oct2 = new THREE.CylinderGeometry(0.93, 1, 1, 8).toNonIndexed(); oct2.computeVertexNormals(); mesh(g, oct2, brick, 0, 2.2, 0, 3.9, 4.4, 3.9); mesh(g, G.cyl, wood, 0, 4.5, 0, 5, 0.22, 5); for (let i = 0; i < 24; i++) { const a = i / 24 * 6.2832; mesh(g, G.box, wb, Math.cos(a) * 4.85, 5.05, Math.sin(a) * 4.85, 0.09, 0.9, 0.09, false); if (i % 2) mesh(g, G.low, glow(k.LIGHTS[(i >> 1) % 4], 2.8), Math.cos(a) * 4.85, 5.6, Math.sin(a) * 4.85, 0.12, 0.12, 0.12, false); }
-      mesh(g, G.ring, wb, 0, 5.45, 0, 4.85, 1, 4.85, false); mesh(g, oct, th, 0, 8.2, 0, 3.3, 7.4, 3.3); mesh(g, G.cyl, wb, 0, 11.85, 0, 2.2, 0.3, 2.2); mesh(g, G.sph, th, 0, 12.4, -0.1, 2.1, 1.7, 2.4); mesh(g, G.rbox, M(0x1f5b45), 0, 1.15, 3.5, 1.5, 2.3, 0.5); for (const [x, y, z] of [[-2, 1.9, 3.12], [2, 1.9, 3.12], [0, 7.2, 2.72], [0, 9.8, 2.05]]) { mesh(g, G.rbox, wb, x, y, z, 0.95, 1.15, 0.2); mesh(g, G.rbox, glow(0xffd48a, 1.7), x, y, z + 0.1, 0.65, 0.85, 0.12, false); }
-      mesh(g, G.cyl, darkM, 0, 12.3, 2.9, 0.28, 2, 0.28).rotation.x = Math.PI / 2;
-      const s = new THREE.Group(); for (let i = 0; i < 4; i++) { const a = new THREE.Group(); a.rotation.z = i * Math.PI / 2; s.add(a); mesh(a, G.rbox, M(0x6a4528), 0, 3.3, 0, 0.26, 6.8, 0.2); mesh(a, G.box, CREAM, 0.72, 3.9, -0.03, 1.1, 5.1, 0.04); for (let j = 0; j < 8; j++) mesh(a, G.box, M(0x6a4528), 0.68, 1.5 + j * 0.69, 0.03, 1.3, 0.07, 0.07, false); mesh(a, G.box, M(0x6a4528), 1.3, 3.9, 0.03, 0.07, 5.1, 0.07, false); for (let j = 0; j < 9; j++) mesh(a, G.low, glow(0xffdc9a, 3), 0, 0.9 + j * 0.7, 0.16, 0.09, 0.09, 0.09, false); }
-      mesh(s, G.sph, goldM, 0, 0, 0.15, 0.4, 0.4, 0.3); bake(s); s.position.set(-9, 11.8, -254.5); s.rotation.y = Math.PI / 2; k.live.add(s); turning.push(s); }
-
-    // Centraal Station across the water
-    const P = new THREE.Group(); P.position.set(-88, -1.5, -286); P.rotation.y = Math.PI / 2; world.add(P); world.userData.parliament = P; P.visible = false;
-    const st = picture(3072, 1152, 116, 43.5, station); st.position.y = 19.5; P.add(st);
+    /* 4 · Schiphol */
+    section(238); prom(238, 291);
+    ground(238, 253.6); cakes(240, 2); crate(242.4, 1, "suitcase"); row(245, "BGGB", 1); enemy("bike", 247.6, 2.8, 1.3); spring(251.8); slab(254.6, 259, 4.3); cakes(255.2, 4, 5.1, 1); row(256.4, "G", -1, 6.5);
+    ground(255.6, 261.4); ground(263.8, 291); enemy("snowball", 267.6, 1.6, 1.4); for (let i = 0; i < 4; i++) crate(271 + i * 1.02, i + 1, "suitcase"); cakes(271, 4, 1.8, 1.02, 1); k.flag(278);
+    { const g = facing(-17, -0.5, 256), glass = new THREE.MeshStandardMaterial({ color: 0x9fd0e8, emissive: 0x2f7ea6, emissiveIntensity: 0.55, roughness: 0.08, metalness: 0.6 });
+      mesh(g, G.box, glass, 0, 3.4, 0, 34, 6.6, 8); for (let i = -8; i <= 8; i++) mesh(g, G.rbox, M(0xf4f7ff), i * 2.12, 3.4, 4.05, 0.16, 6.6, 0.3); mesh(g, G.rbox, M(0xf4f7ff), 0, 3.4, 4.05, 34, 0.16, 0.26); for (let i = 0; i < 16; i++) if (i % 4 !== 1) mesh(g, G.rbox, glow(0xffdca0, 1.3), -15.9 + i * 2.12, i % 2 ? 1.6 : 5, 4.02, 1.6, 1.5, 0.05, false);
+      mesh(g, G.rbox, M(0xf4f7ff), 0, 7, 0.8, 36, 0.6, 11); mesh(g, G.rbox, white, 0, 7.4, 0.8, 36, 0.4, 11); sign(g, "SCHIPHOL AMSTERDAM ✈", 16, 1.6, 0, 8.8, 4.6, "#ffc81e", "#14161f", 0.75); for (const q of [-6, 6]) mesh(g, G.cyl, darkM, q, 7.8, 4.4, 0.1, 1.4, 0.1); }
+    { const g = facing(-20, -0.5, 279); mesh(g, G.cyl, M(0xd6def2), 0, 7, 0, 1.1, 14, 1.1); mesh(g, G.cyl, M(0xf4f7ff), 0, 13.6, 0, 2.7, 0.5, 2.7); mesh(g, G.cyl, glow(0x7fe0ff, 1.4), 0, 14.7, 0, 2.3, 1.6, 2.3); mesh(g, G.cyl, white, 0, 15.7, 0, 2.8, 0.45, 2.8); mesh(g, G.cyl, darkM, 0, 17.2, 0, 0.09, 3, 0.09); mesh(g, G.low, glow(0xff3355, 5), 0, 18.8, 0, 0.25, 0.25, 0.25, false); }
+    for (let d = 241; d < 290; d += 10) lamp(d); planter(246, 4); planter(265, 0); parked(243, 2); sign(facing(-6.2, 3.4, 284), "GATE B12  00:00", 4.6, 0.9, 0, 0, 0, "#ffc81e", "#14161f", 0.9); for (const x of [282, 286]) mesh(deco(), G.cyl, darkM, -6.3, 1.5, -x, 0.07, 4, 0.07);
+    {   // apron and runway, wide enough for the take-off
+      const tar = M(0x3a404e, { roughness: 0.9 }), L = 190, mid = -(291 + L / 2); mesh(deco(), G.box, tar, -19, -1.04, mid, 54, 2, L, false); mesh(deco(), G.box, M(0xf0c63a), 5.6, -0.02, mid, 0.16, 0.05, L, false);
+      for (let d = 294; d < 480; d += 6) { mesh(deco(), G.box, CREAM, -11, -0.02, -d, 0.28, 0.05, 3, false); mesh(deco(), G.low, glow(d % 12 ? 0x5cc8ff : 0xffc24e, 3.4), 6.6, 0.12, -d, 0.12, 0.14, 0.12, false); mesh(deco(), G.low, glow(0x5cc8ff, 3.4), -17, 0.12, -d, 0.14, 0.16, 0.14, false); }
+      mesh(deco(), G.box, M(0x24452f, { roughness: 1 }), -96, -0.9, -(272 + 130), 101, 0.8, 260, false);
+    }
+    steps(290.4, 294.6, 1.75);
+    const P = new THREE.Group(); P.position.set(-88, -1.5, 0); world.add(P); world.userData.parliament = P; P.visible = false;
+    for (const d of [326, 442]) { const a = picture(3072, 768, 116, 29, airfield); a.rotation.y = Math.PI / 2; a.position.set(0, 13.5, -d); P.add(a); }
 
     // far roofs
     const far = new THREE.Group(); world.add(far); world.userData.far = far;
-    for (let d = -40, n = 0; d < 172; n++) { const w = 5 + R() * 1.6, h = 14 + R() * 6, g = new THREE.Group(); g.position.set(-44, -1, -d); g.rotation.y = Math.PI / 2; far.add(g); mesh(g, front(SKIN[n * 3 % 8].type), SKIN[n * 3 % 8].skin, 0, 0, 0, w, h, 1, false); if (n % 9 === 4) { mesh(g, G.box, M(0x9a5443), 0, h, -4, 3, 12, 3, false); mesh(g, G.box, stone, 0, h + 7.5, -4, 2.3, 4, 2.3, false); mesh(g, G.cyl, copper, 0, h + 11, -4, 1, 3, 1, false); mesh(g, G.sph, M(0x3f7ed6), 0, h + 13.2, -4, 1.2, 1.4, 1.2, false); mesh(g, G.cone, goldM, 0, h + 15.6, -4, 0.3, 3, 0.3, false); mesh(g, G.sph, glow(0xffe9b8, 1.6), 0, h + 7.6, -2.8, 0.8, 0.8, 0.1, false); } d += w + 0.1; }
+    { const a = picture(3072, 1152, 116, 43.5, station); a.rotation.y = Math.PI / 2; a.position.set(-88, 18, -14); far.add(a); }
+    for (let d = 70, n = 0; d < 172; n++) { const w = 5 + R() * 1.6, h = 14 + R() * 6, g = new THREE.Group(); g.position.set(-44, -1, -d); g.rotation.y = Math.PI / 2; far.add(g); mesh(g, front(SKIN[n * 3 % 8].type), SKIN[n * 3 % 8].skin, 0, 0, 0, w, h, 1, false); if (n % 9 === 4) { mesh(g, G.box, M(0x9a5443), 0, h, -4, 3, 12, 3, false); mesh(g, G.box, stone, 0, h + 7.5, -4, 2.3, 4, 2.3, false); mesh(g, G.cyl, copper, 0, h + 11, -4, 1, 3, 1, false); mesh(g, G.sph, M(0x3f7ed6), 0, h + 13.2, -4, 1.2, 1.4, 1.2, false); mesh(g, G.cone, goldM, 0, h + 15.6, -4, 0.3, 3, 0.3, false); mesh(g, G.sph, glow(0xffe9b8, 1.6), 0, h + 7.6, -2.8, 0.8, 0.8, 0.1, false); } d += w + 0.1; }
   }
 
   /* ---------------------------------------------- far pictures, on canvas */
@@ -216,6 +218,11 @@ export function amsterdam(k) {
     for (let x = 0, n = 0; x < W; n++) { const w = 74 + r() * 34, h = 330 + r() * 150, t = ["step", "neck", "bell", "spout", "flat"][Math.floor(r() * 5)]; g.beginPath(); outline(t).forEach(([a, b], i) => g[i ? "lineTo" : "moveTo"](x + (a + 0.5) * w, base - b * h)); g.closePath(); g.fillStyle = cols[n % 6]; g.fill(); g.strokeStyle = "#d9cdb4"; g.lineWidth = 4; g.stroke(); for (let f = 0; f < 5; f++) for (let c = 0; c < 3; c++) lit(g, x + w * (0.13 + c * 0.28), base - h * (0.72 - f * 0.145), w * 0.17, h * 0.085, r() < 0.55); x += w + 1; }
     g.fillStyle = "#2b2436"; g.fillRect(0, base, W, 40); for (let x = 20; x < W; x += 64) { g.fillStyle = "#ffdc9a"; g.beginPath(); g.arc(x, base - 4, 7, 0, 7); g.fill(); }
   }
+  function airfield(g, W, H) {        // piers, hangars and parked tails in the distance
+    const base = H - 50; for (const [x, w, h] of [[60, 640, 150], [820, 460, 210], [1400, 760, 150], [2280, 520, 220]]) { const hangar = h > 160; g.fillStyle = hangar ? "#4b5878" : "#5d6c92"; if (hangar) { g.beginPath(); g.ellipse(x + w / 2, base, w / 2, h, 0, Math.PI, 0); g.fill(); g.fillStyle = "#ffd48a"; g.fillRect(x + w * 0.22, base - h * 0.55, w * 0.56, h * 0.55); g.fillStyle = "#4b5878"; for (let i = 1; i < 6; i++) g.fillRect(x + w * (0.22 + i * 0.093), base - h * 0.55, 6, h); } else { g.fillRect(x, base - h, w, h); g.fillStyle = "#e9eefb"; g.fillRect(x - 10, base - h - 12, w + 20, 14); for (let i = 0; i < w / 40 - 1; i++) lit(g, x + 14 + i * 40, base - h + 24, 28, 54, i % 5 !== 2); } }
+    ["#ff7a1a", "#39a7e8", "#e8274b", "#2fa566", "#ff7a1a", "#ffc21f"].forEach((c, i) => { const x = 180 + i * 500; g.fillStyle = "#eef2fc"; g.beginPath(); g.ellipse(x, base - 48, 130, 24, 0, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(x - 120, base - 56); g.lineTo(x - 150, base - 140); g.lineTo(x - 112, base - 140); g.lineTo(x - 66, base - 60); g.fill(); g.fillStyle = "#2b3350"; for (let q = -80; q < 100; q += 18) g.fillRect(x + q, base - 56, 9, 9); });
+    g.fillStyle = "#1c2f2c"; g.fillRect(0, base, W, 50); for (let x = 20; x < W; x += 74) { g.fillStyle = x % 3 ? "#7fd0ff" : "#ffdc9a"; g.beginPath(); g.arc(x, base - 2, 7, 0, 7); g.fill(); }
+  }
   function station(g, W, H) {
     const base = H - 60, brick = "#8d4636", trim = "#e2cfa4", mid = W / 2;
     const wall = (x, w, h) => { g.fillStyle = brick; g.fillRect(x, base - h, w, h); g.fillStyle = trim; for (let y = 0; y < h; y += 118) g.fillRect(x, base - y - 8, w, 8); g.fillRect(x - 6, base - h - 12, w + 12, 14); };
@@ -230,5 +237,28 @@ export function amsterdam(k) {
     g.fillStyle = "#2b2436"; g.fillRect(0, base, W, 60); for (let x = 20; x < W; x += 74) { g.fillStyle = "#ffdc9a"; g.beginPath(); g.arc(x, base - 4, 8, 0, 7); g.fill(); }
   }
 
-  return { build, make, crate: (g, i, last) => { cheeseWheel(g, 0, 0, 0, 0.56, 0.98); mesh(g, G.cyl, red, 0, 0, 0, 0.565, 0.3, 0.565, false); }, tick: (dt) => turning.forEach((s) => { s.rotateZ(-dt * 0.55); }) };
+  /* --------------------------------------------- the plane they catch */
+  const FY = 2.75, FR = 1.75;        // height and radius of the fuselage; local +x = nose, +z = the camera
+  function plane(g, door, sill) {
+    const hull = M(0xffffff, { roughness: 0.25 }), sky = M(0x39a7e8, { roughness: 0.28 }), grey = M(0xd5deF2, { roughness: 0.3 });
+    const prof = [[0, -10.5], [0.35, -10.2], [0.8, -8.6], [1.35, -6.4], [1.68, -4.4], [FR, -2.5], [FR, 6], [1.66, 7.4], [1.35, 8.8], [0.8, 9.8], [0.35, 10.2], [0, 10.35]];
+    const skin = (r, a, b) => { const o = new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x * r, y)), 40, a, b).toNonIndexed(); o.computeVertexNormals(); return o.rotateZ(-Math.PI / 2); };
+    const body = mesh(g, skin(1, 0, Math.PI * 2), hull, 0, FY, 0), top = mesh(g, skin(1.012, Math.PI + 0.35, Math.PI - 0.7), sky, 0, FY, 0); for (const o of [body, top]) o.material.side = THREE.DoubleSide;
+    { const s = new THREE.Shape(); s.moveTo(-10.6, 0); s.lineTo(-11.6, 4); s.lineTo(-9.7, 4); s.lineTo(-6.4, 0); mesh(g, new THREE.ExtrudeGeometry(s, { depth: 0.26, bevelEnabled: false }), ORANGE, 0, FY + 0.9, -0.13); }
+    mesh(g, G.cyl, CREAM, -9.75, FY + 3.3, 0.16, 0.62, 0.06, 0.62, false).rotation.x = Math.PI / 2; mesh(g, G.cyl, waffleM, -9.75, FY + 3.3, 0.2, 0.52, 0.06, 0.52, false).rotation.x = Math.PI / 2;
+    for (const z of [-1, 1]) { mesh(g, G.rbox, grey, -9.2, FY + 0.5, z * 1.5, 1.5, 0.14, 2.6).rotation.y = z * 0.35; mesh(g, G.rbox, grey, 3.2, FY - 1.05, z * 4, 2.9, 0.22, 6.6).rotation.y = z * 0.32; const q = 4.1, zz = z * 3.6; mesh(g, G.cyl, sky, q, FY - 1.75, zz, 0.68, 2.1, 0.68).rotation.z = Math.PI / 2; mesh(g, G.cyl, hull, q + 1.05, FY - 1.75, zz, 0.74, 0.3, 0.74).rotation.z = Math.PI / 2; mesh(g, G.cyl, darkM, q + 1.22, FY - 1.75, zz, 0.56, 0.06, 0.56, false).rotation.z = Math.PI / 2; mesh(g, G.low, glow(z > 0 ? 0x4fe08d : 0xff3355, 4), 2.2, FY - 1, z * 7.2, 0.13, 0.13, 0.13, false); }
+    for (const [x, z] of [[8, 0], [1.2, 1.2], [1.2, -1.2]]) { mesh(g, G.cyl, grey, x, 0.9, z, 0.1, 1.2, 0.1); for (const s of [-0.18, 0.18]) mesh(g, G.cyl, darkM, x, 0.42, z + s, 0.42, 0.22, 0.42).rotation.x = Math.PI / 2; }
+    for (let i = 0; i < 6; i++) mesh(g, G.rbox, glow(0xffe2a0, 1.5), 3 + i * 0.75, FY + 0.35, FR * 0.985, 0.4, 0.52, 0.1, false); for (let i = 0; i < 3; i++) mesh(g, G.rbox, glow(0xffe2a0, 1.5), door - 1.6 - i * 0.7, FY + 0.35, FR * [0.985, 0.97, 0.94][i], 0.36, 0.48, 0.1, false);
+    mesh(g, G.rbox, M(0x1d2c55, { roughness: 0.08, metalness: 0.4 }), 8.75, FY + 0.72, 0.6, 1, 0.42, 0.9, false).rotation.set(0, 0.45, -0.4);
+    mesh(g, G.rbox, ORANGE, door, sill + 0.86, FR * 0.93, 1.3, 1.9, 0.22, false); mesh(g, G.rbox, glow(0xffdca0, 1.2), door, sill + 0.8, FR * 0.96, 1.02, 1.62, 0.24, false);
+    sign(g, "STROOPWAFEL AIR", 5.4, 0.62, 5.1, FY - 0.42, FR + 0.04, "#ffffff", "#ff7a1a", 0.55);
+  }
+  // the steps stay behind on the apron; faces are the two passengers at their windows
+  function faces(g, door) {
+    const load = new THREE.TextureLoader(); [0, 1].forEach((i) => { const x = door + 1.75 + i * 1.75, y = FY + 0.32, z = FR + 0.02; const w = (r, m, dz) => { const o = mesh(g, new THREE.CircleGeometry(r, 36), m, x, y, z + dz, 1, 1, 1, false); return o; }; w(0.82, M(0xff7a1a), 0); w(0.72, glow(0xffdca0, 0.9), 0.02);
+      const tx = load.load(new URL("assets/img/hedgehog/" + i + "-face.webp", import.meta.url).href); tx.colorSpace = THREE.SRGBColorSpace; const f = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), new THREE.MeshBasicMaterial({ map: tx, transparent: true, alphaTest: 0.05, toneMapped: true })); f.position.set(x, y, z + 0.06); f.userData = { face: true, y }; g.add(f); });
+  }
+  function steps(d0, d1, h) { const n = 8, g = facing(0.55, 0, d0), w = d1 - d0; for (let i = 0; i < n; i++) mesh(g, G.rbox, i % 2 ? CREAM : ORANGE, (i + 0.5) * w / n, (i + 1) * h / n - 0.12, 0, w / n + 0.06, 0.2, 1.3); for (const z of [-0.6]) bar(g, darkM, [0, 1, z], [w, h + 1, z], 0.05); bar(g, darkM, [0.3, 0, 0], [w, h - 0.2, 0], 0.12); mesh(g, G.rbox, CREAM, w + 0.35, h - 0.12, -0.1, 1.2, 0.2, 1.5); mesh(g, G.cyl, darkM, w + 0.3, h / 2 - 0.1, 0, 0.12, h, 0.12); }
+
+  return { build, make, plane, faces, crate: (g, i, last) => { cheeseWheel(g, 0, 0, 0, 0.56, 0.98); mesh(g, G.cyl, red, 0, 0, 0, 0.565, 0.3, 0.565, false); }, tick: (dt) => turning.forEach((s) => { s.rotateZ(-dt * 0.55); }) };
 }

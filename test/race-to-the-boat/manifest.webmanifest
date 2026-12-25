@@ -1,7 +1,7 @@
 {
-  "name": "Race to the Boat",
-  "short_name": "Race to Boat",
-  "description": "Two hedgehogs, ten minutes to midnight, one boat to catch.",
+  "name": "Race to the Plane",
+  "short_name": "Race to Plane",
+  "description": "Two hedgehogs, ten minutes to midnight, one flight to catch.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
