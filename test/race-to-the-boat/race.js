@@ -280,6 +280,8 @@ function spawn(d) { Object.assign(p, { x: 0, y: 0, z: -d, vx: 0, vy: 0, vz: 0, g
 
 /* ------------------------------------------------------------ physics */
 function each(fn) { for (const s of solids) if (s.z0 < p.z + 1 && s.z1 > p.z - 1) fn(s); }
+// coming down, any contact counts: with the 1 cm of slack in hits() a hedgehog standing still was "in the air" every other step
+const stands = (s) => p.z + HW > s.z0 && p.z - HW < s.z1 && p.y <= s.y1 && p.y + PH > s.y0 + 0.01;
 const hits = (s) => p.z + HW > s.z0 && p.z - HW < s.z1 && p.y < s.y1 - 0.01 && p.y + PH > s.y0 + 0.01;
 function physics(dt) {
   if (p.on && p.on.mover) { p.z += p.on.dz; p.y += p.on.dy; }
@@ -288,7 +290,7 @@ function physics(dt) {
   p.vy = Math.max(-MAX_FALL, p.vy - GRAV * dt); p.y += p.vy * dt; p.ground = false; p.on = null;
   let bonk = null;
   each((s) => {
-    if (!hits(s)) return;
+    if (!(p.vy <= 0 ? stands(s) : hits(s))) return;
     if (p.vy <= 0) { if (!s.thin || s.spring || feet > s.y1 - 0.2) { p.y = s.y1; p.ground = true; p.on = s; } }
     else if (!s.thin && p.y < s.y0) { const k = Math.abs((s.z0 + s.z1) / 2 - p.z); if (!bonk || k < bonk.k) bonk = { s, k }; }
   });
