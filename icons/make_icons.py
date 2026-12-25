@@ -544,6 +544,14 @@ def g_kawaii(k, a):   # a cat face with big sparkly eyes
             f'<path d="M232 318Q244 332 256 318Q268 332 280 318" fill="none" {S(a,13)}/>'
             f'<ellipse cx="162" cy="322" rx="20" ry="12" fill="{a}" fill-opacity=".45"/><ellipse cx="350" cy="322" rx="20" ry="12" fill="{a}" fill-opacity=".45"/>')
 
+def g_raceboat(k, a):                       # a hedgehog riding a canal boat
+    sp = ' '.join(f"{'M' if i == 0 else 'L'}{246 + (142 if i % 2 else 104) * math.cos(math.radians(180 + i * 11.25)):.0f} {292 + (142 if i % 2 else 104) * math.sin(math.radians(180 + i * 11.25)):.0f}" for i in range(17))
+    return (f'<path d="{sp} Z" fill="{k}" stroke="{k}" stroke-width="10" stroke-linejoin="round"/>'
+            f'<path d="M262 292 C262 226 316 214 344 244 L388 274 Q396 292 372 292 Z" fill="{a}" stroke="{k}" stroke-width="14" stroke-linejoin="round"/>'
+            f'<circle cx="322" cy="258" r="11" fill="{k}"/><circle cx="386" cy="276" r="14" fill="{k}"/>'
+            f'<path d="M92 306 H420 L380 384 H136 Z" fill="{k}" stroke="{k}" stroke-width="16" stroke-linejoin="round"/>'
+            + ''.join(f'<circle cx="{x}" cy="344" r="14" fill="{a}"/>' for x in (176, 256, 336)))
+
 APPS = [
     ('imagynary', '#7c3aed', g_imagynary),
     ('imageenary', '#3fae2e', g_imageenary),
@@ -578,6 +586,7 @@ APPS = [
     ('golden-shinkansen', '#e8912a', g_shinkansen),
     ('tic-tac-toe', '#20a496', g_tictactoe),
     ('frostfire', '#e5302c', g_frostfire),
+    ('race-to-the-boat', '#1f74c4', g_raceboat),
     ('teleretro', '#2b4fd6', g_teleretro),
     ('dragons-mine', '#e85d2a', g_dragons_mine),
     ('kawaii-maker', '#ff6f91', g_kawaii),
