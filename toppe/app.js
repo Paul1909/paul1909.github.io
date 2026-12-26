@@ -84,7 +84,7 @@ function change(ix){
   for(let i=0;i<out.length;i++)me().h.push(G.bag.pop());
   G.bag.push(...out);shuf(G.bag);G.last=[];next({k:'swap',a:out.length},false)}
 function begin(){
-  clearTimeout(timer);$('home').hidden=true;$('game').hidden=false;$('pass').hidden=true;$('end').hidden=true;
+  clearTimeout(timer);$('home').hidden=true;$('game').hidden=false;fit();$('pass').hidden=true;$('end').hidden=true;
   if(G.over){draw();const r=[...G.pl].sort((a,b)=>b.s-a.s),w=r.filter(p=>p.s===r[0].s);
     $('et').textContent=w.length>1?T.tie:T.win(w[0].n);
     $('er').innerHTML=r.map(p=>`<div class="rank"><span>${esc(p.n)}</span><b>${p.s}</b></div>`).join('');$('end').hidden=false;recap=buildRecap(r);return}
@@ -140,7 +140,10 @@ $('undo').onclick=()=>{if(swp)swp=null;else pop();sel=-1;draw()};
 $('swap').onclick=()=>{if(G.bag.length){swp=[];sel=-1;draw()}else{G.last=[];next({k:'pass'},false)}};
 $('done').onclick=()=>swp?change(swp):finish();
 $('ready').onclick=()=>{open=true;$('pass').hidden=true;draw();show(G.last[0]??MID)};
-const zoom=d=>{const s=$('scr'),f=(z+d)/z,x=(s.scrollLeft+s.clientWidth/2)*f,y=(s.scrollTop+s.clientHeight/2)*f;z+=d;draw();s.scrollTo(x-s.clientWidth/2,y-s.clientHeight/2)};
+const wide=matchMedia('(min-width:800px) and (min-height:501px) and (orientation:landscape)');let zoomed=false;
+function fit(){if(zoomed||$('game').hidden)return;const s=$('scr'),n=wide.matches?Math.max(34,Math.min(70,Math.floor((Math.min(s.clientWidth,s.clientHeight)-52)/N))):46;if(n!==z){z=n;$('bd').style.setProperty('--z',z+'px')}}
+addEventListener('resize',fit);
+const zoom=d=>{zoomed=true;const s=$('scr'),f=(z+d)/z,x=(s.scrollLeft+s.clientWidth/2)*f,y=(s.scrollTop+s.clientHeight/2)*f;z+=d;draw();s.scrollTo(x-s.clientWidth/2,y-s.clientHeight/2)};
 $('zi').onclick=()=>z<70&&zoom(8);$('zo').onclick=()=>z>22&&zoom(-8);
 document.querySelector('.rul').onclick=()=>{history.pushState(1,'');$('rules').hidden=false};$('rc').onclick=()=>history.back();
 const home=()=>{recap=null;clearTimeout(timer);$('game').hidden=$('pass').hidden=$('end').hidden=true;$('home').hidden=false;$('resume').hidden=!G||G.over};

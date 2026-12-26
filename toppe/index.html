@@ -45,7 +45,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .seat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:8px}
 .seat *{width:100%}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.acts button{flex:1 1 150px}
+.acts button{flex:1 1 40%}
+@media(min-width:700px) and (orientation:landscape){#home{display:grid}#home>div{max-width:1120px;width:100%;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:clamp(24px,5vw,64px)}#quilt{grid-row:1/5;align-self:center;gap:8px;padding:20px}#home h1{margin-top:0;font-size:clamp(44px,6vw,72px)}}
 </style>
 <main id="home"><div>
 <div id="quilt" aria-hidden="true"></div>
@@ -80,6 +81,16 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #hand .sel{transform:translateY(-7px);outline:4px solid #fff}
 #ctl{display:flex;gap:6px}#ctl button{flex:1;padding:0 4px;font-size:15px}
 @media(orientation:landscape) and (max-height:500px){#game{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 300px}#top{grid-column:1/-1}#tray{align-self:center;padding:8px}#hand{gap:5px}#ctl{flex-wrap:wrap}#ctl button{flex:1 1 40%}}
+@media(min-width:600px){#top{justify-content:center}#sc{flex:0 1 640px}}
+@media(min-width:800px) and (min-height:501px) and (orientation:landscape){
+#game{display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) clamp(300px,28vw,380px)}
+#wrap{grid-area:1/1/-1/2}#scr{display:grid}#bd{margin:auto}
+#top{grid-area:1/2;flex-direction:column;justify-content:flex-start;padding:20px;overflow:auto}
+#sc{flex:none;flex-direction:column;gap:8px}
+#sc div{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;font-size:17px}#sc b{font-size:24px}
+#menu{flex:none}
+#tray{grid-area:2/2;padding:20px}#hand{gap:6px;margin:12px 0 16px}#msg{min-height:46px}
+}
 .over h2{font-size:36px;margin-bottom:14px}
 .over{display:grid}.over li{margin-bottom:8px}
 #sharePanel{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:20px;border:0;border-radius:16px;background:#5f1024;color:#f8eedb}
