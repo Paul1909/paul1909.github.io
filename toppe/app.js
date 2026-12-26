@@ -2,14 +2,14 @@
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 const $=i=>document.getElementById(i),N=15,MID=7*N+7,KEY='toppe:partita';
 const L={
-en:{tag:'Sew the blanket together: in every line, the same colour or the same drawing.',start:'New game',resume:'Resume game',rules:'Rules',share:'Share ↗',zo:'Zoom out',zi:'Zoom in',undo:'Undo',swap:'Swap',pass:'Pass',done:'Done',ready:'Show my patches',again:'Back to start',close:'Close',
+en:{tag:'Sew the blanket together: in every line, the same colour or the same drawing.',start:'New game',resume:'Resume game',rules:'Rules',share:'Share ↗',zf:'Fit to screen',zo:'Zoom out',zi:'Zoom in',undo:'Undo',swap:'Swap',pass:'Pass',done:'Done',ready:'Show my patches',again:'Back to start',close:'Close',
  names:['Player 1','Player 2','Player 3','Player 4'],player:'Player ',kinds:['Person','Easy computer','Smart computer','Not playing'],nameL:'Name ',kindL:'Type ',
  cols:['red','yellow','blue','green','purple','pink'],shs:['heart','mushroom','fish','house','cat','fir tree'],nm:(s,c)=>c+' '+s,joker:'joker',cell:'square ',
  turn:n=>n+"'s turn",begin:'Start the game.',win:n=>n+' wins!',tie:"It's a tie!",think:n=>n+' is thinking…',pick:'Choose the patches to swap',worth:s=>'This move scores '+s+(s===1?' point':' points'),tap:'Tap a green square',choose:n=>'Choose a patch. In the bag: '+n,no:"It doesn't fit here: tap a green square",
  log:{pts:(n,a,f)=>n+' scored '+a+(a===1?' point':' points')+(f?' with a complete line!':'.'),swap:(n,a)=>n+' swapped '+a+(a===1?' patch.':' patches.'),pass:n=>n+' passed.'},
  sh:{t:'Share',pic:'Picture to share',txt:'Text to share',ci:'Copy picture',ct:'Copy text + link',sv:'Download picture',more:'More…',how:'Copy the picture and paste it into a chat, then do the same with the text.',okI:'Picture copied.',okD:'Picture downloaded.',okT:'Text and link copied.',man:'Press Ctrl+C to copy.',res:(r,u)=>`Toppe: ${r}. Your turn: ${u}`,app:u=>`Toppe, a game to play together on one phone: ${u}`},
  li:["Everyone has 5 patches. On your turn, sew on one or more, all in the same row or column, touching those already on the blanket. The first goes in the centre.", "In every line the patches share a colour with all different drawings, or share a drawing with all different colours. Never two the same, never more than six.", "Drag the patches in your hand to reorder them.", "Score one point for each patch in the lines you make or extend.", "A complete line of six scores 5 extra points.", "Covering a gold button on the blanket scores 2 extra points.", "The white patch with a button is a joker: it counts as any colour and drawing. There are 4.", "Don't like your patches? Swap them: you skip your turn.", "When the bag is empty, the first to run out of patches gets 5 points and the game ends. It also ends if nobody sews for two rounds."]},
-it:{tag:'Cucite insieme la coperta: in ogni fila, stesso colore o stesso disegno.',start:'Nuova partita',resume:'Riprendi la partita',rules:'Regole',share:'Condividi ↗',zo:'Rimpicciolisci',zi:'Ingrandisci',undo:'Annulla',swap:'Cambia',pass:'Passa',done:'Fatto',ready:'Mostra le mie toppe',again:"Torna all'inizio",close:'Chiudi',
+it:{tag:'Cucite insieme la coperta: in ogni fila, stesso colore o stesso disegno.',start:'Nuova partita',resume:'Riprendi la partita',rules:'Regole',share:'Condividi ↗',zf:'Adatta allo schermo',zo:'Rimpicciolisci',zi:'Ingrandisci',undo:'Annulla',swap:'Cambia',pass:'Passa',done:'Fatto',ready:'Mostra le mie toppe',again:"Torna all'inizio",close:'Chiudi',
  names:['Giocatore 1','Giocatore 2','Giocatore 3','Giocatore 4'],player:'Giocatore ',kinds:['Persona','Computer facile','Computer bravo','Non gioca'],nameL:'Nome ',kindL:'Tipo ',
  cols:['rosso','giallo','blu','verde','viola','rosa'],shs:['cuore','fungo','pesce','casa','gatto','abete'],nm:(s,c)=>s+' '+c,joker:'jolly',cell:'casella ',
  turn:n=>'Tocca a '+n,begin:'Inizia la partita.',win:n=>'Vince '+n+'!',tie:'Pareggio!',think:n=>n+' sta pensando…',pick:'Scegli le toppe da cambiare',worth:s=>'Questa mossa vale '+s+(s===1?' punto':' punti'),tap:'Tocca una casella verde',choose:n=>'Scegli una toppa. Nel sacchetto: '+n,no:'Qui non si può: tocca una casella verde',
@@ -140,11 +140,14 @@ $('undo').onclick=()=>{if(swp)swp=null;else pop();sel=-1;draw()};
 $('swap').onclick=()=>{if(G.bag.length){swp=[];sel=-1;draw()}else{G.last=[];next({k:'pass'},false)}};
 $('done').onclick=()=>swp?change(swp):finish();
 $('ready').onclick=()=>{open=true;$('pass').hidden=true;draw();show(G.last[0]??MID)};
-const wide=matchMedia('(min-width:800px) and (min-height:501px) and (orientation:landscape)');let zoomed=false;
-function fit(){if(zoomed||$('game').hidden)return;const s=$('scr'),n=wide.matches?Math.max(34,Math.min(70,Math.floor((Math.min(s.clientWidth,s.clientHeight)-52)/N))):46;if(n!==z){z=n;$('bd').style.setProperty('--z',z+'px')}}
+const wide=matchMedia('(min-width:800px) and (min-height:501px) and (orientation:landscape)');
+let mode='auto'; // auto: whole blanket on wide screens, 46px squares on phones; fit: whole blanket anywhere; hand: the player's own zoom
+const ZMIN=16,ZMAX=140,setZ=n=>{z=Math.max(ZMIN,Math.min(ZMAX,Math.floor(n)));$('bd').style.setProperty('--z',z+'px');$('zi').disabled=z>=ZMAX;$('zo').disabled=z<=ZMIN};
+function fit(){if(mode==='hand'||$('game').hidden)return;const s=$('scr');setZ(mode==='fit'||wide.matches?Math.min((s.clientWidth-24)/N,(s.clientHeight-(wide.matches?36:52))/N):46)}
 addEventListener('resize',fit);
-const zoom=d=>{zoomed=true;const s=$('scr'),f=(z+d)/z,x=(s.scrollLeft+s.clientWidth/2)*f,y=(s.scrollTop+s.clientHeight/2)*f;z+=d;draw();s.scrollTo(x-s.clientWidth/2,y-s.clientHeight/2)};
-$('zi').onclick=()=>z<70&&zoom(8);$('zo').onclick=()=>z>22&&zoom(-8);
+const zoom=d=>{mode='hand';const s=$('scr'),b=$('bd'),o=z,x=s.scrollLeft+s.clientWidth/2-b.offsetLeft,y=s.scrollTop+s.clientHeight/2-b.offsetTop;setZ(z+d);const f=z/o;s.scrollTo(b.offsetLeft+x*f-s.clientWidth/2,b.offsetTop+y*f-s.clientHeight/2)};
+$('zf').onclick=()=>{mode='fit';fit();$('scr').scrollTo(0,0)};
+$('zi').onclick=()=>zoom(8);$('zo').onclick=()=>zoom(-8);
 document.querySelector('.rul').onclick=()=>{history.pushState(1,'');$('rules').hidden=false};$('rc').onclick=()=>history.back();
 const home=()=>{recap=null;clearTimeout(timer);$('game').hidden=$('pass').hidden=$('end').hidden=true;$('home').hidden=false;$('resume').hidden=!G||G.over};
 const leave=()=>{if(me().k==='p'||G.pend.length)back();sel=-1;swp=null;open=false;save();home()};
