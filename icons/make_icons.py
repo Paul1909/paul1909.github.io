@@ -552,6 +552,11 @@ def g_raceboat(k, a):                       # Race to the Plane: a plane with he
             f'<path d="M108 268 H158 L112 312 H86 Z" fill="{k}" stroke="{a}" stroke-width="10" stroke-linejoin="round"/>'
             + ''.join(f'<circle cx="{x}" cy="284" r="10" fill="{a}"/>' for x in (200, 236, 272, 308)) + f'<path d="M352 270 H376 Q396 274 402 288 H352 Z" fill="{a}"/></g>')
 
+def g_toppe(k, a):   # a stitched felt patch with a heart
+    return (f'<g transform="rotate(-7 256 256)"><rect x="126" y="126" width="260" height="260" rx="52" fill="{k}"/>'
+            f'<rect x="150" y="150" width="212" height="212" rx="34" fill="none" {S(a,14)} stroke-dasharray="26 27"/>'
+            f'<path d="M256 330C172 270 182 196 222 196C244 196 256 218 256 218S268 196 290 196C330 196 340 270 256 330Z" fill="{a}"/></g>')
+
 APPS = [
     ('imagynary', '#7c3aed', g_imagynary),
     ('imageenary', '#3fae2e', g_imageenary),
@@ -590,6 +595,7 @@ APPS = [
     ('teleretro', '#2b4fd6', g_teleretro),
     ('dragons-mine', '#e85d2a', g_dragons_mine),
     ('kawaii-maker', '#ff6f91', g_kawaii),
+    ('toppe', '#b3243f', g_toppe),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):

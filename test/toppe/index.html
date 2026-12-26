@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#8f1d35">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Toppe">
+<title>Toppe</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+@font-face{font-family:Chango;src:url(chango.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Nunito;src:url(nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+:root{color-scheme:light;--red:#8f1d35;--deep:#5f1024;--cream:#f8eedb;--ink:#2d1320;--gold:#f2b632}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--red);color:var(--cream);font:600 16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden}
+h1,h2{font-family:Chango,Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,select,input{font:800 16px Nunito,system-ui,sans-serif;min-height:44px;border-radius:12px;border:0;padding:0 14px;color:var(--ink);background:var(--cream)}
+button{cursor:pointer}button:disabled{opacity:.4;cursor:default}
+button.go{background:var(--gold)}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.t{display:block;width:100%;aspect-ratio:1;border-radius:18%;background:var(--c);color:var(--s);box-shadow:0 2px 0 #0004;position:relative}
+.t::after{content:"";position:absolute;inset:6%;border:1.5px dashed var(--s);opacity:.6;border-radius:14%}
+.t svg{position:absolute;inset:13%;width:74%;height:74%}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+</style>
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+
+<style>
+#home,.over{position:fixed;inset:0;overflow:auto;background:var(--red);padding:calc(20px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+#home>div,.over>div{max-width:560px;margin:auto}
+#quilt{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;background:var(--cream);padding:12px;border-radius:20px;transform:rotate(-1.5deg);box-shadow:0 10px 0 var(--deep)}
+#home h1{font-size:52px;margin:30px 0 6px}
+#home p{margin:0 0 16px}
+.seat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:8px}
+.seat *{width:100%}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.acts button{flex:1 1 150px}
+</style>
+<main id="home"><div>
+<div id="quilt" aria-hidden="true"></div>
+<h1>Toppe</h1>
+<p>Cucite insieme la coperta: in ogni fila, stesso colore o stesso disegno.</p>
+<div id="seats"></div>
+<div class="acts"><button class="go" id="start">Nuova partita</button><button id="resume" hidden>Riprendi la partita</button><button class="rul">Regole</button><button class="shr">Condividi ↗</button></div>
+</div></main>
+
+<style>
+#game{height:100%;display:flex;flex-direction:column}
+#top{display:flex;gap:6px;padding:8px;align-items:stretch}
+#sc{display:flex;gap:6px;flex:1}
+#sc div{flex:1;background:var(--deep);border-radius:10px;padding:4px 8px;font-size:14px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sc b{display:block;font-size:20px}
+#sc .on{background:var(--gold);color:var(--ink)}
+#wrap{flex:1;position:relative;min-height:0}
+#scr{position:absolute;inset:0;overflow:auto;background:var(--deep)}
+#bd{--z:46px;display:grid;grid-template-columns:repeat(15,var(--z));grid-auto-rows:var(--z);width:max-content;margin:14px auto;padding:10px;background:var(--cream);border-radius:18px;outline:2px dashed #c79f7a;outline-offset:-7px}
+#bd button{min-height:0;border-radius:18%;padding:2px;background:none;box-shadow:inset 0 0 0 1px #e6d5b8;position:relative}
+#bd .btn::before{content:"";position:absolute;inset:27%;border-radius:50%;background:radial-gradient(circle at 36% 36%,#7a4d00 9%,#0000 10%),radial-gradient(circle at 64% 36%,#7a4d00 9%,#0000 10%),radial-gradient(circle at 36% 64%,#7a4d00 9%,#0000 10%),radial-gradient(circle at 64% 64%,#7a4d00 9%,#0000 10%),var(--gold)}
+#bd .ok{background:#bfe3c4;box-shadow:inset 0 0 0 2px #26834a}
+#bd .hint{background:var(--gold);box-shadow:inset 0 0 0 3px var(--ink)}
+#bd .new{box-shadow:0 0 0 2px var(--ink);z-index:1}
+#bd .last{box-shadow:0 0 0 2px #26834a}
+#zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+#zoom button{width:44px;padding:0;font-size:22px;box-shadow:0 2px 6px #0006}
+#tray{padding:8px 12px 12px;max-width:640px;width:100%;margin:auto}
+#msg{min-height:24px;text-align:center;font-size:15px}
+#hand{display:grid;grid-template-columns:repeat(5,minmax(0,64px));gap:8px;justify-content:center;margin:6px 0 10px;min-height:52px}
+#hand button{padding:0;min-height:0;background:none;border-radius:18%;transition:transform .12s}
+#hand .sel{transform:translateY(-7px);outline:4px solid #fff}
+#ctl{display:flex;gap:6px}#ctl button{flex:1;padding:0 4px;font-size:15px}
+.over h2{font-size:36px;margin-bottom:14px}
+.over{display:grid}.over li{margin-bottom:8px}
+#sharePanel{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:20px;border:0;border-radius:16px;background:#5f1024;color:#f8eedb}
+#sharePanel::backdrop{background:#0009}
+#sharePanel header{display:flex;justify-content:space-between;align-items:center}
+#sharePanel img{display:block;max-width:100%;max-height:42vh;margin:14px auto 0}
+#sharePanel textarea{display:block;width:100%;margin-top:14px;padding:10px;font:inherit;color:inherit;background:none;border:1px solid;border-radius:8px;resize:none}
+#sharePanel div{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.rank{display:flex;justify-content:space-between;background:var(--deep);border-radius:12px;padding:10px 16px;margin-bottom:8px;font-size:20px}
+</style>
+<section id="game" hidden>
+<div id="top"><div id="sc"></div><button id="menu">Menu</button></div>
+<div id="wrap"><div id="scr"><div id="bd"></div></div><div id="zoom"><button id="zo" aria-label="Rimpicciolisci">−</button><button id="zi" aria-label="Ingrandisci">+</button></div></div>
+<div id="tray"><div id="msg" role="status"></div><div id="hand"></div>
+<div id="ctl"><button id="undo">Annulla</button><button id="hint">Aiuto</button><button id="swap">Cambia</button><button class="go" id="done">Fatto</button></div></div>
+</section>
+<section class="over" id="pass" hidden><div><h2 id="pn"></h2><p id="pl"></p><div class="acts"><button class="go" id="ready">Mostra le mie toppe</button></div></div></section>
+<section class="over" id="end" hidden><div><h2 id="et"></h2><div id="er"></div><div class="acts"><button class="go shr">Condividi ↗</button><button id="again">Torna all'inizio</button></div></div></section>
+<section class="over" id="rules" hidden><div><h2>Regole</h2><ul>
+<li>Ognuno ha 5 toppe. Al tuo turno ne cuci una o più, tutte nella stessa fila, attaccate a quelle già sulla coperta. La prima va al centro.</li>
+<li>In ogni fila le toppe hanno lo stesso colore e disegni tutti diversi, oppure lo stesso disegno e colori tutti diversi. Mai due uguali, mai più di sei.</li>
+<li>Fai un punto per ogni toppa nelle file che crei o allunghi.</li>
+<li>Una fila completa di sei vale 5 punti in più.</li>
+<li>Coprire un bottone d'oro sulla coperta vale 2 punti in più.</li>
+<li>La toppa bianca col bottone è un jolly: vale qualsiasi colore e disegno. Ce ne sono 4.</li>
+<li>Se non ti piacciono le tue toppe, cambiale: salti il turno.</li>
+<li>Quando il sacchetto è vuoto, chi finisce le toppe prende 5 punti e la partita termina. Termina anche se nessuno cuce per due giri.</li>
+</ul><div class="acts"><button class="go" id="rc">Chiudi</button></div></div></section>
+<script src="app.js"></script>
+</body>
+</html>
