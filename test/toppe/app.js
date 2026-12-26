@@ -50,8 +50,8 @@ function moves(hand){
 const me=()=>G.pl[G.turn],humans=()=>G.pl.filter(p=>p.k==='p').length;
 function save(){try{localStorage.setItem(KEY,JSON.stringify({G,seats}))}catch(e){}}
 function back(){while(G.pend.length)pop()}
-function pop(){const q=G.pend.pop();G.b[q.p]=null;me().h.push(q.t)}
-function put(i,p){const t=me().h.splice(i,1)[0];G.b[p]=t;G.pend.push({p,t})}
+function pop(){const q=G.pend.pop();G.b[q.p]=null;me().h.splice(q.i??9,0,q.t)}
+function put(i,p){const t=me().h.splice(i,1)[0];G.b[p]=t;G.pend.push({p,t,i})}
 function next(txt,placed){
   const pl=me();G.log=pl.n+' '+txt;G.idle=placed?0:G.idle+1;
   while(pl.h.length<5&&G.bag.length)pl.h.push(G.bag.pop());
@@ -93,7 +93,25 @@ function draw(){
   $('swap').disabled=!hum||n>0||!!swp;$('swap').textContent=G.bag.length?'Cambia':'Passa';
   $('done').disabled=!hum||(swp?!swp.length:!n)}
 
-$('hand').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;hintC=-1;
+// trascinare una toppa della mano per cambiarle posto (o frecce sinistra/destra da tastiera)
+let dr=null,moved=false;
+function reorder(a,b){
+  const h=me().h,o=h.map((_,i)=>i);o.splice(b,0,o.splice(a,1)[0]);
+  me().h=o.map(i=>h[i]);if(sel>=0)sel=o.indexOf(sel);if(swp)swp=swp.map(i=>o.indexOf(i));save();draw()}
+$('hand').onpointerdown=e=>{const b=e.target.closest('button');moved=false;if(!b||dr||e.button)return;
+  const all=[...$('hand').children];dr={b,all,id:e.pointerId,x:e.clientX,y:e.clientY,a:+b.dataset.i,to:+b.dataset.i,step:all[1]?all[1].offsetLeft-all[0].offsetLeft:0};
+  b.setPointerCapture(e.pointerId)};
+$('hand').onpointermove=e=>{if(!dr||e.pointerId!==dr.id||!dr.step)return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;
+  if(!moved&&Math.hypot(dx,dy)<8)return;moved=true;dr.b.classList.add('drag');dr.b.style.transform=`translate(${dx}px,${Math.max(-30,Math.min(20,dy))}px) scale(1.08)`;
+  dr.to=Math.max(0,Math.min(dr.all.length-1,dr.a+Math.round(dx/dr.step)));
+  dr.all.forEach((c,i)=>{if(i!==dr.a)c.style.transform=i>dr.a&&i<=dr.to?`translateX(${-dr.step}px)`:i<dr.a&&i>=dr.to?`translateX(${dr.step}px)`:''})};
+$('hand').onpointerup=e=>{if(!dr||e.pointerId!==dr.id)return;const{a,to}=dr;dr=null;moved?reorder(a,to):pick(a)};
+$('hand').onpointercancel=()=>{if(dr){dr=null;draw()}};
+$('hand').onkeydown=e=>{const b=e.target.closest('button'),d={ArrowLeft:-1,ArrowRight:1}[e.key];if(!b||!d)return;
+  const a=+b.dataset.i,to=a+d;e.preventDefault();if(to>=0&&to<me().h.length){reorder(a,to);$('hand').children[to].focus()}};
+// i tocchi passano da pointerup; click serve solo a tastiera e lettori di schermo (detail 0)
+$('hand').onclick=e=>{const b=e.target.closest('button');if(b&&!e.detail)pick(+b.dataset.i)};
+function pick(i){hintC=-1;
   if(swp)swp=swp.includes(i)?swp.filter(x=>x!==i):swp.length<G.bag.length?[...swp,i]:swp;else sel=sel===i?-1:i;draw()};
 $('bd').onclick=e=>{const b=e.target.closest('button');if(!b||!open||me().k!=='p'||swp||G.over)return;const p=+b.dataset.p,k=G.pend.findIndex(q=>q.p===p);
   if(k>=0){while(G.pend.length>k)pop();sel=-1}
