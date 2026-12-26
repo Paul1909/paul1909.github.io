@@ -1,0 +1,25 @@
+name: Imaginaree browser validation
+on:
+  push:
+    branches:
+      - imaginaree-validation
+permissions:
+  contents: read
+jobs:
+  browser-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python .agents/skills/offline-github-pages-app/scripts/check_app.py test/imaginaree
+      - run: python .agents/skills/offline-github-pages-app/scripts/offline_test.py test/imaginaree /tmp
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: offline-screenshot
+          path: /tmp/offline.png
