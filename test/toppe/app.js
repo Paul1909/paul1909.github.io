@@ -1,6 +1,26 @@
 // Toppe: gioco di posa tessere, 1-4 giocatori su un telefono. Tutto offline.
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 const $=i=>document.getElementById(i),N=15,MID=7*N+7,KEY='toppe:partita';
+const L={
+en:{tag:'Sew the blanket together: in every line, the same colour or the same drawing.',start:'New game',resume:'Resume game',rules:'Rules',share:'Share ↗',zo:'Zoom out',zi:'Zoom in',undo:'Undo',hint:'Hint',swap:'Swap',pass:'Pass',done:'Done',ready:'Show my patches',again:'Back to start',close:'Close',
+ names:['Dad','Player 2','Player 3','Computer'],player:'Player ',kinds:['Person','Easy computer','Smart computer','Not playing'],nameL:'Name ',kindL:'Type ',
+ cols:['red','yellow','blue','green','purple','pink'],shs:['heart','mushroom','fish','house','cat','fir tree'],nm:(s,c)=>c+' '+s,joker:'joker',cell:'square ',
+ turn:n=>n+"'s turn",begin:'Start the game.',win:n=>n+' wins!',tie:"It's a tie!",think:n=>n+' is thinking…',pick:'Choose the patches to swap',worth:s=>'This move scores '+s+(s===1?' point':' points'),tap:'Tap a green square',choose:n=>'Choose a patch. In the bag: '+n,no:"It doesn't fit here: tap a green square",
+ nomore:'You can\'t add any more: press Done',none:b=>'No possible move: '+(b?'swap your patches':'pass'),
+ log:{pts:(n,a,f)=>n+' scored '+a+(a===1?' point':' points')+(f?' with a complete line!':'.'),swap:(n,a)=>n+' swapped '+a+(a===1?' patch.':' patches.'),pass:n=>n+' passed.'},
+ sh:{t:'Share',pic:'Picture to share',txt:'Text to share',ci:'Copy picture',ct:'Copy text + link',sv:'Download picture',more:'More…',okI:'Picture copied.',okD:'Picture downloaded.',okT:'Text and link copied.',man:'Press Ctrl+C to copy.',res:(r,u)=>`Toppe: ${r}. Your turn: ${u}`,app:u=>`Toppe, a game to play together on one phone: ${u}`},
+ li:["Everyone has 5 patches. On your turn, sew on one or more, all in the same row or column, touching those already on the blanket. The first goes in the centre.", "In every line the patches share a colour with all different drawings, or share a drawing with all different colours. Never two the same, never more than six.", "Drag the patches in your hand to reorder them.", "Score one point for each patch in the lines you make or extend.", "A complete line of six scores 5 extra points.", "Covering a gold button on the blanket scores 2 extra points.", "The white patch with a button is a joker: it counts as any colour and drawing. There are 4.", "Don't like your patches? Swap them: you skip your turn.", "When the bag is empty, the first to run out of patches gets 5 points and the game ends. It also ends if nobody sews for two rounds."]},
+it:{tag:'Cucite insieme la coperta: in ogni fila, stesso colore o stesso disegno.',start:'Nuova partita',resume:'Riprendi la partita',rules:'Regole',share:'Condividi ↗',zo:'Rimpicciolisci',zi:'Ingrandisci',undo:'Annulla',hint:'Aiuto',swap:'Cambia',pass:'Passa',done:'Fatto',ready:'Mostra le mie toppe',again:"Torna all'inizio",close:'Chiudi',
+ names:['Papà','Giocatrice 2','Giocatrice 3','Computer'],player:'Giocatore ',kinds:['Persona','Computer facile','Computer bravo','Non gioca'],nameL:'Nome ',kindL:'Tipo ',
+ cols:['rosso','giallo','blu','verde','viola','rosa'],shs:['cuore','fungo','pesce','casa','gatto','abete'],nm:(s,c)=>s+' '+c,joker:'jolly',cell:'casella ',
+ turn:n=>'Tocca a '+n,begin:'Inizia la partita.',win:n=>'Vince '+n+'!',tie:'Pareggio!',think:n=>n+' sta pensando…',pick:'Scegli le toppe da cambiare',worth:s=>'Questa mossa vale '+s+(s===1?' punto':' punti'),tap:'Tocca una casella verde',choose:n=>'Scegli una toppa. Nel sacchetto: '+n,no:'Qui non si può: tocca una casella verde',
+ nomore:'Non puoi aggiungere altro: premi Fatto',none:b=>'Nessuna mossa possibile: '+(b?'cambia le toppe':'passa'),
+ log:{pts:(n,a,f)=>n+' ha fatto '+a+(a===1?' punto':' punti')+(f?' con una fila completa!':'.'),swap:(n,a)=>n+' ha cambiato '+a+(a===1?' toppa.':' toppe.'),pass:n=>n+' passa.'},
+ sh:{t:'Condividi',pic:'Immagine da condividere',txt:'Testo da condividere',ci:'Copia immagine',ct:'Copia testo e link',sv:'Scarica immagine',more:'Altro…',okI:'Immagine copiata.',okD:'Immagine scaricata.',okT:'Testo e link copiati.',man:'Premi Ctrl+C per copiare.',res:(r,u)=>`Toppe: ${r}. Giocate anche voi: ${u}`,app:u=>`Toppe, un gioco da fare insieme sul telefono: ${u}`},
+ li:["Ognuno ha 5 toppe. Al tuo turno ne cuci una o più, tutte nella stessa fila, attaccate a quelle già sulla coperta. La prima va al centro.", "In ogni fila le toppe hanno lo stesso colore e disegni tutti diversi, oppure lo stesso disegno e colori tutti diversi. Mai due uguali, mai più di sei.", "Trascina le toppe che hai in mano per riordinarle.", "Fai un punto per ogni toppa nelle file che crei o allunghi.", "Una fila completa di sei vale 5 punti in più.", "Coprire un bottone d'oro sulla coperta vale 2 punti in più.", "La toppa bianca col bottone è un jolly: vale qualsiasi colore e disegno. Ce ne sono 4.", "Se non ti piacciono le tue toppe, cambiale: salti il turno.", "Quando il sacchetto è vuoto, chi finisce le toppe prende 5 punti e la partita termina. Termina anche se nessuno cuce per due giri."]}};
+let lang='en';try{if(localStorage.getItem('toppe:lang')==='it')lang='it'}catch(e){}
+let T=L[lang];
+const logText=()=>{const g=G.log;return !g?'':typeof g==='string'?g:T.log[g.k](g.n,g.a,g.f)};
 const COL=[['rosso','#cf2f3c'],['giallo','#f4b92e'],['blu','#1f62b8'],['verde','#26834a'],['viola','#7440a8'],['rosa','#f590b8']];
 const SH=[['cuore','<path d="M20 34C4 23 5 8 14 8c4 0 6 4 6 4s2-4 6-4c9 0 10 15-6 26z"/>'],
 ['fungo','<path d="M5 21C5 3 35 3 35 21z"/><rect x="14" y="22" width="12" height="13" rx="5"/><g fill="var(--c)"><circle cx="14" cy="15" r="3"/><circle cx="24" cy="12" r="3"/><circle cx="29" cy="18" r="2"/></g>'],
@@ -9,12 +29,12 @@ const SH=[['cuore','<path d="M20 34C4 23 5 8 14 8c4 0 6 4 6 4s2-4 6-4c9 0 10 15-
 ['gatto','<path d="M6 5l9 7h10l9-7v18c0 8-7 12-14 12S6 31 6 23z"/><g fill="var(--c)"><circle cx="14" cy="21" r="2.4"/><circle cx="26" cy="21" r="2.4"/><path d="M17 26h6l-3 3z"/></g>'],
 ['abete','<path d="M20 2l9 11h-4l7 9h-5l7 9H23v6h-6v-6H6l7-9H8l7-9h-4z"/>']];
 const JOL=36,BTN=[[7,3],[3,7],[11,7],[7,11],[4,4],[10,4],[4,10],[10,10],[1,1],[13,1],[1,13],[13,13],[7,0],[0,7],[14,7],[7,14]].map(([x,y])=>y*N+x);
-const col=t=>t/6|0,sh=t=>t%6,name=t=>t===JOL?'jolly':SH[sh(t)][0]+' '+COL[col(t)][1-1];
+const col=t=>t/6|0,sh=t=>t%6,name=t=>t===JOL?T.joker:T.nm(T.shs[sh(t)],T.cols[col(t)]);
 const tile=t=>t===JOL?'<span class="t" style="--c:#fff;--s:#2d1320"><svg viewBox="0 0 40 40" fill="#f2b632"><circle cx="20" cy="20" r="16"/><g fill="#7a4d00"><circle cx="15" cy="15" r="2.6"/><circle cx="25" cy="15" r="2.6"/><circle cx="15" cy="25" r="2.6"/><circle cx="25" cy="25" r="2.6"/></g></svg></span>'
 :`<span class="t" style="--c:${COL[col(t)][1]};--s:${[1,5].includes(col(t))?'#2d1320':'#fff6e4'}"><svg viewBox="0 0 40 40" fill="currentColor">${SH[sh(t)][1]}</svg></span>`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let recap=null,G=null,sel=-1,swp=null,hintC=-1,open=false,z=46,timer=0;
-let seats=[{n:'Papà',k:'p'},{n:'Giocatrice 2',k:'p'},{n:'Giocatrice 3',k:'p'},{n:'Computer',k:'no'}];
+let seats=['p','p','p','no'].map((k,i)=>({n:T.names[i],k}));
 
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function line(p,d){ // d=1 orizzontale, N verticale
@@ -52,30 +72,30 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify({G,seats}))}catch(e)
 function back(){while(G.pend.length)pop()}
 function pop(){const q=G.pend.pop();G.b[q.p]=null;me().h.splice(q.i??9,0,q.t)}
 function put(i,p){const t=me().h.splice(i,1)[0];G.b[p]=t;G.pend.push({p,t,i})}
-function next(txt,placed){
-  const pl=me();G.log=pl.n+' '+txt;G.idle=placed?0:G.idle+1;
+function next(log,placed){
+  const pl=me();G.log={n:pl.n,...log};G.idle=placed?0:G.idle+1;
   while(pl.h.length<5&&G.bag.length)pl.h.push(G.bag.pop());
   if(!pl.h.length){pl.s+=5;G.over=true}
   if(G.idle>=G.pl.length*2)G.over=true;
   G.pend=[];sel=-1;swp=null;hintC=-1;open=false;
   if(!G.over)G.turn=(G.turn+1)%G.pl.length;
   save();begin()}
-function finish(){const s=score();me().s+=s;G.last=G.pend.map(q=>q.p);const full=G.last.some(p=>[1,N].some(d=>line(p,d).length===6));next((s===1?'ha fatto 1 punto':'ha fatto '+s+' punti')+(full?' con una fila completa!':'.'),true)}
+function finish(){const s=score();me().s+=s;G.last=G.pend.map(q=>q.p);const full=G.last.some(p=>[1,N].some(d=>line(p,d).length===6));next({k:'pts',a:s,f:full},true)}
 function change(ix){
   const h=me().h,out=ix.map(i=>h[i]);me().h=h.filter((_,i)=>!ix.includes(i));
   for(let i=0;i<out.length;i++)me().h.push(G.bag.pop());
-  G.bag.push(...out);shuf(G.bag);G.last=[];next('ha cambiato '+out.length+(out.length===1?' toppa.':' toppe.'),false)}
+  G.bag.push(...out);shuf(G.bag);G.last=[];next({k:'swap',a:out.length},false)}
 function begin(){
   clearTimeout(timer);$('home').hidden=true;$('game').hidden=false;$('pass').hidden=true;$('end').hidden=true;
   if(G.over){draw();const r=[...G.pl].sort((a,b)=>b.s-a.s),w=r.filter(p=>p.s===r[0].s);
-    $('et').textContent=w.length>1?'Pareggio!':'Vince '+w[0].n+'!';
+    $('et').textContent=w.length>1?T.tie:T.win(w[0].n);
     $('er').innerHTML=r.map(p=>`<div class="rank"><span>${esc(p.n)}</span><b>${p.s}</b></div>`).join('');$('end').hidden=false;recap=buildRecap(r);return}
   if(me().k!=='p'){draw();timer=setTimeout(bot,1100);return}
-  if(humans()>1){$('pn').textContent='Tocca a '+me().n;$('pl').textContent=G.log||'Inizia la partita.';$('pass').hidden=false}else open=true;
+  if(humans()>1){$('pn').textContent=T.turn(me().n);$('pl').textContent=logText()||T.begin;$('pass').hidden=false}else open=true;
   draw()}
 function bot(){
   const m=moves(me().h);
-  if(!m.length){G.bag.length?change(me().h.map((_,i)=>i).slice(0,G.bag.length)):(G.last=[],next('passa.',false));return}
+  if(!m.length){G.bag.length?change(me().h.map((_,i)=>i).slice(0,G.bag.length)):(G.last=[],next({k:'pass'},false));return}
   const c=me().k==='b'?m[0]:m[Math.floor(m.length*(.3+Math.random()*.6))];
   for(const q of c.m)put(me().h.indexOf(q.t),q.p);
   draw();G.pend[0]&&show(G.pend[0].p);timer=setTimeout(finish,1000)}
@@ -86,11 +106,11 @@ function draw(){
   $('bd').style.setProperty('--z',z+'px');
   $('bd').innerHTML=G.b.map((t,p)=>{
     const ok=hum&&!swp&&sel>=0&&can(h[sel],p),c=t!=null?(G.pend.some(q=>q.p===p)?'new':G.last.includes(p)?'last':''):(BTN.includes(p)?'btn ':'')+(ok?'ok ':'')+(p===hintC?'hint':'');
-    return `<button data-p="${p}" class="${c}" ${t==null&&!ok?'tabindex="-1"':''} aria-label="${t!=null?name(t):'casella '+((p/N|0)+1)+', '+(p%N+1)}">${t!=null?tile(t):''}</button>`}).join('');
+    return `<button data-p="${p}" class="${c}" ${t==null&&!ok?'tabindex="-1"':''} aria-label="${t!=null?name(t):T.cell+((p/N|0)+1)+', '+(p%N+1)}">${t!=null?tile(t):''}</button>`}).join('');
   $('hand').innerHTML=hum?h.map((t,i)=>`<button data-i="${i}" class="${(swp?swp.includes(i):i===sel)?'sel':''}" aria-label="${name(t)}">${tile(t)}</button>`).join(''):'';
-  $('msg').textContent=!hum?(me().k==='p'?'':me().n+' sta pensando…'):swp?'Scegli le toppe da cambiare':n?'Questa mossa vale '+score()+(score()===1?' punto':' punti'):sel>=0?'Tocca una casella verde':(humans()===1&&G.log?G.log+' ':'')+'Scegli una toppa. Nel sacchetto: '+G.bag.length;
+  $('msg').textContent=!hum?(me().k==='p'?'':T.think(me().n)):swp?T.pick:n?T.worth(score()):sel>=0?T.tap:(humans()===1&&G.log?logText()+' ':'')+T.choose(G.bag.length);
   $('undo').disabled=!hum||(!n&&!swp);$('hint').disabled=!hum||!!swp||!h.length;
-  $('swap').disabled=!hum||n>0||!!swp;$('swap').textContent=G.bag.length?'Cambia':'Passa';
+  $('swap').disabled=!hum||n>0||!!swp;$('swap').textContent=G.bag.length?T.swap:T.pass;
   $('done').disabled=!hum||(swp?!swp.length:!n)}
 
 // trascinare una toppa della mano per cambiarle posto (o frecce sinistra/destra da tastiera)
@@ -116,12 +136,12 @@ function pick(i){hintC=-1;
 $('bd').onclick=e=>{const b=e.target.closest('button');if(!b||!open||me().k!=='p'||swp||G.over)return;const p=+b.dataset.p,k=G.pend.findIndex(q=>q.p===p);
   if(k>=0){while(G.pend.length>k)pop();sel=-1}
   else if(sel>=0&&can(me().h[sel],p)){put(sel,p);sel=-1}
-  else if(sel>=0&&G.b[p]==null){$('msg').textContent='Qui non si può: tocca una casella verde';return}else return;
+  else if(sel>=0&&G.b[p]==null){$('msg').textContent=T.no;return}else return;
   hintC=-1;save();draw()};
 $('undo').onclick=()=>{if(swp)swp=null;else pop();sel=-1;hintC=-1;draw()};
-$('hint').onclick=()=>{const m=moves(me().h)[0];if(!m){$('msg').textContent=G.pend.length?'Non puoi aggiungere altro: premi Fatto':'Nessuna mossa possibile: '+(G.bag.length?'cambia le toppe':'passa');return}
+$('hint').onclick=()=>{const m=moves(me().h)[0];if(!m){$('msg').textContent=G.pend.length?T.nomore:T.none(G.bag.length);return}
   const q=m.m[G.pend.length];sel=me().h.indexOf(q.t);hintC=q.p;draw();show(q.p)};
-$('swap').onclick=()=>{if(G.bag.length){swp=[];sel=-1;hintC=-1;draw()}else{G.last=[];next('passa.',false)}};
+$('swap').onclick=()=>{if(G.bag.length){swp=[];sel=-1;hintC=-1;draw()}else{G.last=[];next({k:'pass'},false)}};
 $('done').onclick=()=>swp?change(swp):finish();
 $('ready').onclick=()=>{open=true;$('pass').hidden=true;draw();show(G.last[0]??MID)};
 const zoom=d=>{const s=$('scr'),f=(z+d)/z,x=(s.scrollLeft+s.clientWidth/2)*f,y=(s.scrollTop+s.clientHeight/2)*f;z+=d;draw();s.scrollTo(x-s.clientWidth/2,y-s.clientHeight/2)};
@@ -132,18 +152,24 @@ const leave=()=>{if(me().k==='p'||G.pend.length)back();sel=-1;swp=null;hintC=-1;
 window.onpopstate=()=>{if(!$('rules').hidden)$('rules').hidden=true;if(!$('game').hidden)leave()};
 $('menu').onclick=$('again').onclick=()=>history.state?history.back():leave();
 $('resume').onclick=()=>{history.pushState(1,'');begin();show(G.last[0]??MID)};
-function drawSeats(){$('seats').innerHTML=seats.map((s,i)=>`<div class="seat"><input id="n${i}" maxlength="14" aria-label="Nome ${i+1}" value="${esc(s.n)}"><select id="k${i}" aria-label="Tipo ${i+1}">${[['p','Persona'],['e','Computer facile'],['b','Computer bravo'],['no','Non gioca']].map(([v,l])=>`<option value="${v}" ${v===s.k?'selected':''}>${l}</option>`).join('')}</select></div>`).join('')}
+function drawSeats(){$('seats').innerHTML=seats.map((s,i)=>`<div class="seat"><input id="n${i}" maxlength="14" aria-label="${T.nameL}${i+1}" value="${esc(s.n)}"><select id="k${i}" aria-label="${T.kindL}${i+1}">${['p','e','b','no'].map((v,j)=>[v,T.kinds[j]]).map(([v,l])=>`<option value="${v}" ${v===s.k?'selected':''}>${l}</option>`).join('')}</select></div>`).join('')}
+function applyLang(){
+  T=L[lang];document.documentElement.lang=lang;$('lang').textContent=lang==='en'?'Italiano':'English';$('lang').lang=lang==='en'?'it':'en';
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[e.dataset.t]);document.querySelectorAll('#zoom [data-a]').forEach(e=>e.ariaLabel=T[e.dataset.a]);
+  $('rl').innerHTML=T.li.map(l=>`<li>${l}</li>`).join('');
+  seats=seats.map((s,i)=>Object.values(L).some(l=>l.names[i]===s.n)?{...s,n:T.names[i]}:s);drawSeats()}
+$('lang').onclick=()=>{lang=lang==='en'?'it':'en';try{localStorage.setItem('toppe:lang',lang)}catch(e){}applyLang();save()};
 $('seats').oninput=()=>{seats=seats.map((_,i)=>({n:$('n'+i).value,k:$('k'+i).value}));save()};
 $('start').onclick=()=>{
-  let a=seats.map((s,i)=>({n:s.n.trim()||'Giocatore '+(i+1),k:s.k,s:0,h:[]})).filter(p=>p.k!=='no');
+  let a=seats.map((s,i)=>({n:s.n.trim()||T.player+(i+1),k:s.k,s:0,h:[]})).filter(p=>p.k!=='no');
   if(!a.some(p=>p.k==='p')){seats[0].k='p';drawSeats();return}
-  if(a.length<2)a.push({n:'Computer',k:'e',s:0,h:[]});
+  if(a.length<2)a.push({n:T.names[3],k:'e',s:0,h:[]});
   const bag=[JOL,JOL,JOL,JOL];for(let i=0;i<72;i++)bag.push(i%36);shuf(bag);
   a.forEach(p=>p.h=bag.splice(0,5));
   G={b:Array(N*N).fill(null),bag,pl:a,turn:0,pend:[],last:[],idle:0,log:'',over:false};sel=-1;swp=null;hintC=-1;open=false;save();history.pushState(1,'');begin();show(MID)};
 $('quilt').innerHTML=[0,8,16,24,33,35,7,15,26,JOL,30,5,20,28,3,11,13,24].map(tile).join('');
 const boot=()=>{let d;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-  if(d?.seats)seats=d.seats;if(d?.G){G=d.G;back()}drawSeats();home()};
+  if(d?.seats)seats=d.seats;if(d?.G){G=d.G;back()}applyLang();home()};
 boot();
 
 // ---------- condivisione ----------
@@ -167,7 +193,7 @@ async function buildRecap(rank){
   return new Promise(ok=>c.toBlob(ok,'image/png'))}
 async function share(){
   const r=recap&&G?.over?[...G.pl].sort((a,b)=>b.s-a.s):null;
-  const text=r?`Toppe: ${r.map(p=>p.n+' '+p.s).join(', ')}. Giocate anche voi: ${GAME_URL}`:`Toppe, un gioco da fare insieme sul telefono: ${GAME_URL}`;
+  const text=r?T.sh.res(r.map(p=>p.n+' '+p.s).join(', '),GAME_URL):T.sh.app(GAME_URL);
   const blob=recap?await recap.catch(()=>null):null,file=blob&&new File([blob],'toppe.png',{type:'image/png'});
   if(onComputer())return sharePanel(file,text);
   try{
@@ -177,9 +203,9 @@ async function share(){
   sharePanel(file,text)}
 function sharePanel(file,text){
   document.querySelector('#sharePanel')?.close();
-  const src=file&&URL.createObjectURL(file),d=document.createElement('dialog');d.id='sharePanel';d.setAttribute('aria-label','Condividi');
-  d.innerHTML=`<header><h2>Condividi</h2><button data-a="close" aria-label="Chiudi">✕</button></header>${src?`<img src="${src}" alt="Immagine da condividere">`:''}<textarea readonly rows="3" aria-label="Testo da condividere"></textarea>
-<div>${src?'<button data-a="img">Copia immagine</button>':''}<button data-a="txt">Copia testo e link</button>${src?'<button data-a="save">Scarica immagine</button>':''}${navigator.share?'<button data-a="more">Altro…</button>':''}</div><p role="status"></p>`;
+  const src=file&&URL.createObjectURL(file),d=document.createElement('dialog');d.id='sharePanel';d.setAttribute('aria-label',T.sh.t);
+  d.innerHTML=`<header><h2>${T.sh.t}</h2><button data-a="close" aria-label="${T.close}">✕</button></header>${src?`<img src="${src}" alt="${T.sh.pic}">`:''}<textarea readonly rows="3" aria-label="${T.sh.txt}"></textarea>
+<div>${src?`<button data-a="img">${T.sh.ci}</button>`:''}<button data-a="txt">${T.sh.ct}</button>${src?`<button data-a="save">${T.sh.sv}</button>`:''}${navigator.share?`<button data-a="more">${T.sh.more}</button>`:''}</div><p role="status"></p>`;
   const box=d.querySelector('textarea'),say=t=>{d.querySelector('[role=status]').textContent=t};box.value=text;
   const dl=()=>{const a=document.createElement('a');a.href=src;a.download=file.name;document.body.append(a);a.click();a.remove()};
   d.onclose=()=>{d.remove();if(src)setTimeout(()=>URL.revokeObjectURL(src),5000)};
@@ -187,9 +213,9 @@ function sharePanel(file,text){
     if(e.target===d)return d.close();
     const a=e.target.closest('[data-a]')?.dataset.a;
     if(a==='close')d.close();
-    if(a==='img')try{await navigator.clipboard.write([new ClipboardItem({'image/png':file})]);say('Immagine copiata.')}catch{dl();say('Immagine scaricata.')}
-    if(a==='txt')try{await navigator.clipboard.writeText(text);say('Testo e link copiati.')}catch{box.select();say('Premi Ctrl+C per copiare.')}
-    if(a==='save'){dl();say('Immagine scaricata.')}
+    if(a==='img')try{await navigator.clipboard.write([new ClipboardItem({'image/png':file})]);say(T.sh.okI)}catch{dl();say(T.sh.okD)}
+    if(a==='txt')try{await navigator.clipboard.writeText(text);say(T.sh.okT)}catch{box.select();say(T.sh.man)}
+    if(a==='save'){dl();say(T.sh.okD)}
     if(a==='more')try{await navigator.share(file&&navigator.canShare?.({files:[file]})?{files:[file],text}:{title:'Toppe',text,url:GAME_URL})}catch{}
   };
   document.body.append(d);d.showModal()}

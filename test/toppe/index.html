@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -50,9 +50,9 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 <main id="home"><div>
 <div id="quilt" aria-hidden="true"></div>
 <h1>Toppe</h1>
-<p>Cucite insieme la coperta: in ogni fila, stesso colore o stesso disegno.</p>
+<p data-t="tag"></p>
 <div id="seats"></div>
-<div class="acts"><button class="go" id="start">Nuova partita</button><button id="resume" hidden>Riprendi la partita</button><button class="rul">Regole</button><button class="shr">Condividi ↗</button></div>
+<div class="acts"><button class="go" id="start" data-t="start"></button><button id="resume" data-t="resume" hidden></button><button class="rul" data-t="rules"></button><button class="shr" data-t="share"></button><button id="lang"></button></div>
 </div></main>
 
 <style>
@@ -92,23 +92,13 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 </style>
 <section id="game" hidden>
 <div id="top"><div id="sc"></div><button id="menu">Menu</button></div>
-<div id="wrap"><div id="scr"><div id="bd"></div></div><div id="zoom"><button id="zo" aria-label="Rimpicciolisci">−</button><button id="zi" aria-label="Ingrandisci">+</button></div></div>
+<div id="wrap"><div id="scr"><div id="bd"></div></div><div id="zoom"><button id="zo" data-a="zo">−</button><button id="zi" data-a="zi">+</button></div></div>
 <div id="tray"><div id="msg" role="status"></div><div id="hand"></div>
-<div id="ctl"><button id="undo">Annulla</button><button id="hint">Aiuto</button><button id="swap">Cambia</button><button class="go" id="done">Fatto</button></div></div>
+<div id="ctl"><button id="undo" data-t="undo"></button><button id="hint" data-t="hint"></button><button id="swap"></button><button class="go" id="done" data-t="done"></button></div></div>
 </section>
-<section class="over" id="pass" hidden><div><h2 id="pn"></h2><p id="pl"></p><div class="acts"><button class="go" id="ready">Mostra le mie toppe</button></div></div></section>
-<section class="over" id="end" hidden><div><h2 id="et"></h2><div id="er"></div><div class="acts"><button class="go shr">Condividi ↗</button><button id="again">Torna all'inizio</button></div></div></section>
-<section class="over" id="rules" hidden><div><h2>Regole</h2><ul>
-<li>Ognuno ha 5 toppe. Al tuo turno ne cuci una o più, tutte nella stessa fila, attaccate a quelle già sulla coperta. La prima va al centro.</li>
-<li>In ogni fila le toppe hanno lo stesso colore e disegni tutti diversi, oppure lo stesso disegno e colori tutti diversi. Mai due uguali, mai più di sei.</li>
-<li>Trascina le toppe che hai in mano per riordinarle.</li>
-<li>Fai un punto per ogni toppa nelle file che crei o allunghi.</li>
-<li>Una fila completa di sei vale 5 punti in più.</li>
-<li>Coprire un bottone d'oro sulla coperta vale 2 punti in più.</li>
-<li>La toppa bianca col bottone è un jolly: vale qualsiasi colore e disegno. Ce ne sono 4.</li>
-<li>Se non ti piacciono le tue toppe, cambiale: salti il turno.</li>
-<li>Quando il sacchetto è vuoto, chi finisce le toppe prende 5 punti e la partita termina. Termina anche se nessuno cuce per due giri.</li>
-</ul><div class="acts"><button class="go" id="rc">Chiudi</button></div></div></section>
+<section class="over" id="pass" hidden><div><h2 id="pn"></h2><p id="pl"></p><div class="acts"><button class="go" id="ready" data-t="ready"></button></div></div></section>
+<section class="over" id="end" hidden><div><h2 id="et"></h2><div id="er"></div><div class="acts"><button class="go shr" data-t="share"></button><button id="again" data-t="again"></button></div></div></section>
+<section class="over" id="rules" hidden><div><h2 data-t="rules"></h2><ul id="rl"></ul><div class="acts"><button class="go" id="rc" data-t="close"></button></div></div></section>
 <script src="app.js"></script>
 </body>
 </html>
