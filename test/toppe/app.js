@@ -3,7 +3,7 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 const $=i=>document.getElementById(i),N=15,MID=7*N+7,KEY='toppe:partita';
 const L={
 en:{tag:'Sew the blanket together: in every line, the same colour or the same drawing.',start:'New game',resume:'Resume game',rules:'Rules',share:'Share ↗',zo:'Zoom out',zi:'Zoom in',undo:'Undo',hint:'Hint',swap:'Swap',pass:'Pass',done:'Done',ready:'Show my patches',again:'Back to start',close:'Close',
- names:['Dad','Player 2','Player 3','Computer'],player:'Player ',kinds:['Person','Easy computer','Smart computer','Not playing'],nameL:'Name ',kindL:'Type ',
+ names:['Player 1','Player 2','Player 3','Player 4'],player:'Player ',kinds:['Person','Easy computer','Smart computer','Not playing'],nameL:'Name ',kindL:'Type ',
  cols:['red','yellow','blue','green','purple','pink'],shs:['heart','mushroom','fish','house','cat','fir tree'],nm:(s,c)=>c+' '+s,joker:'joker',cell:'square ',
  turn:n=>n+"'s turn",begin:'Start the game.',win:n=>n+' wins!',tie:"It's a tie!",think:n=>n+' is thinking…',pick:'Choose the patches to swap',worth:s=>'This move scores '+s+(s===1?' point':' points'),tap:'Tap a green square',choose:n=>'Choose a patch. In the bag: '+n,no:"It doesn't fit here: tap a green square",
  nomore:'You can\'t add any more: press Done',none:b=>'No possible move: '+(b?'swap your patches':'pass'),
@@ -11,7 +11,7 @@ en:{tag:'Sew the blanket together: in every line, the same colour or the same dr
  sh:{t:'Share',pic:'Picture to share',txt:'Text to share',ci:'Copy picture',ct:'Copy text + link',sv:'Download picture',more:'More…',okI:'Picture copied.',okD:'Picture downloaded.',okT:'Text and link copied.',man:'Press Ctrl+C to copy.',res:(r,u)=>`Toppe: ${r}. Your turn: ${u}`,app:u=>`Toppe, a game to play together on one phone: ${u}`},
  li:["Everyone has 5 patches. On your turn, sew on one or more, all in the same row or column, touching those already on the blanket. The first goes in the centre.", "In every line the patches share a colour with all different drawings, or share a drawing with all different colours. Never two the same, never more than six.", "Drag the patches in your hand to reorder them.", "Score one point for each patch in the lines you make or extend.", "A complete line of six scores 5 extra points.", "Covering a gold button on the blanket scores 2 extra points.", "The white patch with a button is a joker: it counts as any colour and drawing. There are 4.", "Don't like your patches? Swap them: you skip your turn.", "When the bag is empty, the first to run out of patches gets 5 points and the game ends. It also ends if nobody sews for two rounds."]},
 it:{tag:'Cucite insieme la coperta: in ogni fila, stesso colore o stesso disegno.',start:'Nuova partita',resume:'Riprendi la partita',rules:'Regole',share:'Condividi ↗',zo:'Rimpicciolisci',zi:'Ingrandisci',undo:'Annulla',hint:'Aiuto',swap:'Cambia',pass:'Passa',done:'Fatto',ready:'Mostra le mie toppe',again:"Torna all'inizio",close:'Chiudi',
- names:['Papà','Giocatrice 2','Giocatrice 3','Computer'],player:'Giocatore ',kinds:['Persona','Computer facile','Computer bravo','Non gioca'],nameL:'Nome ',kindL:'Tipo ',
+ names:['Giocatore 1','Giocatore 2','Giocatore 3','Giocatore 4'],player:'Giocatore ',kinds:['Persona','Computer facile','Computer bravo','Non gioca'],nameL:'Nome ',kindL:'Tipo ',
  cols:['rosso','giallo','blu','verde','viola','rosa'],shs:['cuore','fungo','pesce','casa','gatto','abete'],nm:(s,c)=>s+' '+c,joker:'jolly',cell:'casella ',
  turn:n=>'Tocca a '+n,begin:'Inizia la partita.',win:n=>'Vince '+n+'!',tie:'Pareggio!',think:n=>n+' sta pensando…',pick:'Scegli le toppe da cambiare',worth:s=>'Questa mossa vale '+s+(s===1?' punto':' punti'),tap:'Tocca una casella verde',choose:n=>'Scegli una toppa. Nel sacchetto: '+n,no:'Qui non si può: tocca una casella verde',
  nomore:'Non puoi aggiungere altro: premi Fatto',none:b=>'Nessuna mossa possibile: '+(b?'cambia le toppe':'passa'),
@@ -153,17 +153,18 @@ window.onpopstate=()=>{if(!$('rules').hidden)$('rules').hidden=true;if(!$('game'
 $('menu').onclick=$('again').onclick=()=>history.state?history.back():leave();
 $('resume').onclick=()=>{history.pushState(1,'');begin();show(G.last[0]??MID)};
 function drawSeats(){$('seats').innerHTML=seats.map((s,i)=>`<div class="seat"><input id="n${i}" maxlength="14" aria-label="${T.nameL}${i+1}" value="${esc(s.n)}"><select id="k${i}" aria-label="${T.kindL}${i+1}">${['p','e','b','no'].map((v,j)=>[v,T.kinds[j]]).map(([v,l])=>`<option value="${v}" ${v===s.k?'selected':''}>${l}</option>`).join('')}</select></div>`).join('')}
+const OLD=[['Dad','Papà'],['Giocatrice 2'],['Giocatrice 3'],['Computer']]; // nomi pronti delle versioni precedenti
 function applyLang(){
   T=L[lang];document.documentElement.lang=lang;$('lang').textContent=lang==='en'?'Italiano':'English';$('lang').lang=lang==='en'?'it':'en';
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[e.dataset.t]);document.querySelectorAll('#zoom [data-a]').forEach(e=>e.ariaLabel=T[e.dataset.a]);
   $('rl').innerHTML=T.li.map(l=>`<li>${l}</li>`).join('');
-  seats=seats.map((s,i)=>Object.values(L).some(l=>l.names[i]===s.n)?{...s,n:T.names[i]}:s);drawSeats()}
+  seats=seats.map((s,i)=>OLD[i].includes(s.n)||Object.values(L).some(l=>l.names[i]===s.n)?{...s,n:T.names[i]}:s);drawSeats()}
 $('lang').onclick=()=>{lang=lang==='en'?'it':'en';try{localStorage.setItem('toppe:lang',lang)}catch(e){}applyLang();save()};
 $('seats').oninput=()=>{seats=seats.map((_,i)=>({n:$('n'+i).value,k:$('k'+i).value}));save()};
 $('start').onclick=()=>{
   let a=seats.map((s,i)=>({n:s.n.trim()||T.player+(i+1),k:s.k,s:0,h:[]})).filter(p=>p.k!=='no');
   if(!a.some(p=>p.k==='p')){seats[0].k='p';drawSeats();return}
-  if(a.length<2)a.push({n:T.names[3],k:'e',s:0,h:[]});
+  if(a.length<2)a.push({n:'Computer',k:'e',s:0,h:[]});
   const bag=[JOL,JOL,JOL,JOL];for(let i=0;i<72;i++)bag.push(i%36);shuf(bag);
   a.forEach(p=>p.h=bag.splice(0,5));
   G={b:Array(N*N).fill(null),bag,pl:a,turn:0,pend:[],last:[],idle:0,log:'',over:false};sel=-1;swp=null;hintC=-1;open=false;save();history.pushState(1,'');begin();show(MID)};
