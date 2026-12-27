@@ -1,10 +1,10 @@
 // Offline cache. Change VERSION whenever any file changes, so installed copies update.
 const APP = 'antikythera';
-const VERSION = APP + '-v4';
+const VERSION = APP + '-v5';
 const FILES = [
   './',
   './index.html',
-  './app.js', './guide.js', './guide.css',
+  './app.js', './cycles.js', './guide.js', './guide.css',
   './plate1.webp', './plate2.webp', './plate3.webp', './plate4.webp', './plate5.webp', './plate6.webp', './plate7.webp',
   './share.css', './share.js', './three.min.js', './style.css', './model.js', './LICENSE.txt',
   './manifest.webmanifest',

@@ -8,24 +8,85 @@ const chapters=[
  ['A sky you could turn','Imagine planning a journey by moonlight. Turn the crank until the silver Moon points opposite the gold Sun. That’s a full moon. Bring them together again and a lunar month has passed, about 29½ days.',0],
  ['Keeping the seasons','Twelve lunar months fall about eleven days short of a year. How could a festival stay in season? Follow the upper spiral. Its 235 months fit almost exactly into 19 years, with room for seven extra months.',2],
  ['A shadow returns','The lower spiral counts 223 lunar months. After that interval, the Sun, Earth and Moon return to a similar alignment. Ancient marks flagged possible eclipses. Whether you could see one depended on where you stood.',2],
- ['The missing two thirds','Only about a third survives, in 82 fragments. Inscriptions describe five planets, but much of their machinery is lost. Researchers still debate how it all fitted. Explore this cutaway to see one way the pieces might work together.',0]
+ ['The missing two thirds','Only about a third survives, in 82 fragments. Inscriptions describe five planets, but much of their machinery is lost. Researchers still debate how it all fitted. The coloured beads show one proposed arrangement. Use Model notes to compare alternatives.',0]
 ]
 let chapter=0,angle=-.41,tilt=.14,zoom=1,mode=0,playing=false,last=0,speed=1,flight=0
+import {options} from './model.js'
+import {M,Y,observed,sector,small,games,roman,calendar,glyphs,planets,skyAt} from './cycles.js'
+let inspecting=-1,layer=0
+const yearCount=d=>Math.floor(d/Y+1e-8)
+function lineAt(d){
+ const n=Math.floor(d/M+1e-8),year=yearCount(d)
+ const yr=d>=76*Y-1e-6?'76 yr complete':'Year '+(year+1)
+ $('day').textContent=mode===2?yr+' · '+Math.floor(d).toLocaleString('en')+' d':'Day '+Math.floor(d).toLocaleString('en')
+ $('day').parentElement.firstChild.textContent=mode===2?'':'Turn the crank '
+ const line=$('readingLine')
+ if(mode===0){
+  const phase=skyAt(d).phase
+  line.innerHTML=$('hasPlanets').checked?planets.map(([name,,,color])=>'<span class="bead" style="background:#'+color.toString(16)+'"></span>'+name).join(''):'Moon · '+Math.round(50-50*Math.cos(phase*2*Math.PI))+'% illuminated'
+ }else if(mode===1){
+  line.innerHTML=['Combined gear trains · schematic','Calendar, eclipses & lunar pin and slot','Proposed epicyclic trains · UCL 2021'][layer]
+ }else if(inspecting<0){
+  const {m,extra}=calendar[n%235],mark=glyphs[n%223+1]
+  line.innerHTML='<strong>Metonic '+(n%235+1)+'</strong> · '+roman[m]+(extra?' II':'')+' &nbsp; <strong>Saros '+(n%223+1)+'</strong> · '+(mark?({'Σ':'Lunar','Η':'Solar','ΣΗ':'Lunar + solar'})[mark]+(observed.has(n%223+1)?'':' (model)'):'—')
+ }else{
+  const j=sector(inspecting,d)
+  line.innerHTML=[
+   '<strong>Games · year '+(j+1)+'</strong> &nbsp; <span lang="grc">'+games[j][0]+'</span><br>'+games[j][1]+(j===3?' · last reading uncertain':''),
+   '<strong>Exeligmos · Saros '+(j+1)+' of 3</strong> &nbsp; '+['Blank · no correction','Η · add 8 hours','ΙϚ · add 16 hours'][j]+'<br>Applies to the engraved eclipse hour.',
+   '<strong>Callippic · proposed</strong> · block '+(j+1)+' of 4<br>Years '+(19*j+1)+'–'+(19*j+19)+' of the 76-year cycle'
+  ][inspecting]
+ }
+}
+function setupChoices(){
+ const el=$('choices');el.replaceChildren()
+ function choice(title,run,on=false){
+  const b=document.createElement('button');b.textContent=title;b.onclick=run;b.setAttribute('aria-pressed',on);el.append(b)
+ }
+ if(mode===1){
+  ;['All gears','Rear train','Front train'].forEach((title,i)=>{
+   if(i!==2||$('hasPlanets').checked)choice(title,()=>{layer=i;options({gears:i});setupChoices();paint()},layer===i)
+  })
+ }
+ if(mode===2){
+  if(inspecting>=0)choice('All dials',()=>view(2,true))
+  small.forEach(({name},i)=>{
+   if(i!==2||$('hasCall').checked)choice(name+(i===2?' ?':''),()=>inspect(i),inspecting===i)
+  })
+ }
+ $('stepDial').hidden=inspecting<0
+ $('stepDial').textContent=['Next year →','Next Saros →','Next block →'][inspecting]||''
+ $('hint').textContent=inspecting>=0?'Tap the dial for its explanation · Main hand hidden':mode===1?'Drag to rotate · Pinch to zoom':'Tap a dial to explore · Drag to rotate · Pinch to zoom'
+}
+$('stepDial').onclick=()=>{
+ if(playing)toggle()
+ const span=[Y,223*M,19*Y][inspecting]
+ const target=span*(Math.floor(+days.value/span+1e-8)+1)
+ days.value=target>=76*Y-1e-6?0:target
+ paint()
+}
+function inspect(i){
+ cancelAnimationFrame(flight)
+ inspecting=i;options({inspect:i});angle=Math.PI;tilt=0;zoom=1
+ setupChoices();paint()
+}
+for(const id of ['hasCall','hasPlanets','calendarRing'])$(id).onchange=()=>{
+ layer=0
+ options({callippic:$('hasCall').checked,planetary:$('hasPlanets').checked,calendarDays:+$('calendarRing').value,gears:0})
+ view(mode,true)
+}
 function paint(){
  const d=+days.value
- const elapsed=Math.floor((d+1e-7)/29.53059)
- $('day').textContent=mode===2?'Metonic '+(elapsed%235+1)+' · Saros '+(elapsed%223+1):'Day '+Math.floor(d).toLocaleString('en')
- $('day').parentElement.firstChild.textContent=mode===2?'':'Turn the crank '
- $('hint').textContent=(mode===1?'Drag to rotate':'Tap a dial to explore · Drag to rotate')+' · Pinch to zoom'
+ lineAt(d)
  render(angle,tilt,zoom,mode,d)
 }
 function view(i,instant=false){
- mode=i;$('language').hidden=i!==0;tabs.forEach((b,j)=>{b.classList.toggle('active',j===i);b.setAttribute('aria-pressed',j===i)})
- const target=[-.41,-.28,Math.PI+.12][i],start=angle,delta=Math.atan2(Math.sin(target-angle),Math.cos(target-angle)),y=tilt,z=zoom,t=performance.now()
+ mode=i;inspecting=-1;options({inspect:-1});setupChoices();$('language').hidden=i!==0;tabs.forEach((b,j)=>{b.classList.toggle('active',j===i);b.setAttribute('aria-pressed',j===i)})
+ const target=[-.41,-.28,Math.PI][i],start=angle,delta=Math.atan2(Math.sin(target-angle),Math.cos(target-angle)),y=tilt,z=zoom,t=performance.now()
  cancelAnimationFrame(flight)
  function move(now){
  const f=instant||matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.min(1,(now-t)/550),e=f*f*(3-2*f)
- angle=start+delta*e;tilt=y+([.14,.12,.035][i]-y)*e;zoom=z+(1-z)*e;paint()
+ angle=start+delta*e;tilt=y+([.14,.12,0][i]-y)*e;zoom=z+(1-z)*e;paint()
  if(f<1)flight=requestAnimationFrame(move)}
  move(t)
 }
@@ -49,9 +110,10 @@ canvas.onpointermove=e=>{
  const prev=fingers.get(e.pointerId);if(!prev)return
  const old=fingers.size===2&&dist();fingers.set(e.pointerId,e)
  if(old)return changeZoom(dist()/old)
+ if(inspecting>=0)return
  angle+=(e.x-prev.x)*.012;tilt=Math.max(-1.55,Math.min(1.55,tilt+(e.y-prev.y)*.01));paint()}
 canvas.onwheel=e=>{e.preventDefault();changeZoom(Math.exp(-e.deltaY*.001))}
-canvas.onkeydown=e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();angle+=(e.key==='ArrowRight')*.15-(e.key==='ArrowLeft')*.15;tilt+=(e.key==='ArrowDown')*.15-(e.key==='ArrowUp')*.15;paint()}
+canvas.onkeydown=e=>{if(inspecting>=0||!e.key.startsWith('Arrow'))return;e.preventDefault();angle+=(e.key==='ArrowRight')*.15-(e.key==='ArrowLeft')*.15;tilt+=(e.key==='ArrowDown')*.15-(e.key==='ArrowUp')*.15;paint()}
 let tick
 function loop(now){
  if(!playing)return
@@ -153,18 +215,20 @@ import {openGuide} from './guide.js'
 function explain(topic){
  if(playing)toggle()
  openGuide(topic,+days.value,(face,d)=>{
+  const selected=inspecting
   days.value=d
   view(face,true)
+  if(face===2&&selected>=0)inspect(selected)
  })
 }
-$('guide').onclick=()=>explain(mode===2?(chapter===5?2:1):0)
+$('guide').onclick=()=>explain(inspecting>=0?3:mode===2?(chapter===5?2:1):0)
 let tap
 canvas.addEventListener('pointerdown',e=>{tap=fingers.size===1?e:null})
 canvas.addEventListener('pointermove',e=>{if(tap&&Math.hypot(tap.x-e.x,tap.y-e.y)>7)tap=null})
 canvas.addEventListener('pointerup',e=>{
  if(tap&&tap.pointerId===e.pointerId&&mode!==1){
   const hit=dialAt(e.x,e.y)
-  if(hit>=0)explain(hit)
+  if(inspecting>=0)explain(3);else if(hit>=3)inspect(hit-3);else if(hit>=0)explain(hit)
  }
  tap=null
 })

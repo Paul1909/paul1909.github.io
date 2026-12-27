@@ -1,3 +1,4 @@
+import {small,angleFor,Y,skyAt,phaseDay} from './cycles.js'
 import * as T from './three.min.js'
 const month=29.53059,year=365.2422,tau=Math.PI*2
 const gold='#f2c37e',blue='#83dce0',white='#e8f1ee',muted='#95b2b6'
@@ -46,21 +47,21 @@ const topics=[
  'The Moon’s orbit tilts, so most new and full moons miss the alignment needed for an eclipse. After <strong>223 lunar months</strong>, the phase, tilt relative to the Sun and distance from Earth nearly repeat.',
  'Ancient Babylonian astronomers recognised this pattern, now called the <strong>Saros</strong>. Select <strong>One Saros</strong>. About 18 years, 11 days and 8 hours have passed. Earth has turned about a third of a turn extra, shifting where a solar eclipse can be seen.',
  'Read the eclipse marks',
- '<strong>Η · ΗΛΙΟΣ</strong> means Sun, for a solar eclipse. <strong>Σ · ΣΕΛΗΝΗ</strong> means Moon, for a lunar eclipse. A joined <strong>ΩΡ</strong> sign indicated the hour. The dial flagged possibilities throughout the cycle, so people did not have to wait 18 years between eclipses.',
- 'An illustrative eclipse starts this cycle. The globe shows approximate longitude shifts, not a forecast of eclipse paths.'],
+ '<strong>Η · ΗΛΙΟΣ</strong> means Sun, for a solar eclipse. <strong>Σ · ΣΕΛΗΝΗ</strong> means Moon, for a lunar eclipse. A joined <strong>ΩΡ</strong> sign indicated the hour. The marks flag 38 lunar and 28 solar possibilities across 51 cells. Some months contain both signs.',
+ 'The 51 marked cells follow a published reconstruction. Pale marks correspond to readings reported in 2008. The globe shows approximate longitude shifts, not a forecast of eclipse paths.'],
  ['AUXILIARY DIALS · LONGER CYCLES','What did the small hands count?',
  'The <strong>Games dial</strong> counted the four years of an Olympiad. Its inscriptions named festivals such as the Olympic, Isthmian, Nemean and Pythian Games.',
  'The <strong>Exeligmos</strong> dial counted three Saros cycles, about 54 years and a month. Its sectors told the reader to add 0, 8 or 16 hours to an eclipse time. After three cycles, the correction wraps back to zero.',
  'What about the 76-year dial?',
- 'Four Metonic cycles make a <strong>Callippic cycle</strong>. The calendar rule dropped a day from four conventional 6,940-day cycles to improve the average. A dedicated dial for this cycle has been proposed, but its existence is uncertain.',
- 'These three teaching diagrams are separate from the reconstruction. Their starting positions are illustrative.']
+ 'Four Metonic cycles make a <strong>Callippic cycle</strong>. The calendar rule dropped a day from four conventional 6,940-day cycles to improve the average. The proposed upper-left dial is optional in Model notes. Surviving text refers to 76 years, but no separate dial survives.',
+ 'The model now carries these hands on the back. The Games hand turns counterclockwise. The blank Exeligmos sector means no correction.']
 ]
 const labels=['Sunlight · view from above','235 months ≈ 19 solar years','223 months · one Saros','One crank · three different clocks']
 const stops=[
  [['New',0],['First ¼',.25],['Full',.5],['Last ¼',.75]],
  [['12 months',12/235],['228 months',228/235],['19 years',1]],
  [['Start',0],['Halfway',.5],['One Saros',1]],
- [['4 years',4/76],['3 Saros',669*month/(76*year)],['76 years',1]]
+ [['4 years',4/76],['3 Saros',669*month/(76*Y)],['76 years',1]]
 ]
 let topic=0,f=0,base=0,frame=0,last=0,apply,orbit
 const diagram=$('diagram'),a=diagram.getContext('2d')
@@ -118,7 +119,7 @@ function createOrbit(){
 }
 function sky(){
  orbit(f)
- const s=(base+f*month)/365.24677
+ const s=skyAt(phaseDay(base,f)).sun/tau
  const angle=f*tau
  for(let j=0;j<60;j++)line(...polar(89,72,j%5?60:55,j/60),...polar(89,72,63,j/60),'#aa966a',j%5?1:2)
  arc(89,72,52,s*tau-Math.PI/2,(s+f)*tau-Math.PI/2,blue,2)
@@ -177,15 +178,15 @@ function saros(){
  $('readout').textContent=(223*f).toFixed(1)+' months · '+Math.round(f*223*month).toLocaleString('en')+' days'
 }
 function clocks(){
- const y=f*76,q=y*year/(223*month)
+ const y=f*76,q=y*Y/(223*month)
  for(const [i,title,turns,div,color] of [[0,'Games',y/4,4,gold],[1,'Exeligmos',q/3,3,blue],[2,'Callippic?',f,4,white]]){
   const x=73+137*i
   text(title,x,29,16,color);arc(x,107,60,0,tau,color,2)
   for(let j=0;j<div;j++){
-   line(x,107,...polar(x,107,60,j/div),'#536c73')
-   text(i===1?['0','+8','+16'][j]:j+1,...polar(x,107,39,(j+.5)/div),14,color)
+   line(x,107,...polar(x,107,60,small[i].zero+small[i].dir*j/div),'#536c73')
+   text(i===1?['','+8','+16'][j]:j+1,...polar(x,107,39,small[i].zero+small[i].dir*(j+.5)/div),14,color)
   }
-  pointer(x,107,51,turns,color)
+  pointer(x,107,51,angleFor(i,y*Y),color)
   text(['4 years','≈ 54 years','76 years'][i],x,193,15,color)
   text(['Games year','Hours to add','19-year block'][i],x,216,13,muted)
  }
@@ -237,7 +238,7 @@ function select(i,value=0){
   b.onclick=()=>{pause();f=v;draw()};$('actions').append(b)
  }
  $('advance').textContent=['Metonic →','Saros →','Small dials →','Sky →'][i]
- $('applyTime').hidden=i===3
+ $('applyTime').hidden=false
  root.scrollTop=0;draw()
 }
 menu.forEach((b,i)=>b.onclick=()=>select(i))
@@ -247,7 +248,7 @@ $('rewind').onclick=()=>{pause();f=0;draw()}
 $('clock').oninput=()=>{pause();f=+$('clock').value;draw()}
 $('applyTime').onclick=()=>{
  pause()
- const d=topic===0?base+f*month:f*month*(topic===1?235:223)
+ const d=topic===0?phaseDay(base,f):topic===3?f*76*Y:f*month*(topic===1?235:223)
  apply(topic===0?0:2,d)
  root.close()
 }
@@ -255,8 +256,9 @@ $('exitGuide').onclick=()=>root.close()
 root.onclose=pause
 export function openGuide(i,days,callback){
  apply=callback
- base=Math.min(234,Math.floor(days/month))*month
+ const {moon,sun}=skyAt(days)
+ base=Math.min(939,Math.floor((moon-sun)/tau))
  root.showModal()
- select(i,i===0?(days-base)/month:days/month/(i===1?235:223)%1)
- if(f<.9999&&!matchMedia('(prefers-reduced-motion: reduce)').matches)start()
+ select(i,i===3?days/(76*Y):i===0?Math.min(1,(moon-sun)/tau-base):days/month/(i===1?235:223)%1)
+ if(i!==3&&f<.9999&&!matchMedia('(prefers-reduced-motion: reduce)').matches)start()
 }
