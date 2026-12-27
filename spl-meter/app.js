@@ -12,13 +12,13 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /* ---------- state ---------- */
-const W = ['A', 'C', 'Z'], T = ['F', 'S', 'I'], TNAME = ['Fast', 'Slow', 'Impulse'];
+const W = ['A', 'C', 'Z'], T = ['F', 'S'], TNAME = ['Fast', 'Slow'];
 // Android asks makers for RMS 2500 (16-bit) at 90 dB SPL, 1 kHz. That is the starting point until calibrated.
 const TYPICAL = 90 - 20 * Math.log10(2500 / 32768);
 const LO = 20, HI = 120;             // gauge and graph range, dB
 const BINS = 1600, BIN0 = -150;      // level histogram, 0.1 dB steps, dB re full scale
-const REC = 13;                      // per block: 9 levels, 3 mean squares, 1 sample count
-let w = store.get('w', 0), t = store.get('t', 0), limit = store.get('limit', 85), micId = store.get('mic', '');
+const REC = 10;                      // per block: 6 levels, 3 mean squares, 1 sample count
+let w = store.get('w', 0), t = store.get('t', 0) === 1 ? 1 : 0, limit = store.get('limit', 85), micId = store.get('mic', '');
 let cals = store.get('cals', {}), micKey = store.get('micKey', 'default');
 let span = store.get('span', 0), theme = store.get('theme', 'auto'), pick = -1;
 const SPANS = [[30, '30 s'], [300, '5 min'], [0, 'All']];
@@ -28,7 +28,7 @@ let m, live = null, bands = null, hist = new Float32Array(REC * 16 * 600), rows 
 
 const offset = () => cals[micKey] ?? TYPICAL;
 const db = v => v > 0 ? 10 * Math.log10(v) + offset() : -Infinity;
-const ix = () => w * 3 + t;
+const ix = () => w * 2 + t;
 const fmt = v => Number.isFinite(v) ? (Math.round(v * 10) / 10).toFixed(1) : '--.-';
 const clock = s => { s = Math.floor(s); const h = Math.floor(s / 3600), p = n => String(n).padStart(2, '0'); return (h ? h + ':' + p(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + p(s % 60); };
 
@@ -36,7 +36,7 @@ const clock = s => { s = Math.floor(s); const h = Math.floor(s / 3600), p = n =>
 const GR = 240, GC = 1920, gram = { n: 0, d: new Uint8Array(GR * GC) };
 const gf = r => 20 * 1000 ** (r / (GR - 1));
 function clearData() {
-  m = { n: 0, secs: 0, e: [0, 0, 0], pk: [0, 0, 0], mx: new Float64Array(9), mn: new Float64Array(9).fill(Infinity), h: Array.from({ length: 9 }, () => new Uint32Array(BINS)), hn: 0, be: new Float64Array(31), over: false, start: null };
+  m = { n: 0, secs: 0, e: [0, 0, 0], pk: [0, 0, 0], mx: new Float64Array(6), mn: new Float64Array(6).fill(Infinity), h: Array.from({ length: 6 }, () => new Uint32Array(BINS)), hn: 0, be: new Float64Array(31), over: false, start: null };
   rows = 0; gram.n = 0;
 }
 clearData();
@@ -47,12 +47,12 @@ function onBlock(d) {
   for (let i = 0; i < 3; i++) { m.e[i] += d.e[i]; m.pk[i] = Math.max(m.pk[i], d.pk[i]); }
   if ((rows + 1) * REC > hist.length) { const g = new Float32Array(hist.length * 2); g.set(hist); hist = g; }
   const o = rows++ * REC;
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 6; i++) {
     m.mx[i] = Math.max(m.mx[i], d.mx[i]); m.mn[i] = Math.min(m.mn[i], d.mn[i]);
     m.h[i][clamp(Math.floor((10 * Math.log10(d.lv[i] || 1e-15) - BIN0) * 10), 0, BINS - 1)]++;
     hist[o + i] = d.lv[i];
   }
-  for (let i = 0; i < 3; i++) hist[o + 9 + i] = d.e[i] / d.n;
+  for (let i = 0; i < 3; i++) hist[o + 6 + i] = d.e[i] / d.n;
   hist[o + 12] = d.n / d.fs;
   m.hn++;
   for (let i = 0; i < d.be.length; i++) m.be[i] += d.be[i];
@@ -333,7 +333,7 @@ function paintCal() {
   const d = offset() - TYPICAL;
   $('#calOut').textContent = (d < -0.04 ? '−' : '+') + Math.abs(d).toFixed(1) + ' dB';
   $('#calState').textContent = cals[micKey] === undefined ? 'Typical phone' : 'This microphone';
-  const s = running && live ? db(live[w * 3 + 1]) : NaN;
+  const s = running && live ? db(live[w * 2 + 1]) : NaN;
   $('#calLive').textContent = Number.isFinite(s) ? `This phone: ${fmt(s)} dB(${W[w]})`.replace('phone', matchMedia('(pointer: coarse)').matches ? 'phone' : 'device') : 'Start measuring first';
   off('#bMatch', !Number.isFinite(s)); off('#bCsv', !m.n);
   $('#bForget').textContent = forgotten === null ? 'Forget' : 'Undo'; off('#bForget', forgotten === null && cals[micKey] === undefined);
@@ -352,9 +352,9 @@ function frame(now) {
 }
 
 /* ---------- controls ---------- */
-const seg = (el, items, on) => { items.forEach(([label, v, name]) => { const b = document.createElement('button'); b.textContent = label; b.dataset.v = v; if (el.id !== 'segTheme') b.dataset.tip = label; if (name) b.setAttribute('aria-label', name); b.onclick = () => { on(v); paintLabels(); }; el.append(b); }); };
+const seg = (el, items, on) => { items.forEach(([label, v, name, tip = label]) => { const b = document.createElement('button'); b.textContent = label; b.dataset.v = v; if (el.id !== 'segTheme') b.dataset.tip = tip; if (name) b.setAttribute('aria-label', name); b.onclick = () => { on(v); paintLabels(); }; el.append(b); }); };
 seg($('#segW'), W.map((x, i) => [x, i, x + ' weighting']), v => { w = v; store.set('w', v); });
-seg($('#segT'), T.map((x, i) => [x, i, TNAME[i]]), v => { t = v; store.set('t', v); node?.port.postMessage({ slow: t === 1 }); });
+seg($('#segT'), T.map((x, i) => [TNAME[i], i, null, x]), v => { t = v; store.set('t', v); node?.port.postMessage({ slow: t === 1 }); });
 seg($('#segTheme'), [['Auto', 'auto'], ['Light', 'light'], ['Dark', 'dark']], v => setTheme(v));
 const sysDark = matchMedia('(prefers-color-scheme: dark)');
 const isDark = () => theme === 'dark' || (theme === 'auto' && sysDark.matches);
@@ -392,7 +392,7 @@ $('#bMatch').onclick = () => {
   const ref = parseFloat($('#ref').value.replace(',', '.'));
   if (!(ref >= 30 && ref <= 140)) { $('#calErr').textContent = 'Enter a level from 30 to 140 dB.'; return; }
   if (!running || !live) return;
-  forgotten = null; cals[micKey] = Math.round((offset() + ref - db(live[w * 3 + 1])) * 100) / 100;
+  forgotten = null; cals[micKey] = Math.round((offset() + ref - db(live[w * 2 + 1])) * 100) / 100;
   store.set('cals', cals); $('#ref').value = ''; $('#calErr').textContent = ''; paintLabels();
 };
 $('#bForget').onclick = () => {
@@ -410,15 +410,16 @@ const TIPS = {
   Z: ['Z weighting', 'Zero weighting: no filter, every frequency counts the same.'],
   F: ['Fast', 'Averages over 1/8 of a second. The needle follows speech and passing cars.'],
   S: ['Slow', 'Averages over 1 second. A calmer needle for steady noise.'],
-  I: ['Impulse', 'Rises in 35 thousandths of a second and falls slowly, to catch bangs and hammering. Mostly found in older rules.'],
+  weight: ['Weighting', 'Which frequencies count. A is right for almost everything. Holding A, C or Z explains each one.'],
+  resp: ['Response', 'How quickly the needle reacts. Fast is the usual choice.'],
   avg: ['Average, Leq', 'The steady level that would carry the same sound energy as everything measured so far. Loud moments weigh much more than quiet ones.'],
-  max: ['Max', 'The highest needle reading since the last reset, with the A/C/Z and F/S/I you chose.'],
+  max: ['Max', 'The highest needle reading since the last reset, with the weighting and response set in Settings.'],
   min: ['Min', 'The lowest needle reading since the last reset.'],
   peak: ['Peak, LCpeak', 'The very top of the sound wave, C-weighted. Much shorter than the needle can follow, so it is always higher than Max.'],
   l10: ['Loudest 10%, L10', 'The level was above this for 10% of the time. Typical of the noisy moments.'],
   l90: ['Background, L90', 'The level was above this for 90% of the time. What remains when nothing special happens.'],
   gauge: ['Meter', 'The level right now. The small triangle marks the max and the red band starts at your limit.'],
-  big: ['Level now', () => `Sound pressure level in decibels, with ${W[w]} weighting and ${TNAME[t]} response. It turns red at your limit of ${limit} dB.`],
+  big: ['Level now', () => `Sound pressure level in decibels, with ${W[w]} weighting and ${TNAME[t]} response. It turns red at your limit of ${limit} dB. Both can be changed in Settings.`],
   time: ['Measuring time', 'How long you have measured since the last reset. Pauses are not counted.'],
   cal: ['Calibration', 'Whether the app was matched to a trusted meter. If not, readings can be several dB off. Tap to open Settings.'],
   over: ['Overload', 'The sound was too strong for the microphone, so the real level is higher than shown.'],
@@ -431,10 +432,10 @@ const TIPS = {
   share: ['Share', 'Sends a one-page report picture and the link to this app.'],
   help: ['Help', 'What sound pressure level and decibels are.'],
   theme: ['Theme', 'Light or dark. Auto follows your device.'],
-  settings: ['Settings', 'Microphone, calibration, limit and CSV download.'],
-  mic: ['Microphone', 'Which microphone to use. Each one keeps its own calibration.'],
+  settings: ['Settings', 'Weighting, response, microphone, calibration, limit and CSV download.'],
+  mic: ['Microphone', 'Leave it on Default unless you plug in an external microphone. Each choice keeps its own calibration.'],
   offset: ['Calibration', 'Shifts every reading up or down by this many decibels.'],
-  match: ['Reference meter', 'Put a trusted meter next to this device with a steady sound playing. Type what it shows and tap Match. Use the same A/C/Z on both.'],
+  match: ['Reference meter', 'Put a trusted meter next to this device with a steady sound playing. Type what it shows and tap Match. Use the same weighting, normally A, on both.'],
   forget: ['Forget calibration', 'Removes the calibration of this microphone and goes back to the typical phone setting.'],
   limit: ['Limit', 'Readings at or above this level turn red. 85 dB(A) is a common limit for a full working day.'],
   csv: ['Download CSV', 'Saves the results, the spectrum and one line per second, to open in a spreadsheet.'],
@@ -477,7 +478,7 @@ function paintHelp() {
 }
 function buildHelp() {
   const row = (k, a, small) => { const tr = document.createElement('tr'), th = document.createElement('th'), td = document.createElement('td'); th.textContent = a; if (small) { const s = document.createElement('small'); s.textContent = small; th.append(s); } td.textContent = TIPS[k][1]; tr.append(th, td); return tr; };
-  $('#hW').replaceChildren(...W.map(k => row(k, k))); $('#hT').replaceChildren(...T.map((k, i) => row(k, k, TNAME[i])));
+  $('#hW').replaceChildren(...W.map(k => row(k, k))); $('#hT').replaceChildren(...T.map((k, i) => row(k, TNAME[i])));
   $('#hS').replaceChildren(...STAT.map(k => { const [a, b] = TIPS[k][0].split(', '); return row(k, a, b); }));
   const X = f => 34 + Math.log(f / 20) / Math.log(1000) * 340, Y = d => 14 - (d - 5) * 2.7; let s = '';
   for (const d of [0, -20, -40]) s += `<path d="M34 ${Y(d)}H374" stroke="var(--grid)"/><text x="28" y="${Y(d) + 4}" text-anchor="end">${d < 0 ? '−' + -d : d}</text>`;
@@ -502,7 +503,7 @@ function csv() {
   out.push('', 'Band (Hz),LZeq (dB)'); FC.forEach((_, k) => { if (m.be[k]) out.push(`${NOM[k].endsWith('k') ? parseFloat(NOM[k]) * 1000 : NOM[k]},${f(db(m.be[k] / m.n))}`); });
   out.push('', 'Time (s),LAeq 1s,LCeq 1s,LZeq 1s,LAF,LAS');
   for (let r = 0; r < rows; r += 16) {
-    const e = [0, 0, 0], end = Math.min(rows, r + 16); for (let q = r; q < end; q++) for (let k = 0; k < 3; k++) e[k] += hist[q * REC + 9 + k] / (end - r);
+    const e = [0, 0, 0], end = Math.min(rows, r + 16); for (let q = r; q < end; q++) for (let k = 0; k < 3; k++) e[k] += hist[q * REC + 6 + k] / (end - r);
     const o = (end - 1) * REC; out.push([(end / 16).toFixed(1), ...e.map(v => f(db(v))), f(db(hist[o])), f(db(hist[o + 1]))].join(','));
   }
   return out.join('\r\n') + '\r\n';

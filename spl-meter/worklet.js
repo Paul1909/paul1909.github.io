@@ -72,9 +72,7 @@ class Meter extends AudioWorkletProcessor {
     this.bs = new Float64Array(this.bands * 6);
     this.bl = new Float64Array(this.bands); this.be = new Float64Array(this.bands);
     this.kf = 1 - Math.exp(-1 / (0.125 * fs)); this.ks = 1 - Math.exp(-1 / fs);
-    this.ki = 1 - Math.exp(-1 / (0.035 * fs)); this.kd = Math.exp(-1 / (1.5 * fs));
-    this.lv = new Float64Array(9);  // A,C,Z × Fast,Slow,Impulse
-    this.im = new Float64Array(3);
+    this.lv = new Float64Array(6);  // A,C,Z × Fast,Slow
     this.kb = this.kf;
     this.port.onmessage = e => { if (e.data.stop) this.dead = true; else this.kb = e.data.slow ? this.ks : this.kf; };
     // The first moments hold the microphone's switch-on click and the filters settling: listen, but don't count.
@@ -84,13 +82,13 @@ class Meter extends AudioWorkletProcessor {
   }
   clear() {
     this.n = 0; this.e = [0, 0, 0]; this.pk = [0, 0, 0]; this.top = 0;
-    this.mx = new Float64Array(9); this.mn = new Float64Array(9).fill(Infinity); this.be.fill(0);
+    this.mx = new Float64Array(6); this.mn = new Float64Array(6).fill(Infinity); this.be.fill(0);
   }
   process(inputs) {
     if (this.dead) return false;
     const x = inputs[0] && inputs[0][0];
     if (!x) return true;
-    const { A, C, sa, sc, co, bs, bl, be, lv, im, kf, ks, ki, kd, bands } = this;
+    const { A, C, sa, sc, co, bs, bl, be, lv, kf, ks, bands } = this;
     for (let i = 0; i < x.length; i++) {
       const raw = x[i], z = raw + (i & 1 ? 1e-15 : -1e-15); // keeps the filters out of slow denormal numbers
       let a = z, c = z, y;
@@ -110,18 +108,17 @@ class Meter extends AudioWorkletProcessor {
         this.warm--;
         if (this.warm < this.seedFrom) { this.e[0] += p0; this.e[1] += p1; this.e[2] += p2; }
         if (this.warm === 0) {
-          for (let w = 0; w < 3; w++) { const m = this.e[w] / this.seedFrom; lv[w * 3] = lv[w * 3 + 1] = lv[w * 3 + 2] = im[w] = m; }
+          for (let w = 0; w < 3; w++) { const m = this.e[w] / this.seedFrom; lv[w * 2] = lv[w * 2 + 1] = m; }
           this.clear();
         }
         continue;
       }
       for (let w = 0; w < 3; w++) {
-        const p = w === 0 ? p0 : w === 1 ? p1 : p2, j = w * 3;
+        const p = w === 0 ? p0 : w === 1 ? p1 : p2, j = w * 2;
         this.e[w] += p; if (p > this.pk[w]) this.pk[w] = p;
         lv[j] += kf * (p - lv[j]); lv[j + 1] += ks * (p - lv[j + 1]);
-        im[w] += ki * (p - im[w]); lv[j + 2] = Math.max(im[w], lv[j + 2] * kd);
       }
-      for (let j = 0; j < 9; j++) { if (lv[j] > this.mx[j]) this.mx[j] = lv[j]; if (lv[j] < this.mn[j]) this.mn[j] = lv[j]; }
+      for (let j = 0; j < 6; j++) { if (lv[j] > this.mx[j]) this.mx[j] = lv[j]; if (lv[j] < this.mn[j]) this.mn[j] = lv[j]; }
       const r = raw < 0 ? -raw : raw; if (r > this.top) this.top = r;
       if (++this.n >= this.block) {
         this.port.postMessage({ n: this.n, fs: sampleRate, e: this.e, pk: this.pk, top: this.top, lv: lv.slice(), mx: this.mx, mn: this.mn, bl: bl.slice(), be: be.slice() });
