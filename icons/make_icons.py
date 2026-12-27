@@ -557,7 +557,16 @@ def g_toppe(k, a):   # a stitched felt patch with a heart
             f'<rect x="150" y="150" width="212" height="212" rx="34" fill="none" {S(a,14)} stroke-dasharray="26 27"/>'
             f'<path d="M256 330C172 270 182 196 222 196C244 196 256 218 256 218S268 196 290 196C330 196 340 270 256 330Z" fill="{a}"/></g>')
 
+def g_spl(k, a):
+    # sound level meter: a dial with ticks and a needle swung into the loud side
+    pol = lambda r, d: (256 + r * math.sin(math.radians(d)), 322 - r * math.cos(math.radians(d)))
+    P = lambda r, d: '%.1f %.1f' % pol(r, d)
+    ticks = ''.join(f'<path d="M{P(160, d)}L{P(124, d)}" {S(k, 18)}/>' for d in (-80, -40, 0, 40, 80))
+    return (f'<path d="M{P(160, -80)}A160 160 0 0 1 {P(160, 80)}" fill="none" {S(k, 24)}/>{ticks}'
+            f'<path d="M256 322L{P(128, 58)}" {S(k, 24)}/><circle cx="256" cy="322" r="40" fill="{k}"/><circle cx="256" cy="322" r="14" fill="{a}"/>')
+
 APPS = [
+    ('spl-meter', '#0e8c99', g_spl),
     ('imagynary', '#7c3aed', g_imagynary),
     ('imageenary', '#3fae2e', g_imageenary),
     ('cube-dojo', '#0fa958', g_cubedojo),

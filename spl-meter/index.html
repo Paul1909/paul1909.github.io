@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#dfe5e3">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SPL Meter">
+<meta name="description" content="Sound level meter with A, C and Z weighting, Leq, percentiles, one-third octave spectrum and calibration. Works offline.">
+<title>SPL Meter</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  @font-face { font-family: B612; font-weight: 400; src: url(b612-400.woff2) format("woff2"); font-display: block; }
+  @font-face { font-family: B612; font-weight: 700; src: url(b612-700.woff2) format("woff2"); font-display: block; }
+  :root {
+    --bg: #dfe5e3; --panel: #edf1ef; --line: #bcc7c4; --text: #14211f; --muted: #51625f;
+    --face: #fbf7ea; --ink: #1c2624; --needle: #c8281c; --acc: #0b6b75; --acc-ink: #ffffff; --hub: #2b3634;
+    --trace: #0b6b75; --fill: rgba(11,107,117,.18); --over: #c8281c; --grid: rgba(20,33,31,.13);
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --bg: #101615; --panel: #18211f; --line: #33413e; --text: #edf3f1; --muted: #9db0ac;
+    --face: #1d2725; --ink: #f0ead6; --needle: #ff5a45; --acc: #4fc3cf; --acc-ink: #06211f; --hub: #0b100f;
+    --trace: #4fc3cf; --fill: rgba(79,195,207,.18); --over: #ff6f5c; --grid: rgba(237,243,241,.12);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg); color: var(--text); font: 15px/1.3 B612, system-ui, sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { background: none; border: 0; padding: 0; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  :focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+  h1, h2, p, dl, dd { margin: 0; }
+
+  #app { min-height: 100%; display: grid; gap: 8px; padding: 4px 14px 10px; max-width: 560px; margin: 0 auto;
+    grid-template: "head" auto "face" auto "read" auto "seg" auto "stats" auto "graph" minmax(172px, 1fr) "ctl" auto / minmax(0, 1fr); }
+  header { grid-area: head; display: flex; align-items: center; min-height: 44px; }
+  h1 { font-size: 17px; font-weight: 700; margin-right: auto; }
+  #time { font-size: 17px; font-variant-numeric: tabular-nums; margin-right: 8px; }
+  .stats dt i { font-style: normal; display: none; }
+  .ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 8px; }
+  .ico svg, .btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .face { grid-area: face; position: relative; background: var(--face); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .face svg { display: block; width: 100%; height: auto; max-height: 34dvh; }
+  .face text { font-family: B612, system-ui, sans-serif; fill: var(--ink); }
+  #cal { position: absolute; right: 0; bottom: 0; min-height: 44px; padding: 12px 12px 6px; font-size: 12px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+  #over { position: absolute; left: 12px; bottom: 10px; font-size: 12px; font-weight: 700; color: var(--over); visibility: hidden; }
+  #over.on { visibility: visible; }
+
+  .read { grid-area: read; display: flex; align-items: baseline; justify-content: center; gap: 10px; }
+  #big { font-size: clamp(58px, 21vw, 92px); font-weight: 700; line-height: .95; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  #big.hot { color: var(--over); }
+  .unit { font-size: 22px; min-width: 3.4em; }
+
+  .segs { grid-area: seg; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { min-height: 44px; font-weight: 700; font-size: 16px; color: var(--muted); }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--acc); color: var(--acc-ink); }
+  .seg button:focus-visible { outline-offset: -4px; }
+
+  .stats { grid-area: stats; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .stats div { background: var(--panel); padding: 6px 10px 5px; }
+  .stats dt { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .stats dd { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+
+  .graphs { grid-area: graph; display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 172px; }
+  .tabs { display: flex; align-items: center; gap: 18px; min-height: 40px; }
+  .tabs button { min-height: 44px; color: var(--muted); }
+  .tabs button[aria-pressed="true"] { color: var(--text); font-weight: 700; box-shadow: inset 0 -3px 0 -0px var(--acc); }
+  .tabs .right { margin-left: auto; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tabs button.right { min-width: 64px; text-align: right; color: var(--acc); font-size: 14px; }
+  .plot { position: relative; min-height: 0; }
+  .plot canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .g2 { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+  .g2 h2 { display: none; }
+
+  .ctl { grid-area: ctl; position: sticky; bottom: 0; background: var(--bg); padding: 6px 0 10px; margin-bottom: -10px; z-index: 2; display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 10px; }
+  .btn { min-height: 54px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn.pri { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); font-size: 18px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  #msg { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); background: var(--text); color: var(--bg); padding: 12px 16px; border-radius: 8px; z-index: 5; }
+  #msg:empty { display: none; }
+
+  /* phone: one graph at a time */
+  @media (max-width: 799px) {
+    #app[data-tab="level"] #gSpec, #app[data-tab="spec"] #gLevel { display: none; }
+    .g2 { grid-row: 2; grid-template-rows: minmax(0, 1fr); }
+    .g2 .tabs { display: none; }
+  }
+  /* desktop: instrument on the left, both graphs on the right */
+  @media (min-width: 800px) {
+    #app { max-width: 1500px; height: 100%; min-height: 600px; gap: 14px 24px; padding: 10px 28px 22px;
+      grid-template: "head head" auto "face stats" auto "face graph" auto "read graph" 1fr "seg graph" auto "ctl graph" auto / minmax(360px, 5fr) minmax(0, 7fr); }
+    .face { align-self: start; }
+    .read { align-items: center; align-self: center; }
+    .stats dt { display: flex; justify-content: space-between; gap: 6px; }
+    .face svg { max-height: 46dvh; }
+    #big { font-size: clamp(84px, min(10.5vw, 22vh), 190px); }
+    .unit { font-size: 30px; }
+    .stats { grid-template-columns: repeat(6, 1fr); }
+    .stats dd { font-size: clamp(20px, 2vw, 30px); }
+    .graphs { grid-template-rows: 1fr 1fr; gap: 10px; }
+    .graphs > .tabs { display: none; }
+    .g2 h2 { display: block; font-size: 15px; }
+  }
+  @media (min-width: 1250px) { .stats dt i { display: inline; } }
+  @media (min-width: 800px) and (max-width: 1099px) { .stats { grid-template-columns: repeat(3, 1fr); } }
+
+  dialog { width: min(460px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); overflow: auto; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); }
+  dialog::backdrop { background: rgb(0 0 0 / .55); }
+  dialog header { padding: 0; min-height: 0; justify-content: space-between; }
+  dialog h2 { font-size: 19px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); min-height: 60px; }
+  .row:first-of-type { border-top: 0; }
+  .row > span { flex: none; }
+  .row small { display: block; color: var(--muted); font-size: 12.5px; }
+  .row .seg { background: var(--bg); min-width: 190px; }
+  .row .seg button { font-size: 14px; font-weight: 400; padding: 0 10px; }
+  .step { display: flex; align-items: center; gap: 4px; }
+  .step button { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 8px; font-size: 22px; background: var(--bg); }
+  .step output { min-width: 78px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+  input[type="number"], select { min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 0 10px; font-size: 16px; }
+  input[type="number"] { width: 84px; }
+  select { max-width: 220px; min-width: 0; }
+  .small { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-weight: 700; }
+  .small:disabled { opacity: .45; }
+  #calLive { font-variant-numeric: tabular-nums; }
+  .err { color: var(--over); font-size: 13px; min-height: 1.3em; }
+
+  #sharePanel img { display: block; max-width: 100%; max-height: 42vh; margin: 14px auto 0; border: 1px solid var(--line); }
+  #sharePanel textarea { display: block; width: 100%; margin-top: 14px; padding: 10px; font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 6px; resize: none; }
+  #sharePanel > div { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+</style>
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<main id="app" data-tab="level">
+  <header>
+    <h1>SPL Meter</h1><span id="time" aria-label="Measuring time">0:00</span>
+    <button class="ico" id="bTheme" aria-label="Switch light or dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
+    <button class="ico" id="bSet" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+  </header>
+
+  <section class="face">
+    <svg viewBox="-12 14 424 204" id="gauge" aria-hidden="true"></svg>
+    <button id="cal"></button><span id="over">OVERLOAD</span>
+  </section>
+
+  <section class="read"><span id="big">--.-</span><span class="unit" id="unit"></span></section>
+
+  <section class="segs">
+    <div class="seg" id="segW" role="group" aria-label="Frequency weighting"></div>
+    <div class="seg" id="segT" role="group" aria-label="Time weighting"></div>
+  </section>
+
+  <dl class="stats" id="stats"></dl>
+
+  <section class="graphs">
+    <div class="tabs" id="tabs">
+      <button data-tab="level" aria-pressed="true">Level</button><button data-tab="spec" aria-pressed="false">Spectrum</button>
+      <button class="right" data-span></button><span class="right" data-band hidden></span>
+    </div>
+    <div class="g2" id="gLevel"><div class="tabs"><h2>Level</h2><button class="right" data-span></button></div><div class="plot"><canvas id="cLevel" role="img" aria-label="Sound level over time"></canvas></div></div>
+    <div class="g2" id="gSpec"><div class="tabs"><h2>Spectrum</h2><span class="right" data-band></span></div><div class="plot"><canvas id="cSpec" role="img" aria-label="One-third octave spectrum"></canvas></div></div>
+  </section>
+
+  <section class="ctl">
+    <button class="btn" id="bReset" disabled>Reset</button>
+    <button class="btn pri" id="bRun">Start</button>
+    <button class="btn" id="bShare">Share ↗</button>
+  </section>
+</main>
+<div id="msg" role="status"></div>
+
+<dialog id="settings" aria-label="Settings">
+  <header><h2>Settings</h2><button class="ico" id="bClose" aria-label="Close">✕</button></header>
+  <div class="row"><span>Theme</span><div class="seg" id="segTheme" role="group" aria-label="Theme"></div></div>
+  <div class="row" id="rowMic"><label for="mic">Microphone</label><select id="mic"></select></div>
+  <div class="row"><span>Calibration<small id="calState"></small></span><div class="step"><button data-cal="-0.1" aria-label="Lower">−</button><output id="calOut"></output><button data-cal="0.1" aria-label="Raise">+</button></div></div>
+  <div class="row"><label for="ref">Reference meter<small id="calLive"></small></label><div class="step"><input id="ref" type="number" inputmode="decimal" step="0.1" min="30" max="140" placeholder="dB"><button class="small" id="bMatch" style="width:auto;font-size:15px">Match</button></div></div>
+  <p class="err" id="calErr" role="status"></p>
+  <div class="row"><span>Limit</span><div class="step"><button data-lim="-1" aria-label="Lower limit">−</button><output id="limOut"></output><button data-lim="1" aria-label="Raise limit">+</button></div></div>
+  <div class="row"><span>Measurement</span><button class="small" id="bCsv">Download CSV</button></div>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
