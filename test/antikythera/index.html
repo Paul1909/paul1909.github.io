@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="share.css">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="share.css"><link rel="stylesheet" href="guide.css">
 <script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
@@ -22,10 +22,10 @@
 <nav><button>Front</button><button>Gears</button><button>Back</button></nav>
 <div id="stage"><canvas id="sky"></canvas><canvas id="view" aria-label="3D reconstruction. Drag to rotate, pinch or scroll to zoom." tabindex="0"></canvas>
 <button id="language" aria-pressed="false">Greek → English</button><div id="tools"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset view">↺</button></div></div>
-<div id="hint">Drag to rotate · Pinch or scroll to zoom</div>
+<div id="hint">Tap a dial to explore · Drag to rotate · Pinch to zoom</div>
 <div class="time"><button id="play" aria-label="Play time">▶︎</button><div><label for="days">Turn the crank <b id="day"></b></label><input id="days" type="range" min="0" max="6939.68865" step="any" value="10"></div><button id="speed">1×</button></div>
 </section>
-<article><div class="row"><small id="num"></small><button id="info">Model notes</button></div><div id="dots"></div><div aria-live="polite"><h2></h2><p id="story"></p></div>
+<article><div class="row"><small id="num"></small><button id="guide">How it works</button><button id="info">Model notes</button></div><div id="dots"></div><div aria-live="polite"><h2></h2><p id="story"></p></div>
 <button id="photo"><img alt=""><span><small>ORIGINAL BRONZE</small><strong></strong><span>View photo &amp; translation</span></span><span aria-hidden="true">＋</span></button>
 <div class="row"><button id="prev" aria-label="Previous chapter">←</button><button id="next"></button></div></article>
 </main>

@@ -151,3 +151,16 @@ export function render(angle,tilt,zoom,mode,d){
  for(const {h,dot,n,t,radius} of spirals){const f=months/n%1;h.rotation.z=-tau*t*f;dot.position.y=1.316*radius(f+.5/t)/768}
  renderer.render(scene,camera)
 }
+
+// Intersect a tap with the outward-facing dial plane in instrument coordinates.
+export function dialAt(x,y){
+ const r=renderer.domElement.getBoundingClientRect()
+ const ray=new T.Raycaster()
+ ray.setFromCamera(new T.Vector2(2*(x-r.left)/r.width-1,1-2*(y-r.top)/r.height),camera)
+ ray.ray.applyMatrix4(body.matrixWorld.clone().invert())
+ const side=ray.ray.direction.z<0?1:-1
+ if(Math.abs(ray.ray.direction.z)<.16)return -1
+ const p=ray.ray.at(((side>0?1.03:-.715)-ray.ray.origin.z)/ray.ray.direction.z,new T.Vector3())
+ if(side>0)return Math.hypot(p.x,p.y)<=1.6?0:-1
+ return Math.hypot(p.x,Math.abs(p.y)-1.36)<=1.33?(p.y>0?1:2):-1
+}

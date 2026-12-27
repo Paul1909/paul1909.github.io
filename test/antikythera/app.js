@@ -13,7 +13,10 @@ const chapters=[
 let chapter=0,angle=-.41,tilt=.14,zoom=1,mode=0,playing=false,last=0,speed=1,flight=0
 function paint(){
  const d=+days.value
- $('day').textContent=mode===2?'Month '+(Math.floor((d+1e-7)/29.53059)%235+1):'Day '+Math.floor(d).toLocaleString('en')
+ const elapsed=Math.floor((d+1e-7)/29.53059)
+ $('day').textContent=mode===2?'Metonic '+(elapsed%235+1)+' · Saros '+(elapsed%223+1):'Day '+Math.floor(d).toLocaleString('en')
+ $('day').parentElement.firstChild.textContent=mode===2?'':'Turn the crank '
+ $('hint').textContent=(mode===1?'Drag to rotate':'Tap a dial to explore · Drag to rotate')+' · Pinch to zoom'
  render(angle,tilt,zoom,mode,d)
 }
 function view(i,instant=false){
@@ -144,3 +147,24 @@ $('newer').onclick=()=>showPhoto(photoIndex+1)
 $('size').onclick=$('magnify').onclick=()=>magnify($('magnify').getAttribute('aria-pressed')!=='true')
 $('dismiss').onclick=()=>$('gallery').close()
 read(0)
+
+import {dialAt} from './model.js'
+import {openGuide} from './guide.js'
+function explain(topic){
+ if(playing)toggle()
+ openGuide(topic,+days.value,(face,d)=>{
+  days.value=d
+  view(face,true)
+ })
+}
+$('guide').onclick=()=>explain(mode===2?(chapter===5?2:1):0)
+let tap
+canvas.addEventListener('pointerdown',e=>{tap=fingers.size===1?e:null})
+canvas.addEventListener('pointermove',e=>{if(tap&&Math.hypot(tap.x-e.x,tap.y-e.y)>7)tap=null})
+canvas.addEventListener('pointerup',e=>{
+ if(tap&&tap.pointerId===e.pointerId&&mode!==1){
+  const hit=dialAt(e.x,e.y)
+  if(hit>=0)explain(hit)
+ }
+ tap=null
+})
