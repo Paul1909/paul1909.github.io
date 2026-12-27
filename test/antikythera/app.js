@@ -11,7 +11,47 @@ const chapters=[
  ['The missing two thirds','Only about a third survives, in 82 fragments. Inscriptions describe five planets, but much of their machinery is lost. Researchers still debate how it all fitted. The coloured beads show one proposed arrangement. Use Model notes to compare alternatives.',0]
 ]
 let chapter=0,angle=-.41,tilt=.14,zoom=1,mode=0,playing=false,last=0,speed=1,flight=0
-import {options} from './model.js'
+import {options,setEvidence,identify} from './model.js'
+import {labels} from './evidence.js'
+let evidence=false,filter=-1
+const keys=[...$('keyBar').children]
+const definitions=[
+ 'Some of this component survives. The model fills in missing sections.',
+ 'Surviving mechanisms or inscriptions support these missing parts.',
+ 'The original arrangement is uncertain. This is one possible design.'
+]
+function explainPart(part){
+ const box=$('evidenceNote')
+ if(!part){
+  box.removeAttribute('data-level')
+  box.textContent=mode===0?($('hasPlanets').checked?'Parts of the outer scales survive. The five planetary rings show one proposed layout.':'Parts of the outer scales survive. The Sun and Moon hands are reconstructed.'):mode===1?['Many wheels survive in part. The planetary drive is a proposal.','The lunar pin and slot survive. Some connecting gears are inferred.','The front gear layout is a proposal based on planetary periods.'][layer]:inspecting>=0?['Part of the Games dial survives in fragment B. Its hand is inferred.','Part of the Exeligmos dial survives in fragment A. Its hand is inferred.','The 76-year period is recorded. A separate dial is hypothetical.'][inspecting]:($('hasCall').checked?'The Games and Exeligmos dials survive in part. The Callippic dial is proposed.':'Parts of both spirals and both small dials survive.')
+  return
+ }
+ const [level,name,description]=part
+ const head=document.createElement('strong')
+ head.textContent=labels[level]+(name?' · '+name:'')
+ box.dataset.level=level
+ box.replaceChildren(head,document.createTextNode(' — '+description))
+}
+function updateEvidence(next=-1){
+ filter=next
+ $('evidence').setAttribute('aria-checked',evidence)
+ $('keyBar').hidden=$('evidenceNote').hidden=!evidence
+ $('readingLine').hidden=evidence
+ keys.forEach((b,i)=>b.setAttribute('aria-pressed',i===filter))
+ setEvidence(evidence,filter)
+ updateHint()
+ paint()
+}
+$('evidence').onclick=()=>{evidence=!evidence;updateEvidence()}
+keys.forEach((b,i)=>b.onclick=()=>updateEvidence(i===filter?-1:i))
+function updateHint(){
+ if(evidence){
+  explainPart(filter<0?null:[filter,'',definitions[filter]])
+  $('hint').textContent=filter<0?'Tap a part to identify it · Tap a colour to focus':'Tap the selected colour again to show all'
+ }else $('hint').textContent=inspecting>=0?'Tap the dial for its explanation · Main hand hidden':mode===1?'Drag to rotate · Pinch to zoom':'Tap a dial to explore · Drag to rotate · Pinch to zoom'
+}
+
 import {M,Y,observed,sector,small,games,roman,calendar,glyphs,planets,skyAt} from './cycles.js'
 let inspecting=-1,layer=0
 const yearCount=d=>Math.floor(d/Y+1e-8)
@@ -21,6 +61,7 @@ function lineAt(d){
  $('day').textContent=mode===2?yr+' · '+Math.floor(d).toLocaleString('en')+' d':'Day '+Math.floor(d).toLocaleString('en')
  $('day').parentElement.firstChild.textContent=mode===2?'':'Turn the crank '
  const line=$('readingLine')
+ if(evidence)return
  if(mode===0){
   const phase=skyAt(d).phase
   line.innerHTML=$('hasPlanets').checked?planets.map(([name,,,color])=>'<span class="bead" style="background:#'+color.toString(16)+'"></span>'+name).join(''):'Moon · '+Math.round(50-50*Math.cos(phase*2*Math.PI))+'% illuminated'
@@ -56,7 +97,7 @@ function setupChoices(){
  }
  $('stepDial').hidden=inspecting<0
  $('stepDial').textContent=['Next year →','Next Saros →','Next block →'][inspecting]||''
- $('hint').textContent=inspecting>=0?'Tap the dial for its explanation · Main hand hidden':mode===1?'Drag to rotate · Pinch to zoom':'Tap a dial to explore · Drag to rotate · Pinch to zoom'
+ updateHint()
 }
 $('stepDial').onclick=()=>{
  if(playing)toggle()
@@ -226,7 +267,11 @@ let tap
 canvas.addEventListener('pointerdown',e=>{tap=fingers.size===1?e:null})
 canvas.addEventListener('pointermove',e=>{if(tap&&Math.hypot(tap.x-e.x,tap.y-e.y)>7)tap=null})
 canvas.addEventListener('pointerup',e=>{
- if(tap&&tap.pointerId===e.pointerId&&mode!==1){
+ if(tap&&tap.pointerId===e.pointerId&&evidence){
+  const part=identify(e.x,e.y)
+  if(part&&filter>=0&&part[0]!==filter)updateEvidence()
+  explainPart(part)
+ }else if(tap&&tap.pointerId===e.pointerId&&mode!==1){
   const hit=dialAt(e.x,e.y)
   if(inspecting>=0)explain(3);else if(hit>=3)inspect(hit-3);else if(hit>=0)explain(hit)
  }

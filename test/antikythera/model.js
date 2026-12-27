@@ -1,3 +1,4 @@
+import {mark,classify,colourModel} from './evidence.js'
 import {M,Y,small,angleFor,planets,skyAt,calendar,months,glyphs,games,observed} from "./cycles.js"
 import * as T from './three.min.js'
 const tau=2*Math.PI,scene=new T.Scene(),camera=new T.OrthographicCamera(-3,3,3,-3,.1,80)
@@ -6,6 +7,7 @@ const renderer=new T.WebGLRenderer({canvas:document.querySelector('#view'),antia
 renderer.setPixelRatio(Math.min(2,devicePixelRatio))
 function group(parent){const g=new T.Group();parent.add(g);return g}
 const body=group(scene),front=group(body),rear=group(body),frame=group(body),train=group(body)
+mark(frame,'case');mark(front,'plate');mark(rear,'backing');mark(train,'support')
 rear.rotation.y=Math.PI
 function lamp(x,y,z,p,col){const l=new T.DirectionalLight(col,p);l.position.set(x,y,z);scene.add(l)}
 lamp(-4,6,4,2.3,0xffe5bb);lamp(3,1,-4,2,0xffdbad);lamp(5,-2,2,1.1,0xabcfff)
@@ -92,12 +94,14 @@ function getRing(){
  return dials.get(key)
 }
 const ring=mesh(front,new T.RingGeometry(1.105,1.58,160),getRing(),0,0,1.03)
+mark(ring,'ring')
 export function translateDial(on){
- translated=on;plaque.material=plates[+on];ring.material=getRing()
+ translated=on;plaque.material=plates[+on];ring.material=getRing();refreshEvidence()
 }
 for(let r of [1.1,1.58])rim(front,gold,r,.017,1.03)
 disk(front,black,1.54,.035,0,0,.73)
 const cosmos=group(front)
+mark(cosmos,'orbit')
 const bands=[],jewels=[]
 for(let i=0;i<7;i++){
  const r=.47+i*.094
@@ -149,6 +153,8 @@ const node=group(cosmos)
 box(node,black,.016,2.24,.018,0,0,1.067)
 for(let s of [-1,1])mesh(node,new T.ConeGeometry(.034,.115,6),bronze,0,1.13*s,1.067).rotation.z=s<0?Math.PI:0
 const date=hand(front,bronze,0,1.05,1.47)
+mark(crank,'crank');mark(dome,'dome');mark(node,'nodes');mark(date,'date')
+mark(moon,'moon');mark(sun,'sun');mark(ball,'ball')
 const spirals=[]
 for(let [y,n,t] of [[1.36,235,5],[-1.36,223,4]]){
  const width=(748-428)/(t+1),radius=f=>428+width*t*f
@@ -171,8 +177,8 @@ for(let [y,n,t] of [[1.36,235,5],[-1.36,223,4]]){
   a.strokeStyle='#362516';a.lineWidth=4;a.stroke()
   circle(a,422,'#f1c577',3)
  })
- mesh(rear,new T.CircleGeometry(1.316,160),face,0,y,.715);rim(rear,gold,1.31,.022,.73,y)
- const h=group(rear);h.position.set(0,y,.91)
+ mark(mesh(rear,new T.CircleGeometry(1.316,160),face,0,y,.715),n===235?'metonic':'saros');rim(rear,gold,1.31,.022,.73,y)
+ const h=mark(group(rear),'hand');h.position.set(0,y,.91)
  box(h,gold,.026,1.295,.022,0,.6475,0)
  disk(h,bronze,.075,.08,0,0,0);disk(h,gold,.045,.09,0,0,0)
  const dot=disk(h,silver,.045,.05,0,0,.024);spirals.push({h,dot,n,t,radius})
@@ -198,17 +204,20 @@ const sub=small.map(({x,y,r,zero,dir,n,labels},i)=>{
  box(h,black,.019,r*.79,.012,0,r*.395,0)
  mesh(h,new T.ConeGeometry(.026,.065,8),black,0,r*.8,0)
  disk(h,gold,.042,.034,0,0,0);disk(h,black,.022,.04,0,0,0)
+ mark(mount,['games','exeligmos','callippic'][i]);if(i!==2)mark(h,'hand')
  return {mount,h}
 })
 
 // Kinematic layout. Pairs share a pitch within each mesh. Axial distances are
 // separated for inspection. All rates are turns per revolution of b1.
 const backTrain=group(train),carrier=group(train),planetTrain=group(carrier)
-const hypothetical=group(backTrain)
+const hypothetical=mark(group(backTrain),'callDrive')
+mark(planetTrain,'planetDrive')
 const B=[0,0],L=[-.67,.05],C=[.665,-.12],D=[.185,-.43],E=[0,-.97],N=[0,1.36],G=[0,-1.36],U=[.235,.6]
 const Lrate=-64/38,Mr=-Lrate*53/96,Nr=-5/19,Er=-Mr*27/223,Fr=-Er*188/53,Gr=-Fr*30/54,Dr=64/38*48/24
 function wheel(parent,p,z,n,rate,pitch,off=0,m=bronze){
  const g=gear(parent,...p,z,n,m,rate,pitch,off)
+ if(parent===backTrain)mark(g,'gear')
  g.scale.z=.51
  return g
 }
@@ -223,11 +232,11 @@ input.rotation.order='YZX';input.rotation.y=Math.PI/2
 pair(backTrain,B,L,-.05,64,38,1)
 wheel(backTrain,C,-.05,38,Lrate,Math.hypot(...C)/102,Math.PI/38,gold)
 pair(backTrain,L,U,-.11,53,96,Lrate)
-pair(backTrain,U,N,-.17,15,53,Mr)
-pair(backTrain,N,[-.39,1.36],-.24,57,60,Nr)
+mark(pair(backTrain,U,N,-.17,15,53,Mr)[1],'link') // n1
+mark(pair(backTrain,N,[-.39,1.36],-.24,57,60,Nr)[0],'link') // n3
 pair(hypothetical,N,[.22,1.61],-.3,15,60,Nr)
 pair(hypothetical,[.22,1.61],[.39,1.36],-.36,12,60,-Nr/4)
-pair(backTrain,U,E,-.235,27,223,Mr)
+mark(pair(backTrain,U,E,-.235,27,223,Mr)[0],'link') // m3
 pair(backTrain,E,[-.716,-1.61],-.305,188,53,Er)
 pair(backTrain,[-.716,-1.61],G,-.37,30,54,Fr)
 pair(backTrain,G,[.31,-1.57],-.43,20,60,Gr)
@@ -239,7 +248,7 @@ for(const [u,v] of [[B,L],[L,U],[U,N],[N,[-.39,1.36]],[B,C],[C,D],[D,E],[E,G],[G
  const x=v[0]-u[0],y=v[1]-u[1]
  box(backTrain,bronze,Math.hypot(x,y),.088,.025,(v[0]+u[0])/2,(v[1]+u[1])/2,-.56).rotation.z=Math.atan2(y,x)
 }
-const table=group(backTrain);table.position.y=E[1]
+const table=mark(group(backTrain),'pin');table.position.y=E[1]
 const anomalistic=-254/19-Er
 const [,pinWheel]=pair(table,B,[0,-.59],-.44,50,50,anomalistic)
 const [slotWheel,returnWheel]=pair(table,[0,-.57],B,-.5,50,50,-anomalistic)
@@ -282,11 +291,26 @@ for(const part of [...planetTrain.children]){
  box(planetTrain,bronze,Math.hypot(x,y),.042,.018,x/2,y/2,.065).rotation.z=Math.atan2(y,x)
  disk(planetTrain,bronze,.017,z-.025,x,y,(z+.095)/2)
 }
+let overlay=false,selection=-1
+function refreshEvidence(){if(overlay)colourModel(body,true,selection)}
+export function setEvidence(on,filter=-1){
+ overlay=on;selection=filter
+ colourModel(body,on,filter)
+}
+const picker=new T.Raycaster()
+export function identify(x,y){
+ const r=renderer.domElement.getBoundingClientRect()
+ picker.setFromCamera(new T.Vector2(2*(x-r.left)/r.width-1,1-2*(y-r.top)/r.height),camera)
+ const parts=[]
+ body.traverseVisible(o=>{if(o.isMesh)parts.push(o)})
+ const hit=picker.intersectObjects(parts,false)[0]
+ return hit?classify(hit.object):null
+}
 let layer=0,focus=-1
 export function options({callippic,planetary,calendarDays,gears,inspect}){
  if(callippic!==undefined)sub[2].mount.visible=hypothetical.visible=callippic
  if(planetary!==undefined)cosmos.visible=planetTrain.visible=planetary
- if(calendarDays){daysOnRing=calendarDays;ring.material=getRing()}
+ if(calendarDays){daysOnRing=calendarDays;ring.material=getRing();refreshEvidence()}
  if(gears!==undefined)layer=gears
  if(inspect!==undefined)focus=inspect
 }

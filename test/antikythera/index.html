@@ -19,10 +19,14 @@
 <header class="mast"><div><small>PAOLO’S ARCADE &nbsp; / &nbsp; ANCIENT GREECE</small><h1>The Antikythera Mechanism</h1></div><button id="send">Share</button></header>
 <main>
 <section>
-<nav><button>Front</button><button>Gears</button><button>Back</button></nav>
+<div class="switches"><nav><button>Front</button><button>Gears</button><button>Back</button></nav>
+<button type="button" id="evidence" role="switch" aria-checked="false" aria-controls="keyBar evidenceNote"><span aria-hidden="true"></span>Evidence</button></div>
+<div id="keyBar" hidden role="group" aria-label="Highlight one evidence category">
+<button aria-pressed="false">Found</button><button aria-pressed="false">Inferred</button><button aria-pressed="false">Proposed</button>
+</div>
 <div id="choices" class="choices"></div><div id="stage"><canvas id="sky"></canvas><canvas id="view" aria-label="3D reconstruction. Drag to rotate, pinch or scroll to zoom." tabindex="0"></canvas>
 <button id="language" aria-pressed="false">Greek → English</button><div id="tools"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset view">↺</button></div></div>
-<div id="readingLine"></div><button id="stepDial" hidden></button><div id="hint">Tap a dial to explore · Drag to rotate · Pinch to zoom</div>
+<div id="evidenceNote" hidden role="status"></div><div id="readingLine"></div><button id="stepDial" hidden></button><div id="hint">Tap a dial to explore · Drag to rotate · Pinch to zoom</div>
 <div class="time"><button id="play" aria-label="Play time">▶︎</button><div><label for="days">Turn the crank <b id="day"></b></label><input id="days" type="range" min="0" max="27758.7546" step="any" value="10"></div><button id="speed">1×</button></div>
 </section>
 <article><div class="row"><small id="num"></small><button id="guide">How it works</button><button id="info">Model notes</button></div><div id="dots"></div><div aria-live="polite"><h2></h2><p id="story"></p></div>
@@ -42,6 +46,10 @@
 <label class="option"><input id="hasCall" type="checkbox" checked> Proposed Callippic dial</label>
 <label class="option"><input id="hasPlanets" type="checkbox" checked> Proposed planetary rings and node hand</label>
 <label class="option">Calendar <select id="calendarRing"><option value="365">365 days · Egyptian</option><option value="354">354 days · lunar proposal</option></select></label>
+<h3>How to read the evidence colours</h3>
+<p><strong>Found</strong> means part of that component survives. A coloured wheel or dial shows the complete shape reconstructed from it. The colours do not trace the exact edges of surviving bronze.</p>
+<p><strong>Inferred</strong> marks missing parts supported by the inscriptions, surviving mechanics or required motions. <strong>Proposed</strong> marks a particular interpretation where the original design is uncertain. The planets are mentioned in ancient text. Their ring layout and drive are proposals.</p>
+<p>Tap a colour to dim the other groups. Tap it again to compare all three. Tap any part for its evidence. Switch Evidence off to return to the bronze finish and dial lessons.</p>
 <h3>Rear plate · fragments A, B, E and F</h3>
 <p>The Games and Exeligmos dials survive in part. The 76-year cycle appears in the instructions. Its separate dial and gears are hypothetical. Read the Games years counterclockwise. Halieia is a proposed reading for the last festival.</p>
 <p>The upper spiral follows the 2008 reconstruction of 235 months, repeating month six in years 1, 3, 6, 9, 11, 14 and 17. The precise sequence is uncertain. Pale marks on the lower spiral distinguish the 18 cells reported in 2008. Dark marks complete the 51 cells proposed by the 2014 Eclipse Year Model. Σ means lunar and Η means solar. Eclipse hours are omitted.</p>

@@ -30,3 +30,13 @@ The 3D instrument is a kinematic visualization. Schematic shafts, pitch radii, m
 - Anastasiou et al. 2016, The Back Dial and Back Plate Inscriptions, https://www.antikythera-mechanism.gr/bibliography/749
 - Freeth et al. 2021, Figs. 3 and 7 (proposed gear counts and cosmos display), https://doi.org/10.1038/s41598-021-84310-w
 - Woan & Bayley 2024, An improved calendar ring hole-count, https://eprints.gla.ac.uk/329337/
+
+## Evidence switch (v6)
+
+The switch next to Front, Gears and Back recolours components by evidence. Tap a legend item to dim the other groups, or tap geometry for an explanation. The switch starts off and preserves the current time, camera and model choices. The classification is per component. It does not attempt to map surviving metal onto the reconstructed surfaces.
+
+- Found means a component survives at least in part. This includes the surviving front scale arcs, back scales, Games and Exeligmos faces, the lunar pin and slot, and wheels identified in fragment studies.
+- Inferred includes restored pointers, frame, supports and missing wheels such as m3, n1 and n3.
+- Proposed covers the particular ring and drive arrangements for the planets, the node hand, crank form and Callippic display. A reference to a planet or time period in an inscription does not establish how it was displayed.
+
+See the sources above, especially the 2006 gear table, the 2008 Games dial revision and the 2021 proposed front display. Details are in evidence.js and model.js.

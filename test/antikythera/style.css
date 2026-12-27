@@ -84,3 +84,32 @@ footer{font-size:12px;line-height:1.7;color:#afc3c5;border-top:1px solid var(--l
 #readingLine{min-height:18px}
 .time div{min-width:0}
 .time label{display:block}
+
+/* Evidence is independent of view, time and reconstruction settings. */
+.switches,#keyBar{display:flex;justify-content:center;align-items:center;gap:10px;width:100%}
+#evidence{display:flex;align-items:center;gap:7px;padding:0 12px;font-size:13px}
+#evidence span{display:block;width:30px;height:18px;border-radius:18px;background:#52676c;padding:3px}
+#evidence span:before{content:"";display:block;width:12px;height:12px;background:#fcf5e5;border-radius:50%}
+#evidence[aria-checked=true]{border-color:#72eee0;color:#96f3eb;background:#13383c}
+#evidence[aria-checked=true] span{background:#63e4d2}
+#evidence[aria-checked=true] span:before{transform:translateX(12px);background:#103439}
+#keyBar[hidden],#readingLine[hidden],#evidenceNote[hidden]{display:none}
+#keyBar{gap:4px;margin-top:4px}
+#keyBar button{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;padding:0 11px;min-height:39px;border-color:transparent;color:var(--ev)}
+#keyBar button:nth-child(1),#evidenceNote[data-level="0"]{--ev:#52ebd4}
+#keyBar button:nth-child(2),#evidenceNote[data-level="1"]{--ev:#ffc25f}
+#keyBar button:nth-child(3),#evidenceNote[data-level="2"]{--ev:#d5a6ff}
+#keyBar button:before{content:"";width:10px;height:10px;background:currentColor;border-radius:50%}
+#keyBar button:nth-child(2):before{border-radius:1px;transform:rotate(45deg)}
+#keyBar button:nth-child(3):before{border-radius:1px}
+#keyBar button[aria-pressed=true]{border-color:currentColor;background:#04171d}
+#evidenceNote{font-size:14px;line-height:1.4;max-width:490px;text-align:center;color:#dfeded;margin:4px 0;min-height:2.8em}
+#evidenceNote strong{color:var(--ev)}
+@media(max-width:920px){
+ .switches{gap:6px}
+ .switches nav{min-width:0;max-width:230px;flex:1}
+ .switches nav button{flex:1;width:auto;min-width:0;padding:0 3px;font-size:13px}
+ #evidence{font-size:12px;padding:0 7px;gap:5px}
+ #keyBar button{padding:0 6px;font-size:12px}
+ #evidenceNote{font-size:13px}
+}
