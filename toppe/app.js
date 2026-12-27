@@ -8,28 +8,30 @@ en:{name:'Patches',tag:'Sew the blanket together: in every line, the same colour
  turn:n=>n+"'s turn",begin:'Start the game.',win:n=>n+' wins!',tie:"It's a tie!",think:n=>n+' is thinking…',pick:'Choose the patches to swap',worth:s=>'This move scores '+s+(s===1?' point':' points'),tap:'Tap a green square',choose:n=>'Choose a patch. In the bag: '+n,no:"It doesn't fit here: tap a green square",
  log:{pts:(n,a,f)=>n+' scored '+a+(a===1?' point':' points')+(f?' with a complete line!':'.'),swap:(n,a)=>n+' swapped '+a+(a===1?' patch.':' patches.'),pass:n=>n+' passed.'},
  sh:{t:'Share',pic:'Picture to share',txt:'Text to share',ci:'Copy picture',ct:'Copy text + link',sv:'Download picture',more:'More…',how:'Copy the picture and paste it into a chat, then do the same with the text.',okI:'Picture copied.',okD:'Picture downloaded.',okT:'Text and link copied.',man:'Press Ctrl+C to copy.',res:(r,u)=>`Patches: ${r}. Your turn: ${u}`,app:u=>`Patches, a game to play together on one phone: ${u}`},
- li:["Everyone has 5 patches. On your turn, sew on one or more, all in the same row or column, touching those already on the blanket. The first goes in the centre.", "In every line the patches share a colour with all different drawings, or share a drawing with all different colours. Never two the same, never more than six.", "Drag the patches in your hand to reorder them.", "Score one point for each patch in the lines you make or extend.", "A complete line of six scores 5 extra points.", "Covering a gold button on the blanket scores 2 extra points.", "The white patch with a button is a joker: it counts as any colour and drawing. There are 4.", "Don't like your patches? Swap them: you skip your turn.", "When the bag is empty, the first to run out of patches gets 5 points and the game ends. It also ends if nobody sews for two rounds."]},
+ li:["Everyone has 5 patches. On your turn, sew on one or more, all in the same row or column, touching those already on the blanket. The first goes in the centre.", "In every line the patches share a colour with all different drawings, or share a drawing with all different colours. Never two the same, never more than six.", "Drag the patches in your hand to reorder them.", "Score one point for each patch in the lines you make or extend.", "A complete line of six scores 5 extra points.", "Covering a gold button on the blanket scores 2 extra points.", "The star is a joker: it stands for any one patch, and must be the same patch in both its row and its column. There are 4.", "Don't like your patches? Swap them: you skip your turn.", "When the bag is empty, the first to run out of patches gets 5 points and the game ends. It also ends if nobody sews for two rounds."]},
 it:{name:'Toppe',tag:'Cucite insieme la coperta: in ogni fila, stesso colore o stesso disegno.',start:'Nuova partita',resume:'Riprendi la partita',rules:'Regole',share:'Condividi ↗',zf:'Adatta allo schermo',zo:'Rimpicciolisci',zi:'Ingrandisci',undo:'Annulla',swap:'Cambia',pass:'Passa',done:'Fatto',ready:'Mostra le mie toppe',again:"Torna all'inizio",close:'Chiudi',
  names:['Giocatore 1','Giocatore 2','Giocatore 3','Giocatore 4'],player:'Giocatore ',kinds:['Persona','Computer facile','Computer bravo','Non gioca'],nameL:'Nome ',kindL:'Tipo ',
  cols:['rosso','giallo','blu','verde','viola','rosa'],shs:['cuore','fungo','pesce','casa','gatto','abete'],nm:(s,c)=>s+' '+c,joker:'jolly',cell:'casella ',
  turn:n=>'Tocca a '+n,begin:'Inizia la partita.',win:n=>'Vince '+n+'!',tie:'Pareggio!',think:n=>n+' sta pensando…',pick:'Scegli le toppe da cambiare',worth:s=>'Questa mossa vale '+s+(s===1?' punto':' punti'),tap:'Tocca una casella verde',choose:n=>'Scegli una toppa. Nel sacchetto: '+n,no:'Qui non si può: tocca una casella verde',
  log:{pts:(n,a,f)=>n+' ha fatto '+a+(a===1?' punto':' punti')+(f?' con una fila completa!':'.'),swap:(n,a)=>n+' ha cambiato '+a+(a===1?' toppa.':' toppe.'),pass:n=>n+' passa.'},
  sh:{t:'Condividi',pic:'Immagine da condividere',txt:'Testo da condividere',ci:'Copia immagine',ct:'Copia testo e link',sv:'Scarica immagine',more:'Altro…',how:'Copia l’immagine e incollala in una chat, poi fai lo stesso con il testo.',okI:'Immagine copiata.',okD:'Immagine scaricata.',okT:'Testo e link copiati.',man:'Premi Ctrl+C per copiare.',res:(r,u)=>`Toppe: ${r}. Giocate anche voi: ${u}`,app:u=>`Toppe, un gioco da fare insieme sul telefono: ${u}`},
- li:["Ognuno ha 5 toppe. Al tuo turno ne cuci una o più, tutte nella stessa fila, attaccate a quelle già sulla coperta. La prima va al centro.", "In ogni fila le toppe hanno lo stesso colore e disegni tutti diversi, oppure lo stesso disegno e colori tutti diversi. Mai due uguali, mai più di sei.", "Trascina le toppe che hai in mano per riordinarle.", "Fai un punto per ogni toppa nelle file che crei o allunghi.", "Una fila completa di sei vale 5 punti in più.", "Coprire un bottone d'oro sulla coperta vale 2 punti in più.", "La toppa bianca col bottone è un jolly: vale qualsiasi colore e disegno. Ce ne sono 4.", "Se non ti piacciono le tue toppe, cambiale: salti il turno.", "Quando il sacchetto è vuoto, chi finisce le toppe prende 5 punti e la partita termina. Termina anche se nessuno cuce per due giri."]}};
+ li:["Ognuno ha 5 toppe. Al tuo turno ne cuci una o più, tutte nella stessa fila, attaccate a quelle già sulla coperta. La prima va al centro.", "In ogni fila le toppe hanno lo stesso colore e disegni tutti diversi, oppure lo stesso disegno e colori tutti diversi. Mai due uguali, mai più di sei.", "Trascina le toppe che hai in mano per riordinarle.", "Fai un punto per ogni toppa nelle file che crei o allunghi.", "Una fila completa di sei vale 5 punti in più.", "Coprire un bottone d'oro sulla coperta vale 2 punti in più.", "La stella è un jolly: vale una toppa qualsiasi, ma la stessa sia nella riga sia nella colonna. Ce ne sono 4.", "Se non ti piacciono le tue toppe, cambiale: salti il turno.", "Quando il sacchetto è vuoto, chi finisce le toppe prende 5 punti e la partita termina. Termina anche se nessuno cuce per due giri."]}};
 let lang='en';try{if(localStorage.getItem('toppe:lang')==='it')lang='it'}catch(e){}
 let T=L[lang];
 const logText=()=>{const g=G.log;return !g?'':typeof g==='string'?g:T.log[g.k](g.n,g.a,g.f)};
-const COL=[['rosso','#cf2f3c'],['giallo','#f4b92e'],['blu','#1f62b8'],['verde','#26834a'],['viola','#7440a8'],['rosa','#f590b8']];
-const SH=[['cuore','<path d="M20 34C4 23 5 8 14 8c4 0 6 4 6 4s2-4 6-4c9 0 10 15-6 26z"/>'],
-['fungo','<path d="M5 21C5 3 35 3 35 21z"/><rect x="14" y="22" width="12" height="13" rx="5"/><g fill="var(--c)"><circle cx="14" cy="15" r="3"/><circle cx="24" cy="12" r="3"/><circle cx="29" cy="18" r="2"/></g>'],
-['pesce','<path d="M3 20C10 8 22 8 29 18l8-7v18l-8-7C22 32 10 32 3 20z"/><circle cx="11" cy="18" r="2.2" fill="var(--c)"/>'],
-['casa','<path d="M20 4 37 19h-5v16H8V19H3z"/><path fill="var(--c)" d="M16 35V25h8v10z"/>'],
-['gatto','<path d="M6 5l9 7h10l9-7v18c0 8-7 12-14 12S6 31 6 23z"/><g fill="var(--c)"><circle cx="14" cy="21" r="2.4"/><circle cx="26" cy="21" r="2.4"/><path d="M17 26h6l-3 3z"/></g>'],
-['abete','<path d="M20 2l9 11h-4l7 9h-5l7 9H23v6h-6v-6H6l7-9H8l7-9h-4z"/>']];
+const COL=[['rosso','#e5344a'],['giallo','#ffc02e'],['blu','#2463eb'],['verde','#12875a'],['viola','#8a3ddb'],['rosa','#ff93bd']];
+const cut='fill="var(--c)" stroke="none"'; // dettagli ritagliati nel colore della toppa
+const SH=[['cuore','<path d="M20 34C6 24 4 17 4 13.5a8.5 8.5 0 0 1 16-3.6a8.5 8.5 0 0 1 16 3.6C36 17 34 24 20 34z"/>'],
+['fungo',`<path d="M4 20C4 1 36 1 36 20z"/><path d="M15 24h10l1 8a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3z"/><g ${cut}><circle cx="14" cy="14" r="2.8"/><circle cx="25" cy="11" r="2.8"/></g>`],
+['pesce',`<path d="M3 20C9 7 21 7 28 18l8-7v18l-8-7C21 33 9 33 3 20z"/><circle cx="12" cy="18" r="2.4" ${cut}/>`],
+['casa',`<path d="M20 5 36 19h-4v15H8V19H4z"/><path ${cut} d="M16 36v-9a4 4 0 0 1 8 0v9z"/>`],
+['gatto',`<path d="M6 6l8 6h12l8-6v17c0 8-7 12-14 12S6 31 6 23z"/><g ${cut}><circle cx="14" cy="21" r="2.5"/><circle cx="26" cy="21" r="2.5"/><path d="M17.5 26h5L20 28.8z"/></g>`],
+['abete','<path d="M20 4l9 12h-4l8 13H7l8-13h-4z"/><path d="M18 30h4v5h-4z"/>']];
 const JOL=36,BTN=[[7,3],[3,7],[11,7],[7,11],[4,4],[10,4],[4,10],[10,10],[1,1],[13,1],[1,13],[13,13],[7,0],[0,7],[14,7],[7,14]].map(([x,y])=>y*N+x);
 const col=t=>t/6|0,sh=t=>t%6,name=t=>t===JOL?T.joker:T.nm(T.shs[sh(t)],T.cols[col(t)]);
-const tile=t=>t===JOL?'<span class="t" style="--c:#fff;--s:#2d1320"><svg viewBox="0 0 40 40" fill="#f2b632"><circle cx="20" cy="20" r="16"/><g fill="#7a4d00"><circle cx="15" cy="15" r="2.6"/><circle cx="25" cy="15" r="2.6"/><circle cx="15" cy="25" r="2.6"/><circle cx="25" cy="25" r="2.6"/></g></svg></span>'
-:`<span class="t" style="--c:${COL[col(t)][1]};--s:${[1,5].includes(col(t))?'#2d1320':'#fff6e4'}"><svg viewBox="0 0 40 40" fill="currentColor">${SH[sh(t)][1]}</svg></span>`;
+const STAR='<path d="M20 4l4.9 10 11 1.6-8 7.8 1.9 11L20 29.2l-9.8 5.2 1.9-11-8-7.8 11-1.6z"/>';
+const tile=t=>{const [c,k,d]=t===JOL?['#2d1320','#ffc93c',STAR]:[COL[col(t)][1],[1,5].includes(col(t))?'#2d1320':'#fff',SH[sh(t)][1]];
+  return `<span class="t" style="--c:${c};--s:${k}"><svg viewBox="0 0 40 40" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round">${d}</svg></span>`};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let recap=null,G=null,sel=-1,swp=null,open=false,z=46,timer=0;
 let seats=['p','p','p','no'].map((k,i)=>({n:T.names[i],k}));
@@ -39,11 +41,20 @@ function line(p,d){ // d=1 orizzontale, N verticale
   const r=[p],ok=(a,b)=>b>=0&&b<N*N&&(d===N||(a/N|0)===(b/N|0));
   for(const s of[-d,d])for(let a=p,b=p+s;ok(a,b)&&G.b[b]!=null;a=b,b+=s)s<0?r.unshift(b):r.push(b);
   return r}
-function good(cells){
+// as: identita' provvisoria dei jolly (casella -> toppa vera)
+function good(cells,as){
   if(cells.length>6)return false;
-  const v=cells.map(c=>G.b[c]).filter(t=>t!==JOL);
+  const v=cells.map(c=>as?.get(c)??G.b[c]).filter(t=>t!==JOL);
   if(new Set(v).size<v.length)return false;
   return new Set(v.map(col)).size<2||new Set(v.map(sh)).size<2}
+// Un jolly vale UNA sola toppa, la stessa nella riga e nella colonna: ne deve esistere una che va bene per entrambe.
+const fits=(p,as)=>{const l=[line(p,1),line(p,N)],out=[];for(let t=0;t<JOL;t++){as.set(p,t);if(l.every(c=>good(c,as)))out.push(t)}as.delete(p);return out};
+function jokersOk(p,broken){
+  const js=[],seen=new Set([p]),todo=[p]; // i jolly legati a p, anche attraverso altri jolly
+  while(todo.length){const q=todo.pop();if(G.b[q]===JOL&&!broken.includes(q))js.push(q);
+    if(q===p||G.b[q]===JOL)for(const d of[1,N])for(const c of line(q,d))if(!seen.has(c)&&G.b[c]===JOL){seen.add(c);todo.push(c)}}
+  const as=new Map(),go=i=>{if(i===js.length)return true;for(const t of fits(js[i],as)){as.set(js[i],t);if(go(i+1))return true;as.delete(js[i])}return false};
+  return go(0)}
 function can(t,p){
   if(G.b[p]!=null)return false;
   const pd=G.pend.map(q=>q.p);
@@ -51,7 +62,11 @@ function can(t,p){
   G.b[p]=t;const h=line(p,1),v=line(p,N);G.b[p]=null;
   if(h.length+v.length<3)return false;
   if(pd.length&&!pd.every(q=>h.includes(q))&&!pd.every(q=>v.includes(q)))return false;
-  G.b[p]=t;const r=good(h)&&good(v);G.b[p]=null;return r}
+  G.b[p]=t;let r=good(h)&&good(v);
+  if(r&&(t===JOL||[...h,...v].some(c=>G.b[c]===JOL))){
+    G.b[p]=null;const broken=G.b.flatMap((x,c)=>x===JOL&&!fits(c,new Map()).length?[c]:[]); // jolly di partite salvate con le vecchie regole
+    G.b[p]=t;r=jokersOk(p,broken)}
+  G.b[p]=null;return r}
 function score(){
   const pd=G.pend.map(q=>q.p);if(!pd.length)return 0;
   const seen=new Set();let s=0;
@@ -189,7 +204,7 @@ const GAME_URL=new URL('./',location.href).href.replace(/[?#].*$/,'');
 const onComputer=()=>matchMedia('(hover: hover) and (pointer: fine)').matches;
 const drawImg=(svg)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src='data:image/svg+xml,'+encodeURIComponent(svg)});
 const flat=t=>{const m=tile(t),c=m.match(/--c:(#\w+)/)[1],s=m.match(/--s:(#\w+)/)[1];
-  return `<rect x="1" y="1" width="50" height="50" rx="9" fill="${c}"/><rect x="4" y="4" width="44" height="44" rx="7" fill="none" stroke="${s}" stroke-opacity=".6" stroke-dasharray="3 3"/><g transform="translate(7 7) scale(.95)" fill="${t===JOL?'#f2b632':s}">${m.match(/<svg[^>]*>(.*)<\/svg>/)[1].replace(/var\(--c\)/g,c)}</g>`};
+  return `<rect x="1" y="1" width="50" height="50" rx="13" fill="${c}"/><g transform="translate(8.6 8.6) scale(.87)" fill="${s}" stroke="${s}" stroke-width="2.4" stroke-linejoin="round">${m.match(/<svg[^>]*>(.*)<\/svg>/)[1].replace(/var\(--c\)/g,c)}</g>`};
 async function buildRecap(rank){
   const b=G.b.slice(),used=b.map((t,p)=>t==null?-1:p).filter(p=>p>=0),xs=used.map(p=>p%N),ys=used.map(p=>p/N|0);
   const x0=Math.min(...xs,7),y0=Math.min(...ys,7),w=Math.max(...xs,7)-x0+1,h=Math.max(...ys,7)-y0+1;
