@@ -21,13 +21,22 @@
 <section>
 <nav><button>Front</button><button>Gears</button><button>Back</button></nav>
 <div id="stage"><canvas id="sky"></canvas><canvas id="view" aria-label="3D reconstruction. Drag to rotate, pinch or scroll to zoom." tabindex="0"></canvas>
-<div id="tools"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset view">↺</button></div></div>
+<button id="language" aria-pressed="false">Greek → English</button><div id="tools"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset view">↺</button></div></div>
 <div id="hint">Drag to rotate · Pinch or scroll to zoom</div>
 <div class="time"><button id="play" aria-label="Play time">▶︎</button><div><label for="days">Turn the crank <b id="day"></b></label><input id="days" type="range" min="0" max="6939.68865" step="any" value="10"></div><button id="speed">1×</button></div>
 </section>
 <article><div class="row"><small id="num"></small><button id="info">Model notes</button></div><div id="dots"></div><div aria-live="polite"><h2></h2><p id="story"></p></div>
+<button id="photo"><img alt=""><span><small>ORIGINAL BRONZE</small><strong></strong><span>View photo &amp; translation</span></span><span aria-hidden="true">＋</span></button>
 <div class="row"><button id="prev" aria-label="Previous chapter">←</button><button id="next"></button></div></article>
 </main>
+<dialog id="gallery" aria-labelledby="plateTitle">
+<div class="row"><small id="plateNo"></small><button id="dismiss">Close</button></div>
+<h2 id="plateTitle"></h2>
+<div id="viewport"><button id="magnify" aria-label="Enlarge photograph" aria-pressed="false"><img id="original" alt=""></button></div>
+<div class="row"><button id="older" aria-label="Previous photo">←</button><button id="size">Zoom in</button><button id="newer" aria-label="Next photo">→</button></div>
+<p id="caption"></p><h3>Reading the Greek</h3><div id="reading"></div>
+<details id="key"><summary>All 12 signs on the 3D dial</summary><div id="signs"></div></details>
+<footer id="credits"></footer></dialog>
 <dialog id="notes"><button id="closeNotes">Close</button><h2>Reading the model</h2>
 <p>This is a cutaway interpretation. The open face, woodwork, lettering and gear positions are illustrative. The original front probably also showed the five planets known to Greek astronomers. Their gearing is still debated and omitted here.</p>
 <p>Gold tracks the Sun, silver the Moon. Compare the two hands to see the lunar phase. The model uses uniform mean motion and skips the ancient device’s correction for the Moon’s varying speed. The gears illustrate ratios. The hands are calculated separately.</p>

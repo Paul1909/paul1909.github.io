@@ -1,4 +1,4 @@
-import {render} from './model.js'
+import {render,translateDial,zodiac,english} from './model.js'
 if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js')
 const $=id=>document.getElementById(id),canvas=$('view'),days=$('days'),tabs=[...document.querySelectorAll('nav button')]
 const chapters=[
@@ -17,7 +17,7 @@ function paint(){
  render(angle,tilt,zoom,mode,d)
 }
 function view(i,instant=false){
- mode=i;tabs.forEach((b,j)=>{b.classList.toggle('active',j===i);b.setAttribute('aria-pressed',j===i)})
+ mode=i;$('language').hidden=i!==0;tabs.forEach((b,j)=>{b.classList.toggle('active',j===i);b.setAttribute('aria-pressed',j===i)})
  const target=[-.41,-.28,Math.PI+.12][i],start=angle,delta=Math.atan2(Math.sin(target-angle),Math.cos(target-angle)),y=tilt,z=zoom,t=performance.now()
  cancelAnimationFrame(flight)
  function move(now){
@@ -27,7 +27,7 @@ function view(i,instant=false){
  move(t)
 }
 function read(i){
- chapter=i;const [title,text,face]=chapters[i]
+ chapter=i;preview(i);const [title,text,face]=chapters[i]
  $('num').textContent='THE STORY   /   0'+(i+1)+' OF 07'
  $('dots').innerHTML=chapters.map((_,j)=>'<i class="'+(j<=i?'on':'')+'"></i>').join('')
  document.querySelector('article h2').textContent=title;$('story').textContent=text
@@ -71,4 +71,76 @@ new ResizeObserver(()=>{
  for(let r of [.41,.435,.55]){a.strokeStyle='#e4be782f';a.setLineDash(r===.435?[3,9]:[]);a.beginPath();a.arc(0,0,Math.min(w,h)*r,0,7);a.stroke()}
  paint()
 }).observe(canvas)
+// Selected readings from the ancient text, separate from the reconstructed dial.
+const studies=[
+ ['Front dial and star calendar','https://archive.nyu.edu/handle/2451/71597'],
+ ['Planetary inscriptions','https://discovery.ucl.ac.uk/id/eprint/10124374/'],
+ ['Games and eclipse signs','https://doi.org/10.1038/nature07130'],
+ ['Front cover vocabulary','https://www.antikythera-mechanism.gr/sites/default/files/amrp/documents/Athens_2006_Conference_Booklet.pdf'],
+ ['Egyptian month names','https://bhi.co.uk/wp-content/uploads/2020/12/BHI-Antikythera-Mechanism-Evidence-of-a-Lunar-Calendar.pdf']
+]
+const plates=[
+ ['The three main fragments','B, A and C in the museum case, from left to right. The bronze in the middle is the same piece you’ll see from both sides in this tour.',
+ 'The front carried a calendar of events in the sky. Here is one restored line, with spaces added. The letters are too small to read in this wide view.',
+ [['ΤΑΥΡΟΣ ΑΡΧΕΤΑΙ ΑΝΑΤΕΛΛΕΙΝ','Taurus begins to rise.']],0],
+ ['Fragment A · front','Look for the four spokes crossing the big wheel. A single turn of this wheel set several different cycles in motion.',
+ 'The back cover described the display on the other side of the machine. Two of its words help explain what the gears moved.',
+ [['ΚΥΚΛΟΣ','circle or ring'],['ΣΦΑΙΡΙΟΝ','small sphere, a marker on the display']],1],
+ ['Fragment G · front cover','Look for fine rows of lettering on the upper half. This thin piece came away from Fragment C during cleaning.',
+ 'The front cover described planets changing direction against the stars. These are terms from the text, given in dictionary form.',
+ [['ΣΤΗΡΙΓΜΟΣ','station, when a planet appears to pause'],['ΔΙΑΣΤΗΜΑ','interval or distance'],['ΑΠΟΚΑΤΑΣΤΑΣΙΣ','return to a starting position']],3],
+ ['Fragment C · the scales','Follow the two curved bands at the top left. The inner scale gave zodiac signs. The outer scale used Egyptian month names written in Greek.',
+ 'Only parts of these names survive. The English forms below give the names as pronounced, since they are calendar names.',
+ [['ΠΑΧΩΝ','Pachon, the ninth Egyptian month'],['ΠΑΥΝΙ','Payni, the tenth Egyptian month']],4],
+ ['Fragment B · the calendar','Trace the curved tracks in the lower half. Inside the upper calendar spiral, a smaller dial followed a four-year festival cycle.',
+ 'Scans revealed names of athletic festivals. The dial also numbered the years, using letters for numbers.',
+ [['ΟΛΥΜΠΙΑ','Olympic Games'],['ΙΣΘΜΙΑ','Isthmian Games'],['ΝΕΜΕΑ','Nemean Games'],['ΠΥΘΙΑ','Pythian Games'],['LΔ','fourth year (Δ stands for four)']],2],
+ ['Fragment F · eclipses','This piece preserves part of the lower spiral. The bronze is so corroded that the eclipse records are much easier to study in scans.',
+ 'The engraver saved space with abbreviated signs. The full words below explain the signs used across the eclipse dial.',
+ [['Σ · ΣΕΛΗΝΗ','Moon, marking a lunar eclipse'],['Η · ΗΛΙΟΣ','Sun, marking a solar eclipse'],['ΩΡ · ΩΡΑ','hour, written as joined letters before the time']],2],
+ ['Fragment A · reverse','Compare this surface with the exposed spokes in photo 2. The two faces belong to a single mass of corroded bronze.',
+ 'One phrase in the back cover text suggests how the Sun appeared on the lost front display. Look for the gold ball on the model.',
+ [['ΧΡΥΣΟΥΝ ΣΦΑΙΡΙΟΝ','a little golden sphere']],1]
+]
+const meanings=['ram','bull','twins','crab','lion','maiden','scales','scorpion','archer','goat-horned one','water bearer','fish']
+const list=rows=>'<ul>'+rows.map(([gr,en])=>'<li><span lang="grc">'+gr+'</span> — '+en+'</li>').join('')+'</ul>'
+$('signs').innerHTML='These are the labels chosen for the reconstruction. The original ring survives only in part.'+list(zodiac.map((gr,j)=>[gr,english[j]+' · '+meanings[j]]))
+let translated=false,photoIndex=0
+$('language').onclick=()=>{
+ translated=!translated;translateDial(translated);paint()
+ $('language').setAttribute('aria-pressed',translated)
+ $('language').textContent=translated?'English → Greek':'Greek → English'
+}
+function preview(i){
+ $('photo').querySelector('img').src='plate'+(i+1)+'.webp'
+ $('photo').querySelector('strong').textContent=plates[i][0]
+}
+function magnify(on){
+ $('magnify').setAttribute('aria-pressed',on)
+ $('size').textContent=on?'Zoom out':'Zoom in'
+ $('magnify').setAttribute('aria-label',on?'Reduce photograph':'Enlarge photograph')
+ $('viewport').scrollTo(0,0)
+}
+function showPhoto(i){
+ photoIndex=(i+7)%7
+ const n=photoIndex,[title,caption,note,rows,study]=plates[n]
+ $('plateNo').textContent='ATHENS  /  PHOTO '+(n+1)+' OF 7'
+ $('plateTitle').textContent=title
+ $('original').src='plate'+(n+1)+'.webp';$('original').alt=caption
+ $('caption').textContent=caption
+ $('reading').innerHTML=note+list(rows)
+ $('key').open=n===3
+ const name=n?'Antikythera_Fragment_'+['','A','G','C','B','F','A'][n]+'_'+(n===6?'(Back)':'(Front)')+'.webp':'Fragments_of_the_Antikythera_Mechanism.jpg'
+ const license=n===6?'by-sa/4.0':n?'by/4.0':'by/2.0'
+ const link=(url,label)=>'<a href="'+url+'" target="_blank" rel="noopener">'+label+'</a>'
+ $('credits').innerHTML='National Archaeological Museum, Athens<br>'+link('https://commons.wikimedia.org/wiki/File:'+name,n?'Logg Tandy':'Therese Clutario')+' · '+link('https://creativecommons.org/licenses/'+license+'/','CC '+license.toUpperCase().replace('/',' '))+' · Web copy resized or compressed.<br>Selected readings, with damaged text restored where possible. '+link(studies[study][1],studies[study][0])
+ magnify(false)
+ if(!$('gallery').open)$('gallery').showModal()
+ $('gallery').scrollTop=0
+}
+$('photo').onclick=()=>{if(playing)toggle();showPhoto(chapter)}
+$('older').onclick=()=>showPhoto(photoIndex-1)
+$('newer').onclick=()=>showPhoto(photoIndex+1)
+$('size').onclick=$('magnify').onclick=()=>magnify($('magnify').getAttribute('aria-pressed')!=='true')
+$('dismiss').onclick=()=>$('gallery').close()
 read(0)

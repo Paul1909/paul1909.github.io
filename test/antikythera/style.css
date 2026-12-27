@@ -35,3 +35,31 @@ section{flex:1;padding-top:8px;min-height:360px}
 article{padding:4px 0 12px;width:100%}#dots{margin:0 0 8px}h2{font-size:26px}p{font-size:15px;line-height:1.4;margin:7px 0 12px}
 }
 @media(orientation:landscape) and (max-height:550px){.mast{display:none}main{min-height:340px}article{padding:0}p{font-size:14px;line-height:1.35;margin:8px 0}#dots{margin:3px}section{padding:0}.time{padding:3px 8px}#hint{margin:0}}
+#language{position:absolute;top:4px;left:0;background:#07171ddd;color:var(--gold);font-size:12px;padding:0 11px}
+#photo{display:flex;align-items:center;text-align:left;width:100%;border-radius:15px;gap:14px;padding:6px 12px 6px 6px;margin:0 0 18px;background:#062027}
+#photo:hover{border-color:var(--gold)}
+#photo img{width:32%;height:96px;border-radius:10px;object-fit:cover}
+#photo strong{display:block;font:20px Georgia;margin:4px 0}
+#photo span span{font:13px system-ui;color:#c7d6d6}
+#photo>span:last-child{margin-left:auto;font-size:20px;color:var(--gold)}
+#gallery{padding:16px 20px;max-height:94dvh;overscroll-behavior:contain}
+#gallery h2{font-size:28px;margin:2px 0 12px}
+#viewport{background:#050e12;overflow:auto;max-height:41dvh;border-radius:10px;margin-bottom:6px}
+#magnify{display:block;width:100%;border:none;border-radius:0;padding:0;cursor:zoom-in}
+#magnify img{display:block;width:100%;max-height:40dvh;object-fit:contain}
+#magnify[aria-pressed=true]{width:230%;cursor:zoom-out}
+#magnify[aria-pressed=true] img{max-height:none}
+#gallery h3,summary{color:var(--gold);font-size:15px}
+#gallery h3{margin:14px 0 6px}
+#reading,#signs{line-height:1.5;color:#c7d6d6}
+#gallery [lang=grc]{font:600 16px Georgia;color:var(--text)}
+#gallery li{margin:6px 0}
+#gallery ul{list-style:none;padding:0;margin:8px 0}
+summary{cursor:pointer;padding:14px 0}
+footer{font-size:12px;line-height:1.7;color:#afc3c5;border-top:1px solid var(--line);padding-top:10px}
+@media(max-width:740px) and (orientation:portrait){
+ main{min-height:655px}#photo{gap:9px;margin-bottom:9px}#photo img{height:64px;width:26%}#photo strong{font-size:17px;margin:2px 0}#photo span span{font-size:12px}#photo small{font-size:8px}
+ #language{top:0;font-size:11px;padding:0 6px;min-height:36px}#gallery{font-size:15px;padding:12px}
+ #tools{bottom:0}#tools button{background:#07171dcc}
+}
+@media(max-height:740px) and (orientation:landscape){article{padding:8px 0}#photo img{height:62px}#photo{margin-bottom:8px}#photo strong{font-size:16px}#photo small{display:none}#photo span span{font-size:11px}#photo>span:last-child{display:none}}

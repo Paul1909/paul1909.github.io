@@ -35,13 +35,16 @@ function texture(base,paint,wood=false){
 }
 function circle(a,r,color,w=3){a.strokeStyle=color;a.lineWidth=w;a.beginPath();a.arc(0,0,r,0,tau);a.stroke()}
 function letters(a,s,y,size,color='#ffda90'){a.save();a.scale(1,-1);a.fillStyle=color;a.font='bold '+size+'px Georgia';a.textAlign='center';a.fillText(s,0,-y+size*.33);a.restore()}
-const wood=texture('#552915',null,true),plate=texture('#614126',a=>{
+export const zodiac='ΚΡΙΟΣ ΤΑΥΡΟΣ ΔΙΔΥΜΟΙ ΚΑΡΚΙΝΟΣ ΛΕΩΝ ΠΑΡΘΕΝΟΣ ΖΥΓΟΣ ΣΚΟΡΠΙΟΣ ΤΟΞΟΤΗΣ ΑΙΓΟΚΕΡΩΣ ΥΔΡΟΧΟΟΣ ΙΧΘΥΕΣ'.split(' ')
+export const english='Aries Taurus Gemini Cancer Leo Virgo Libra Scorpio Sagittarius Capricorn Aquarius Pisces'.split(' ')
+const wood=texture('#552915',null,true)
+const plates=[zodiac,english].map(names=>texture('#614126',a=>{
  for(let s of [-1,1]){
  a.save();if(s<0)a.rotate(Math.PI)
  for(let y of [472,487,693,707]){a.fillStyle='#d7a75e';a.fillRect(-666,y,1332,4)}
- ;['ΚΡΙΟΣ   ΤΑΥΡΟΣ   ΔΙΔΥΜΟΙ   ΚΑΡΚΙΝΟΣ','ΛΕΩΝ   ΠΑΡΘΕΝΟΣ   ΖΥΓΟΣ   ΣΚΟΡΠΙΟΣ','ΤΟΞΟΤΗΣ   ΑΙΓΟΚΕΡΩΣ   ΥΔΡΟΧΟΟΣ   ΙΧΘΥΕΣ'].forEach((l,i)=>letters(a,l,643-i*57,37))
+ for(let i=0;i<3;i++)letters(a,names.slice(i*4,i*4+4).join('   ').toUpperCase(),643-i*57,37)
  a.restore()}
-})
+}))
 function mesh(parent,geo,mat,x=0,y=0,z=0){const m=new T.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m}
 function box(p,m,w,h,d,x,y,z){return mesh(p,new T.BoxGeometry(w,h,d),m,x,y,z)}
 function disk(p,m,r,d,x,y,z){const o=mesh(p,new T.CylinderGeometry(r,r,d,80),m,x,y,z);o.rotation.x=Math.PI/2;return o}
@@ -56,15 +59,18 @@ for(let sign of [-1,1]){
  disk(side,gold,.072,.05,sign*1.46,end*2.57,.73)
  box(side,black,.083,.014,.01,sign*1.46,end*2.57,.759).rotation.z=.5}
  }}
-box(front,plate,3.28,5.6,.09,0,0,.655)
+const plaque=box(front,plates[0],3.28,5.6,.09,0,0,.655)
 box(rear,texture('#4d321e'),3.28,5.6,.1,0,0,.65)
-const dial=texture('#34231a',a=>{
+const dials=[zodiac,english].map(names=>texture('#34231a',a=>{
  for(let [r,col,w] of [[683,'#be8849',139],[583,'#184143',70],[747,'#ffe39d',5],[612,'#ffdb83',5],[549,'#ffdb83',6]])circle(a,r,col,w)
  for(let i=0;i<365;i++){a.save();a.rotate(-tau*i/365);a.fillStyle='#24160a';a.fillRect(-2,705,4,i%5?19:40);a.restore()}
- const names='ΚΡΙΟΣ ΤΑΥΡΟΣ ΔΙΔΥΜΟΙ ΚΑΡΚΙΝΟΣ ΛΕΩΝ ΠΑΡΘΕΝΟΣ ΖΥΓΟΣ ΣΚΟΡΠΙΟΣ ΤΟΞΟΤΗΣ ΑΙΓΟΚΕΡΩΣ ΥΔΡΟΧΟΟΣ ΙΧΘΥΕΣ'.split(' ')
- for(let i=0;i<12;i++){a.save();a.rotate(-tau*i/12);letters(a,names[i],655,37,'#211206');letters(a,'♈♉♊♋♌♍♎♏♐♑♒♓'[i],582,50);a.rotate(tau/24);a.fillStyle='#ffe6a7';a.fillRect(-2,550,4,154);a.restore()}
-})
-mesh(front,new T.RingGeometry(1.105,1.58,160),dial,0,0,1.03)
+ for(let i=0;i<12;i++){a.save();a.rotate(-tau*i/12);letters(a,names[i].toUpperCase(),655,Math.min(37,435/names[i].length),'#211206');letters(a,'♈♉♊♋♌♍♎♏♐♑♒♓'[i],582,50);a.rotate(tau/24);a.fillStyle='#ffe6a7';a.fillRect(-2,550,4,154);a.restore()}
+}))
+const ring=mesh(front,new T.RingGeometry(1.105,1.58,160),dials[0],0,0,1.03)
+export function translateDial(on){
+ plaque.material=plates[+on]
+ ring.material=dials[+on]
+}
 for(let r of [1.1,1.58])rim(front,gold,r,.025,1.03)
 disk(front,black,1.54,.03,0,0,.72)
 const moving=[]
