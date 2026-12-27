@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#130d36">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Soundscape">
+<title>Monster Truck Soundscape</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+#sharePanel{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:20px;border:0;border-radius:12px;background:var(--panel,#fff);color:var(--text,#111)}
+#sharePanel::backdrop{background:rgb(0 0 0/.6)}
+#sharePanel header{display:flex;justify-content:space-between;align-items:center}
+#sharePanel h2{margin:0}
+#sharePanel img{display:block;max-width:100%;max-height:42vh;margin:14px auto 0}
+#sharePanel textarea{display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:10px;font:inherit;color:inherit;background:transparent;border:1px solid;border-radius:6px;resize:none}
+#sharePanel div{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#sharePanel button{min-height:44px;padding:0 16px}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;background:#130d36;color:white;font:600 16px system-ui,sans-serif;text-align:center;overflow:hidden;touch-action:none;--panel:#25124b;--text:white}
+canvas,main{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#road,button{pointer-events:auto;touch-action:none}
+[hidden]{display:none!important}
+main{margin:auto;max-width:540px;top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);height:auto}
+#logo{position:absolute;top:5%;width:100%;transform:skewY(-5deg);font:1000 italic min(13vw,7.5vh,72px)/.88 system-ui;letter-spacing:-.06em;filter:drop-shadow(0 5px #160836)}
+h1{font:inherit;margin:0;-webkit-text-stroke:.035em;text-shadow:0 .065em #9a48ed,0 .13em #381566;color:#fffbe3}
+h1 b{display:block;font-size:1.37em;font-weight:1000}
+h1 strong{display:block;color:#ffdf49;font-size:.91em;text-shadow:0 .07em #ff642c,0 .14em #bf154d;font-weight:1000}
+small{display:block;font:900 11px system-ui;letter-spacing:3px;color:#7ffcff;margin-bottom:12px}
+footer{background:linear-gradient(transparent,#10072ccc 50%);padding:2vh 0 3vh;position:absolute;bottom:0;left:0;width:100%;font-size:clamp(13px,2vh,17px);text-shadow:0 2px 5px #120626}
+button{background:#41216d;color:white;cursor:pointer;border:0;border-radius:15px;font:800 16px system-ui;padding:10px 18px;min-height:46px}
+.primary{margin:1.8vh auto;display:flex;align-items:center;justify-content:center;gap:12px;background:linear-gradient(#ffeb68,#ffbd22);box-shadow:0 5px #ed6633,0 8px 20px #15043288;color:#29113c;font:1000 italic clamp(18px,3vh,24px) system-ui;width:min(80%,340px);height:7vh;transform:skew(-7deg)}
+button:active{translate:0 3px}button:disabled{opacity:.7}
+#note{font-size:12px;color:#e2cef8;margin:0 auto;width:90%}
+#hud{padding:15px;display:flex;gap:14px;align-items:center;background:linear-gradient(#100729,transparent)}
+#stats{flex:1;text-align:left;font-weight:900}
+#track{background:#534279;height:7px;border-radius:10px;margin-top:7px;overflow:hidden}
+i{display:block;height:100%;background:#5ffbf6;width:0}
+#level{width:58px;height:8px;background:#483962}
+#level i{background:linear-gradient(90deg,#66ffed,#ff458b)}
+#hint{position:absolute;bottom:5%;width:100%;text-shadow:0 1px 5px black}
+#pause{font-size:19px;padding:10px 16px}
+#menu{position:absolute;inset:0;background:#10062abf;display:grid;place-content:center;pointer-events:auto}
+h2{font:1000 italic 36px system-ui;margin:0;color:#ffdb42}
+#menu p{line-height:1.8}
+#sharePanel button{background:#562b90;color:white}
+</style>
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<canvas id="sky"></canvas><canvas id="road"></canvas>
+<main>
+<section id="intro">
+<div id="logo"><small>PAOLO’S ARCADE</small><h1>MONSTER<b>TRUCK</b><strong>SOUNDSCAPE</strong></h1></div>
+<footer>Sound builds hills. Drag to steer.<br>Stay quiet for a 60-second cruise.
+<button class="primary" id="start"><svg width="23" height="25" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="8" y="2" width="8" height="14" rx="4" fill="currentColor"/><path d="M4 12a8 8 0 0 0 16 0M12 20v4M8 24h8"/></svg><span id="label">START ENGINE</span></button>
+<div id="note" role="status">Mic required · Audio stays on your device</div></footer></section>
+<section id="hud" hidden><div id="stats"><span id="dist"></span><div id="track"><i id="progress"></i></div></div><div>MIC<div id="level"><i id="power"></i></div></div><button id="pause" aria-label="Pause">Ⅱ</button></section>
+<div id="hint" hidden>Drag to steer · Pull back to reverse</div>
+<section id="menu" hidden><h2 id="title"></h2><p id="result"></p><button id="resume" class="primary">RESUME</button><button id="share">Share ↗</button><button id="home">Main menu</button></section>
+</main><script type="module" src="app.js"></script></body></html>
