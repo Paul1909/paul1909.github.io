@@ -552,10 +552,10 @@ def g_raceboat(k, a):                       # Race to the Plane: a plane with he
             f'<path d="M108 268 H158 L112 312 H86 Z" fill="{k}" stroke="{a}" stroke-width="10" stroke-linejoin="round"/>'
             + ''.join(f'<circle cx="{x}" cy="284" r="10" fill="{a}"/>' for x in (200, 236, 272, 308)) + f'<path d="M352 270 H376 Q396 274 402 288 H352 Z" fill="{a}"/></g>')
 
-def g_toppe(k, a):   # a stitched felt patch with a heart
-    return (f'<g transform="rotate(-7 256 256)"><rect x="126" y="126" width="260" height="260" rx="52" fill="{k}"/>'
-            f'<rect x="150" y="150" width="212" height="212" rx="34" fill="none" {S(a,14)} stroke-dasharray="26 27"/>'
-            f'<path d="M256 330C172 270 182 196 222 196C244 196 256 218 256 218S268 196 290 196C330 196 340 270 256 330Z" fill="{a}"/></g>')
+def g_toppe(k, a):   # a flat rounded patch with a heart, tilted
+    return (f'<g transform="rotate(-8 256 256)"><rect x="121" y="121" width="270" height="270" rx="74" fill="{k}"/>'
+            f'<path transform="translate(156 157) scale(5)" d="M20 34C6 24 4 17 4 13.5a8.5 8.5 0 0 1 16-3.6a8.5 8.5 0 0 1 16 3.6C36 17 34 24 20 34z" '
+            f'fill="{a}" stroke="{a}" stroke-width="2.4" stroke-linejoin="round"/></g>')
 
 def g_spl(k, a):
     # sound level meter: a dial with ticks and a needle swung into the loud side

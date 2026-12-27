@@ -66,7 +66,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #scr{position:absolute;inset:0;overflow:auto;background:var(--deep)}
 #bd{--z:46px;display:grid;grid-template-columns:repeat(15,var(--z));grid-auto-rows:var(--z);width:max-content;margin:14px auto;padding:10px;background:var(--cream);border-radius:18px;outline:2px dashed #c79f7a;outline-offset:-7px}
 #bd button{min-height:0;border-radius:26%;padding:2px;background:none;box-shadow:inset 0 0 0 1px #e6d5b8;position:relative}
-#bd .btn::before{content:"";position:absolute;inset:27%;border-radius:50%;background:radial-gradient(circle at 36% 36%,#7a4d00 9%,#0000 10%),radial-gradient(circle at 64% 36%,#7a4d00 9%,#0000 10%),radial-gradient(circle at 36% 64%,#7a4d00 9%,#0000 10%),radial-gradient(circle at 64% 64%,#7a4d00 9%,#0000 10%),var(--gold)}
+.btn::before{content:"";position:absolute;inset:27%;border-radius:50%;background:radial-gradient(circle at 36% 36%,#7a4d00 9%,#0000 10%),radial-gradient(circle at 64% 36%,#7a4d00 9%,#0000 10%),radial-gradient(circle at 36% 64%,#7a4d00 9%,#0000 10%),radial-gradient(circle at 64% 64%,#7a4d00 9%,#0000 10%),var(--gold)}
 #bd .ok{background:#bfe3c4;box-shadow:inset 0 0 0 2px #26834a}
 #bd .new{box-shadow:0 0 0 2px var(--ink);z-index:1}
 #bd .last{box-shadow:0 0 0 2px #26834a}
@@ -90,6 +90,15 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #menu{flex:none}
 #tray{grid-area:2/2;padding:20px}#hand{gap:6px;margin:12px 0 16px}#msg{min-height:46px}
 }
+#rules>div{max-width:980px}
+#rl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+#rl section{background:var(--cream);color:var(--ink);border-radius:20px;padding:18px}
+#rl h3{margin:0 0 12px;font-size:20px;line-height:1.2;font-weight:800}#rl p{margin:12px 0 0}
+#rl b{font-size:20px;font-weight:800;display:grid;place-items:center}#rl .ok{color:#12875a}#rl .no{color:#d3213a}
+.ln{display:flex;gap:5px;margin-top:6px}.ln .t{flex:0 1 44px;width:auto}.ln b{flex:none;padding-left:6px}
+.mini{display:grid;grid-template-columns:repeat(var(--w),44px);grid-auto-rows:44px;gap:5px}
+.mini i{border-radius:26%;font-style:normal;display:grid;position:relative}.mini .new{box-shadow:0 0 0 3px var(--ink)}
+.mini .free{box-shadow:inset 0 0 0 2px #e0cda9}.mini .btn{box-shadow:inset 0 0 0 2px #e0cda9}
 .over h2{font-size:36px;margin-bottom:14px}
 .over{display:grid}.over li{margin-bottom:8px}
 #sharePanel{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:20px;border:0;border-radius:16px;background:#5f1024;color:#f8eedb}
@@ -108,7 +117,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 </section>
 <section class="over" id="pass" hidden><div><h2 id="pn"></h2><p id="pl"></p><div class="acts"><button class="go" id="ready" data-t="ready"></button></div></div></section>
 <section class="over" id="end" hidden><div><h2 id="et"></h2><div id="er"></div><div class="acts"><button class="go shr" data-t="share"></button><button id="again" data-t="again"></button></div></div></section>
-<section class="over" id="rules" hidden><div><h2 data-t="rules"></h2><ul id="rl"></ul><div class="acts"><button class="go" id="rc" data-t="close"></button></div></div></section>
+<section class="over" id="rules" hidden><div><h2 data-t="rules"></h2><div id="rl"></div><div class="acts"><button class="go" id="rc" data-t="close"></button></div></div></section>
 <script src="app.js"></script>
 </body>
 </html>
