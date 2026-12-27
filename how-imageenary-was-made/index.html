@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How was Imageenary made?</title>
+<meta name="description" content="One design document, four drawings, four AIs, four games.">
+<meta property="og:title" content="How was Imageenary made?">
+<meta property="og:description" content="One design document, four drawings, four AIs, four games.">
+<meta property="og:image" content="https://paul1909.github.io/how-imageenary-was-made/imageenary.webp">
+<meta name="theme-color" content="#5cc744">
+<link rel="icon" type="image/svg+xml" href="../icons/imageenary.svg">
+<style>
+  @font-face { font-family: Londrina; src: url(../imageenary/fonts/londrina-900.woff2) format("woff2"); font-display: swap; }
+  @font-face { font-family: Hand; src: url(../imageenary/fonts/patrick-hand-sc.woff2) format("woff2"); font-display: swap; }
+  :root { --ink: #17120f; --paper: #f4ece6; --green: #5cc744; --gold: #ffc62e; color-scheme: light; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--green); color: var(--ink); font: 21px/1.35 Hand, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+  .in { max-width: 1160px; margin: 0 auto; padding: 0 calc(20px + env(safe-area-inset-right)) 0 calc(20px + env(safe-area-inset-left)); }
+  h1, h2, h3, .b { font-family: Londrina, Impact, sans-serif; font-weight: 400; line-height: 1; }
+  h1 { font-size: clamp(44px, 9vw, 92px); color: var(--paper); -webkit-text-stroke: clamp(8px, 1.2vw, 13px) var(--ink); paint-order: stroke fill; }
+  h2 { font-size: clamp(32px, 5vw, 48px); }
+  nav { display: flex; justify-content: space-between; gap: 10px; padding: calc(16px + env(safe-area-inset-top)) 0 30px; }
+  .b { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 4px 18px 6px; font-size: 20px; color: var(--ink); background: var(--paper); border: 4px solid var(--ink); border-radius: 14px 10px 16px 9px; text-decoration: none; cursor: pointer; }
+  .b:hover { background: #fff; } .go { background: var(--gold); } a.go:hover, .game:hover .go { background: #ffd866; }
+  :focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+  .lead { margin: 14px 0 28px; max-width: 34em; font-size: 23px; }
+  .prompt { display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr); gap: 18px; padding-bottom: 56px; align-items: start; }
+  .four { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .pic { display: block; width: 100%; padding: 0; border: 4px solid var(--ink); border-radius: 12px; overflow: hidden; background: #6d4a30; cursor: zoom-in; line-height: 0; }
+  .pic img { width: 100%; height: auto; } .four .pic img { aspect-ratio: 3 / 4; object-fit: cover; }
+  figure { min-width: 0; } figcaption { padding-top: 5px; }
+  main { background: var(--paper); border-top: 5px solid var(--ink); padding: 44px 0 calc(48px + env(safe-area-inset-bottom)); }
+  .games { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 22px; }
+  .game { position: relative; background: #fff; border: 4px solid var(--ink); border-radius: 18px 12px 20px 11px; overflow: hidden; }
+  .game img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-bottom: 4px solid var(--ink); }
+  .game div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 14px; }
+  .game h3 { font-size: 32px; } .game h3 a { color: inherit; text-decoration: none; outline: none; } .game h3 a::after { content: ""; position: absolute; inset: 0; }
+  .game:has(a:focus-visible) { outline: 4px solid var(--ink); outline-offset: 4px; } .game .b { flex: none; }
+  dialog { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; border: 0; background: rgba(23, 18, 15, .94); overflow: auto; }
+  dialog img { display: block; margin: auto; max-width: 100%; max-height: 100dvh; cursor: zoom-in; } dialog.big img { max-width: none; max-height: none; width: max(1100px, 100vw); cursor: zoom-out; }
+  dialog .b { position: fixed; right: calc(14px + env(safe-area-inset-right)); top: calc(14px + env(safe-area-inset-top)); z-index: 1; }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 8px 18px; border-radius: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; } #toast.on { opacity: 1; }
+  @media (max-width: 700px) { body { font-size: 19px; } .lead { font-size: 20px; } .prompt, .games { grid-template-columns: minmax(0, 1fr); } .four { gap: 14px; } nav { padding-bottom: 20px; } }
+</style>
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<div class="in">
+  <nav><a class="b" href="../">← Paolo's Arcade</a><button class="b" id="share" data-it="Condividi ↗">Share ↗</button></nav>
+  <h1 data-it="Com'è stato fatto?">How was this made?</h1>
+  <p class="lead" data-it="Sofia e Patricia hanno creato Imageenary su carta: un documento di progetto e quattro disegni. Questo è stato il prompt.">Sofia and Patricia created Imageenary on paper: one design document and four drawings. This was the prompt.</p>
+  <div class="prompt">
+    <figure><button class="pic" data-full="design-document.webp"><img src="design-document.webp" width="1596" height="2309" alt="Handwritten design document describing the heroes Lampy, Angel and Flyer, the villain Key, her rat bodyguards, the jungle, the spaceship and the golden castle"></button><figcaption data-it="Il documento di progetto">The design document</figcaption></figure>
+    <div class="four">
+      <figure><button class="pic" data-full="lampy.webp"><img src="lampy.webp" width="1100" height="1954" alt="Ink drawing of Lampy, with a tall hat and a lightning bolt"></button><figcaption>Lampy</figcaption></figure>
+      <figure><button class="pic" data-full="angel.webp"><img src="angel.webp" width="1100" height="1954" alt="Ink drawing of Angel, with wings and a halo"></button><figcaption>Angel</figcaption></figure>
+      <figure><button class="pic" data-full="flyer.webp"><img src="flyer.webp" width="1100" height="1954" alt="Ink drawing of Flyer, with long ears and many tails"></button><figcaption>Flyer</figcaption></figure>
+      <figure><button class="pic" data-full="key.webp"><img src="key.webp" width="1100" height="1954" alt="Ink drawing of Key, the villain, with wild hair and keys on her dress"></button><figcaption data-it="Key, la cattiva">Key, the villain</figcaption></figure>
+    </div>
+  </div>
+</div>
+<main><div class="in">
+  <h2 data-it="Quattro AI, quattro giochi">Four AIs, four games</h2>
+  <div class="games">
+    <article class="game"><img src="imageenary.webp" width="1200" height="675" alt="Imageenary: Lampy at the edge of the village, in a bright jungle with ink outlines"><div><span><h3><a href="../imageenary/">Imageenary</a></h3><span data-it="Creato da Opus 5.6">Created by Opus 5.6</span></span><span class="b go" data-it="Gioca ▶">Play ▶</span></div></article>
+    <article class="game"><img src="imaginary.webp" width="1200" height="675" loading="lazy" alt="Imaginary: the jungle level"><div><span><h3><a href="../test/imaginary/">Imaginary</a></h3><span data-it="Creato da Grok 4.7">Created by Grok 4.7</span></span><span class="b go" data-it="Gioca ▶">Play ▶</span></div></article>
+    <article class="game"><img src="imagynary.webp" width="1200" height="675" loading="lazy" alt="Imagynary: the jungle level on a green chequered board with a river"><div><span><h3><a href="../test/imagynary/">Imagynary</a></h3><span data-it="Creato da Gemini Neon">Created by Gemini Neon</span></span><span class="b go" data-it="Gioca ▶">Play ▶</span></div></article>
+    <article class="game"><img src="imaginaree.webp" width="1200" height="675" loading="lazy" alt="Imaginaree: Lampy walking out of the ruined village into a soft green jungle"><div><span><h3><a href="../test/imaginaree/">Imaginaree</a></h3><span data-it="Creato da GPT 6.2 Sol">Created by GPT 6.2 Sol</span></span><span class="b go" data-it="Gioca ▶">Play ▶</span></div></article>
+  </div>
+</div></main>
+<dialog aria-label="Picture"><button class="b" aria-label="Close">✕</button><img alt=""></dialog>
+<div id="toast" role="status"></div>
+<script>
+// Same language as the arcade homepage: ?lang=, then the visitor's last choice, then the phone's language.
+let it = false;
+try { const q = new URLSearchParams(location.search).get('lang') || localStorage.getItem('arcade:lang'); it = q ? q === 'it' : (navigator.languages || [navigator.language || '']).some(l => /^it\b/i.test(l)); } catch {}
+if (it) { document.documentElement.lang = 'it'; document.title = "Com'è stato fatto Imageenary?"; document.querySelectorAll('[data-it]').forEach(e => e.textContent = e.dataset.it); }
+const d = document.querySelector('dialog'), big = d.querySelector('img');
+document.querySelectorAll('.pic').forEach(b => b.onclick = () => { big.src = b.dataset.full; big.alt = b.querySelector('img').alt; d.className = ''; d.showModal(); });
+big.onclick = () => d.classList.toggle('big'); d.onclick = e => { if (e.target === d) d.close(); }; d.querySelector('button').onclick = () => d.close();
+document.querySelector('#share').onclick = async () => {
+  const url = location.href.replace(/[?#].*$/, ''), text = it ? 'Un documento, quattro disegni, quattro AI, quattro giochi' : 'One design document, four drawings, four AIs, four games', t = document.querySelector('#toast');
+  if (navigator.share && !matchMedia('(hover: hover) and (pointer: fine)').matches) { try { return await navigator.share({ title: document.title, text, url }); } catch (e) { if (e?.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(`${text}: ${url}`); t.textContent = it ? 'Link copiato' : 'Link copied'; } catch { t.textContent = url; } t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2500);
+};
+</script>
+</body>
+</html>
