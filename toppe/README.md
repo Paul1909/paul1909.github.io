@@ -1,4 +1,6 @@
-# Toppe
+# Patches (Toppe in Italian)
+
+The folder, cache and saved data keep the original name `toppe`, so links, installs and saved games go on working.
 
 Tile-laying game in English (default) and Italian for 1-4 players on one device, with optional computer players. Sew felt patches onto a blanket: each row shares a colour or a drawing. Works offline.
 
