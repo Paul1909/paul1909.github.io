@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Test folder · Paolo's Arcade</title>
+<style>
+  :root { --bg: #f7f5ff; --panel: #fff; --line: #e0d9f5; --text: #1b1535; --muted: #625a88; --link: #00748a; color-scheme: light; }
+  :root.dark { --bg: #0a0716; --panel: #140f2a; --line: #2a2150; --text: #ece8ff; --muted: #9a92c4; --link: #3ef2ff; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 960px; padding: 24px 16px 48px; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  h1 { font-size: 26px; margin: 0 0 16px; }
+  a { color: var(--link); }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  th, td + td { font-size: 14px; color: var(--muted); }
+  td:first-child a { display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 600; }
+  img { width: 36px; height: 36px; border-radius: 22%; flex: none; }
+  @media (max-width: 600px) { th:last-child, td:last-child { display: none; } td:first-child { width: 50%; } }
+</style>
+<script>
+  // Same light/dark choice as the homepage.
+  try { if (localStorage.getItem('arcade:theme') !== 'light') document.documentElement.className = 'dark'; } catch {}
+</script>
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<h1>Test folder</h1>
+<table>
+<thead><tr><th>App</th><th>What it is</th><th>Folder</th></tr></thead>
+<tbody>
+<tr data-slug="cnc-grid-management"><td><a href="cnc-grid-management/"><img src="cnc-grid-management/icon.svg" alt="">Command and Conquer: Grid Management</a></td><td>A grid operator strategy game in classic 90s RTS style: build plants, lay lines, keep the villages lit.</td><td>cnc-grid-management</td></tr>
+<tr data-slug="dragons-mine"><td><a href="dragons-mine/"><img src="dragons-mine/icon.svg" alt="">Dragon&#x27;s Mine</a></td><td>Push-your-luck card game for 1-4 miners: grab gold and escape the mine before the dragon catches you.</td><td>dragons-mine</td></tr>
+<tr data-slug="grid-operator-tycoon"><td><a href="grid-operator-tycoon/"><img src="grid-operator-tycoon/icon.svg" alt="">Grid Operator Tycoon</a></td><td>Build a country&#x27;s power grid: plants, pylons, batteries and happy towns.</td><td>grid-operator-tycoon</td></tr>
+<tr data-slug="grid-spinner"><td><a href="grid-spinner/"><img src="grid-spinner/icon.svg" alt="">Grid Spinner</a></td><td>The power grid is a giant spinning wheel. Keep it at 50 Hz with plants, wind, sun, batteries and flywheels.</td><td>grid-spinner</td></tr>
+<tr data-slug="imaginaree"><td><a href="imaginaree/"><img src="imaginaree/icon.svg" alt="">Imaginaree</a></td><td>The stolen dawn - a magical 3D adventure</td><td>imaginaree</td></tr>
+<tr data-slug="imaginary"><td><a href="imaginary/"><img src="imaginary/icon.svg" alt="">Imaginary</a></td><td>Pick Lampy, Angel or Flyer and chase Key from the ruined village to the castle.</td><td>imaginary</td></tr>
+<tr data-slug="imagynary"><td><a href="imagynary/"><img src="imagynary/icon.svg" alt="">Imagynary</a></td><td>3D isometric kawaii anime action adventure: cross the jungle, pilot a spaceship, and storm Key&#x27;s Golden Castle.</td><td>imagynary</td></tr>
+<tr data-slug="kawaii-maker"><td><a href="kawaii-maker/"><img src="kawaii-maker/icon.svg" alt="">Kawaii Maker</a></td><td>Make cute animals, people and objects.</td><td>kawaii-maker</td></tr>
+<tr data-slug="monster-truck-soundscape"><td><a href="monster-truck-soundscape/"><img src="monster-truck-soundscape/icon.svg" alt="">Monster Truck Soundscape</a></td><td>Drive a red monster truck across hills made by your microphone.</td><td>monster-truck-soundscape</td></tr>
+<tr data-slug="full-steam"><td><a href="full-steam/"><img src="full-steam/icon.svg" alt="">Nilometer: internet speed test</a></td><td>A real internet speed test handwritten on papyrus.</td><td>full-steam</td></tr>
+<tr data-slug="race-to-the-boat"><td><a href="race-to-the-boat/"><img src="race-to-the-boat/icon.svg" alt="">Race to the Plane</a></td><td>Two hedgehogs, ten minutes to midnight, one flight to catch.</td><td>race-to-the-boat</td></tr>
+<tr data-slug="antikythera"><td><a href="antikythera/"><img src="antikythera/icon.svg" alt="">The Antikythera Mechanism</a></td><td>Explore an ancient Greek astronomical calculator in 3D.</td><td>antikythera</td></tr>
+</tbody>
+</table>
+<p><a href="../">Paolo's Arcade</a></p>
+<script>
+// Keeps the table in step with the test/ folder on GitHub: adds new apps, drops removed ones.
+// Folders without a manifest (e.g. redirects) are skipped. If GitHub can't be reached, the rows above stay.
+(async () => {
+  const res = await fetch('https://api.github.com/repos/Paul1909/paul1909.github.io/contents/test');
+  if (!res.ok) return;
+  const slugs = (await res.json()).filter(f => f.type === 'dir').map(f => f.name);
+  const body = document.querySelector('tbody');
+  const rows = [...body.rows];
+  for (const r of rows) if (!slugs.includes(r.dataset.slug)) r.remove();
+  const known = rows.map(r => r.dataset.slug);
+  await Promise.all(slugs.filter(s => !known.includes(s)).map(async s => {
+    try {
+      const m = await fetch(s + '/manifest.webmanifest');
+      if (!m.ok) return;
+      const { name, description } = await m.json();
+      const r = body.insertRow(), a = document.createElement('a'), img = new Image();
+      r.dataset.slug = s;
+      img.src = s + '/icon.svg'; img.alt = '';
+      a.href = s + '/'; a.append(img, name || s);
+      r.insertCell().append(a);
+      r.insertCell().textContent = description || '';
+      r.insertCell().textContent = s;
+    } catch {}
+  }));
+  body.append(...[...body.rows].sort((a, b) => a.cells[0].textContent.localeCompare(b.cells[0].textContent)));
+})().catch(() => {});
+</script>
+</body>
+</html>
