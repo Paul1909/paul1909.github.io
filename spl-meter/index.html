@@ -74,7 +74,7 @@
   .stats dd { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
 
   .graphs { grid-area: graph; display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 172px; }
-  .tabs { display: flex; align-items: center; gap: 18px; min-height: 40px; }
+  .tabs { display: flex; align-items: center; gap: 14px; min-height: 40px; }
   .tabs button { min-height: 44px; color: var(--muted); }
   .tabs button[aria-pressed="true"] { color: var(--text); font-weight: 700; box-shadow: inset 0 -3px 0 -0px var(--acc); }
   .tabs .right { margin-left: auto; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -87,19 +87,20 @@
   .ctl { grid-area: ctl; position: sticky; bottom: 0; background: var(--bg); padding: 6px 0 10px; margin-bottom: -10px; z-index: 2; display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 10px; }
   .btn { min-height: 54px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
   .btn.pri { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); font-size: 18px; }
-  .btn:disabled { opacity: .45; cursor: default; }
+  [aria-disabled="true"] { opacity: .45; cursor: default; }
   #msg { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); background: var(--text); color: var(--bg); padding: 12px 16px; border-radius: 8px; z-index: 5; }
   #msg:empty { display: none; }
 
   /* phone: one graph at a time */
   @media (max-width: 799px) {
-    #app[data-tab="level"] #gSpec, #app[data-tab="spec"] #gLevel { display: none; }
+    .graphs > .g2 { display: none; }
+    #app[data-tab="level"] #gLevel, #app[data-tab="spec"] #gSpec, #app[data-tab="gram"] #gGram { display: grid; }
     .g2 { grid-row: 2; grid-template-rows: minmax(0, 1fr); }
     .g2 .tabs { display: none; }
   }
   /* desktop: instrument on the left, both graphs on the right */
   @media (min-width: 800px) {
-    #app { max-width: 1500px; height: 100%; min-height: 600px; gap: 14px 24px; padding: 10px 28px 22px;
+    #app { max-width: 1500px; height: 100%; min-height: 740px; gap: 14px 24px; padding: 10px 28px 22px;
       grid-template: "head head" auto "face stats" auto "face graph" auto "read graph" 1fr "seg graph" auto "ctl graph" auto / minmax(360px, 5fr) minmax(0, 7fr); }
     .face { align-self: start; }
     .read { align-items: center; align-self: center; }
@@ -109,9 +110,11 @@
     .unit { font-size: 30px; }
     .stats { grid-template-columns: repeat(6, 1fr); }
     .stats dd { font-size: clamp(20px, 2vw, 30px); }
-    .graphs { grid-template-rows: 1fr 1fr; gap: 10px; }
+    .graphs { grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    #gLevel { order: 1; } #gGram { order: 2; } #gSpec { order: 3; }
     .graphs > .tabs { display: none; }
     .g2 h2 { display: block; font-size: 15px; }
+    .ov { display: none; }
   }
   @media (min-width: 1250px) { .stats dt i { display: inline; } }
   @media (min-width: 800px) and (max-width: 1099px) { .stats { grid-template-columns: repeat(3, 1fr); } }
@@ -133,7 +136,32 @@
   input[type="number"] { width: 84px; }
   select { max-width: 220px; min-width: 0; }
   .small { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-weight: 700; }
-  .small:disabled { opacity: .45; }
+  .ov { position: absolute; left: 0; top: 0; font-size: 13px; color: var(--text); background: var(--bg); padding: 0 6px 2px 0; font-variant-numeric: tabular-nums; }
+  #app, #settings { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #settings input { user-select: text; -webkit-user-select: text; }
+  .held { outline: 3px solid var(--acc); outline-offset: -3px; }
+  #tip { position: fixed; z-index: 10; width: min(300px, calc(100vw - 24px)); padding: 12px 14px; background: var(--text); color: var(--bg); border-radius: 10px; font-size: 14.5px; line-height: 1.4; box-shadow: 0 8px 28px rgb(0 0 0 / .35); }
+  #tip b { display: block; font-size: 16px; margin-bottom: 3px; }
+
+  #help { width: min(640px, calc(100vw - 20px)); padding: 0 20px 28px; line-height: 1.5; font-size: 15.5px; }
+  #help > header { position: sticky; top: 0; background: var(--panel); padding: 12px 0 8px; margin-right: -10px; z-index: 1; }
+  #help h3 { font-size: 17px; margin: 26px 0 6px; }
+  #help p { margin: 0 0 10px; }
+  #help .lead { color: var(--muted); }
+  #help .formula { text-align: center; font-size: 18px; padding: 6px 0; }
+  #help table { border-collapse: collapse; width: 100%; margin-bottom: 10px; }
+  #help th { text-align: left; vertical-align: top; white-space: nowrap; padding: 9px 14px 9px 0; }
+  #help td { padding: 9px 0; }
+  #help tr + tr > * { border-top: 1px solid var(--line); }
+  #help th small { display: block; font-weight: 400; color: var(--muted); }
+  .try { background: var(--face); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+  .try output { font-size: 40px; font-weight: 700; line-height: 1; }
+  #hLike { min-height: 1.5em; margin-top: 4px; }
+  .try input { width: 100%; height: 44px; margin: 4px 0; accent-color: var(--acc); }
+  .try dl { display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px; }
+  .try dt { font-size: 13px; opacity: .75; } .try dd { font-weight: 700; font-size: 18px; }
+  #hCurves { width: 100%; height: auto; display: block; }
+  #hCurves text { font: 12px B612, sans-serif; fill: var(--muted); }
   #calLive { font-variant-numeric: tabular-nums; }
   .err { color: var(--over); font-size: 13px; min-height: 1.3em; }
 
@@ -146,17 +174,18 @@
 <body>
 <main id="app" data-tab="level">
   <header>
-    <h1>SPL Meter</h1><span id="time" aria-label="Measuring time">0:00</span>
-    <button class="ico" id="bTheme" aria-label="Switch light or dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
-    <button class="ico" id="bSet" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+    <h1>SPL Meter</h1><span id="time" data-tip="time" aria-label="Measuring time">0:00</span>
+    <button class="ico" id="bHelp" data-tip="help" aria-label="What do these numbers mean?"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.7 2.7 0 1 1 3.9 2.6c-.9.5-1.3 1-1.3 2M12 17v.01"/></svg></button>
+    <button class="ico" data-tip="theme" id="bTheme" aria-label="Switch light or dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
+    <button class="ico" id="bSet" data-tip="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
   </header>
 
-  <section class="face">
+  <section class="face" data-tip="gauge">
     <svg viewBox="-12 14 424 204" id="gauge" aria-hidden="true"></svg>
-    <button id="cal"></button><span id="over">OVERLOAD</span>
+    <button id="cal" data-tip="cal"></button><span id="over" data-tip="over">OVERLOAD</span>
   </section>
 
-  <section class="read"><span id="big">--.-</span><span class="unit" id="unit"></span></section>
+  <section class="read" data-tip="big"><span id="big">--.-</span><span class="unit" id="unit"></span></section>
 
   <section class="segs">
     <div class="seg" id="segW" role="group" aria-label="Frequency weighting"></div>
@@ -167,30 +196,75 @@
 
   <section class="graphs">
     <div class="tabs" id="tabs">
-      <button data-tab="level" aria-pressed="true">Level</button><button data-tab="spec" aria-pressed="false">Spectrum</button>
-      <button class="right" data-span></button><span class="right" data-band hidden></span>
+      <button data-tab="level" data-tip="level" aria-pressed="true">Level</button><button data-tab="spec" data-tip="spec" aria-pressed="false">Spectrum</button><button data-tab="gram" data-tip="gram" aria-pressed="false">Spectrogram</button>
+      <button class="right" data-span data-tip="span"></button><button class="right" data-gspan data-tip="span" hidden></button>
     </div>
-    <div class="g2" id="gLevel"><div class="tabs"><h2>Level</h2><button class="right" data-span></button></div><div class="plot"><canvas id="cLevel" role="img" aria-label="Sound level over time"></canvas></div></div>
-    <div class="g2" id="gSpec"><div class="tabs"><h2>Spectrum</h2><span class="right" data-band></span></div><div class="plot"><canvas id="cSpec" role="img" aria-label="One-third octave spectrum"></canvas></div></div>
+    <div class="g2" id="gLevel" data-tip="level"><div class="tabs"><h2>Level</h2><button class="right" data-span data-tip="span"></button></div><div class="plot"><canvas id="cLevel" role="img" aria-label="Sound level over time"></canvas></div></div>
+    <div class="g2" id="gSpec" data-tip="spec"><div class="tabs"><h2>Spectrum</h2><span class="right" data-band></span></div><div class="plot"><canvas id="cSpec" role="img" aria-label="One-third octave spectrum"></canvas><span class="ov" data-band></span></div></div>
+    <div class="g2" id="gGram" data-tip="gram"><div class="tabs"><h2>Spectrogram</h2><button class="right" data-gspan data-tip="span"></button></div><div class="plot"><canvas id="cGram" role="img" aria-label="Rolling spectrogram"></canvas></div></div>
   </section>
 
   <section class="ctl">
-    <button class="btn" id="bReset" disabled>Reset</button>
-    <button class="btn pri" id="bRun">Start</button>
-    <button class="btn" id="bShare">Share ↗</button>
+    <button class="btn" id="bReset" data-tip="reset" aria-disabled="true">Reset</button>
+    <button class="btn pri" id="bRun" data-tip="run">Start</button>
+    <button class="btn" id="bShare" data-tip="share">Share ↗</button>
   </section>
 </main>
 <div id="msg" role="status"></div>
 
 <dialog id="settings" aria-label="Settings">
   <header><h2>Settings</h2><button class="ico" id="bClose" aria-label="Close">✕</button></header>
-  <div class="row"><span>Theme</span><div class="seg" id="segTheme" role="group" aria-label="Theme"></div></div>
-  <div class="row" id="rowMic"><label for="mic">Microphone</label><select id="mic"></select></div>
-  <div class="row"><span>Calibration<small id="calState"></small></span><div class="step"><button data-cal="-0.1" aria-label="Lower">−</button><output id="calOut"></output><button data-cal="0.1" aria-label="Raise">+</button></div></div>
-  <div class="row"><label for="ref">Reference meter<small id="calLive"></small></label><div class="step"><input id="ref" type="number" inputmode="decimal" step="0.1" min="30" max="140" placeholder="dB"><button class="small" id="bMatch" style="width:auto;font-size:15px">Match</button></div></div>
+  <div class="row" data-tip="theme"><span>Theme</span><div class="seg" id="segTheme" role="group" aria-label="Theme"></div></div>
+  <div class="row" id="rowMic" data-tip="mic"><label for="mic">Microphone</label><select id="mic"></select></div>
+  <div class="row" data-tip="offset"><span>Calibration<small id="calState"></small></span><div class="step"><button data-cal="-0.1" aria-label="Lower">−</button><output id="calOut"></output><button data-cal="0.1" aria-label="Raise">+</button></div></div>
+  <div class="row" data-tip="match"><label for="ref">Reference meter<small id="calLive"></small></label><div class="step"><input id="ref" type="number" inputmode="decimal" step="0.1" min="30" max="140" placeholder="dB"><button class="small" id="bMatch" style="width:auto;font-size:15px">Match</button></div></div>
   <p class="err" id="calErr" role="status"></p>
-  <div class="row"><span>Limit</span><div class="step"><button data-lim="-1" aria-label="Lower limit">−</button><output id="limOut"></output><button data-lim="1" aria-label="Raise limit">+</button></div></div>
-  <div class="row"><span>Measurement</span><button class="small" id="bCsv">Download CSV</button></div>
+  <div class="row" data-tip="forget"><span>Forget calibration</span><button class="small" id="bForget">Forget</button></div>
+  <div class="row" data-tip="limit"><span>Limit</span><div class="step"><button data-lim="-1" aria-label="Lower limit">−</button><output id="limOut"></output><button data-lim="1" aria-label="Raise limit">+</button></div></div>
+  <div class="row" data-tip="csv"><span>Measurement</span><button class="small" id="bCsv">Download CSV</button></div>
+</dialog>
+<dialog id="help" aria-label="About sound level">
+  <header><h2>Sound, in decibels</h2><button class="ico" id="bHelpClose" aria-label="Close">✕</button></header>
+  <p class="lead">Hold any item in the app to see what it is.</p>
+
+  <h3>Sound pressure level</h3>
+  <p>Sound is a tiny, fast ripple in air pressure. The <b>sound pressure level (SPL)</b> says how strong that ripple is where the microphone stands. Move closer to the source and it rises.</p>
+
+  <h3>Decibels</h3>
+  <p>The loudest sounds we can bear push the air about a million times harder than the faintest we can hear. Decibels squeeze that range into short numbers by counting multiplications: every 20 dB is 10 times the pressure.</p>
+  <p class="formula">L = 20 · log<sub>10</sub>( p / 20 µPa )</p>
+  <p>0 dB is not silence. It is 20 µPa, about the faintest tone a healthy young ear can hear.</p>
+
+  <div class="try">
+    <output id="hLevel" for="hRange"></output>
+    <div id="hLike"></div>
+    <input id="hRange" type="range" min="0" max="140" step="1" value="60" aria-label="Level in decibels">
+    <dl><div><dt>Pressure</dt><dd id="hPa"></dd></div><div><dt>Compared with 0 dB</dt><dd id="hX"></dd></div></dl>
+  </div>
+
+  <h3>Adding decibels</h3>
+  <table>
+    <tr><th>+3 dB</th><td>Twice the sound energy, like two identical machines instead of one. A small but audible step.</td></tr>
+    <tr><th>+6 dB</th><td>Twice the pressure. Outdoors, halving your distance to a small source does this.</td></tr>
+    <tr><th>+10 dB</th><td>Ten times the energy. Sounds roughly twice as loud.</td></tr>
+  </table>
+  <p>So 60 dB and 60 dB together make 63 dB, not 120.</p>
+
+  <h3>A, C, Z: which frequencies count</h3>
+  <svg id="hCurves" viewBox="0 0 400 190" role="img" aria-label="Weighting curves A, C and Z from 20 Hz to 20 kHz"></svg>
+  <table id="hW"></table>
+
+  <h3>F, S, I: how quickly it reacts</h3>
+  <table id="hT"></table>
+
+  <h3>The six numbers</h3>
+  <table id="hS"></table>
+
+  <h3>Hearing</h3>
+  <p>The US institute NIOSH recommends no more than 8 hours a day at 85 dB(A). Every extra 3 dB halves the time: 4 hours at 88, 1 hour at 94, 15 minutes at 100.</p>
+
+  <h3>How far to trust it</h3>
+  <p>A phone microphone is not a certified instrument. Without calibration, readings can be several dB off. Match the app to a trusted meter in Settings, and do not use it for legal or workplace safety decisions.</p>
 </dialog>
 <script src="app.js"></script>
 </body>

@@ -22,6 +22,7 @@ let w = store.get('w', 0), t = store.get('t', 0), limit = store.get('limit', 85)
 let cals = store.get('cals', {}), micKey = store.get('micKey', 'default');
 let span = store.get('span', 0), theme = store.get('theme', 'auto'), pick = -1;
 const SPANS = [[30, '30 s'], [300, '5 min'], [0, 'All']];
+const GSPANS = [[30, '30 s'], [120, '2 min']]; let gspan = store.get('gspan', 0);
 let running = false, opening = false, session = 0, ctx, stream, node, lock;
 let m, live = null, bands = null, hist = new Float32Array(REC * 16 * 600), rows = 0, overUntil = 0, zeroRun = 0;
 
@@ -31,9 +32,12 @@ const ix = () => w * 3 + t;
 const fmt = v => Number.isFinite(v) ? (Math.round(v * 10) / 10).toFixed(1) : '--.-';
 const clock = s => { s = Math.floor(s); const h = Math.floor(s / 3600), p = n => String(n).padStart(2, '0'); return (h ? h + ':' + p(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + p(s % 60); };
 
+// Spectrogram: one column per block, 24 rows per octave, 20 Hz to 20 kHz, stored re full scale in 0.625 dB steps
+const GR = 240, GC = 1920, gram = { n: 0, d: new Uint8Array(GR * GC) };
+const gf = r => 20 * 1000 ** (r / (GR - 1));
 function clearData() {
   m = { n: 0, secs: 0, e: [0, 0, 0], pk: [0, 0, 0], mx: new Float64Array(9), mn: new Float64Array(9).fill(Infinity), h: Array.from({ length: 9 }, () => new Uint32Array(BINS)), hn: 0, be: new Float64Array(31), over: false, start: null };
-  rows = 0;
+  rows = 0; gram.n = 0;
 }
 clearData();
 
@@ -52,11 +56,26 @@ function onBlock(d) {
   hist[o + 12] = d.n / d.fs;
   m.hn++;
   for (let i = 0; i < d.be.length; i++) m.be[i] += d.be[i];
-  live = d.lv; bands = d.bl;
+  live = d.lv; bands = d.bl; addColumn();
   if (d.top >= 0.985) { m.over = true; overUntil = performance.now() + 1500; }
   zeroRun = d.top === 0 ? zeroRun + 1 : 0;
   if (zeroRun === 32) say('The microphone is silent. Check that it is not muted.');
   dirty = true;
+}
+let fft = null, fftDb = null;
+function addColumn() {
+  if (!fft) return;
+  fft.getFloatFrequencyData(fftDb);
+  const o = gram.n++ % GC * GR, hz = ctx.sampleRate / fft.fftSize, top = fftDb.length - 1, half = 1000 ** (.5 / (GR - 1));
+  for (let r = 0; r < GR; r++) {
+    const f = gf(r), a = f / half / hz, b = f * half / hz; let v = -200;
+    if (b < top) {
+      if (b - a < 1) { const x = f / hz, i = Math.floor(x); v = fftDb[i] + (fftDb[i + 1] - fftDb[i]) * (x - i); } // low notes: between two bins
+      else for (let i = Math.ceil(a); i <= b; i++) if (fftDb[i] > v) v = fftDb[i];
+    }
+    // +10.5 dB: the browser's Blackman window and one-sided spectrum, so a pure tone shows its true level
+    gram.d[o + r] = v > -200 ? clamp(Math.round((v + 10.54 + 150) * 1.6), 0, 255) : 0;
+  }
 }
 const leq = i => m.n ? db(m.e[i] / m.n) : -Infinity;
 function exceeded(pct) { // level exceeded pct % of the time
@@ -104,6 +123,8 @@ async function start() {
     node.port.onmessage = e => { if (id === session) onBlock(e.data); };
     node.port.postMessage({ slow: t === 1 });
     node.src = ctx.createMediaStreamSource(stream); node.src.connect(node); node.connect(ctx.destination); // silent output keeps it running
+    fft = new AnalyserNode(ctx, { fftSize: 8192, smoothingTimeConstant: 0 }); fftDb = new Float32Array(fft.frequencyBinCount);
+    node.mute = new GainNode(ctx, { gain: 0 }); node.src.connect(fft); fft.connect(node.mute); node.mute.connect(ctx.destination);
     running = true; zeroRun = 0; wake();
     if (s.autoGainControl || s.noiseSuppression) say('This browser is processing the sound, so readings will be off.', 8000);
     navigator.mediaDevices.enumerateDevices().then(fillMics).catch(() => {});
@@ -114,7 +135,7 @@ async function start() {
 }
 function closeMic() {
   session++;
-  if (node) { node.port.postMessage({ stop: true }); node.port.onmessage = null; node.src?.disconnect(); node.disconnect(); node = null; }
+  if (node) { node.port.postMessage({ stop: true }); node.port.onmessage = null; node.src?.disconnect(); node.disconnect(); fft?.disconnect(); node.mute?.disconnect(); fft = null; node = null; }
   stream?.getTracks().forEach(x => { x.onended = null; x.stop(); }); stream = null;
   ctx?.suspend().catch(() => {});
 }
@@ -211,6 +232,44 @@ const curve = (() => {
   const c = f => f * f * p[3] / ((f * f + p[0]) * (f * f + p[3])), a = f => c(f) * f * f / Math.sqrt((f * f + p[1]) * (f * f + p[2]));
   return [FC.map(f => 20 * Math.log10(a(f) / a(1000))), FC.map(f => 20 * Math.log10(c(f) / c(1000))), FC.map(() => 0)];
 })();
+const wcurve = (() => {
+  const p = [20.598997, 107.65265, 737.86223, 12194.217].map(v => v * v);
+  const c = f => f * f * p[3] / ((f * f + p[0]) * (f * f + p[3])), a = f => c(f) * f * f / Math.sqrt((f * f + p[1]) * (f * f + p[2]));
+  const n = [a(1000), c(1000)];
+  return [f => 20 * Math.log10(a(f) / n[0]), f => 20 * Math.log10(c(f) / n[1]), () => 0];
+})();
+// One-hue ramps whose lightness only goes one way, so louder always reads as stronger
+const RAMP = { light: ['#fbf7ea', '#a9d3cb', '#3d9aa0', '#0b5a66', '#0c1f27'], dark: ['#101615', '#14464f', '#1f8d98', '#8fd9c0', '#fff3c4'] };
+const G0 = 0, G1 = 90; let lut = null;
+function makeLut() {
+  const s = RAMP[document.documentElement.dataset.theme].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+  lut = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) { const x = i / 255 * 4, k = Math.min(3, Math.floor(x)), c = s[k].map((v, j) => Math.round(v + (s[k + 1][j] - v) * (x - k))); lut[i] = (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0; }
+}
+const gcv = document.createElement('canvas');
+function gramGraph(g, x, y, wd, ht, fs, secs) {
+  const x1 = x + wd - fs * 2.6, y0 = y + fs * .7, y1 = y + ht - fs * 1.7, need = secs * 16, have = Math.min(gram.n, need, GC);
+  g.fillStyle = `rgb(${lut[0] & 255},${lut[0] >> 8 & 255},${lut[0] >> 16 & 255})`; g.fillRect(x, y0, x1 - x, y1 - y0);
+  if (have) {
+    if (gcv.width !== have || gcv.height !== GR) { gcv.width = have; gcv.height = GR; }
+    const q = gcv.getContext('2d'), im = q.createImageData(have, GR), px = new Uint32Array(im.data.buffer), first = gram.n - have;
+    for (let r = 0; r < GR; r++) {
+      const add = offset() + wcurve[w](gf(r)) - 150 - G0, line = (GR - 1 - r) * have;
+      for (let c = 0; c < have; c++) { const v = gram.d[(first + c) % GC * GR + r]; px[line + c] = lut[v ? clamp(Math.round((v / 1.6 + add) / (G1 - G0) * 255), 0, 255) : 0]; }
+    }
+    q.putImageData(im, 0, 0); g.imageSmoothingEnabled = true;
+    const wpx = have / need * (x1 - x); g.drawImage(gcv, x1 - wpx, y0, wpx, y1 - y0);
+  }
+  g.font = `${fs}px B612, sans-serif`; g.fillStyle = C.muted; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 1; g.strokeStyle = C.grid;
+  for (const [f, s] of [[50, '50'], [200, '200'], [1000, '1k'], [4000, '4k'], [16000, '16k']]) {
+    const yy = Math.round(y1 - Math.log(f / 20) / Math.log(1000) * (y1 - y0)) + .5; g.beginPath(); g.moveTo(x, yy); g.lineTo(x1, yy); g.stroke(); g.fillText(s, x1 + fs * .5, yy);
+  }
+  g.textBaseline = 'alphabetic'; const by = y + ht - 2; g.fillText('−' + clock(secs), x, by); g.textAlign = 'right'; g.fillText('now', x1, by);
+  const kw = Math.min(110, wd * .28), kx = (x + x1 - kw) / 2; // colour key
+  for (let i = 0; i < kw; i++) { const c = lut[Math.round(i / kw * 255)]; g.fillStyle = `rgb(${c & 255},${c >> 8 & 255},${c >> 16 & 255})`; g.fillRect(kx + i, by - fs * .75, 1.5, fs * .75); }
+  g.strokeStyle = C.line; g.strokeRect(kx, by - fs * .75, kw, fs * .75);
+  g.fillStyle = C.muted; g.textAlign = 'right'; g.fillText(G0, kx - 5, by); g.textAlign = 'left'; g.fillText(G1 + ' dB', kx + kw + 5, by);
+}
 let specBox = null;
 function specGraph(g, x, y, wd, ht, fs, avgOnly) {
   const x1 = x + wd - fs * 2.6, y0 = y + fs * .7, y1 = y + ht - fs * 1.7, Y = v => y1 - (clamp(v, LO, HI) - LO) / (HI - LO) * (y1 - y0), bw = (x1 - x) / 31;
@@ -248,18 +307,19 @@ function paintText() {
   if (Number.isFinite(mx)) gm.setAttribute('transform', `translate(${HUB}) rotate(${ang(mx).toFixed(2)})`);
   $('#time').textContent = clock(m.secs);
   const b = bandText(); $$('[data-band]').forEach(e => { e.textContent = b; });
-  $('#bReset').disabled = !m.n;
+  off('#bReset', !m.n);
   if ($('#settings').open) paintCal();
 }
 function paintLabels() {
   const v = values();
-  $('#stats').innerHTML = v.map(([n, x, plain]) => `<div><dt title="${plain}">${n}<i>${plain}</i></dt><dd>${fmt(x)}</dd></div>`).join('');
+  $('#stats').innerHTML = v.map(([n, x, plain], i) => `<div data-tip="${STAT[i]}"><dt>${n}<i>${plain}</i></dt><dd>${fmt(x)}</dd></div>`).join('');
   $('#unit').textContent = `dB(${W[w]})`;
   $('#gUnit').textContent = `dB(${W[w]}) ${TNAME[t]}`;
   $$('#segW button').forEach((b, i) => b.setAttribute('aria-pressed', i === w));
   $$('#segT button').forEach((b, i) => b.setAttribute('aria-pressed', i === t));
   $$('#segTheme button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === theme));
   $$('[data-span]').forEach(e => { e.textContent = SPANS[span][1] + ' ▾'; e.setAttribute('aria-label', 'Time span: ' + SPANS[span][1]); });
+  $$('[data-gspan]').forEach(e => { e.textContent = GSPANS[gspan][1] + ' ▾'; e.setAttribute('aria-label', 'Time span: ' + GSPANS[gspan][1]); });
   $('#cal').textContent = cals[micKey] === undefined ? 'Not calibrated' : 'Calibrated';
   $('#limOut').textContent = limit + ' dB';
   paintCal(); dirty = true;
@@ -267,14 +327,16 @@ function paintLabels() {
 function paintRun() {
   $('#bRun').textContent = running ? 'Pause' : opening ? 'Starting…' : m.n ? 'Resume' : 'Start';
 }
+const off = (s, v) => $(s).setAttribute('aria-disabled', v); // not `disabled`: a disabled button could not be held for its explanation
+let forgotten = null;
 function paintCal() {
   const d = offset() - TYPICAL;
   $('#calOut').textContent = (d < -0.04 ? '−' : '+') + Math.abs(d).toFixed(1) + ' dB';
   $('#calState').textContent = cals[micKey] === undefined ? 'Typical phone' : 'This microphone';
   const s = running && live ? db(live[w * 3 + 1]) : NaN;
   $('#calLive').textContent = Number.isFinite(s) ? `This phone: ${fmt(s)} dB(${W[w]})`.replace('phone', matchMedia('(pointer: coarse)').matches ? 'phone' : 'device') : 'Start measuring first';
-  $('#bMatch').disabled = !Number.isFinite(s);
-  $('#bCsv').disabled = !m.n;
+  off('#bMatch', !Number.isFinite(s)); off('#bCsv', !m.n);
+  $('#bForget').textContent = forgotten === null ? 'Forget' : 'Undo'; off('#bForget', forgotten === null && cals[micKey] === undefined);
 }
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
@@ -283,13 +345,14 @@ function frame(now) {
     dirty = false;
     let f = fit($('#cLevel')); if (f) levelGraph(f[0], 0, 0, f[1], f[2], 12, SPANS[span][0]);
     f = fit($('#cSpec')); if (f) specBox = specGraph(f[0], 0, 0, f[1], f[2], 12);
+    f = fit($('#cGram')); if (f) gramGraph(f[0], 0, 0, f[1], f[2], 12, GSPANS[gspan][0]);
     if (now - lastText > 240 || !running) { lastText = now; paintText(); }
   } else if (overUntil && now > overUntil) { overUntil = 0; paintText(); }
   requestAnimationFrame(frame);
 }
 
 /* ---------- controls ---------- */
-const seg = (el, items, on) => { items.forEach(([label, v, name]) => { const b = document.createElement('button'); b.textContent = label; b.dataset.v = v; if (name) b.setAttribute('aria-label', name); b.onclick = () => { on(v); paintLabels(); }; el.append(b); }); };
+const seg = (el, items, on) => { items.forEach(([label, v, name]) => { const b = document.createElement('button'); b.textContent = label; b.dataset.v = v; if (el.id !== 'segTheme') b.dataset.tip = label; if (name) b.setAttribute('aria-label', name); b.onclick = () => { on(v); paintLabels(); }; el.append(b); }); };
 seg($('#segW'), W.map((x, i) => [x, i, x + ' weighting']), v => { w = v; store.set('w', v); });
 seg($('#segT'), T.map((x, i) => [x, i, TNAME[i]]), v => { t = v; store.set('t', v); node?.port.postMessage({ slow: t === 1 }); });
 seg($('#segTheme'), [['Auto', 'auto'], ['Light', 'light'], ['Dark', 'dark']], v => setTheme(v));
@@ -297,20 +360,21 @@ const sysDark = matchMedia('(prefers-color-scheme: dark)');
 const isDark = () => theme === 'dark' || (theme === 'auto' && sysDark.matches);
 function setTheme(v) {
   theme = v; store.set('theme', v); document.documentElement.dataset.theme = isDark() ? 'dark' : 'light';
-  readColours(); $('meta[name=theme-color]').content = C.bg; dirty = true;
+  readColours(); makeLut(); $('meta[name=theme-color]').content = C.bg; dirty = true;
 }
 sysDark.addEventListener('change', () => setTheme(theme));
 $('#bTheme').onclick = () => { setTheme(isDark() ? 'light' : 'dark'); paintLabels(); };
 $('#bRun').onclick = () => running ? pause() : start();
-$('#bReset').onclick = () => { clearData(); if (!running) { live = null; bands = null; } paintRun(); dirty = true; lastText = 0; };
+$('#bReset').onclick = () => { if (!m.n) return; clearData(); if (!running) { live = null; bands = null; } paintRun(); dirty = true; lastText = 0; };
 $('#tabs').addEventListener('click', e => {
   const b = e.target.closest('[data-tab]'); if (!b) return;
   $('#app').dataset.tab = b.dataset.tab; $$('#tabs [data-tab]').forEach(x => x.setAttribute('aria-pressed', x === b));
-  $('#tabs [data-span]').hidden = b.dataset.tab !== 'level'; $('#tabs [data-band]').hidden = b.dataset.tab === 'level'; dirty = true;
+  $('#tabs [data-span]').hidden = b.dataset.tab !== 'level'; $('#tabs [data-gspan]').hidden = b.dataset.tab !== 'gram'; dirty = true;
 });
 $$('[data-span]').forEach(b => { b.onclick = () => { span = (span + 1) % SPANS.length; store.set('span', span); paintLabels(); }; });
+$$('[data-gspan]').forEach(b => { b.onclick = () => { gspan = (gspan + 1) % GSPANS.length; store.set('gspan', gspan); paintLabels(); }; });
 $('#cSpec').onclick = e => { if (!specBox) return; const k = Math.floor((e.offsetX - specBox[0]) / specBox[1]); pick = k < 0 || k > 30 || k === pick ? -1 : k; dirty = true; lastText = 0; };
-const openSettings = () => { $('#calErr').textContent = ''; paintLabels(); $('#settings').showModal(); };
+const openSettings = () => { forgotten = null; $('#calErr').textContent = ''; paintLabels(); $('#settings').showModal(); };
 $('#bSet').onclick = $('#cal').onclick = openSettings;
 $('#bClose').onclick = () => $('#settings').close();
 $('#settings').onclick = e => {
@@ -320,16 +384,115 @@ $('#settings').onclick = e => {
   if (l) { limit = clamp(limit + +l.dataset.lim, 30, 120); store.set('limit', limit); drawFace(); paintLabels(); }
 };
 function setCal(v) {
+  forgotten = null;
   if (Math.abs(v - TYPICAL) < 0.05) delete cals[micKey]; else cals[micKey] = Math.round(v * 100) / 100;
   store.set('cals', cals); $('#calErr').textContent = ''; paintLabels();
 }
 $('#bMatch').onclick = () => {
   const ref = parseFloat($('#ref').value.replace(',', '.'));
   if (!(ref >= 30 && ref <= 140)) { $('#calErr').textContent = 'Enter a level from 30 to 140 dB.'; return; }
-  if (running && live) cals[micKey] = Math.round((offset() + ref - db(live[w * 3 + 1])) * 100) / 100;
+  if (!running || !live) return;
+  forgotten = null; cals[micKey] = Math.round((offset() + ref - db(live[w * 3 + 1])) * 100) / 100;
   store.set('cals', cals); $('#ref').value = ''; $('#calErr').textContent = ''; paintLabels();
 };
-$('#mic').onchange = async e => { micId = e.target.value; store.set('mic', micId); if (running) { pause(); await start(); } paintLabels(); };
+$('#bForget').onclick = () => {
+  if (forgotten !== null) { cals[micKey] = forgotten; forgotten = null; }
+  else if (cals[micKey] !== undefined) { forgotten = cals[micKey]; delete cals[micKey]; }
+  store.set('cals', cals); $('#calErr').textContent = ''; paintLabels();
+};
+$('#mic').onchange = async e => { forgotten = null; micId = e.target.value; store.set('mic', micId); if (running) { pause(); await start(); } paintLabels(); };
+
+/* ---------- hold to explain ---------- */
+const STAT = ['avg', 'max', 'min', 'peak', 'l10', 'l90'];
+const TIPS = {
+  A: ['A weighting', 'Hears like the ear: deep bass and very high treble count less. Used for most noise rules and hearing limits.'],
+  C: ['C weighting', 'Almost flat, so bass counts nearly in full. Used for loud music, machines and peaks.'],
+  Z: ['Z weighting', 'Zero weighting: no filter, every frequency counts the same.'],
+  F: ['Fast', 'Averages over 1/8 of a second. The needle follows speech and passing cars.'],
+  S: ['Slow', 'Averages over 1 second. A calmer needle for steady noise.'],
+  I: ['Impulse', 'Rises in 35 thousandths of a second and falls slowly, to catch bangs and hammering. Mostly found in older rules.'],
+  avg: ['Average, Leq', 'The steady level that would carry the same sound energy as everything measured so far. Loud moments weigh much more than quiet ones.'],
+  max: ['Max', 'The highest needle reading since the last reset, with the A/C/Z and F/S/I you chose.'],
+  min: ['Min', 'The lowest needle reading since the last reset.'],
+  peak: ['Peak, LCpeak', 'The very top of the sound wave, C-weighted. Much shorter than the needle can follow, so it is always higher than Max.'],
+  l10: ['Loudest 10%, L10', 'The level was above this for 10% of the time. Typical of the noisy moments.'],
+  l90: ['Background, L90', 'The level was above this for 90% of the time. What remains when nothing special happens.'],
+  gauge: ['Meter', 'The level right now. The small triangle marks the max and the red band starts at your limit.'],
+  big: ['Level now', () => `Sound pressure level in decibels, with ${W[w]} weighting and ${TNAME[t]} response. It turns red at your limit of ${limit} dB.`],
+  time: ['Measuring time', 'How long you have measured since the last reset. Pauses are not counted.'],
+  cal: ['Calibration', 'Whether the app was matched to a trusted meter. If not, readings can be several dB off. Tap to open Settings.'],
+  over: ['Overload', 'The sound was too strong for the microphone, so the real level is higher than shown.'],
+  level: ['Level', 'The needle reading over time. The dashed red line is your limit.'],
+  spec: ['Spectrum', 'How the sound splits from bass (left) to treble (right), in one-third octave bands. Bars are now, dashes are the average. Tap a bar to read it.'],
+  gram: ['Spectrogram', 'A rolling picture of the sound. Time runs left to right, bass is at the bottom, treble at the top, and a stronger colour means louder.'],
+  span: ['Time span', 'How much time the graph shows. Tap to change it.'],
+  reset: ['Reset', 'Clears the measurement and starts again from zero. Calibration stays.'],
+  run: ['Start and pause', 'Pause switches the microphone off and keeps your numbers. Sound is measured on this device and never recorded.'],
+  share: ['Share', 'Sends a one-page report picture and the link to this app.'],
+  help: ['Help', 'What sound pressure level and decibels are.'],
+  theme: ['Theme', 'Light or dark. Auto follows your device.'],
+  settings: ['Settings', 'Microphone, calibration, limit and CSV download.'],
+  mic: ['Microphone', 'Which microphone to use. Each one keeps its own calibration.'],
+  offset: ['Calibration', 'Shifts every reading up or down by this many decibels.'],
+  match: ['Reference meter', 'Put a trusted meter next to this device with a steady sound playing. Type what it shows and tap Match. Use the same A/C/Z on both.'],
+  forget: ['Forget calibration', 'Removes the calibration of this microphone and goes back to the typical phone setting.'],
+  limit: ['Limit', 'Readings at or above this level turn red. 85 dB(A) is a common limit for a full working day.'],
+  csv: ['Download CSV', 'Saves the results, the spectrum and one line per second, to open in a spreadsheet.'],
+};
+let holdT, holdAt = null, swallow = false;
+function hideTip() { $('#tip')?.remove(); $('.held')?.classList.remove('held'); }
+function showTip(el, px, py) {
+  const tip = TIPS[el.dataset.tip]; if (!tip) return;
+  hideTip(); el.classList.add('held');
+  const d = document.createElement('div'), b = document.createElement('b'); d.id = 'tip'; d.setAttribute('role', 'status');
+  b.textContent = tip[0]; d.append(b, typeof tip[1] === 'function' ? tip[1]() : tip[1]);
+  (document.querySelector('dialog[open]') || document.body).append(d);
+  const r = el.getBoundingClientRect(), k = d.getBoundingClientRect(), big = r.height > 120, top = big ? py - 24 : r.top, bottom = big ? py + 24 : r.bottom;
+  d.style.left = clamp(px - k.width / 2, 12, innerWidth - k.width - 12) + 'px';
+  d.style.top = clamp(top - k.height - 10 >= 8 ? top - k.height - 10 : bottom + 10, 8, innerHeight - k.height - 8) + 'px';
+}
+document.addEventListener('pointerdown', e => {
+  hideTip(); clearTimeout(holdT); swallow = false; holdAt = null;
+  const el = e.target.closest?.('[data-tip]'); if (!el || e.button || !e.isPrimary || e.target.closest('input, select')) return;
+  holdAt = [e.clientX, e.clientY];
+  holdT = setTimeout(() => { swallow = true; showTip(el, ...holdAt); navigator.vibrate?.(15); }, 450);
+}, true);
+document.addEventListener('pointermove', e => { if (holdAt && Math.hypot(e.clientX - holdAt[0], e.clientY - holdAt[1]) > 10) { clearTimeout(holdT); holdAt = null; } }, true);
+for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, () => { clearTimeout(holdT); holdAt = null; }, true);
+document.addEventListener('click', e => { if (swallow) { swallow = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true); // a hold is not a tap
+document.addEventListener('contextmenu', e => {
+  const el = e.target.closest?.('[data-tip]'); if (!el || e.target.closest('input, select')) return;
+  e.preventDefault(); if (e.pointerType === 'mouse') showTip(el, e.clientX, e.clientY);
+});
+document.addEventListener('keydown', hideTip);
+$('#settings').addEventListener('close', hideTip);
+
+/* ---------- help page ---------- */
+const LIKE = [[0, 'The faintest sound we can hear'], [10, 'Breathing'], [20, 'Rustling leaves'], [30, 'A whisper'], [40, 'A quiet library'], [50, 'A quiet office'], [60, 'A conversation'], [70, 'A busy street'], [80, 'A loud alarm clock'], [90, 'A lawn mower'], [100, 'A nightclub'], [110, 'A chainsaw'], [120, 'A siren close by'], [130, 'Painful'], [140, 'A jet engine close by']];
+function paintHelp() {
+  const L = +$('#hRange').value, p = 20e-6 * 10 ** (L / 20), x = 10 ** (L / 20), r = v => (+v.toPrecision(2)).toLocaleString('en', { maximumFractionDigits: 2 });
+  $('#hLevel').textContent = L + ' dB'; $('#hLike').textContent = LIKE[Math.min(14, Math.round(L / 10))][1];
+  $('#hPa').textContent = p < 1e-3 ? r(p * 1e6) + ' µPa' : p < 1 ? r(p * 1e3) + ' mPa' : r(p) + ' Pa';
+  $('#hX').textContent = L ? r(x) + ' times' : 'The same';
+}
+function buildHelp() {
+  const row = (k, a, small) => { const tr = document.createElement('tr'), th = document.createElement('th'), td = document.createElement('td'); th.textContent = a; if (small) { const s = document.createElement('small'); s.textContent = small; th.append(s); } td.textContent = TIPS[k][1]; tr.append(th, td); return tr; };
+  $('#hW').replaceChildren(...W.map(k => row(k, k))); $('#hT').replaceChildren(...T.map((k, i) => row(k, k, TNAME[i])));
+  $('#hS').replaceChildren(...STAT.map(k => { const [a, b] = TIPS[k][0].split(', '); return row(k, a, b); }));
+  const X = f => 34 + Math.log(f / 20) / Math.log(1000) * 340, Y = d => 14 - (d - 5) * 2.7; let s = '';
+  for (const d of [0, -20, -40]) s += `<path d="M34 ${Y(d)}H374" stroke="var(--grid)"/><text x="28" y="${Y(d) + 4}" text-anchor="end">${d < 0 ? '−' + -d : d}</text>`;
+  for (const [f, n] of [[20, '20 Hz'], [100, '100'], [1000, '1k'], [10000, '10k']]) s += `<text x="${X(f)}" y="186" text-anchor="middle">${n}</text>`;
+  ['var(--acc)', 'var(--needle)', 'var(--text)'].forEach((c, i) => {
+    let d = ''; for (let k = 0; k <= 120; k++) { const f = 20 * 1000 ** (k / 120); d += `${k ? 'L' : 'M'}${X(f).toFixed(1)} ${Y(wcurve[i](f)).toFixed(1)}`; }
+    s += `<path d="${d}" fill="none" stroke="${c}" stroke-width="2.5"${i === 2 ? ' stroke-dasharray="6 5"' : ''}/>`;
+  });
+  s += `<text x="${X(75)}" y="${Y(-31)}" style="fill:var(--acc);font-weight:700;font-size:15px">A</text><text x="${X(26)}" y="${Y(-10)}" style="fill:var(--needle);font-weight:700;font-size:15px">C</text><text x="380" y="${Y(0) + 5}" style="fill:var(--text);font-weight:700;font-size:15px">Z</text>`;
+  $('#hCurves').innerHTML = s;
+}
+$('#hRange').oninput = paintHelp;
+$('#bHelp').onclick = () => { buildHelp(); paintHelp(); $('#help').showModal(); $('#help').scrollTop = 0; };
+$('#bHelpClose').onclick = () => $('#help').close();
+$('#help').onclick = e => { if (e.target === e.currentTarget) e.currentTarget.close(); };
 
 /* ---------- CSV ---------- */
 function csv() {
