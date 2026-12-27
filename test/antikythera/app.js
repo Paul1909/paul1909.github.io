@@ -1,0 +1,74 @@
+import {render} from './model.js'
+if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js')
+const $=id=>document.getElementById(id),canvas=$('view'),days=$('days'),tabs=[...document.querySelectorAll('nav button')]
+const chapters=[
+ ['The diver’s find','In 1900, a sponge diver surfaced off Antikythera holding a bronze arm. Below him lay a ship full of statues. Among the finds raised by 1901 was a corroded lump that hid a machine like this one.',0],
+ ['Teeth in the bronze','In Athens in 1902, a toothed wheel caught an archaeologist’s eye. Who had made gears this fine over 2,000 years ago? The maker’s name is still unknown. Press play to watch the teeth pass motion from wheel to wheel.',1],
+ ['An X-ray through time','Prising the bronze apart could destroy it. In 2005, researchers used X-ray scans to look inside. They could count teeth and read hidden Greek letters. The inscriptions offered something like an instruction manual.',1],
+ ['A sky you could turn','Imagine planning a journey by moonlight. Turn the crank until the silver Moon points opposite the gold Sun. That’s a full moon. Bring them together again and a lunar month has passed, about 29½ days.',0],
+ ['Keeping the seasons','Twelve lunar months fall about eleven days short of a year. How could a festival stay in season? Follow the upper spiral. Its 235 months fit almost exactly into 19 years, with room for seven extra months.',2],
+ ['A shadow returns','The lower spiral counts 223 lunar months. After that interval, the Sun, Earth and Moon return to a similar alignment. Ancient marks flagged possible eclipses. Whether you could see one depended on where you stood.',2],
+ ['The missing two thirds','Only about a third survives, in 82 fragments. Inscriptions describe five planets, but much of their machinery is lost. Researchers still debate how it all fitted. Explore this cutaway to see one way the pieces might work together.',0]
+]
+let chapter=0,angle=-.41,tilt=.14,zoom=1,mode=0,playing=false,last=0,speed=1,flight=0
+function paint(){
+ const d=+days.value
+ $('day').textContent=mode===2?'Month '+(Math.floor((d+1e-7)/29.53059)%235+1):'Day '+Math.floor(d).toLocaleString('en')
+ render(angle,tilt,zoom,mode,d)
+}
+function view(i,instant=false){
+ mode=i;tabs.forEach((b,j)=>{b.classList.toggle('active',j===i);b.setAttribute('aria-pressed',j===i)})
+ const target=[-.41,-.28,Math.PI+.12][i],start=angle,delta=Math.atan2(Math.sin(target-angle),Math.cos(target-angle)),y=tilt,z=zoom,t=performance.now()
+ cancelAnimationFrame(flight)
+ function move(now){
+ const f=instant||matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.min(1,(now-t)/550),e=f*f*(3-2*f)
+ angle=start+delta*e;tilt=y+([.14,.12,.035][i]-y)*e;zoom=z+(1-z)*e;paint()
+ if(f<1)flight=requestAnimationFrame(move)}
+ move(t)
+}
+function read(i){
+ chapter=i;const [title,text,face]=chapters[i]
+ $('num').textContent='THE STORY   /   0'+(i+1)+' OF 07'
+ $('dots').innerHTML=chapters.map((_,j)=>'<i class="'+(j<=i?'on':'')+'"></i>').join('')
+ document.querySelector('article h2').textContent=title;$('story').textContent=text
+ $('prev').disabled=!i;$('next').textContent=i===6?'Start again ↺':'Next chapter →'
+ view(face,i===0)
+}
+tabs.forEach((b,i)=>b.onclick=()=>view(i))
+$('prev').onclick=()=>read(chapter-1);$('next').onclick=()=>read((chapter+1)%7)
+$('info').onclick=()=>$('notes').showModal();$('closeNotes').onclick=()=>$('notes').close()
+function changeZoom(k){cancelAnimationFrame(flight);zoom=Math.max(.65,Math.min(3.5,zoom*k));paint()}
+$('plus').onclick=()=>changeZoom(1.2);$('minus').onclick=()=>changeZoom(1/1.2);$('reset').onclick=()=>view(mode)
+const fingers=new Map(),dist=()=>{const [a,b]=fingers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
+canvas.onpointerdown=e=>{cancelAnimationFrame(flight);canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e)}
+canvas.onlostpointercapture=e=>fingers.delete(e.pointerId)
+canvas.onpointermove=e=>{
+ const prev=fingers.get(e.pointerId);if(!prev)return
+ const old=fingers.size===2&&dist();fingers.set(e.pointerId,e)
+ if(old)return changeZoom(dist()/old)
+ angle+=(e.x-prev.x)*.012;tilt=Math.max(-1.55,Math.min(1.55,tilt+(e.y-prev.y)*.01));paint()}
+canvas.onwheel=e=>{e.preventDefault();changeZoom(Math.exp(-e.deltaY*.001))}
+canvas.onkeydown=e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();angle+=(e.key==='ArrowRight')*.15-(e.key==='ArrowLeft')*.15;tilt+=(e.key==='ArrowDown')*.15-(e.key==='ArrowUp')*.15;paint()}
+let tick
+function loop(now){
+ if(!playing)return
+ days.value=(+days.value+Math.max(0,Math.min(200,now-last))*.003*speed)%Number(days.max)
+ last=now;paint();tick=requestAnimationFrame(loop)}
+function toggle(){
+ playing=!playing;$('play').textContent=playing?'Ⅱ':'▶︎';$('play').setAttribute('aria-label',playing?'Pause time':'Play time')
+ cancelAnimationFrame(tick);if(playing){last=performance.now();tick=requestAnimationFrame(loop)}}
+$('play').onclick=toggle
+$('speed').onclick=()=>{speed=speed===1?10:speed===10?100:1;$('speed').textContent=speed+'×'}
+days.oninput=()=>{if(playing)toggle();paint()}
+$('send').onclick=()=>{
+ const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height
+ const a=c.getContext('2d');a.fillStyle='#0b2329';a.fillRect(0,0,c.width,c.height);a.drawImage($('sky'),0,0,c.width,c.height);a.drawImage(canvas,0,0)
+ recap=new Promise(r=>c.toBlob(r));share()}
+new ResizeObserver(()=>{
+ const c=$('sky'),a=c.getContext('2d'),w=c.width=c.clientWidth*2,h=c.height=c.clientHeight*2
+ a.translate(w/2,h/2)
+ for(let j=0;j<330;j++){a.fillStyle='rgba(255,229,175,'+Math.random()*.6+')';a.beginPath();a.arc(w*(Math.random()-.5),h*(Math.random()-.5),Math.random()*2,0,7);a.fill()}
+ for(let r of [.41,.435,.55]){a.strokeStyle='#e4be782f';a.setLineDash(r===.435?[3,9]:[]);a.beginPath();a.arc(0,0,Math.min(w,h)*r,0,7);a.stroke()}
+ paint()
+}).observe(canvas)
+read(0)

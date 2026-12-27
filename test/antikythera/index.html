@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07171d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Antikythera">
+<title>The Antikythera Mechanism</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="share.css">
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header class="mast"><div><small>PAOLO’S ARCADE &nbsp; / &nbsp; ANCIENT GREECE</small><h1>The Antikythera Mechanism</h1></div><button id="send">Share</button></header>
+<main>
+<section>
+<nav><button>Front</button><button>Gears</button><button>Back</button></nav>
+<div id="stage"><canvas id="sky"></canvas><canvas id="view" aria-label="3D reconstruction. Drag to rotate, pinch or scroll to zoom." tabindex="0"></canvas>
+<div id="tools"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset view">↺</button></div></div>
+<div id="hint">Drag to rotate · Pinch or scroll to zoom</div>
+<div class="time"><button id="play" aria-label="Play time">▶︎</button><div><label for="days">Turn the crank <b id="day"></b></label><input id="days" type="range" min="0" max="6939.68865" step="any" value="10"></div><button id="speed">1×</button></div>
+</section>
+<article><div class="row"><small id="num"></small><button id="info">Model notes</button></div><div id="dots"></div><div aria-live="polite"><h2></h2><p id="story"></p></div>
+<div class="row"><button id="prev" aria-label="Previous chapter">←</button><button id="next"></button></div></article>
+</main>
+<dialog id="notes"><button id="closeNotes">Close</button><h2>Reading the model</h2>
+<p>This is a cutaway interpretation. The open face, woodwork, lettering and gear positions are illustrative. The original front probably also showed the five planets known to Greek astronomers. Their gearing is still debated and omitted here.</p>
+<p>Gold tracks the Sun, silver the Moon. Compare the two hands to see the lunar phase. The model uses uniform mean motion and skips the ancient device’s correction for the Moon’s varying speed. The gears illustrate ratios. The hands are calculated separately.</p>
+<p>Time starts at an imagined new moon. At 1×, one second advances three days. The upper spiral spans 235 lunar months and the lower 223. The dots follow the months and return to the start after each cycle. This is a demonstration, not an eclipse forecast.</p>
+<h3>Further reading · online</h3>
+<p><a href="https://discovery.ucl.ac.uk/id/eprint/10124374/" target="_blank" rel="noopener">Freeth et al. (2021) · A Model of the Cosmos</a></p>
+<p><a href="https://doi.org/10.1038/nature07130" target="_blank" rel="noopener">Freeth et al. (2008) · Calendars and eclipse prediction</a></p></dialog>
+<script src="share.js"></script><script type="module" src="app.js"></script></body></html>
