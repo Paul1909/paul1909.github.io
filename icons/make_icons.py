@@ -575,6 +575,13 @@ def g_antikythera(k, a):
     teeth = ''.join(f'<rect x="239" y="74" width="34" height="55" rx="7" transform="rotate({i*22.5} 256 256)" fill="{k}"/>' for i in range(16))
     return teeth + f'<circle cx="256" cy="256" r="139" fill="none" stroke="{k}" stroke-width="36"/><path d="M179 291 L256 256 295 164" fill="none" stroke="{k}" stroke-width="25" stroke-linecap="round"/><circle cx="256" cy="256" r="30" fill="{k}"/>'
 
+def g_triozoo(k, a):   # Trio Zoo: the cat from the cards, in its striped pattern
+    cat = 'M50 27C57 25 63 26 68 29L82 11C86 7 91 9 91 15L92 49C95 74 77 91 50 91C23 91 5 74 8 49L9 15C9 9 14 7 18 11L32 29C37 26 43 25 50 27Z'
+    bars = ''.join(f'<rect x="{x}" y="0" width="7.5" height="100" fill="{k}"/>' for x in (1.5, 16.5, 31.5, 46.5, 61.5, 76.5, 91.5))
+    feat = lambda c, w: (f'<g fill="{c}" stroke="{c}" stroke-width="{w}"><circle cx="31" cy="54" r="6.5"/><circle cx="69" cy="54" r="6.5"/><path d="M43 65H57L50 73Z"/></g>')
+    return (f'<g transform="translate(82 88) scale(3.48)"><clipPath id="zc"><path d="{cat}"/></clipPath><path d="{cat}" fill="{a}"/><g clip-path="url(#zc)">{bars}</g>'
+            f'<path d="{cat}" fill="none" stroke="{k}" stroke-width="7"/>{feat(a, 12)}{feat(k, 2)}</g>')
+
 def g_smalltalk(k, a):
     return (f'<path d="M235 320Q398 326 362 180C451 231 431 332 370 356L381 401L310 372Q257 372 235 320" fill="{k}"/>'
             f'<path d="M130 282C49 222 109 103 224 103C378 103 398 306 203 306L118 350Z" fill="{k}"/>'
@@ -623,6 +630,7 @@ APPS = [
     ('dragons-mine', '#e85d2a', g_dragons_mine),
     ('kawaii-maker', '#ff6f91', g_kawaii),
     ('toppe', '#b3243f', g_toppe),
+    ('trio-zoo', '#2aa86f', g_triozoo),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
