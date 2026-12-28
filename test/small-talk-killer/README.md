@@ -2,7 +2,7 @@
 
 Open https://paul1909.github.io/test/small-talk-killer/ in Chrome on Android and choose ⋮ → Add to home screen → Install. On iPhone use Safari → Share → Add to Home Screen. Launch from the icon for fullscreen.
 
-Swipe sideways, press Next topic or use the left and right arrow keys. Settings includes language, vibration, speech and bookmarks for the active group and Spicy selection. The 16 standard decks have 288 standalone questions. Just us, Friends and Total strangers each have 32 additional Spicy questions across four moods. Family has no Spicy option. Spicy resets on group change or reload.
+Swipe sideways, press Next topic or use the left and right arrow keys. Settings includes language, vibration, speech and bookmarks for the active group and Spicy selection. The 16 standard decks have 340 standalone questions. Just us has 44 additional Spicy questions. Friends and Total strangers each have 32. Family has no Spicy option. Spicy resets on group change or reload.
 
 After the first successful online load the cards work offline. Speech depends on installed browser voices. No microphone is used. The only external script is Arcade analytics from gc.zgo.at for paolosarcade.goatcounter.com. Language, mute, vibration, shuffled decks and bookmarks stay in local storage.
 
