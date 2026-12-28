@@ -575,7 +575,13 @@ def g_antikythera(k, a):
     teeth = ''.join(f'<rect x="239" y="74" width="34" height="55" rx="7" transform="rotate({i*22.5} 256 256)" fill="{k}"/>' for i in range(16))
     return teeth + f'<circle cx="256" cy="256" r="139" fill="none" stroke="{k}" stroke-width="36"/><path d="M179 291 L256 256 295 164" fill="none" stroke="{k}" stroke-width="25" stroke-linecap="round"/><circle cx="256" cy="256" r="30" fill="{k}"/>'
 
+def g_smalltalk(k, a):
+    return (f'<path d="M235 320Q398 326 362 180C451 231 431 332 370 356L381 401L310 372Q257 372 235 320" fill="{k}"/>'
+            f'<path d="M130 282C49 222 109 103 224 103C378 103 398 306 203 306L118 350Z" fill="{k}"/>'
+            + ''.join(f'<ellipse cx="{x}" cy="203" rx="16" ry="32" fill="{a}"/>' for x in (200,255)))
+
 APPS = [
+    ('small-talk-killer', '#ff6028', g_smalltalk),
     ('antikythera', '#167975', g_antikythera),
     ('spl-meter', '#0e8c99', g_spl),
     ('imagynary', '#7c3aed', g_imagynary),
@@ -704,3 +710,4 @@ if __name__ == '__main__':
         if not want or slug in want:
             make(slug, accent, glyph); print('made', slug, palette(accent)[3])
     build_guide(); print('made icons/style-guide.png')
+

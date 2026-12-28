@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#fff6df">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Small Talk">
+<title>Small Talk Killer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#14120f;--panel:#fff6df;--orange:#ff682f;--purple:#ba9aff;--green:#99de89}
+body{margin:0;background:var(--panel);color:var(--ink);font:16px Arial,sans-serif}
+main{max-width:610px;margin:auto;height:100vh;height:100dvh;min-height:475px;display:flex;flex-direction:column;gap:clamp(6px,1.6vh,17px);padding:max(9px,env(safe-area-inset-top)) 4% max(13px,env(safe-area-inset-bottom))}
+button,select{font:inherit;font-weight:700;letter-spacing:-.035em;border:0;background:none;color:inherit;cursor:pointer;min-height:44px;min-width:44px;border-radius:30px;user-select:none;touch-action:manipulation}
+button:active{transform:scale(.96)}
+svg{display:block;width:24px;height:24px;margin:auto}
+header,nav,footer,.row,label{display:flex;align-items:center;justify-content:space-between}
+h1{font-size:clamp(22px,6.4vw,36px);font-weight:900;letter-spacing:-.052em;margin:0 auto 0 6px}
+#logo{width:11%;height:auto;margin:0}
+nav{font-size:clamp(12px,3.6vw,18px)}
+nav button,footer button{flex:auto;padding:0 4px}
+#who{border:2px solid;border-radius:40px;padding:3px}
+[aria-pressed=true],#next,#sharePanel button{background:var(--ink);color:var(--panel)}
+#moods{gap:6px}
+#moods button{border:2px solid transparent;color:var(--ink);background:var(--c);position:relative}
+#moods [aria-pressed=true]{border-color:currentColor;box-shadow:0 3px 0}
+#moods button:not([aria-pressed=true]){background:transparent}
+#moods button:not([aria-pressed=true]):before{content:"";display:inline-block;width:.7em;height:.7em;background:var(--c);border-radius:50%;margin-right:5px}
+#spice{align-self:center;font-size:14px;border:1.6px solid;padding:0 15px}
+[hidden]{display:none!important}
+#stack{position:relative;isolation:isolate;flex:1;min-height:190px;margin-top:8px}
+#stack:before,#stack:after{content:"";position:absolute;inset:0 3px 7px;border-radius:26px;z-index:-1;background:var(--back);transform:rotate(-2deg) translateY(-6px)}
+#stack:after{background:var(--ink);transform:rotate(1.5deg) translateY(-3px)}
+article{height:100%;display:flex;flex-direction:column;background-color:var(--card);border-radius:25px;overflow:hidden;padding:2% 5% 3%;touch-action:none;user-select:none;position:relative}
+article:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.16;mix-blend-mode:multiply;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' d='M0 0h160v160H0z'/%3E%3C/svg%3E") 0 0/150px}
+#tag{font-weight:900;text-transform:uppercase;letter-spacing:.06em;font-size:14px;margin-right:auto}
+#mark{margin-right:-10px}
+#mark[aria-pressed=true]{background:none;color:inherit}
+#mark[aria-pressed=true] svg{fill:currentColor}
+#space{flex:1;min-height:0;display:flex;align-items:center}
+h2{overflow-wrap:anywhere;font-weight:900;letter-spacing:-.042em;line-height:1.04;margin:0}
+#art{height:36%;margin:0 -3%}
+#art svg{width:100%;height:100%}
+footer{gap:10px}
+footer button{border:2px solid var(--ink);font-size:clamp(15px,4.6vw,23px);height:clamp(48px,7vh,70px);border-radius:17px}
+dialog{background:var(--panel);color:inherit;width:min(94%,450px);border:2px solid;padding:20px;border-radius:22px;max-height:90dvh}
+dialog::backdrop{background:#150f0a99}
+label,#saved button{border-bottom:1px solid #14120f38;min-height:54px;font-weight:bold}
+input{width:22px;height:22px;accent-color:var(--ink)}
+#saved button{text-align:left;border-radius:0;padding:12px 0;width:100%}
+#net{background:#14120f;color:white;text-align:center;padding:4px;font-size:13px}
+body:has(#net:not([hidden])) main{height:calc(100dvh - 26px)}
+@media(min-width:610px){main{padding-inline:20px}}
+@media(max-height:660px){main{gap:5px}#art{height:27%}#stack{margin-top:6px}#logo{max-height:40px}}
+@media(orientation:landscape) and (max-height:560px){
+main{display:grid;grid-template-columns:39% 1fr;grid-template-rows:auto auto auto 1fr auto;max-width:960px;min-height:312px;padding:6px 15px;gap:6px 16px}
+#stack{grid-column:2;grid-row:1/6;height:auto}footer{grid-row:5}h1{font-size:19px}nav,footer button{font-size:13px}#who{flex-wrap:wrap}#who button{width:48%}#logo{display:none}#art{height:30%}#spice{min-height:38px}}
+#sharePanel{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:20px;border:0;border-radius:12px;background:var(--panel,#fff);color:var(--text,#111)}
+#sharePanel::backdrop{background:rgb(0 0 0/.6)}
+#sharePanel header{display:flex;justify-content:space-between;align-items:center}
+#sharePanel h2{margin:0}
+#sharePanel img{display:block;max-width:100%;max-height:42vh;margin:14px auto 0}
+#sharePanel textarea{display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:10px;font:inherit;color:inherit;background:transparent;border:1px solid;border-radius:6px;resize:none}
+#sharePanel div{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#sharePanel button{min-height:44px;padding:0 16px}
+</style>
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head><body>
+<div id="net" hidden>You're offline. All cards still work.</div>
+<div id="boot" hidden>Couldn't load the deck. <button onclick="location.reload()">Retry</button></div>
+<main>
+<header><svg id="logo" viewBox="0 0 52 42"><path d="M23 28Q42 26 41 12C55 15 54 32 45 34L48 42Z"/><path d="M6 24C-8 7 9 0 19 0C44 0 45 29 16 28L3 35Z"/><g stroke="#fff6df" stroke-width="4" stroke-linecap="round"><path d="M17 11v5m8-5v5"/></g></svg><h1>Small Talk Killer</h1>
+<button id="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 10H3v11h18V10h-2M12 15V2l-5 5m5-5 5 5"/></svg></button>
+<button id="settings"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M1 5h22M1 12h22M1 19h22"/><g fill="#fff6df"><circle cx="8" cy="5" r="3"/><circle cx="17" cy="12" r="3"/><circle cx="6" cy="19" r="3"/></g></svg></button></header>
+<nav id="who"></nav><nav id="moods"></nav><button hidden id="spice"></button>
+<section id="stack"><article><div class="row"><span id="tag"></span>
+<button id="voice"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M3 9h4l5-5v16l-5-5H3ZM15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="mark"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"><path d="M5 3h14v19l-7-5-7 5Z"/></svg></button></div>
+<div id="space"><h2 id="q" aria-live="polite"></h2></div><div id="art" aria-hidden="true"></div></article></section>
+<footer><button id="dig"></button><button id="next"></button></footer>
+</main>
+<dialog id="prefs"><header><h2></h2><button id="close">✕</button></header>
+<label>Language / Lingua<select id="lang"><option value="0">English</option><option value="1">Italiano</option></select></label>
+<label><span></span><input type="checkbox" id="mute"></label>
+<label><span></span><input type="checkbox" id="buzz"></label>
+<h3></h3><div id="saved"></div></dialog>
+<script>setTimeout(()=>{if(!window.appStarted)document.querySelector('#boot').hidden=false},8000)</script>
+<script type="module" src="app.js"></script></body></html>
