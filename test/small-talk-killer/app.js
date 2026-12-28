@@ -101,44 +101,48 @@ function sharePanel(file, text) {
   };
   document.body.append(d); d.showModal(); d.querySelector('div button').focus();
 }
-import {art} from './art.js'
+
 import {decks} from './questions.js'
 const $=s=>document.querySelector(s)
 const q=$('#q'), card=$('article'), panel=$('#prefs'), voice=$('#voice')
 const lang=$('#lang'), mute=$('#mute'), buzz=$('#buzz')
-let it=store.get('language',0), group=1, mood=0, spicy=false, deep=0, index=0
+let it=store.get('language',0), group=1, mood=0, spicy=false, index=0
 const t=(a,b)=>it?b:a
 const names=()=>t(['Just us','Friends','Family','Total strangers'],['Solo noi','Amici','Famiglia','Sconosciuti'])
-const moods=()=>t(['Ridiculous','Deep','Curious'],['Assurde','Profonde','Curiose'])
-const colors=['#ff682f','#ba9aff','#99de89']
-const key=()=> (spicy?'s':String(group))+mood
-const current=()=>key()+'-'+index+'-'+deep
-const saved=new Set(store.get('saved',[]))
-const bags=store.get('order',{})
+const moods=()=>t(['Ridiculous','Deep','Curious','Nerd'],['Assurde','Profonde','Curiose','Nerd'])
+const colors=['#ff682f','#ba9aff','#99de89','#74c8ff']
+const key=()=> (spicy?'s':'')+group+mood
+const current=()=>key()+'-'+index
+// Earlier follow-up bookmarks now lead to their original topics.
+const saved=new Set(store.get('saved',[]).map(item=>{
+  const [k,i,legacy]=item.split('-')
+  return (legacy!==undefined && k.startsWith('s')?'s0'+k[1]:k)+'-'+i
+}))
+const bags=store.get('order-v2',{})
 lang.value=it
 mute.checked=store.get('muted',false)
 buzz.checked=store.get('buzz',true)
 const label=(el,value)=>{el.title=value;el.setAttribute('aria-label',value)}
-const speaker=voice.innerHTML
+
 let speaking=false, run=0, lock
 async function wake(){
   if(!speaking || document.hidden)return
   try{const l=await navigator.wakeLock.request('screen');if(speaking)lock=l;else l.release()}catch{}
 }
 function stop(){
-  run++;speaking=false;stopSpeaking();lock?.release();voice.innerHTML=speaker
+  run++;speaking=false;stopSpeaking();lock?.release();voice.textContent=t('Read aloud','Leggi')
   label(voice,t('Read aloud','Leggi'))
 }
 voice.onclick=async()=>{
   if(speaking)return stop()
   const id=++run
-  speaking=true;wake();voice.textContent='■';label(voice,t('Stop','Ferma'))
+  speaking=true;wake();voice.textContent=t('Stop','Ferma');label(voice,t('Stop','Ferma'))
   try{await speak(q.textContent)}finally{if(run===id)stop()}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
 function fit(){
   const box=$('#space')
-  let n=Math.min(66,Math.floor(box.clientWidth*.155))
+  let n=Math.min(82,Math.floor(box.clientWidth*.176))
   do {q.style.fontSize=n--+'px'} while(n>13&&(q.scrollHeight>box.clientHeight-5||q.scrollWidth>box.clientWidth))
 }
 new ResizeObserver(fit).observe($('#space'))
@@ -157,40 +161,39 @@ function nav(id,list,active){
   Array.from(root.children).forEach((b,i)=>{b.textContent=list[i];b.setAttribute('aria-pressed',active===i)})
 }
 function draw(){
-  stop()
+  if(!panel.open)$('#saved').replaceChildren()
   document.documentElement.lang=it?'it':'en'
+  stop()
   netBar.textContent=t("You're offline. All cards still work.",'Sei offline. Tutte le carte funzionano.')
   nav('#who',names(),group);nav('#moods',moods(),mood)
-  $('#spice').hidden=group!==0
-  $('#spice').textContent='🌶 '+t('Spicy · 18+','Piccanti · 18+')+(spicy?' ✓':'')
+  $('#adult').hidden=group===2
+  $('#spice').textContent=t('Spicy · 18+','Piccanti · 18+')
   $('#spice').setAttribute('aria-pressed',spicy)
   $('#stack').style.setProperty('--card',colors[mood])
-  $('#stack').style.setProperty('--back',colors[(mood+1)%3])
-  $('#art').innerHTML=art[mood]
-  $('#tag').textContent=(deep?t('Follow-up','Approfondisci'):moods()[mood])+' ✦'
-  q.textContent=decks[key()][index][2*it+deep]
-  $('#next').textContent=t('Next topic →','Altra carta →')
-  $('#dig').textContent=deep?t('← Original','← Inizio'):t('Dig deeper','Approfondisci')
+  $('#stack').style.setProperty('--back',colors[(mood+1)%4])
+  q.textContent=decks[key()][index][it]
+  $('#next').textContent=t('Next topic →','Prossima domanda →')
   label($('#settings'),t('Settings and saved cards','Impostazioni e preferiti'))
   label($('#share'),t('Share','Condividi'))
   voice.hidden=!synth||mute.checked
   markState();fit()
-  recap=picture(q.textContent,mood,$('#tag').textContent)
+  recap=picture(q.textContent,mood)
 }
 function markState(){
   const on=saved.has(current())
   $('#mark').setAttribute('aria-pressed',on)
+  $('#mark').textContent=on?t('Unsave','Rimuovi'):t('Save card','Salva carta')
   label($('#mark'),on?t('Unsave','Rimuovi'):t('Save card','Salva carta'))
 }
-function flip(vertical=false){
+function flip(){
   if(buzz.checked)navigator.vibrate?.(15)
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
-    card.animate([{transform:vertical?'translateY(14px)':'translateX(16px) rotate(2deg)',opacity:.45},{transform:'none',opacity:1}],{duration:210})
+    card.animate([{transform:'translateX(16px) rotate(2deg)',opacity:.45},{transform:'none',opacity:1}],{duration:210})
 }
 function nextCard(first=false){
   const k=key(), n=decks[k].length
   const bag=bags[k]??={left:[]}
-  if(!bag.left.length){
+  if(bag.left.length!==n){
     bag.left=Array.from({length:n},(_,i)=>i)
     for(let j=n-1;j>0;j--){
       const a=Math.floor(Math.random()*(j+1))
@@ -201,14 +204,13 @@ function nextCard(first=false){
   }
   index=bag.last=bag.left.pop()
   bag.left.unshift(index)
-  store.set('order',bags);deep=0;draw();if(!first)flip()
+  store.set('order-v2',bags);draw();if(!first)flip()
 }
 $('#mark').onclick=()=>{
   if(saved.has(current()))saved.delete(current());else saved.add(current())
-  store.set('saved',[...saved]);markState()
+  store.set('saved',[...saved]);markState();preferences()
 }
-$('#spice').onclick=()=>{spicy=!spicy;nextCard()}
-$('#dig').onclick=()=>{deep=1-deep;draw();flip(true)}
+$('#spice').onclick=()=>{if(group===2)return;spicy=!spicy;nextCard()}
 $('#next').onclick=()=>nextCard()
 $('#share').onclick=share
 let start
@@ -221,12 +223,11 @@ card.onpointerup=e=>{
   if(!start||e.pointerId!==start.pointerId)return
   const x=Math.abs(e.clientX-start.clientX),y=Math.abs(e.clientY-start.clientY)
   start=null
-  if(Math.max(x,y)>40)x>y?nextCard():$('#dig').click()
+  if(x>40&&x>y)nextCard()
 }
 document.onkeydown=e=>{
   if($('dialog[open]'))return
   if(['ArrowLeft','ArrowRight'].includes(e.key))nextCard()
-  if(['ArrowUp','ArrowDown'].includes(e.key))$('#dig').click()
 }
 function preferences(){
   $('#prefs h2').textContent=t('Settings','Impostazioni')
@@ -237,25 +238,25 @@ function preferences(){
   const list=$('#saved')
   list.replaceChildren()
   for(const item of saved){
-    const [k,i,d]=item.split('-')
-    if((k[0]==='s'?!spicy:Number(k[0])!==group)||!decks[k]?.[i])continue
+    const [k,i]=item.split('-')
+    if(k.slice(0,-1)!==key().slice(0,-1)||!decks[k]?.[i])continue
     const btn=document.createElement('button')
-    btn.textContent=decks[k][i][2*it+Number(d)]
-    btn.onclick=()=>{spicy=k[0]==='s';mood=+k[1];index=+i;deep=+d;panel.close();draw()}
+    btn.textContent=decks[k][i][it]
+    btn.onclick=()=>{mood=+k.at(-1);index=+i;panel.close();draw()}
     list.append(btn)
   }
-  if(!list.children.length)list.textContent=t('Tap the bookmark to save a card for this group.','Tocca il segnalibro per salvare una carta per questo gruppo.')
+  if(!list.children.length)list.textContent=t('Save a card here to revisit it with this group.','Salva qui una domanda per ritrovarla con questo gruppo.')
 }
 $('#settings').onclick=()=>{stop();preferences();panel.showModal()}
 $('#close').onclick=()=>panel.close()
 lang.onchange=()=>{it=+lang.value;store.set('language',it);draw();preferences()}
 mute.onchange=()=>{store.set('muted',mute.checked);draw()}
 buzz.onchange=()=>store.set('buzz',buzz.checked)
-async function picture(text,m,tag){
+async function picture(text,m){
   const c=document.createElement('canvas'),ctx=c.getContext('2d')
   c.width=1080;c.height=1350
   ctx.fillStyle=colors[m];ctx.fillRect(0,0,c.width,c.height)
-  ctx.fillStyle='#14120f';ctx.font='bold 46px Arial';ctx.fillText(tag.toUpperCase(),66,100)
+  ctx.fillStyle='#14120f'
   let lines=[]
   for(let size=128;size>=60;size-=4){
     ctx.font='900 '+size+'px Arial';lines=['']
@@ -263,11 +264,12 @@ async function picture(text,m,tag){
       const line=(lines.at(-1)+' '+word).trim()
       if(ctx.measureText(line).width>950)lines.push(word);else lines[lines.length-1]=line
     }
-    if(size*lines.length<=625){lines.forEach((l,i)=>ctx.fillText(l,62,164+size*(i+0.8),950));break}
+    if(size*lines.length<=1150){
+      const top=(1350-size*lines.length)/2
+      lines.forEach((l,i)=>ctx.fillText(l,62,top+size*(i+0.8),950))
+      break
+    }
   }
-  const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(art[m])
-  try{await img.decode();ctx.drawImage(img,140,790,800,423)}catch{}
-  ctx.font='900 52px Arial';ctx.fillText('Small Talk Killer',64,1280)
   return new Promise(resolve=>c.toBlob(resolve))
 }
 nextCard(true)

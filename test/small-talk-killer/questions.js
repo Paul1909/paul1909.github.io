@@ -1,112 +1,443 @@
-// One line per card: English opener and follow-up, Italian opener and follow-up.
+// Keys are group and mood indices. Optional s prefix selects the adult deck.
 export const decks = {
-'00': `What would our reality show be called?|What would get cut from the first episode?|Come si chiamerebbe il nostro reality?|Cosa taglierebbero dalla prima puntata?
-What would our warning label say?|Who should have warned you?|Cosa ci sarebbe scritto sulle nostre avvertenze?|Chi avrebbe dovuto avvertirti?
-What would you rename me?|How would you introduce me at a party?|Come mi chiameresti se potessi cambiarmi nome?|Come mi presenteresti a una festa?
-What silly thing do we argue about most?|What would a referee say?|Per quale sciocchezza litighiamo più spesso?|Cosa direbbe un arbitro?
-What would our bed complain about?|How would the pillows defend us?|Di cosa si lamenterebbe il nostro letto?|Come ci difenderebbero i cuscini?
-What would give us away as spies?|What would our secret signal be?|Cosa ci tradirebbe come spie?|Quale sarebbe il nostro segnale segreto?
-Which of my habits deserves a trophy?|What would you engrave on it?|Quale mia abitudine merita una coppa?|Cosa ci faresti incidere?
-How would you describe my dancing?|What song brings out my best moves?|Come descriveresti il mio modo di ballare?|Con quale canzone do il meglio?`,
-'01': `When do you feel most loved by me?|How could I do that more often?|Quando senti di più il mio amore?|Come potrei dimostrartelo più spesso?
-What do you miss about our early days?|What could we bring back this week?|Cosa ti manca dei nostri primi tempi?|Cosa potremmo rifare questa settimana?
-What makes you feel desired?|Which little gesture says it best?|Cosa ti fa sentire il mio desiderio?|Quale piccolo gesto lo esprime meglio?
-What do you wish we talked about more?|How could I make that easier?|Di cosa vorresti parlare di più con me?|Come potrei renderti le cose più facili?
-When do you feel safest with me?|What helps you let your guard down?|Quando ti senti più al sicuro con me?|Cosa ti aiuta ad abbassare la guardia?
-What have we learned the hard way?|How have we changed since then?|Cosa abbiamo imparato a nostre spese?|Come siamo cambiati da allora?
-What part of us do you hope never changes?|How can we protect it?|Cosa speri che non cambi mai tra noi?|Come possiamo averne cura?
-What kind of comfort do you need after a fight?|What words help you reconnect?|Cosa ti consola dopo un litigio?|Quali parole ti aiutano a ritrovarmi?`,
-'02': `What first caught your eye about me?|What do you notice about me now?|Cosa ti ha colpito subito di me?|Cosa noti di me adesso?
-What do you remember about our first kiss?|What happened right afterwards?|Cosa ricordi del nostro primo bacio?|Cosa è successo subito dopo?
-What little thing I do still gives you butterflies?|When did you first notice it?|Quale mio gesto ti dà ancora le farfalle nello stomaco?|Quando l’hai notato per la prima volta?
-What would you love to learn together?|Where should we start?|Cosa ti piacerebbe imparare insieme?|Da dove cominciamo?
-Which smell reminds you of me?|Where does it take you?|Quale profumo ti fa pensare a me?|Dove ti riporta?
-What surprised you about dating me?|What had you imagined instead?|Cosa ti ha sorpreso di uscire con me?|Cosa immaginavi invece?
-What would our perfect lazy Sunday look like?|What would we eat in bed?|Come passeremmo una domenica perfetta in pigiama?|Cosa mangeremmo a letto?
-What story about us do you love telling?|Which detail do you always leave out?|Quale storia su di noi ami raccontare?|Quale dettaglio tralasci sempre?`,
-'10': `If we opened a restaurant together, what would get us shut down?|What would the first bad review say?|Se aprissimo un ristorante insieme, perché ci farebbero chiudere?|Cosa direbbe la prima recensione negativa?
-What’s your most useless talent?|How did you discover it?|Qual è il tuo talento più inutile?|Come l’hai scoperto?
-What’s the silliest way you’ve hurt yourself?|How did you explain it?|Qual è il modo più stupido in cui ti sei fatto male?|Come l’hai spiegato?
-Who here would accidentally start a cult?|What would the first rule be?|Chi tra noi fonderebbe una setta per sbaglio?|Quale sarebbe la prima regola?
-What would our group mascot be?|What would it do at parties?|Quale sarebbe la nostra mascotte?|Cosa farebbe alle feste?
-What’s your worst cooking disaster?|Who had to taste it?|Qual è il tuo peggior disastro in cucina?|A chi è toccato assaggiare?
-What would get you banned from a wedding?|Who here would join in?|Cosa ti farebbe cacciare da un matrimonio?|Chi di noi ti darebbe una mano?
-Which of us would make the worst pilot?|What would they say before takeoff?|Chi di noi sarebbe il peggior pilota?|Cosa direbbe prima del decollo?`,
-'11': `When did a friend really come through for you?|What did that mean to you?|Quando un amico ti ha dato davvero una mano?|Che significato ha avuto per te?
-What do you miss about your younger self?|How could you bring some of that back?|Cosa ti manca di quando eri più giovane?|Come potresti ritrovare qualcosa di allora?
-What makes you trust someone?|How do you show that trust?|Cosa ti fa fidare di qualcuno?|Come dimostri quella fiducia?
-What are you quietly proud of?|Who helped you get there?|Quale tuo successo tieni per te?|Chi ti ha aiutato ad arrivarci?
-What do you wish friends asked you more often?|What would you say today?|Cosa vorresti che gli amici ti chiedessero più spesso?|Cosa risponderesti oggi?
-What makes you feel at home?|Who gives you that feeling?|Cosa ti fa sentire a casa?|Chi ti dà quella sensazione?
-What’s getting easier with age?|What used to make it hard?|Cosa diventa più facile con gli anni?|Cosa lo rendeva difficile prima?
-Which moment with us would you relive?|What made it special?|Quale momento con noi rivivresti?|Cosa lo ha reso speciale?`,
-'12': `What’s your latest obsession?|How did you get hooked?|Qual è la tua ultima fissazione?|Come è cominciata?
-What’s the best thing you’ve bought lately?|Who here needs one too?|Qual è il tuo miglior acquisto recente?|A chi di noi servirebbe?
-What did you get wrong about me at first?|What changed your mind?|Che idea sbagliata ti eri fatto di me?|Cosa ti ha fatto cambiare idea?
-What’s the strangest job you’ve had?|What did it teach you?|Qual è il lavoro più strano che hai fatto?|Cosa ti ha insegnato?
-What’s your favourite shortcut in life?|Who taught you that trick?|Quale trucco ti semplifica la vita?|Chi te l’ha insegnato?
-Which of us would you swap lives with for a day?|What would you do first?|Con chi di noi scambieresti la vita per un giorno?|Cosa faresti per prima cosa?
-What’s the weirdest coincidence you’ve experienced?|Who else remembers it?|Qual è la coincidenza più strana che ti sia capitata?|Chi altro se la ricorda?
-Which skill could you teach us tonight?|What’s the first step?|Cosa potresti insegnarci stasera?|Qual è il primo passo?`,
-'20': `What would our pets complain about?|What would they ask for instead?|Di cosa si lamenterebbero i nostri animali?|Cosa chiederebbero invece?
-What would you do with a third arm?|Where would you put it?|Cosa faresti con un terzo braccio?|Dove lo metteresti?
-What would you teach at a school for monsters?|What homework would you give them?|Cosa insegneresti in una scuola per mostri?|Che compiti daresti?
-What belongs on the world’s worst pizza?|Who would eat a slice?|Cosa metteresti sulla pizza peggiore del mondo?|Chi ne mangerebbe una fetta?
-What would you name a pet dinosaur?|Where would it sleep?|Come chiameresti il tuo dinosauro domestico?|Dove dormirebbe?
-What rule would you make for grown-ups?|What happens if they break it?|Quale regola inventeresti per i grandi?|Cosa succede se non la rispettano?
-What would our sofa say about us?|What has it been hiding?|Cosa direbbe di noi il divano?|Cosa nasconde?
-What would you pack for a trip to the Moon?|How would you play up there?|Cosa porteresti in viaggio sulla Luna?|Come giocheresti lassù?`,
-'21': `What makes you feel brave?|When did you last feel that way?|Cosa ti dà coraggio?|Quando hai provato quella sensazione l’ultima volta?
-What makes our family special?|What should we do more often?|Cosa rende speciale la nostra famiglia?|Cosa dovremmo fare più spesso?
-What helps when you feel sad?|How can we help next time?|Cosa ti aiuta quando sei triste?|Come possiamo aiutarti la prossima volta?
-What’s your happiest family memory?|What sounds do you remember?|Qual è il tuo ricordo più bello in famiglia?|Quali suoni ricordi?
-How do you show someone you care?|How do they show you?|Come dimostri a qualcuno che gli vuoi bene?|Come te lo dimostra quella persona?
-What do grown-ups forget about being kids?|What would you remind them of today?|Cosa dimenticano i grandi di quando erano bambini?|Cosa vorresti ricordare loro oggi?
-What made you smile today?|Who else would smile at that?|Cosa ti ha fatto sorridere oggi?|Chi altro farebbe sorridere?
-What took a lot of practice?|How did it feel when you finally did it?|Per cosa hai dovuto fare tanta pratica?|Come ti sei sentito quando ci sei riuscito?`,
-'22': `What do you think cats dream about?|What would a cat nightmare look like?|Cosa sognano i gatti secondo te?|Come sarebbe un incubo per un gatto?
-How would you design your dream bedroom?|What would you hide behind a secret door?|Come sarebbe la camera dei tuoi sogni?|Cosa nasconderesti dietro una porta segreta?
-What would you ask an astronaut?|What answer would surprise you?|Cosa chiederesti a un astronauta?|Quale risposta ti stupirebbe?
-What would you love to invent?|Who would test it first?|Cosa ti piacerebbe inventare?|Chi lo proverebbe per primo?
-Which family story would you turn into a film?|Who would play you?|Quale storia di famiglia trasformeresti in un film?|Chi farebbe la tua parte?
-What would you like to learn from someone here?|What could you teach them in return?|Cosa vorresti imparare da qualcuno qui?|Cosa potresti insegnare in cambio?
-Where would you go in a time machine?|What would you bring home?|Dove andresti con una macchina del tempo?|Cosa porteresti a casa?
-What would you put in a family museum?|What story would you tell visitors?|Cosa metteresti nel museo di famiglia?|Quale storia racconteresti ai visitatori?`,
-'30': `What’s your most unpopular food opinion?|How do people usually react?|Quale tua opinione sul cibo fa discutere?|Come reagisce di solito la gente?
-What useless superpower would you love to have?|How would you show it off?|Quale superpotere inutile vorresti avere?|Come lo metteresti in mostra?
-What song would you enter a stadium to?|How would you make your entrance?|Con quale musica entreresti in scena?|Come faresti il tuo ingresso?
-Which animal would be the rudest if it could talk?|What would it say first?|Quale animale sarebbe il più maleducato se parlasse?|Cosa direbbe per prima cosa?
-What’s the strangest thing in your fridge?|How did it get there?|Qual è la cosa più strana nel tuo frigo?|Come ci è finita?
-Which fashion trend deserves a comeback?|How would you wear it today?|Quale moda dovrebbe tornare?|Come la indosseresti oggi?
-What tiny problem deserves a huge protest?|What would your sign say?|Per quale piccolo problema faresti una grande protesta?|Cosa scriveresti sul cartello?
-What would you call your own planet?|What would visitors find strange?|Come chiameresti il tuo pianeta?|Cosa troverebbero strano i visitatori?`,
-'31': `What makes a day worth remembering?|Which day comes to mind?|Cosa rende indimenticabile una giornata?|Quale giornata ti viene in mente?
-Where do you find peace?|What do you notice there?|Dove trovi un po’ di pace?|Cosa noti in quel posto?
-What do you value most in people?|How do you spot it?|Cosa apprezzi di più nelle persone?|Come lo riconosci?
-What are you looking forward to?|What makes it special for you?|Cosa aspetti con impazienza?|Cosa lo rende speciale per te?
-What makes a place feel welcoming?|How do you welcome new people?|Cosa rende accogliente un posto?|Come accogli chi arriva?
-What does a good life look like to you?|What small part of that do you enjoy today?|Come immagini una bella vita?|Quale piccola parte ti godi già oggi?
-What kind gesture has stayed with you?|How did it change your day?|Quale gesto gentile ricordi ancora?|Come ti ha cambiato la giornata?
-What’s worth making more time for?|How would you spend an extra hour today?|A cosa vale la pena dedicare più tempo?|Come useresti un’ora in più oggi?`,
-'32': `What could you talk about for hours?|What surprises people about it?|Di cosa parleresti per ore?|Cosa sorprende la gente di questo argomento?
-What have you taught yourself?|How did you get started?|Cosa hai imparato per conto tuo?|Come hai cominciato?
-Which place would you visit again tomorrow?|What would you do there first?|Dove torneresti già domani?|Cosa faresti appena arrivato?
-What local tradition do you love?|How can a visitor join in?|Quale tradizione locale ami?|Come può partecipare chi viene da fuori?
-What’s the last thing you looked up for fun?|What did you discover?|Qual è l’ultima cosa che hai cercato per curiosità?|Cosa hai scoperto?
-Which dish reminds you of home?|Who makes it best?|Quale piatto ti ricorda casa?|Chi lo prepara meglio?
-What’s a word you love in another language?|How would you use it today?|Quale parola di un’altra lingua ti piace tanto?|Come la useresti oggi?
-Which book would you love to read again from scratch?|What pulled you in?|Quale libro vorresti rileggere come fosse la prima volta?|Cosa ti ha conquistato?`,
-'s0': `What’s my funniest attempt at flirting?|Which part actually worked?|Qual è il mio tentativo di flirt più buffo?|Quale parte ha funzionato davvero?
-What would ruin a romantic bath instantly?|How would we save the evening?|Cosa rovinerebbe subito un bagno romantico?|Come salveremmo la serata?
-What’s the worst song for a striptease?|What would your opening move be?|Qual è la canzone peggiore per uno spogliarello?|Quale sarebbe la tua prima mossa?
-What would our secret code for a kiss be?|Where would you use it first?|Quale sarebbe il nostro codice segreto per un bacio?|Dove lo useresti per la prima volta?`,
-'s1': `What helps you relax during intimacy?|How can I help you feel more comfortable?|Cosa ti rilassa nei momenti di intimità?|Come posso farti sentire più a tuo agio?
-What makes you feel wanted in bed?|When did you last feel that way in bed?|Come ti piace che ti cerchi a letto?|Quando è successo l’ultima volta?
-What kind of touch makes you feel closest to me?|When do you crave it most?|Quale carezza ti fa sentire più in sintonia con me?|Quando la desideri di più?
-What do you love about the moments after sex?|What would you like more of then?|Cosa ami dei momenti dopo il sesso?|Cosa vorresti di più in quei momenti?`,
-'s2': `Where do you love being kissed?|What makes that spot special?|Dove ami ricevere baci?|Cosa rende speciale quel punto?
-What kind of flirting still works on you?|How could I try it tonight?|Quale tipo di corteggiamento ti conquista ancora?|Come potrei provarci stasera?
-What do I wear that turns you on?|Where would you like me to wear it?|Cosa ti eccita di come mi vesto?|Dove vorresti vedermelo indossare?
-How would you start a night of seduction?|What would you like me to whisper?|Come inizieresti una notte di seduzione?|Cosa vorresti che ti sussurrassi?`
+  "00": [
+    ["What would our reality show be called?", "Come si chiamerebbe il nostro reality?"],
+    ["What would our warning label say?", "Cosa ci sarebbe scritto sulle nostre avvertenze?"],
+    ["What would you rename me?", "Come mi chiameresti se potessi cambiarmi nome?"],
+    ["What silly thing do we argue about most?", "Per quale sciocchezza litighiamo più spesso?"],
+    ["What would our bed complain about?", "Di cosa si lamenterebbe il nostro letto?"],
+    ["What would give us away as spies?", "Cosa ci tradirebbe come spie?"],
+    ["Which of my habits deserves a trophy?", "Quale mia abitudine merita una coppa?"],
+    ["How would you describe my dancing?", "Come descriveresti il mio modo di ballare?"],
+    ["What would our neighbours nickname us?", "Che soprannome ci darebbero i vicini?"],
+    ["What would our couple perfume smell like?", "Che profumo avrebbe la nostra coppia?"],
+    ["What would we win gold for at the Couple Olympics?", "In cosa vinceremmo l’oro alle Olimpiadi delle coppie?"],
+    ["What would our fridge tell a marriage counsellor?", "Cosa direbbe il nostro frigo a un consulente di coppia?"],
+    ["What’s the least romantic place we’ve kissed?", "Qual è il posto meno romantico dove ci siamo baciati?"],
+    ["Which of my expressions should become an emoji?", "Quale mia espressione merita un’emoji?"],
+    ["How would you imitate me ordering coffee?", "Come mi imiteresti mentre ordino un caffè?"],
+    ["What would we smuggle into a fancy hotel?", "Cosa porteremmo di nascosto in un hotel di lusso?"],
+  ],
+  "01": [
+    ["When do you feel most loved by me?", "Quando senti di più il mio amore?"],
+    ["What do you miss about our early days?", "Cosa ti manca dei nostri primi tempi?"],
+    ["What makes you feel desired?", "Cosa ti fa sentire il mio desiderio?"],
+    ["What do you wish we talked about more?", "Di cosa vorresti parlare di più con me?"],
+    ["When do you feel safest with me?", "Quando ti senti più al sicuro con me?"],
+    ["What have we learned the hard way?", "Cosa abbiamo imparato a nostre spese?"],
+    ["What part of us do you hope never changes?", "Cosa speri che non cambi mai tra noi?"],
+    ["What kind of comfort do you need after a fight?", "Cosa ti consola dopo un litigio?"],
+    ["What small thing made you feel loved this week?", "Quale piccolo gesto ti ha fatto sentire il mio amore questa settimana?"],
+    ["When did we first feel like a team?", "Quando ci siamo sentiti una squadra per la prima volta?"],
+    ["Which ordinary day together would you keep forever?", "Quale giornata qualunque insieme conserveresti per sempre?"],
+    ["What do you want more time for together?", "A cosa vorresti dedicare più tempo insieme?"],
+    ["When do you find it easiest to open up?", "Quando ti viene più facile aprirti con me?"],
+    ["What do you hope we’re still doing at eighty?", "Cosa speri che faremo ancora insieme a ottant’anni?"],
+    ["What part of our life together feels most like home?", "In quale momento insieme ti senti più a casa?"],
+    ["What have you learned about love from us?", "Cosa hai imparato sull’amore stando con me?"],
+  ],
+  "02": [
+    ["What first caught your eye about me?", "Cosa ti ha colpito subito di me?"],
+    ["What do you remember about our first kiss?", "Cosa ricordi del nostro primo bacio?"],
+    ["What little thing I do still gives you butterflies?", "Quale mio gesto ti dà ancora le farfalle nello stomaco?"],
+    ["What would you love to learn together?", "Cosa ti piacerebbe imparare insieme?"],
+    ["Which smell reminds you of me?", "Quale profumo ti fa pensare a me?"],
+    ["What surprised you about dating me?", "Cosa ti ha sorpreso di uscire con me?"],
+    ["What would our perfect lazy Sunday look like?", "Come passeremmo una domenica perfetta in pigiama?"],
+    ["What story about us do you love telling?", "Quale storia su di noi ami raccontare?"],
+    ["Which of my words have you started using?", "Quale mio modo di dire hai adottato?"],
+    ["What song takes you back to a date we had?", "Quale canzone ti ricorda un nostro appuntamento?"],
+    ["What did you tell your friends after we met?", "Cosa hai raccontato agli amici dopo il nostro primo incontro?"],
+    ["Which of my hobbies would you try for a day?", "Quale mio hobby proveresti per un giorno?"],
+    ["What would you cook for our next date?", "Cosa cucineresti per il nostro prossimo appuntamento?"],
+    ["Which photo of us makes you smile most?", "Quale nostra foto ti fa sorridere di più?"],
+    ["What did you think I’d be like as a partner?", "Come mi immaginavi come partner?"],
+    ["What would we do with a surprise day off tomorrow?", "Cosa faremmo con un giorno libero a sorpresa domani?"],
+  ],
+  "03": [
+    ["What would our first video game level look like?", "Come sarebbe il primo livello del nostro videogioco?"],
+    ["What would you name our spaceship?", "Come chiameresti la nostra astronave?"],
+    ["Which fictional couple reminds you of us?", "Quale coppia di fantasia ti ricorda noi due?"],
+    ["What would a robot learn from watching us cook?", "Cosa imparerebbe un robot guardandoci cucinare?"],
+    ["Which date would you revisit in a time machine?", "Quale nostro appuntamento rivivresti con una macchina del tempo?"],
+    ["What would our secret handshake unlock?", "Cosa sbloccherebbe la nostra stretta di mano segreta?"],
+    ["How would we meet in a parallel universe?", "Come ci conosceremmo in un universo parallelo?"],
+    ["Which planet would you pick for our anniversary?", "Su quale pianeta festeggeresti il nostro anniversario?"],
+    ["What would you automate in our home first?", "Cosa automatizzeresti per prima cosa in casa nostra?"],
+    ["What would our band be called in a fantasy novel?", "Come si chiamerebbe il nostro gruppo in un romanzo fantasy?"],
+    ["What would our relationship status say in a video game?", "Come descriverebbe la nostra relazione un videogioco?"],
+    ["What invention would make our mornings easier?", "Quale invenzione renderebbe più facili le nostre mattine?"],
+    ["What would be our superpower as a duo?", "Quale sarebbe il nostro superpotere in coppia?"],
+    ["What would you show me through a telescope?", "Cosa mi faresti vedere con un telescopio?"],
+    ["Which film universe would you take me to dinner in?", "In quale mondo del cinema mi porteresti a cena?"],
+    ["Which of our memories deserves a replay button?", "Quale nostro ricordo meriterebbe il tasto replay?"],
+  ],
+  "10": [
+    ["If we opened a restaurant together, what would get us shut down?", "Se aprissimo un ristorante insieme, perché ci farebbero chiudere?"],
+    ["What’s your most useless talent?", "Qual è il tuo talento più inutile?"],
+    ["What’s the silliest way you’ve hurt yourself?", "Qual è il modo più stupido in cui ti sei fatto male?"],
+    ["Who here would accidentally start a cult?", "Chi tra noi fonderebbe una setta per sbaglio?"],
+    ["What would our group mascot be?", "Quale sarebbe la nostra mascotte?"],
+    ["What’s your worst cooking disaster?", "Qual è il tuo peggior disastro in cucina?"],
+    ["What would get you banned from a wedding?", "Cosa ti farebbe cacciare da un matrimonio?"],
+    ["Which of us would make the worst pilot?", "Chi di noi sarebbe il peggior pilota?"],
+    ["Which of us would last longest on a deserted island?", "Chi di noi resisterebbe di più su un’isola deserta?"],
+    ["What name would you give our terrible cover band?", "Che nome daresti alla nostra pessima cover band?"],
+    ["What’s your most embarrassing autocorrect story?", "Qual è la tua figuraccia peggiore col correttore automatico?"],
+    ["What ridiculous hill would you die on?", "Quale assurdità difenderesti fino alla fine?"],
+    ["What’s the worst haircut you ever asked for?", "Qual è il taglio di capelli peggiore che hai chiesto?"],
+    ["What would our group chat smell like?", "Che odore avrebbe la nostra chat di gruppo?"],
+    ["What would you put on a billboard outside my house?", "Cosa scriveresti su un cartellone davanti a casa mia?"],
+    ["Which snack would cause a fight on our road trip?", "Per quale spuntino litigheremmo in viaggio?"],
+  ],
+  "11": [
+    ["When did a friend really come through for you?", "Quando un amico ti ha dato davvero una mano?"],
+    ["What do you miss about your younger self?", "Cosa ti manca di quando eri più giovane?"],
+    ["What makes you trust someone?", "Cosa ti fa fidare di qualcuno?"],
+    ["What are you quietly proud of?", "Quale tuo successo tieni per te?"],
+    ["What do you wish friends asked you more often?", "Cosa vorresti che gli amici ti chiedessero più spesso?"],
+    ["What makes you feel at home?", "Cosa ti fa sentire a casa?"],
+    ["What’s getting easier with age?", "Cosa diventa più facile con gli anni?"],
+    ["Which moment with us would you relive?", "Quale momento con noi rivivresti?"],
+    ["What small win deserves a toast tonight?", "Quale piccola vittoria merita un brindisi stasera?"],
+    ["What’s the nicest thing a friend ever said to you?", "Qual è la cosa più bella che ti ha detto un amico?"],
+    ["When did you feel part of this group?", "Quando hai sentito di far parte di questo gruppo?"],
+    ["What helps you recharge after a hard week?", "Cosa ti ricarica dopo una settimana difficile?"],
+    ["Which friendship changed how you see yourself?", "Quale amicizia ha cambiato il modo in cui ti vedi?"],
+    ["What tradition should we start together?", "Quale tradizione dovremmo iniziare insieme?"],
+    ["What do you wish you’d tried sooner?", "Cosa vorresti aver provato prima?"],
+    ["How do you tell a friend you miss them?", "Come fai capire a un amico che ti manca?"],
+  ],
+  "12": [
+    ["What’s your latest obsession?", "Qual è la tua ultima fissazione?"],
+    ["What’s the best thing you’ve bought lately?", "Qual è il tuo miglior acquisto recente?"],
+    ["What did you get wrong about me at first?", "Che idea sbagliata ti eri fatto di me?"],
+    ["What’s the strangest job you’ve had?", "Qual è il lavoro più strano che hai fatto?"],
+    ["What’s your favourite shortcut in life?", "Quale trucco ti semplifica la vita?"],
+    ["Which of us would you swap lives with for a day?", "Con chi di noi scambieresti la vita per un giorno?"],
+    ["What’s the weirdest coincidence you’ve experienced?", "Qual è la coincidenza più strana che ti sia capitata?"],
+    ["Which skill could you teach us tonight?", "Cosa potresti insegnarci stasera?"],
+    ["What’s the best tip you’ve picked up from a friend?", "Qual è il consiglio migliore ricevuto da un amico?"],
+    ["What’s the last thing you fixed yourself?", "Qual è l’ultima cosa che hai riparato senza aiuto?"],
+    ["What’s your go-to midnight snack?", "Qual è il tuo spuntino di mezzanotte preferito?"],
+    ["Which of us would you trust to plan a surprise trip?", "A chi di noi affideresti un viaggio a sorpresa?"],
+    ["What’s the oddest thing you’ve ever collected?", "Qual è la cosa più insolita che hai collezionato?"],
+    ["What’s a hidden gem near your home?", "Quale posto poco conosciuto consigli vicino a casa tua?"],
+    ["What did you spend your first paycheck on?", "Come hai speso il primo stipendio?"],
+    ["What’s something we’d never guess you can do?", "Cosa sai fare che non indovineremmo mai?"],
+  ],
+  "13": [
+    ["What game could ruin this friendship in ten minutes?", "Quale gioco potrebbe rovinare questa amicizia in dieci minuti?"],
+    ["Which of us would make the best spaceship captain?", "Chi di noi sarebbe il miglior capitano di un’astronave?"],
+    ["What gadget did you desperately want as a kid?", "Quale gadget desideravi da impazzire da piccolo?"],
+    ["What’s the nerdiest thing you’ve ever built?", "Qual è la cosa più nerd che hai costruito?"],
+    ["Which movie plot hole still bothers you?", "Quale buco nella trama di un film ti tormenta ancora?"],
+    ["What would our group build on Mars first?", "Cosa costruiremmo per prima cosa su Marte?"],
+    ["What’s your favourite piece of ancient technology?", "Qual è la tua invenzione preferita dell’antichità?"],
+    ["What would your special move be in a fighting game?", "Quale sarebbe la tua mossa speciale in un picchiaduro?"],
+    ["What’s worth keeping a spreadsheet for?", "Per cosa vale la pena tenere un foglio di calcolo?"],
+    ["Which game do you still know by heart?", "Quale gioco conosci ancora a memoria?"],
+    ["Who here would you trust to repair a time machine?", "A chi di noi affideresti la riparazione di una macchina del tempo?"],
+    ["What would you print first with a giant 3D printer?", "Cosa stamperesti con una stampante 3D gigante?"],
+    ["Which app would you bring back from the dead?", "Quale app riporteresti in vita?"],
+    ["What’s your favourite completely useless science fact?", "Qual è la tua curiosità scientifica inutile preferita?"],
+    ["Which fictional villain had a point?", "Quale cattivo di fantasia aveva le sue ragioni?"],
+    ["What would you call our secret research lab?", "Come chiameresti il nostro laboratorio segreto?"],
+  ],
+  "20": [
+    ["What would our pets complain about?", "Di cosa si lamenterebbero i nostri animali?"],
+    ["What would you do with a third arm?", "Cosa faresti con un terzo braccio?"],
+    ["What would you teach at a school for monsters?", "Cosa insegneresti in una scuola per mostri?"],
+    ["What belongs on the world’s worst pizza?", "Cosa metteresti sulla pizza peggiore del mondo?"],
+    ["What would you name a pet dinosaur?", "Come chiameresti il tuo dinosauro domestico?"],
+    ["What rule would you make for grown-ups?", "Quale regola inventeresti per i grandi?"],
+    ["What would our sofa say about us?", "Cosa direbbe di noi il divano?"],
+    ["What would you pack for a trip to the Moon?", "Cosa porteresti in viaggio sulla Luna?"],
+    ["What would a school run by cats teach?", "Cosa insegnerebbe una scuola gestita da gatti?"],
+    ["What would you hide in a giant sandwich?", "Cosa nasconderesti in un panino gigante?"],
+    ["How would you wake up a sleeping dragon?", "Come sveglieresti un drago addormentato?"],
+    ["What would our family flag look like?", "Come sarebbe la bandiera della nostra famiglia?"],
+    ["Which vegetable would make the best superhero?", "Quale verdura sarebbe il supereroe migliore?"],
+    ["What sound should the doorbell make on birthdays?", "Che verso dovrebbe fare il campanello ai compleanni?"],
+    ["What would you do if the floor turned to jelly?", "Cosa faresti se il pavimento diventasse gelatina?"],
+    ["Where do missing socks go on holiday?", "Dove vanno in vacanza i calzini spariti?"],
+  ],
+  "21": [
+    ["What makes you feel brave?", "Cosa ti dà coraggio?"],
+    ["What makes our family special?", "Cosa rende speciale la nostra famiglia?"],
+    ["What helps when you feel sad?", "Cosa ti aiuta quando sei triste?"],
+    ["What’s your happiest family memory?", "Qual è il tuo ricordo più bello in famiglia?"],
+    ["How do you show someone you care?", "Come dimostri a qualcuno che gli vuoi bene?"],
+    ["What do grown-ups forget about being kids?", "Cosa dimenticano i grandi di quando erano bambini?"],
+    ["What made you smile today?", "Cosa ti ha fatto sorridere oggi?"],
+    ["What took a lot of practice?", "Per cosa hai dovuto fare tanta pratica?"],
+    ["What’s your favourite part of coming home?", "Qual è la parte più bella del rientro a casa?"],
+    ["Who made you laugh this week?", "Chi ti ha fatto ridere questa settimana?"],
+    ["What makes you feel listened to?", "Come capisci che qualcuno ti ascolta davvero?"],
+    ["What’s something kind we could do tomorrow?", "Quale gesto gentile potremmo fare domani?"],
+    ["What do you love doing all together?", "Cosa ami fare tutti insieme?"],
+    ["What makes you proud of someone here?", "Cosa ti rende orgoglioso di qualcuno qui?"],
+    ["What’s something new you’re ready to try?", "Quale cosa nuova ti senti di provare?"],
+    ["What would you like us to remember about today?", "Cosa vorresti che ricordassimo di oggi?"],
+  ],
+  "22": [
+    ["What do you think cats dream about?", "Cosa sognano i gatti secondo te?"],
+    ["How would you design your dream bedroom?", "Come sarebbe la camera dei tuoi sogni?"],
+    ["What would you ask an astronaut?", "Cosa chiederesti a un astronauta?"],
+    ["What would you love to invent?", "Cosa ti piacerebbe inventare?"],
+    ["Which family story would you turn into a film?", "Quale storia di famiglia trasformeresti in un film?"],
+    ["What would you like to learn from someone here?", "Cosa vorresti imparare da qualcuno qui?"],
+    ["Where would you go in a time machine?", "Dove andresti con una macchina del tempo?"],
+    ["What would you put in a family museum?", "Cosa metteresti nel museo di famiglia?"],
+    ["What would you ask a talking tree?", "Cosa chiederesti a un albero parlante?"],
+    ["Where would you build a secret hideout?", "Dove costruiresti un rifugio segreto?"],
+    ["Which animal would you follow for a day?", "Quale animale seguiresti per un giorno?"],
+    ["How would you spend a day without clocks?", "Come passeresti una giornata senza orologi?"],
+    ["What would you grow in a magic garden?", "Cosa coltiveresti in un giardino magico?"],
+    ["What family recipe should we learn together?", "Quale ricetta di famiglia dovremmo imparare insieme?"],
+    ["What would you put in a time capsule?", "Cosa metteresti in una capsula del tempo?"],
+    ["Which room would you add to our house?", "Quale stanza aggiungeresti alla nostra casa?"],
+  ],
+  "23": [
+    ["What job would you give a tiny robot?", "Che lavoro daresti a un robot minuscolo?"],
+    ["How would you brush your teeth in space?", "Come ti laveresti i denti nello spazio?"],
+    ["What would you name a brand-new star?", "Come chiameresti una stella appena scoperta?"],
+    ["What would you build with unlimited toy bricks?", "Cosa costruiresti con infiniti mattoncini?"],
+    ["Which dinosaur would make a good goalkeeper?", "Quale dinosauro sarebbe un bravo portiere?"],
+    ["What would you look at under a microscope?", "Cosa guarderesti al microscopio?"],
+    ["How would you design a playground on the Moon?", "Come progetteresti un parco giochi sulla Luna?"],
+    ["What should we teach an alien about Earth?", "Cosa dovremmo insegnare a un alieno sulla Terra?"],
+    ["Which animal would make an amazing robot?", "Quale animale sarebbe un robot fantastico?"],
+    ["What would you explore in a submarine?", "Cosa esploreresti in un sottomarino?"],
+    ["How would you catch a cloud?", "Come cattureresti una nuvola?"],
+    ["What would a school on Mars look like?", "Come sarebbe una scuola su Marte?"],
+    ["What would you invent to clean your room?", "Cosa inventeresti per mettere in ordine la tua stanza?"],
+    ["How would you send a message to the stars?", "Come manderesti un messaggio alle stelle?"],
+    ["What would you put in a video game about us?", "Cosa metteresti in un videogioco sulla nostra famiglia?"],
+    ["Which planet needs a better name?", "Quale pianeta merita un nome migliore?"],
+  ],
+  "30": [
+    ["What’s your most unpopular food opinion?", "Quale tua opinione sul cibo fa discutere?"],
+    ["What useless superpower would you love to have?", "Quale superpotere inutile vorresti avere?"],
+    ["What song would you enter a stadium to?", "Con quale musica entreresti in scena?"],
+    ["Which animal would be the rudest if it could talk?", "Quale animale sarebbe il più maleducato se parlasse?"],
+    ["What’s the strangest thing in your fridge?", "Qual è la cosa più strana nel tuo frigo?"],
+    ["Which fashion trend deserves a comeback?", "Quale moda dovrebbe tornare?"],
+    ["What tiny problem deserves a huge protest?", "Per quale piccolo problema faresti una grande protesta?"],
+    ["What would you call your own planet?", "Come chiameresti il tuo pianeta?"],
+    ["What would your personal theme park be called?", "Come si chiamerebbe il tuo parco divertimenti?"],
+    ["What’s the funniest thing you’ve seen on a train?", "Qual è la cosa più buffa che hai visto in treno?"],
+    ["Which household chore deserves an Olympic medal?", "Quale faccenda domestica merita una medaglia olimpica?"],
+    ["What food would make a terrible scented candle?", "Quale cibo sarebbe un pessimo profumo per una candela?"],
+    ["What would a pigeon say about this place?", "Cosa direbbe un piccione di questo posto?"],
+    ["What silly skill would you teach at university?", "Quale abilità assurda insegneresti all’università?"],
+    ["What would you call a yacht you won by accident?", "Come chiameresti uno yacht vinto per sbaglio?"],
+    ["What’s the worst possible name for a dentist?", "Qual è il nome peggiore per un dentista?"],
+    ["What would you wear to a badly themed party?", "Come ti vestiresti per una festa a tema assurdo?"],
+    ["What sound would you ban forever?", "Quale rumore vieteresti per sempre?"],
+    ["What’s your strategy for escaping a boring meeting?", "Come scappi da una riunione noiosa?"],
+    ["What would you sell from a very strange vending machine?", "Cosa venderesti in un distributore automatico bizzarro?"],
+    ["Which animal looks like it knows a secret?", "Quale animale sembra conoscere un segreto?"],
+    ["What should come with a mute button?", "Cosa dovrebbe avere un tasto per silenziare l’audio?"],
+    ["What would you put on a trophy for laziness?", "Cosa scriveresti su una coppa per la pigrizia?"],
+    ["What’s the funniest name you’ve heard for a pet?", "Qual è il nome più buffo che hai sentito per un animale?"],
+  ],
+  "31": [
+    ["What makes a day worth remembering?", "Cosa rende indimenticabile una giornata?"],
+    ["Where do you find peace?", "Dove trovi un po’ di pace?"],
+    ["What do you value most in people?", "Cosa apprezzi di più nelle persone?"],
+    ["What are you looking forward to?", "Cosa aspetti con impazienza?"],
+    ["What makes a place feel welcoming?", "Cosa rende accogliente un posto?"],
+    ["What does a good life look like to you?", "Come immagini una bella vita?"],
+    ["What kind gesture has stayed with you?", "Quale gesto gentile ricordi ancora?"],
+    ["What’s worth making more time for?", "A cosa vale la pena dedicare più tempo?"],
+    ["What’s a small pleasure you never get tired of?", "Quale piccolo piacere non ti stanca mai?"],
+    ["What’s something worth waking up early for?", "Per cosa vale la pena svegliarsi presto?"],
+    ["Who taught you something you still use every day?", "Chi ti ha insegnato qualcosa che usi ancora ogni giorno?"],
+    ["What makes a conversation memorable for you?", "Cosa rende memorabile una conversazione per te?"],
+    ["What do you admire in a good host?", "Cosa apprezzi in chi ti ospita?"],
+    ["When do you lose track of time?", "Quando perdi la cognizione del tempo?"],
+    ["What’s a good reason to celebrate today?", "Qual è un buon motivo per festeggiare oggi?"],
+    ["What does a perfect break feel like?", "Come immagini una pausa perfetta?"],
+    ["What makes you feel part of a community?", "Cosa ti fa sentire parte di una comunità?"],
+    ["What’s a simple luxury you really appreciate?", "Quale piccolo lusso apprezzi davvero?"],
+    ["What gives you hope these days?", "Cosa ti dà speranza in questo periodo?"],
+    ["Which place taught you something unexpected?", "Quale luogo ti ha insegnato qualcosa di inaspettato?"],
+    ["What’s a compliment you love giving people?", "Quale complimento ti piace fare alle persone?"],
+    ["What makes you feel welcome in a new city?", "Cosa ti fa sentire a casa in una città nuova?"],
+    ["How do you know you’ve had a good weekend?", "Come capisci di aver passato un bel fine settimana?"],
+    ["What makes you instantly respect someone?", "Cosa ti fa stimare subito una persona?"],
+  ],
+  "32": [
+    ["What could you talk about for hours?", "Di cosa parleresti per ore?"],
+    ["What have you taught yourself?", "Cosa hai imparato per conto tuo?"],
+    ["Which place would you visit again tomorrow?", "Dove torneresti già domani?"],
+    ["What local tradition do you love?", "Quale tradizione locale ami?"],
+    ["What’s the last thing you looked up for fun?", "Qual è l’ultima cosa che hai cercato per curiosità?"],
+    ["Which dish reminds you of home?", "Quale piatto ti ricorda casa?"],
+    ["What’s a word you love in another language?", "Quale parola di un’altra lingua ti piace tanto?"],
+    ["Which book would you love to read again from scratch?", "Quale libro vorresti rileggere come fosse la prima volta?"],
+    ["What brought you here today?", "Cosa ti ha portato qui oggi?"],
+    ["What’s the best thing you’ve eaten this week?", "Qual è la cosa più buona che hai mangiato questa settimana?"],
+    ["Where would you take a visitor in your town?", "Dove porteresti un turista nella tua città?"],
+    ["What’s your favourite way to spend a rainy afternoon?", "Come preferisci passare un pomeriggio di pioggia?"],
+    ["Which hobby would you try for free?", "Quale hobby proveresti gratis?"],
+    ["What’s the best thing about where you grew up?", "Qual è la cosa più bella del posto dove hai passato l’infanzia?"],
+    ["Which song gets you on the dance floor?", "Quale canzone ti fa scendere in pista?"],
+    ["What’s the last thing that made you laugh out loud?", "Cosa ti ha fatto ridere di gusto di recente?"],
+    ["What’s your favourite thing to order at a café?", "Cosa ordini più volentieri al bar?"],
+    ["Which upcoming event would you recommend?", "Quale evento in arrivo consiglieresti?"],
+    ["What’s your favourite way to explore a new place?", "Come preferisci esplorare un posto nuovo?"],
+    ["Which film do you quote most often?", "Quale film citi più spesso?"],
+    ["What’s the most surprising thing about your hometown?", "Qual è la cosa più sorprendente della tua città d’origine?"],
+    ["How do you usually spend the first hour of Sunday?", "Come passi di solito la prima ora della domenica?"],
+    ["What’s the best souvenir you’ve ever brought home?", "Qual è il souvenir più bello che hai portato a casa?"],
+    ["What’s a good question to ask a stranger?", "Qual è una bella domanda da fare a uno sconosciuto?"],
+  ],
+  "33": [
+    ["What’s the first video game you remember playing?", "Qual è il primo videogioco a cui ricordi di aver giocato?"],
+    ["Which invention do you use before breakfast?", "Quale invenzione usi prima di colazione?"],
+    ["What subject could you give a surprise lecture on?", "Su quale argomento potresti improvvisare una lezione?"],
+    ["What gadget would you love to see invented?", "Quale dispositivo vorresti che inventassero?"],
+    ["What’s the nerdiest thing you enjoy?", "Qual è la cosa più nerd che ti piace?"],
+    ["Which sci-fi invention should already exist?", "Quale invenzione della fantascienza dovrebbe già esistere?"],
+    ["What did you think the future would look like?", "Come immaginavi il futuro?"],
+    ["What’s the oldest piece of tech you still use?", "Qual è il dispositivo più vecchio che usi ancora?"],
+    ["Which board game would you teach a beginner?", "Quale gioco da tavolo insegneresti a un principiante?"],
+    ["What mystery would you like science to solve?", "Quale mistero vorresti che la scienza risolvesse?"],
+    ["What would you ask a visitor from the future?", "Cosa chiederesti a chi viene dal futuro?"],
+    ["Which museum could you spend a whole day in?", "In quale museo passeresti una giornata intera?"],
+    ["What topic sends you down internet rabbit holes?", "Su quale argomento passi ore a fare ricerche online?"],
+    ["What everyday object would you love to take apart?", "Quale oggetto quotidiano ti piacerebbe smontare?"],
+    ["What’s the most impressive thing you’ve seen in the sky?", "Qual è la cosa più spettacolare che hai visto in cielo?"],
+    ["Which fictional world has the best transport?", "Quale mondo immaginario ha i mezzi di trasporto migliori?"],
+    ["What makes a puzzle fun for you?", "Cosa rende divertente un rompicapo per te?"],
+    ["What’s your favourite keyboard shortcut?", "Qual è la tua scorciatoia da tastiera preferita?"],
+    ["What would a robot find confusing about humans?", "Cosa troverebbe strano un robot negli esseri umani?"],
+    ["Which animal has the coolest natural superpower?", "Quale animale ha il superpotere naturale più bello?"],
+    ["What would you name the first city on Mars?", "Come chiameresti la prima città su Marte?"],
+    ["What would you do with one hour of zero gravity?", "Cosa faresti con un’ora senza gravità?"],
+    ["What technology do you miss from childhood?", "Quale tecnologia della tua infanzia ti manca?"],
+    ["What’s the last thing you learned from a documentary?", "Qual è l’ultima cosa che hai imparato da un documentario?"],
+  ],
+  "s00": [
+    ["What’s my funniest attempt at flirting?", "Qual è il mio tentativo di flirt più buffo?"],
+    ["What would ruin a romantic bath instantly?", "Cosa rovinerebbe subito un bagno romantico?"],
+    ["What’s the worst song for a striptease?", "Qual è la canzone peggiore per uno spogliarello?"],
+    ["What would our secret code for a kiss be?", "Quale sarebbe il nostro codice segreto per un bacio?"],
+    ["What would our most awkward kiss be titled?", "Che titolo daresti al nostro bacio più imbarazzante?"],
+    ["Which household chore looks surprisingly sexy on me?", "Quale faccenda domestica mi rende stranamente sexy?"],
+    ["How would you seduce me using only food puns?", "Come mi sedurresti usando solo battute sul cibo?"],
+    ["What would a sports commentator say about our flirting?", "Come commenterebbe un telecronista il nostro flirt?"],
+  ],
+  "s01": [
+    ["What helps you relax during intimacy?", "Cosa ti rilassa nei momenti di intimità?"],
+    ["What makes you feel wanted in bed?", "Come ti piace che ti cerchi a letto?"],
+    ["What kind of touch makes you feel closest to me?", "Quale carezza ti fa sentire più in sintonia con me?"],
+    ["What do you love about the moments after sex?", "Cosa ami dei momenti dopo il sesso?"],
+    ["What makes a kiss feel especially intimate?", "Cosa rende un bacio particolarmente intimo?"],
+    ["How can I make it easier to share your desires?", "Come posso aiutarti a esprimere i tuoi desideri?"],
+    ["When do you feel most comfortable in your own skin?", "Quando ti senti più a tuo agio nel tuo corpo?"],
+    ["What helps you switch from a busy day to intimacy?", "Cosa ti aiuta a passare da una giornata intensa all’intimità?"],
+  ],
+  "s02": [
+    ["Where do you love being kissed?", "Dove ami ricevere baci?"],
+    ["What kind of flirting still works on you?", "Quale tipo di corteggiamento ti conquista ancora?"],
+    ["What do I wear that turns you on?", "Cosa ti eccita di come mi vesto?"],
+    ["How would you start a night of seduction?", "Come inizieresti una notte di seduzione?"],
+    ["What’s a small gesture you find irresistible in public?", "Quale piccolo gesto in pubblico trovi irresistibile?"],
+    ["How would you surprise me on a night away?", "Come mi sorprenderesti durante una notte fuori?"],
+    ["What kind of massage do you dream about?", "Che tipo di massaggio sogni?"],
+    ["Which memory of us still makes you blush?", "Quale nostro ricordo ti fa ancora arrossire?"],
+  ],
+  "s03": [
+    ["What would our secret flirting emoji look like?", "Come sarebbe la nostra emoji segreta per flirtare?"],
+    ["How would you flirt with me in zero gravity?", "Come flirteresti con me a gravità zero?"],
+    ["What would you name a potion that makes me blush?", "Come chiameresti una pozione che mi fa arrossire?"],
+    ["Which fantasy setting would you choose for a secret kiss?", "Quale luogo fantasy sceglieresti per un bacio segreto?"],
+    ["What would our chemistry look like on a graph?", "Come sarebbe la nostra intesa su un grafico?"],
+    ["What cheat code would you use to seduce me?", "Quale codice segreto useresti per sedurmi?"],
+    ["How would you describe our attraction to an alien?", "Come descriveresti la nostra attrazione a un alieno?"],
+    ["What would your avatar whisper to mine?", "Cosa sussurrerebbe il tuo avatar al mio?"],
+  ],
+  "s10": [
+    ["What’s the worst pickup line that actually worked on you?", "Qual è la peggior frase di rimorchio che ha funzionato con te?"],
+    ["What would your friends write in your dating profile?", "Cosa scriverebbero i tuoi amici sul tuo profilo di incontri?"],
+    ["What’s the funniest excuse you’ve used to leave a date?", "Qual è la scusa più buffa che hai usato per lasciare un appuntamento?"],
+    ["Which of us would flirt by accident?", "Chi di noi flirterebbe senza accorgersene?"],
+    ["What’s your least seductive dance move?", "Qual è la tua mossa di ballo meno seducente?"],
+    ["What’s the weirdest compliment you’ve had on a date?", "Qual è il complimento più strano ricevuto a un appuntamento?"],
+    ["What would your flirting technique be called as a sport?", "Come si chiamerebbe il tuo modo di flirtare se fosse uno sport?"],
+    ["What outfit did you once think was irresistible?", "Quale abbigliamento credevi irresistibile un tempo?"],
+  ],
+  "s11": [
+    ["What makes someone attractive after the first spark fades?", "Cosa rende qualcuno attraente dopo la prima scintilla?"],
+    ["What did your first crush teach you?", "Cosa ti ha insegnato la tua prima cotta?"],
+    ["How can you tell when flirting feels mutual?", "Come capisci che un flirt è reciproco?"],
+    ["What makes you feel confident on a date?", "Cosa ti dà sicurezza a un appuntamento?"],
+    ["What’s the most romantic risk you’ve taken?", "Qual è il rischio più romantico che hai corso?"],
+    ["What changes when a friendship turns into attraction?", "Cosa cambia quando un’amicizia diventa attrazione?"],
+    ["How has your taste in partners changed?", "Come sono cambiati i tuoi gusti in amore?"],
+    ["What makes someone easy to be vulnerable with?", "Con chi ti viene facile mostrare le tue fragilità?"],
+  ],
+  "s12": [
+    ["What’s an odd detail you find attractive?", "Quale dettaglio insolito trovi attraente?"],
+    ["Which accent makes you melt?", "Quale accento ti fa sciogliere?"],
+    ["What’s your tell when you fancy someone?", "Cosa ti tradisce quando ti piace qualcuno?"],
+    ["What’s the boldest first message you’ve ever sent?", "Qual è il primo messaggio più audace che hai mandato?"],
+    ["Where’s the most unexpected place you’ve met a date?", "Dove hai conosciuto qualcuno nel modo più inaspettato?"],
+    ["What makes a voice sexy to you?", "Cosa rende sexy una voce secondo te?"],
+    ["Which skill instantly makes someone hotter?", "Quale abilità rende subito più sexy una persona?"],
+    ["What’s the best date idea you’ve stolen from a film?", "Quale idea per un appuntamento hai rubato a un film?"],
+  ],
+  "s13": [
+    ["What would your dating app algorithm get completely wrong?", "Cosa sbaglierebbe del tutto l’algoritmo di un’app di incontri su di te?"],
+    ["Which fictional scientist would you date?", "Con quale scienziato di fantasia usciresti?"],
+    ["What’s the nerdiest way you’ve tried to impress a crush?", "Qual è la cosa più nerd che hai fatto per fare colpo?"],
+    ["What would your flirting stats look like in a game?", "Quali statistiche avresti in un gioco di seduzione?"],
+    ["What geeky hobby makes someone more attractive?", "Quale hobby nerd rende una persona più attraente?"],
+    ["Which movie villain has the most charm?", "Quale cattivo del cinema ha più fascino?"],
+    ["What would a dating simulator get wrong about you?", "Cosa sbaglierebbe un simulatore di appuntamenti su di te?"],
+    ["What would be your first date on a space station?", "Come sarebbe il tuo primo appuntamento su una stazione spaziale?"],
+  ],
+  "s30": [
+    ["What’s the funniest way to ask for someone’s number?", "Qual è il modo più buffo di chiedere il numero a qualcuno?"],
+    ["What would be a terrible name for a dating app?", "Quale sarebbe un nome terribile per un’app di incontri?"],
+    ["Which food is a disaster on a first date?", "Quale cibo è un disastro al primo appuntamento?"],
+    ["What would a very honest dating profile say?", "Cosa direbbe un profilo di incontri fin troppo sincero?"],
+    ["What’s the worst place to plan a romantic picnic?", "Qual è il posto peggiore per un picnic romantico?"],
+    ["What’s the least romantic thing to whisper on a date?", "Qual è la cosa meno romantica da sussurrare a un appuntamento?"],
+    ["How would a pirate flirt at a party?", "Come flirterebbe un pirata a una festa?"],
+    ["What song would ruin a slow dance?", "Quale canzone rovinerebbe un ballo lento?"],
+  ],
+  "s31": [
+    ["What makes flirting feel respectful?", "Cosa rende rispettoso un flirt?"],
+    ["What gives someone quiet charm?", "Cosa dà a qualcuno un fascino discreto?"],
+    ["How do you know a first date is going well?", "Come capisci che un primo appuntamento sta andando bene?"],
+    ["What makes a compliment feel sincere?", "Cosa rende sincero un complimento?"],
+    ["What makes someone intriguing beyond their looks?", "Cosa rende intrigante una persona oltre all’aspetto?"],
+    ["What helps two strangers feel at ease on a date?", "Cosa aiuta due sconosciuti a sentirsi a proprio agio a un appuntamento?"],
+    ["What makes a second date worth saying yes to?", "Cosa ti convince ad accettare un secondo appuntamento?"],
+    ["What does chemistry mean to you?", "Che cosa significa per te avere intesa?"],
+  ],
+  "s32": [
+    ["What’s a charming way to start a conversation?", "Qual è un modo affascinante per iniziare una conversazione?"],
+    ["What makes a smile hard to forget?", "Cosa rende un sorriso difficile da dimenticare?"],
+    ["Which city seems perfect for a first kiss?", "Quale città sembra perfetta per un primo bacio?"],
+    ["What’s a surprisingly attractive quality?", "Quale qualità trovi sorprendentemente attraente?"],
+    ["What’s a good first date on a tiny budget?", "Quale primo appuntamento consiglieresti spendendo pochissimo?"],
+    ["Which film has the best flirting scene?", "Quale film ha la migliore scena di corteggiamento?"],
+    ["What kind of humour wins you over?", "Quale tipo di umorismo ti conquista?"],
+    ["What’s an underrated romantic gesture?", "Quale gesto romantico è sottovalutato?"],
+  ],
+  "s33": [
+    ["How would you teach a robot to flirt?", "Come insegneresti a un robot a flirtare?"],
+    ["Which superpower would make dating more fun?", "Quale superpotere renderebbe più divertenti gli appuntamenti?"],
+    ["What would you name a dating app for aliens?", "Come chiameresti un’app di incontri per alieni?"],
+    ["Which fictional universe has the best date spots?", "Quale universo immaginario offre i posti migliori per un appuntamento?"],
+    ["How would you measure a spark between two people?", "Come misureresti la scintilla tra due persone?"],
+    ["What would a time traveller wear on a first date?", "Cosa indosserebbe un viaggiatore del tempo al primo appuntamento?"],
+    ["Which game would make a great first date?", "Quale gioco sarebbe perfetto per un primo appuntamento?"],
+    ["What invention would make long-distance romance easier?", "Quale invenzione renderebbe più facile l’amore a distanza?"],
+  ],
 }
-for(const key in decks) decks[key]=decks[key].split('\n').map(line=>line.split('|'))
