@@ -51,7 +51,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #nums button{min-height:64px;font-size:28px;border-radius:18px}#nums [aria-pressed=true]{background:var(--gold)}
 #resume,#start{width:100%;min-height:56px;font-size:18px}#start{margin-top:16px}
 #more{display:flex;gap:8px;margin-top:24px}#more button{flex:1;padding:0 6px;background:var(--deep);color:var(--cream)}
-.set #quilt .t:nth-child(n+7){display:none}
+.set #quilt .t:nth-child(n+7),.set p{display:none}
+#time{display:flex;align-items:center;gap:8px;margin-top:16px;font-weight:800}#time span{flex:1;line-height:1.2}#time button{width:44px;padding:0;font-size:22px}#time output{width:76px;text-align:center}
 @media(min-width:700px) and (orientation:landscape){#home{display:grid}#home>div{max-width:1120px;width:100%;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;column-gap:clamp(24px,5vw,64px)}#quilt{gap:8px;padding:20px}.set #quilt .t:nth-child(n+7){display:block}#home h1{margin-top:0;font-size:clamp(44px,6vw,72px)}}
 </style>
 <main id="home"><div>
@@ -63,6 +64,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 <h2 id="hq" data-t="many"></h2>
 <div id="nums" role="group" aria-labelledby="hq"></div>
 <div id="seats"></div>
+<div id="time" hidden><span data-t="time"></span><button id="t0">−</button><output id="tv" aria-live="polite"></output><button id="t1">+</button></div>
 <button class="go" id="start" data-t="start" hidden></button>
 <div id="more"><button class="rul" data-t="rules"></button><button class="shr" data-t="share"></button><button id="lang"></button></div>
 </div>
@@ -74,7 +76,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #sc{display:flex;gap:6px;flex:1}
 #sc div{flex:1;background:var(--deep);border-radius:10px;padding:4px 8px;font-size:14px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sc b{display:block;font-size:20px}
-#sc .on{background:var(--gold);color:var(--ink)}
+#sc .on{background:var(--gold);color:var(--ink)}#sc .out{opacity:.55}
+#sc i{font:800 15px/1.2 Nunito,system-ui,sans-serif;font-variant-numeric:tabular-nums}#sc .on .low{color:#a80f28}
 #wrap{flex:1;position:relative;min-height:0}
 #scr{position:absolute;inset:0;overflow:auto;background:var(--deep)}
 #bd{--z:46px;display:grid;grid-template-columns:repeat(15,var(--z));grid-auto-rows:var(--z);width:max-content;margin:14px auto;padding:10px;background:var(--cream);border-radius:18px;outline:2px dashed #c79f7a;outline-offset:-7px}
@@ -94,13 +97,14 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #hand .sel{transform:translateY(-7px);outline:4px solid #fff}
 #ctl{display:flex;gap:6px}#ctl button{flex:1;padding:0 4px;font-size:15px}
 @media(orientation:landscape) and (max-height:500px){#game{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 300px}#top{grid-column:1/-1}#tray{align-self:center;padding:8px}#hand{gap:5px}#ctl{flex-wrap:wrap}#ctl button{flex:1 1 40%}}
+@media(max-width:400px){#top,#sc{gap:4px}#sc div{padding:4px 5px}#sc i{font-size:14px}#menu{padding:0 8px;font-size:15px}}
 @media(min-width:600px){#top{justify-content:center}#sc{flex:0 1 640px}}
 @media(min-width:800px) and (min-height:501px) and (orientation:landscape){
 #game{display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) clamp(300px,28vw,380px)}
 #wrap{grid-area:1/1/-1/2}#scr{display:grid}#bd{margin:auto}
 #top{grid-area:1/2;flex-direction:column;justify-content:flex-start;padding:20px;overflow:auto}
 #sc{flex:none;flex-direction:column;gap:8px}
-#sc div{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;font-size:17px}#sc b{font-size:24px}
+#sc div{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;font-size:17px}#sc b{font-size:24px;order:1;min-width:1.6em;text-align:right}#sc i{font-size:18px;margin-left:auto}
 #menu{flex:none}
 #tray{grid-area:2/2;padding:20px}#hand{gap:6px;margin:12px 0 16px}#msg{min-height:46px}
 }
@@ -109,7 +113,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #rl section{background:var(--cream);color:var(--ink);border-radius:20px;padding:18px}
 #rl h3{margin:0 0 12px;font-size:20px;line-height:1.2;font-weight:800}#rl p{margin:12px 0 0}
 #rl b{font-size:20px;font-weight:800;display:grid;place-items:center}#rl .ok{color:#12875a}#rl .no{color:#d3213a}
-.ln{display:flex;gap:5px;margin-top:6px}.ln .t{flex:0 1 44px;width:auto}.ln b{flex:none;padding-left:6px}.gap{width:16px}
+.ln{display:flex;gap:5px;margin-top:6px}.ln .t{flex:0 1 44px;width:auto}.ln b{flex:none;padding-left:6px}.gap{width:16px}.clk{background:var(--gold);border-radius:12px;padding:8px 16px;font:800 20px/1.4 Nunito,system-ui,sans-serif}
 .mini{display:grid;grid-template-columns:repeat(var(--w),44px);grid-auto-rows:44px;gap:5px}
 .mini i{border-radius:26%;font-style:normal;display:grid;position:relative}.mini .new{box-shadow:0 0 0 3px var(--ink)}
 .mini .free{box-shadow:inset 0 0 0 2px #e0cda9}.mini .btn{box-shadow:inset 0 0 0 2px #e0cda9}
@@ -130,26 +134,26 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 <div id="ctl"><button id="undo" data-t="undo"></button><button id="swap"></button><button class="go" id="done" data-t="done"></button></div></div>
 </section>
 <section class="over" id="pass" hidden><div><h2 id="pn"></h2><p id="pl"></p><div class="acts"><button class="go" id="ready" data-t="ready"></button></div></div></section>
-<section class="over" id="end" hidden><div><h2 id="et"></h2><div id="er"></div><div class="acts"><button class="go shr" data-t="share"></button><button id="again" data-t="again"></button></div></div></section>
+<section class="over" id="end" hidden><div><h2 id="et"></h2><p id="ep"></p><div id="er"></div><div class="acts"><button class="go shr" data-t="share"></button><button id="again" data-t="again"></button></div></div></section>
 <section class="over" id="rules" hidden><div><h2 data-t="rules"></h2><div id="rl"></div><div class="acts"><button class="go" id="rc" data-t="close"></button></div></div></section>
 <script>
 // Patches (in italiano Toppe): gioco di posa tessere, 1-4 giocatori su un telefono. Tutto offline.
 const $=i=>document.getElementById(i),N=15,MID=7*N+7,KEY='toppe:partita';
 const L={
-en:{name:'Patches',tag:'Sew the blanket together: in every line, the same colour or the same drawing.',start:'Start',many:'How many players?',resume:'Resume game',rules:'Rules',share:'Share ↗',zf:'Fit to screen',zo:'Zoom out',zi:'Zoom in',undo:'Undo',swap:'Swap',pass:'Pass',done:'Done',ready:'Show my patches',again:'Back to start',close:'Close',
+en:{name:'Patches',tag:'Sew the blanket together: in every line, the same colour or the same drawing.',start:'Start',many:'How many players?',time:'Time per player',off:'No limit',less:'Less time',more_:'More time',left:t=>'Your time: '+t+'.',resume:'Resume game',rules:'Rules',share:'Share ↗',zf:'Fit to screen',zo:'Zoom out',zi:'Zoom in',undo:'Undo',swap:'Swap',pass:'Pass',done:'Done',ready:'Show my patches',again:'Back to start',close:'Close',
  names:['Player 1','Player 2','Player 3','Player 4'],bot:'Computer',kinds:['Person','Easy bot','Smart bot'],nameL:'Name ',kindL:'Type ',
  cols:['red','yellow','blue','green','purple','pink'],shs:['heart','mushroom','fish','house','cat','fir tree'],nm:(s,c)=>c+' '+s,joker:'joker',cell:'square ',
  turn:n=>n+"'s turn",begin:'Start the game.',win:n=>n+' wins!',tie:"It's a tie!",think:n=>n+' is thinking…',pick:'Choose the patches to swap',worth:s=>'This move scores '+s+(s===1?' point':' points'),tap:'Tap a green square',choose:n=>'Choose a patch. In the bag: '+n,no:"It doesn't fit here: tap a green square",
- log:{pts:(n,a,f)=>n+' scored '+a+(a===1?' point':' points')+(f?' with a complete line!':'.'),swap:(n,a)=>n+' swapped '+a+(a===1?' patch.':' patches.'),pass:n=>n+' passed.'},
+ log:{pts:(n,a,f)=>n+' scored '+a+(a===1?' point':' points')+(f?' with a complete line!':'.'),swap:(n,a)=>n+' swapped '+a+(a===1?' patch.':' patches.'),pass:n=>n+' passed.',out:n=>n+' ran out of time.'},
  sh:{t:'Share',pic:'Picture to share',txt:'Text to share',ci:'Copy picture',ct:'Copy text + link',sv:'Download picture',more:'More…',how:'Copy the picture and paste it into a chat, then do the same with the text.',okI:'Picture copied.',okD:'Picture downloaded.',okT:'Text and link copied.',man:'Press Ctrl+C to copy.',res:(r,u)=>`Patches: ${r}. Your turn: ${u}`,app:u=>`Patches, a game to play together on one phone: ${u}`},
- li:[["Goal: complete lines of six", "All one colour with six different drawings, or all one drawing in six different colours. A complete line scores 5 extra points."], ["76 patches in the bag", "Six colours and six drawings make 36 different patches. There are 2 of each, so 72, plus 4 buttons. At the start everyone draws 5."], ["What doesn't fit", "Two identical patches in a line, or patches that share neither colour nor drawing."], ["Your turn", "You have 5 patches. Sew on one or more, all in one line and touching the blanket's patches. The first goes in the centre. Drag your patches to reorder them."], ["Points", "One point for each patch in every line you make or extend. Here the new patch scores 3 + 2 = 5."], ["The button is a joker", "It stands for any one patch, but the same one in its row and its column. Here it is the green mushroom."], ["+2 squares", "Cover one for 2 extra points."], ["Swap and finish", "Don't like your patches? Swap them and skip your turn. When the bag is empty, the first to run out of patches gets 5 points and the game ends. It also ends if nobody sews for two rounds."]]},
-it:{name:'Toppe',tag:'Cucite insieme la coperta: in ogni fila, stesso colore o stesso disegno.',start:'Inizia',many:'Quanti giocatori?',resume:'Riprendi la partita',rules:'Regole',share:'Condividi ↗',zf:'Adatta allo schermo',zo:'Rimpicciolisci',zi:'Ingrandisci',undo:'Annulla',swap:'Cambia',pass:'Passa',done:'Fatto',ready:'Mostra le mie toppe',again:"Torna all'inizio",close:'Chiudi',
+ li:[["Goal: complete lines of six", "All one colour with six different drawings, or all one drawing in six different colours. A complete line scores 5 extra points."], ["76 patches in the bag", "Six colours and six drawings make 36 different patches. There are 2 of each, so 72, plus 4 buttons. At the start everyone draws 5."], ["What doesn't fit", "Two identical patches in a line, or patches that share neither colour nor drawing."], ["Your turn", "You have 5 patches. Sew on one or more, all in one line and touching the blanket's patches. The first goes in the centre. Drag your patches to reorder them."], ["Points", "One point for each patch in every line you make or extend. Here the new patch scores 3 + 2 = 5."], ["The button is a joker", "It stands for any one patch, but the same one in its row and its column. Here it is the green mushroom."], ["+2 squares", "Cover one for 2 extra points."], ["Time limit","Optional: set it on the start screen. Your clock runs only during your turn. At 0:00 you're out, but you keep your points and the others play on."], ["Swap and finish", "Don't like your patches? Swap them and skip your turn. When the bag is empty, the first to run out of patches gets 5 points and the game ends. It also ends if nobody sews for two rounds."]]},
+it:{name:'Toppe',tag:'Cucite insieme la coperta: in ogni fila, stesso colore o stesso disegno.',start:'Inizia',many:'Quanti giocatori?',time:'Tempo a testa',off:'Senza limite',less:'Meno tempo',more_:'Più tempo',left:t=>'Il tuo tempo: '+t+'.',resume:'Riprendi la partita',rules:'Regole',share:'Condividi ↗',zf:'Adatta allo schermo',zo:'Rimpicciolisci',zi:'Ingrandisci',undo:'Annulla',swap:'Cambia',pass:'Passa',done:'Fatto',ready:'Mostra le mie toppe',again:"Torna all'inizio",close:'Chiudi',
  names:['Giocatore 1','Giocatore 2','Giocatore 3','Giocatore 4'],bot:'Computer',kinds:['Persona','Bot facile','Bot bravo'],nameL:'Nome ',kindL:'Tipo ',
  cols:['rosso','giallo','blu','verde','viola','rosa'],shs:['cuore','fungo','pesce','casa','gatto','abete'],nm:(s,c)=>s+' '+c,joker:'jolly',cell:'casella ',
  turn:n=>'Tocca a '+n,begin:'Inizia la partita.',win:n=>'Vince '+n+'!',tie:'Pareggio!',think:n=>n+' sta pensando…',pick:'Scegli le toppe da cambiare',worth:s=>'Questa mossa vale '+s+(s===1?' punto':' punti'),tap:'Tocca una casella verde',choose:n=>'Scegli una toppa. Nel sacchetto: '+n,no:'Qui non si può: tocca una casella verde',
- log:{pts:(n,a,f)=>n+' ha fatto '+a+(a===1?' punto':' punti')+(f?' con una fila completa!':'.'),swap:(n,a)=>n+' ha cambiato '+a+(a===1?' toppa.':' toppe.'),pass:n=>n+' passa.'},
+ log:{pts:(n,a,f)=>n+' ha fatto '+a+(a===1?' punto':' punti')+(f?' con una fila completa!':'.'),swap:(n,a)=>n+' ha cambiato '+a+(a===1?' toppa.':' toppe.'),pass:n=>n+' passa.',out:n=>n+' ha finito il tempo.'},
  sh:{t:'Condividi',pic:'Immagine da condividere',txt:'Testo da condividere',ci:'Copia immagine',ct:'Copia testo e link',sv:'Scarica immagine',more:'Altro…',how:'Copia l’immagine e incollala in una chat, poi fai lo stesso con il testo.',okI:'Immagine copiata.',okD:'Immagine scaricata.',okT:'Testo e link copiati.',man:'Premi Ctrl+C per copiare.',res:(r,u)=>`Toppe: ${r}. Giocate anche voi: ${u}`,app:u=>`Toppe, un gioco da fare insieme sul telefono: ${u}`},
- li:[["Obiettivo: file complete da sei", "Tutte dello stesso colore con sei disegni diversi, oppure tutte con lo stesso disegno in sei colori diversi. Una fila completa vale 5 punti in più."], ["76 toppe nel sacchetto", "Sei colori e sei disegni fanno 36 toppe diverse. Ce ne sono 2 per tipo, quindi 72, più 4 bottoni. All'inizio ognuno ne pesca 5."], ["Cosa non va bene", "Due toppe uguali nella stessa fila, o toppe senza né colore né disegno in comune."], ["Il tuo turno", "Hai 5 toppe. Cucine una o più, tutte nella stessa fila e attaccate a quelle sulla coperta. La prima va al centro. Trascina le tue toppe per riordinarle."], ["Punti", "Un punto per ogni toppa in ogni fila che crei o allunghi. Qui la toppa nuova vale 3 + 2 = 5."], ["Il bottone è un jolly", "Vale una toppa qualsiasi, ma la stessa nella riga e nella colonna. Qui è il fungo verde."], ["Caselle +2", "Coprine una per 2 punti in più."], ["Cambio e fine", "Non ti piacciono le tue toppe? Cambiale e salta il turno. Quando il sacchetto è vuoto, chi finisce le toppe prende 5 punti e la partita termina. Termina anche se nessuno cuce per due giri."]]}};
+ li:[["Obiettivo: file complete da sei", "Tutte dello stesso colore con sei disegni diversi, oppure tutte con lo stesso disegno in sei colori diversi. Una fila completa vale 5 punti in più."], ["76 toppe nel sacchetto", "Sei colori e sei disegni fanno 36 toppe diverse. Ce ne sono 2 per tipo, quindi 72, più 4 bottoni. All'inizio ognuno ne pesca 5."], ["Cosa non va bene", "Due toppe uguali nella stessa fila, o toppe senza né colore né disegno in comune."], ["Il tuo turno", "Hai 5 toppe. Cucine una o più, tutte nella stessa fila e attaccate a quelle sulla coperta. La prima va al centro. Trascina le tue toppe per riordinarle."], ["Punti", "Un punto per ogni toppa in ogni fila che crei o allunghi. Qui la toppa nuova vale 3 + 2 = 5."], ["Il bottone è un jolly", "Vale una toppa qualsiasi, ma la stessa nella riga e nella colonna. Qui è il fungo verde."], ["Caselle +2", "Coprine una per 2 punti in più."], ["Tempo","Facoltativo: si imposta nella schermata iniziale. Il tuo orologio corre solo nel tuo turno. A 0:00 sei fuori, ma tieni i tuoi punti e gli altri continuano."], ["Cambio e fine", "Non ti piacciono le tue toppe? Cambiale e salta il turno. Quando il sacchetto è vuoto, chi finisce le toppe prende 5 punti e la partita termina. Termina anche se nessuno cuce per due giri."]]}};
 let lang='en';try{if(localStorage.getItem('toppe:lang')==='it')lang='it'}catch(e){}
 let T=L[lang];
 const logText=()=>{const g=G.log;return !g?'':typeof g==='string'?g:T.log[g.k](g.n,g.a,g.f)};
@@ -176,10 +180,10 @@ const PIC=[row(six.map(k=>tile(q(3,k))),yes)+row(six.map(k=>tile(q(k,4))),yes),
   mini(5,[[1,1,tile(q(0,0))],[2,1,tile(q(0,5))],[3,1,tile(q(0,3)),'new'],[4,1,tile(q(0,2)),'new'],[1,2,tile(q(4,0))],[5,1,'','free']]),
   mini(3,[[1,1,tile(q(2,1))],[2,1,tile(q(2,4))],[3,1,tile(q(2,3)),'new'],[3,2,tile(q(5,3))]]),
   mini(5,[[1,2,tile(q(3,0))],[2,2,tile(q(3,2))],[3,2,tile(JOL),'new'],[3,1,tile(q(5,1))],[4,2,'<b>=</b>'],[5,2,tile(q(3,1))]]),
-  mini(3,[[1,1,tile(q(1,0))],[2,1,'','btn'],[3,1,'<b class="ok">+2</b>']]),''];
+  mini(3,[[1,1,tile(q(1,0))],[2,1,'','btn'],[3,1,'<b class="ok">+2</b>']]),'<div class="ln"><span class="clk">4:32</span></div>',''];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let recap=null,G=null,sel=-1,swp=null,open=false,z=46,timer=0;
-let seats=T.names.map(n=>({n,k:'p'})),count=0,solo='e'; // count: giocatori scelti (0 = ancora da scegliere); solo: avversario quando si gioca in 1
+let seats=T.names.map(n=>({n,k:'p'})),count=0,solo='e',limit=0; // count: giocatori scelti (0 = ancora da scegliere); solo: avversario quando si gioca in 1
 
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function line(p,d){ // d=1 orizzontale, N verticale
@@ -225,8 +229,8 @@ function moves(hand){
     G.pend.pop();G.b[p]=null}};
   go(hand);return out.sort((a,b)=>b.s-a.s)}
 
-const me=()=>G.pl[G.turn],humans=()=>G.pl.filter(p=>p.k==='p').length;
-function save(){try{localStorage.setItem(KEY,JSON.stringify({G,seats,solo}))}catch(e){}}
+const me=()=>G.pl[G.turn],humans=()=>G.pl.filter(p=>p.k==='p'&&!p.out).length;
+function save(){try{localStorage.setItem(KEY,JSON.stringify({G,seats,solo,limit}))}catch(e){}}
 function back(){while(G.pend.length)pop()}
 function pop(){const q=G.pend.pop();G.b[q.p]=null;me().h.splice(q.i??9,0,q.t)}
 function put(i,p){const t=me().h.splice(i,1)[0];G.b[p]=t;G.pend.push({p,t,i})}
@@ -234,9 +238,9 @@ function next(log,placed){
   const pl=me();G.log={n:pl.n,...log};G.idle=placed?0:G.idle+1;
   while(pl.h.length<5&&G.bag.length)pl.h.push(G.bag.pop());
   if(!pl.h.length){pl.s+=5;G.over=true}
-  if(G.idle>=G.pl.length*2)G.over=true;
+  if(G.idle>=G.pl.filter(p=>!p.out).length*2||!humans())G.over=true;
   G.pend=[];sel=-1;swp=null;open=false;
-  if(!G.over)G.turn=(G.turn+1)%G.pl.length;
+  if(!G.over)do G.turn=(G.turn+1)%G.pl.length;while(me().out);
   save();begin()}
 function finish(){const s=score();me().s+=s;G.last=G.pend.map(q=>q.p);const full=G.last.some(p=>[1,N].some(d=>line(p,d).length===6));next({k:'pts',a:s,f:full},true)}
 function change(ix){
@@ -247,10 +251,21 @@ function begin(){
   clearTimeout(timer);$('home').hidden=true;$('game').hidden=false;fit();$('pass').hidden=true;$('end').hidden=true;
   if(G.over){draw();const r=[...G.pl].sort((a,b)=>b.s-a.s),w=r.filter(p=>p.s===r[0].s);
     $('et').textContent=w.length>1?T.tie:T.win(w[0].n);
-    $('er').innerHTML=r.map(p=>`<div class="rank"><span>${esc(p.n)}</span><b>${p.s}</b></div>`).join('');$('end').hidden=false;recap=buildRecap(r);return}
+    $('ep').textContent=G.log?.k==='out'?logText():'';$('er').innerHTML=r.map(p=>`<div class="rank"><span>${esc(p.n)}</span><b>${p.s}</b></div>`).join('');$('end').hidden=false;recap=buildRecap(r);return}
   if(me().k!=='p'){draw();timer=setTimeout(bot,1100);return}
-  if(humans()>1){$('pn').textContent=T.turn(me().n);$('pl').textContent=logText()||T.begin;$('pass').hidden=false}else open=true;
+  if(humans()>1||G.log?.k==='out'){$('pn').textContent=T.turn(me().n);$('pl').textContent=(logText()||T.begin)+(me().t!=null?' '+T.left(mmss(me().t)):'');$('pass').hidden=false}else open=true;
   draw()}
+// orologio: corre solo quando chi gioca vede le proprie toppe (non nel menu, nel passaggio del telefono o con l'app nascosta)
+const mmss=t=>{const x=Math.ceil(t/1000);return (x/60|0)+':'+String(x%60).padStart(2,'0')};
+let was=performance.now(),saved=was;
+setInterval(()=>{
+  const now=performance.now(),dt=Math.min(now-was,2000);was=now;
+  if(!G||G.over||!open||document.hidden||$('game').hidden||me().t==null||me().out)return;
+  const p=me();p.t=Math.max(0,p.t-dt);
+  const c=$('sc').children[G.turn]?.querySelector('i');if(c){c.textContent=mmss(p.t);c.classList.toggle('low',p.t<30000)}
+  if(!p.t)timeUp();else if(now-saved>2000){saved=now;save()}
+},200);
+function timeUp(){dr=null;back();me().out=true;G.last=[];next({k:'out'},true)} // le toppe non confermate tornano in mano; i punti restano
 function bot(){
   const m=moves(me().h);
   if(!m.length){G.bag.length?change(me().h.map((_,i)=>i).slice(0,G.bag.length)):(G.last=[],next({k:'pass'},false));return}
@@ -260,7 +275,7 @@ function bot(){
 function show(p){const c=$('bd').children[p],s=$('scr');s.scrollTo({left:c.offsetLeft-s.clientWidth/2+z/2,top:c.offsetTop-s.clientHeight/2+z/2})}
 function draw(){
   const hum=me().k==='p'&&open&&!G.over,h=me().h,n=G.pend.length;
-  $('sc').innerHTML=G.pl.map((p,i)=>`<div class="${i===G.turn?'on':''}">${esc(p.n)}<b>${p.s}</b></div>`).join('');
+  $('sc').innerHTML=G.pl.map((p,i)=>`<div class="${i===G.turn?'on':''}${p.out?' out':''}">${esc(p.n)}<b>${p.s}</b>${p.t!=null?`<i class="${p.t<30000?'low':''}">${mmss(p.t)}</i>`:''}</div>`).join('');
   $('bd').style.setProperty('--z',z+'px');
   $('bd').innerHTML=G.b.map((t,p)=>{
     const ok=hum&&!swp&&sel>=0&&can(h[sel],p),c=t!=null?(G.pend.some(q=>q.p===p)?'new':G.last.includes(p)?'last':''):(BTN.includes(p)?'btn ':'')+(ok?'ok ':'');
@@ -316,11 +331,14 @@ $('menu').onclick=$('again').onclick=()=>history.state?history.back():leave();
 $('resume').onclick=()=>{history.pushState(1,'');begin();show(G.last[0]??MID)};
 // almeno una persona: l'ultima rimasta non puo' diventare un bot
 const playing=()=>seats.slice(0,count),lockBots=()=>{const one=playing().filter(s=>s.k==='p').length<2;playing().forEach((s,i)=>{const k=$('k'+i);if(k)for(const o of k.options)o.disabled=one&&s.k==='p'&&o.value!=='p'})};
+const STEPS=[0,1,2,3,5,10,15,20,30]; // minuti a testa, 0 = senza limite
+function drawTime(){$('tv').textContent=limit?limit+' min':T.off;$('t0').disabled=!limit;$('t1').disabled=limit===STEPS.at(-1);$('t0').ariaLabel=T.less;$('t1').ariaLabel=T.more_}
+for(const[id,d]of[['t0',-1],['t1',1]])$(id).onclick=()=>{limit=STEPS[Math.max(0,Math.min(STEPS.length-1,STEPS.indexOf(limit)+d))];drawTime();save()};
 const setCount=n=>{count=n;drawSeats()};
 function drawSeats(){
   if(count&&!playing().some(s=>s.k==='p'))seats[0].k='p';
   const opt=(ks,k)=>ks.map(v=>`<option value="${v}" ${v===k?'selected':''}>${T.kinds['peb'.indexOf(v)]}</option>`).join('');
-  $('home').classList.toggle('set',count>0);$('resume').hidden=count>0||!G||G.over;$('start').hidden=!count;
+  $('home').classList.toggle('set',count>0);$('resume').hidden=count>0||!G||G.over;$('start').hidden=$('time').hidden=!count;drawTime();
   $('nums').innerHTML=[1,2,3,4].map(n=>`<button data-n="${n}" aria-pressed="${n===count}">${n}</button>`).join('');
   $('seats').innerHTML=seats.slice(0,count).map((s,i)=>`<div class="seat"><input id="n${i}" maxlength="14" aria-label="${T.nameL}${i+1}" placeholder="${T.names[i]}" value="${esc(s.n)}" ${count===1?'style="grid-column:1/3"':''}>${count===1?'':`<select id="k${i}" aria-label="${T.kindL}${i+1}">${opt(['p','e','b'],s.k)}</select>`}</div>`).join('')
     +(count===1?`<div class="seat"><input value="${T.bot}" readonly tabindex="-1" aria-label="${T.nameL}2"><select id="solo" aria-label="${T.kindL}2">${opt(['e','b'],solo)}</select></div>`:'');
@@ -340,10 +358,11 @@ $('start').onclick=()=>{
   if(!a.some(p=>p.k==='p'))return drawSeats();
   const bag=[JOL,JOL,JOL,JOL];for(let i=0;i<72;i++)bag.push(i%36);shuf(bag);
   a.forEach(p=>p.h=bag.splice(0,5));
+  if(limit)a.forEach(p=>{if(p.k==='p')p.t=limit*60000});
   G={b:Array(N*N).fill(null),bag,pl:a,turn:0,pend:[],last:[],idle:0,log:'',over:false};sel=-1;swp=null;open=false;save();begin();show(MID)};
 $('quilt').innerHTML=[0,8,16,24,33,35,7,15,26,JOL,30,5,20,28,3,11,13,24].map(tile).join('');
 const boot=()=>{let d;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-  if(d?.seats)seats=d.seats.map(s=>({n:s.n,k:s.k==='no'?'p':s.k}));if(d?.solo==='b')solo='b';if(d?.G){G=d.G;back()}applyLang();home()};
+  if(d?.seats)seats=d.seats.map(s=>({n:s.n,k:s.k==='no'?'p':s.k}));if(d?.solo==='b')solo='b';if(STEPS.includes(d?.limit))limit=d.limit;if(d?.G){G=d.G;back()}applyLang();home()};
 boot();
 
 // ---------- schermo acceso durante la partita ----------
