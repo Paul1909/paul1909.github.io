@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f4f1fa">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Genesis Tune">
+<title>Name That Tune: Genesis Edition</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root {
+    --bg: #f4f1fa; --panel: #ffffff; --panel2: #ffffff; --line: #d9d2e8; --text: #221a3a; --muted: #5f5678;
+    --violet: #6a45cf; --teal: #0b7f86; --pink: #b0307f; --night: #221a3a; --green: #15803d; --red: #c62839;
+    --beam: linear-gradient(90deg, var(--violet), var(--pink));
+    --shadow: 0 1px 2px rgba(34,26,58,.06), 0 10px 24px -14px rgba(34,26,58,.35);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    background:
+      radial-gradient(800px 460px at 50% -12%, rgba(106,69,207,.16) 0%, transparent 62%),
+      radial-gradient(600px 380px at 110% 105%, rgba(20,160,168,.12) 0%, transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  button, a.btn { font: inherit; color: inherit; border: 0; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  .app { min-height: 100%; max-width: 520px; margin: 0 auto; padding: 18px 18px 12px; display: flex; flex-direction: column; }
+  .screen { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+  .hidden { display: none !important; }
+
+  /* ---------- top bar ---------- */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
+  .pill {
+    border: 1px solid var(--line); background: var(--panel); border-radius: 999px;
+    padding: 6px 14px; font-size: 14px; color: var(--muted); white-space: nowrap;
+  }
+  .pill b { color: var(--text); }
+  .icon-btn {
+    width: 44px; height: 44px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line);
+    display: grid; place-items: center; font-size: 19px;
+  }
+  .back { color: var(--muted); text-decoration: none; font-size: 14px; display: inline-flex; align-items: center; min-height: 44px; }
+
+  /* ---------- home ---------- */
+  .eyebrow { font-size: 13px; letter-spacing: .3em; text-transform: uppercase; color: var(--teal); font-weight: 800; }
+  h1 {
+    font-size: clamp(40px, 12.5vw, 60px); line-height: .98; margin-top: 6px; font-weight: 900; letter-spacing: -.01em; text-transform: uppercase;
+    background: var(--beam); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  h1 small { display: block; font-size: .38em; letter-spacing: .32em; margin-top: 6px; }
+  .tagline { color: var(--muted); font-size: 16px; line-height: 1.5; }
+  .hero { display: grid; place-items: center; padding: 8px 0; }
+  .hero svg { width: 206px; height: 150px; }
+
+  .big {
+    width: 100%; min-height: 58px; border-radius: 16px; font-size: 19px; font-weight: 900; letter-spacing: .03em;
+    background: var(--beam); color: #fff;
+    box-shadow: 0 12px 26px -14px var(--violet);
+    transition: transform .1s ease;
+  }
+  .big:active { transform: scale(.98); }
+  .big:disabled { opacity: .5; }
+  .ghost {
+    width: 100%; min-height: 50px; border-radius: 14px; font-size: 16px; font-weight: 700;
+    background: var(--panel); border: 1px solid var(--line); color: var(--text);
+  }
+  .q { font-size: 22px; font-weight: 800; text-align: center; margin-top: 4px; }
+  .levels { display: grid; gap: 10px; }
+  .lvl {
+    width: 100%; min-height: 72px; border-radius: 16px; padding: 12px 16px; text-align: left;
+    background: linear-gradient(180deg, var(--panel2), var(--panel)); border: 1px solid color-mix(in srgb, var(--c) 40%, var(--line)); box-shadow: var(--shadow);
+    display: flex; align-items: center; gap: 14px; transition: transform .1s ease, box-shadow .15s ease;
+  }
+  .lvl:active { transform: scale(.98); box-shadow: 0 0 0 2px var(--c), 0 10px 28px -12px var(--c); }
+  .lvl .crowns { flex: none; width: 54px; font-size: 17px; letter-spacing: -2px; text-align: center; color: var(--c); }
+  .lvl .a { font-size: 17px; font-weight: 800; display: block; }
+  .lvl .lv { margin-left: auto; text-align: right; font-size: 12px; color: var(--c); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+  .lvl .lv small { display: block; color: var(--muted); font-weight: 600; letter-spacing: 0; text-transform: none; font-size: 12px; }
+  .lvl:disabled { opacity: .5; }
+  .livetag { display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: .1em; color: #fff; background: var(--pink); border-radius: 5px; padding: 1px 6px; margin-right: 6px; vertical-align: 2px; }
+  .share {
+    width: 100%; min-height: 54px; border-radius: 16px; font-size: 17px; font-weight: 800;
+    background: var(--panel); color: var(--violet); border: 1px solid color-mix(in srgb, var(--violet) 45%, var(--line));
+  }
+  .share:active { transform: scale(.98); }
+  #sharePanel { width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; margin: auto; padding: 20px; border: 0; border-radius: 20px; background: var(--panel); color: var(--text); }
+  #sharePanel::backdrop { background: rgb(34 26 58 / .6); }
+  #sharePanel header { display: flex; justify-content: space-between; align-items: center; }
+  #sharePanel img { display: block; max-width: 100%; max-height: 42vh; margin: 14px auto 0; border-radius: 10px; border: 1px solid var(--line); }
+  #sharePanel textarea { display: block; width: 100%; margin-top: 14px; padding: 10px; font: inherit; font-size: 14px; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; resize: none; }
+  #sharePanel div { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  #sharePanel button { min-height: 44px; padding: 0 16px; border-radius: 12px; font-weight: 700; background: var(--bg); border: 1px solid var(--line); }
+  #sharePanel div button:first-child { background: var(--violet); border-color: var(--violet); color: #fff; }
+  #sharePanel p { font-size: 14px; color: var(--muted); min-height: 1.4em; }
+  .warn {
+    border: 1px solid #e3b663; background: #fff5df;
+    border-radius: 14px; padding: 11px 14px; font-size: 14px; color: #6b4700;
+  }
+
+  /* ---------- loading ---------- */
+  .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; }
+  .spinner { width: 54px; height: 54px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--violet); animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .muted { color: var(--muted); }
+
+  /* ---------- play ---------- */
+  .stage {
+    position: relative; background:
+      linear-gradient(112deg, transparent 18%, rgba(142,107,232,.42) 24%, transparent 40%),
+      linear-gradient(248deg, transparent 18%, rgba(214,82,160,.36) 24%, transparent 40%),
+      linear-gradient(180deg, rgba(40,190,198,.26), transparent 70%), var(--night);
+    color: #fff; border-radius: 22px; box-shadow: var(--shadow);
+    padding: 18px; display: grid; place-items: center; min-height: 216px;
+  }
+  .ring { position: relative; width: 168px; height: 168px; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+  .ring .track { stroke: rgba(255,255,255,.16); }
+  .ring .bar { stroke: #6fe3e6; stroke-linecap: round; transition: stroke .3s; }
+  .ring.low .bar { stroke: #ff8fc8; }
+  .ring-inner { position: absolute; inset: 0; display: grid; place-items: center; }
+  .playbtn {
+    width: 116px; height: 116px; border-radius: 50%;
+    background: #fff;
+    color: var(--violet); font-size: 44px; box-shadow: 0 14px 34px -10px rgba(0,0,0,.6);
+    display: grid; place-items: center; padding-left: 8px;
+  }
+  .playbtn:active { transform: scale(.96); }
+  .count { font-size: 50px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; }
+  .eq { display: flex; gap: 4px; align-items: flex-end; height: 22px; margin-top: 8px; justify-content: center; }
+  .eq i { width: 5px; background: #b79bff; border-radius: 3px; animation: eq .9s ease-in-out infinite; }
+  .eq i:nth-child(2) { animation-delay: -.3s; background: #6fe3e6; } .eq i:nth-child(3) { animation-delay: -.6s; background: #ff8fc8; } .eq i:nth-child(4) { animation-delay: -.15s; background: #6fe3e6; } .eq i:nth-child(5) { animation-delay: -.45s; }
+  @keyframes eq { 0%,100% { height: 5px; } 50% { height: 22px; } }
+  .paused .eq i { animation-play-state: paused; }
+  .hint { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center; font-size: 13px; color: #ddd5f0; }
+
+  .options { display: grid; gap: 10px; }
+  .opt {
+    min-height: 58px; border-radius: 14px; padding: 10px 16px; text-align: left; font-size: 17px; font-weight: 700;
+    background: var(--panel); border: 1px solid var(--line); display: flex; align-items: center; gap: 12px;
+    transition: transform .1s ease, border-color .15s ease, background .15s ease;
+  }
+  .opt .k {
+    flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 14px;
+    border: 1px solid var(--line); color: var(--muted); background: var(--bg);
+  }
+  .opt:not(:disabled):active { transform: scale(.98); border-color: var(--violet); }
+  .opt:disabled { cursor: default; }
+  .options.waiting .opt { opacity: .45; }
+  .opt.right { border-color: var(--green); background: color-mix(in srgb, var(--green) 14%, var(--panel)); }
+  .opt.right .k { border-color: var(--green); color: #fff; background: var(--green); }
+  .opt.wrong { border-color: var(--red); background: color-mix(in srgb, var(--red) 14%, var(--panel)); }
+  .opt.wrong .k { border-color: var(--red); color: #fff; background: var(--red); }
+  .opt.dim { opacity: .4; }
+
+  .reveal {
+    display: flex; gap: 14px; align-items: center; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 16px; padding: 12px; animation: pop .25s ease;
+  }
+  @keyframes pop { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .reveal img { width: 64px; height: 64px; border-radius: 10px; flex: none; background: var(--line); object-fit: cover; }
+  .reveal .t { font-weight: 800; font-size: 16px; }
+  .reveal .s { color: var(--muted); font-size: 13px; }
+  .reveal a { color: var(--violet); font-size: 13px; font-weight: 700; text-decoration: none; }
+  .verdict { font-size: 22px; font-weight: 900; text-align: center; }
+  .verdict.ok { color: var(--green); }
+  .verdict.ko { color: var(--red); }
+
+  /* ---------- results ---------- */
+  .score-big {
+    font-size: 76px; font-weight: 900; line-height: 1; text-align: center;
+    background: var(--beam); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  #rank { color: var(--teal); opacity: 1; }
+  .newbest { text-align: center; color: #fff; background: var(--green); border-radius: 8px; padding: 3px 10px; font-weight: 900; font-size: 13px; letter-spacing: .08em; justify-self: center; }
+  .summary { list-style: none; padding: 0; display: grid; gap: 6px; }
+  .summary li { display: flex; gap: 10px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 15px; }
+  .summary .mk { width: 22px; text-align: center; font-weight: 800; }
+  .summary .ok { color: var(--green); } .summary .ko { color: var(--red); }
+  .summary .nm { flex: 1; }
+  .summary .pts { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 14px; }
+  .summary a { color: var(--violet); text-decoration: none; font-size: 18px; padding: 0 2px; }
+
+  footer.credit { margin-top: 14px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+  @media (prefers-reduced-motion: reduce) { .eq i, .spinner { animation: none; } .reveal { animation: none; } }
+</style>
+<script>window.goatcounter = { referrer: r => /^#shared\b/.test(location.hash) ? "shared-link" : r };</script>
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<div class="app">
+
+  <!-- HOME -->
+  <section class="screen" id="home">
+    <div class="top">
+      <a class="back" href="../">‹ Paolo's Jukebox</a>
+      <div style="display:flex;gap:8px">
+        <button class="icon-btn" id="vibeBtn" aria-label="Vibration">📳</button>
+        <button class="icon-btn" id="muteBtn" aria-label="Sound effects">🔊</button>
+      </div>
+    </div>
+    <div>
+      <div class="eyebrow">Name That Tune</div>
+      <h1>Genesis<small>Edition</small></h1>
+    </div>
+    <div class="hero" aria-hidden="true">
+      <svg viewBox="0 0 220 160">
+        <defs>
+          <linearGradient id="b1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6a45cf" stop-opacity=".6"/><stop offset="1" stop-color="#6a45cf" stop-opacity="0"/></linearGradient>
+          <linearGradient id="b2" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#14a0a8" stop-opacity=".6"/><stop offset="1" stop-color="#14a0a8" stop-opacity="0"/></linearGradient>
+          <linearGradient id="b3" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c43c8f" stop-opacity=".6"/><stop offset="1" stop-color="#c43c8f" stop-opacity="0"/></linearGradient>
+        </defs>
+        <circle cx="110" cy="98" r="54" fill="#221a3a"/>
+        <g fill="none" stroke="#4a3f6b" stroke-width="2"><circle cx="110" cy="98" r="44"/><circle cx="110" cy="98" r="35"/><circle cx="110" cy="98" r="26"/></g>
+        <circle cx="110" cy="98" r="16" fill="#8e6be8"/><circle cx="110" cy="98" r="3.5" fill="#fff"/>
+        <g class="beams"><path d="M26 6H34L150 156H70Z" fill="url(#b1)"/><path d="M106 6H114L154 156H66Z" fill="url(#b2)"/><path d="M186 6H194L150 156H70Z" fill="url(#b3)"/></g>
+        <g fill="#221a3a"><rect x="18" y="0" width="24" height="10" rx="4"/><rect x="98" y="0" width="24" height="10" rx="4"/><rect x="178" y="0" width="24" height="10" rx="4"/></g>
+      </svg>
+    </div>
+    <p class="tagline">Name the song from a 15-second clip. Faster answers score more.</p>
+    <div class="warn hidden" id="offlineWarn">You're offline. The song clips stream from Apple Music, so connect to the internet to play.</div>
+    <div class="q">How well do you know Genesis?</div>
+    <div class="levels" id="levels"></div>
+  </section>
+
+  <!-- LOADING -->
+  <section class="screen hidden" id="loading">
+    <div class="center">
+      <div class="spinner"></div>
+      <div style="font-size:20px;font-weight:800">Warming up the synths…</div>
+      <div class="muted" id="loadText">Finding song previews</div>
+      <button class="ghost hidden" id="loadRetry" style="max-width:260px">Try again</button>
+      <button class="ghost hidden" id="loadHome" style="max-width:260px">Back</button>
+    </div>
+  </section>
+
+  <!-- PLAY -->
+  <section class="screen hidden" id="play">
+    <div class="top">
+      <button class="icon-btn" id="quitBtn" aria-label="Quit game">✕</button>
+      <div class="pill"><span id="levelName">Easy</span> · <b id="roundNo">1</b>/10</div>
+      <div class="pill">Score <b id="scoreNo">0</b></div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="ring" id="ring">
+        <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="44" fill="none" stroke-width="7"/><circle class="bar" id="ringBar" cx="50" cy="50" r="44" fill="none" stroke-width="7" stroke-dasharray="276.46" stroke-dashoffset="0"/></svg>
+        <div class="ring-inner">
+          <button class="playbtn" id="playBtn" aria-label="Play clip">▶</button>
+          <div class="hidden" id="countWrap" style="text-align:center">
+            <div class="count" id="count">15</div>
+            <div class="eq"><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="hint" id="hint">Tap to play the clip</div>
+    </div>
+    <div class="options waiting" id="options"></div>
+    <div id="after" class="hidden" style="display:grid;gap:12px">
+      <div class="verdict" id="verdict"></div>
+      <div class="reveal" id="reveal"></div>
+      <button class="big" id="nextBtn">Next song ▶</button>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="screen hidden" id="results">
+    <div class="top">
+      <a class="back" href="../">‹ Paolo's Jukebox</a>
+    </div>
+    <div style="display:grid;gap:8px;text-align:center">
+      <div class="muted" id="finalLevel" style="font-size:14px"></div>
+      <div class="eyebrow" id="rank">Final score</div>
+      <div class="score-big" id="finalScore">0</div>
+      <div class="muted" id="finalLine"></div>
+      <div class="newbest hidden" id="newBest">NEW BEST</div>
+    </div>
+    <ul class="summary" id="summary"></ul>
+    <button class="share" id="shareBtn">Share my score ↗</button>
+    <button class="big" id="againBtn">Play again ▶</button>
+    <button class="ghost" id="levelBtn">Change level</button>
+  </section>
+
+  <footer class="credit">
+    Song previews courtesy of Apple Music<br>
+    Fan-made for fun · not affiliated with Genesis or Apple
+  </footer>
+</div>
+<audio id="audio" preload="auto" playsinline></audio>
+<script src="songs.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

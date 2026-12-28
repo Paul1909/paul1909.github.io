@@ -33,6 +33,12 @@ const RECORDS = [
     levels: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
   },
   {
+    code: 'A4', folder: 'genesis', title: 'Genesis', color: '#a78bfa',
+    sub: 'From Invisible Touch and I Can\'t Dance back to the prog epics of the Peter Gabriel years.',
+    lang: 'English', store: 'genesis-name-that-tune',
+    levels: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
+  },
+  {
     code: 'B1', folder: 'lucio-battisti', title: 'Lucio Battisti', color: '#e8692a',
     sub: 'Indovina la canzone! From the songs you sing in the car to the white Panella albums.',
     lang: 'Italiano', store: 'lucio-battisti-name-that-tune', old: '/lucio-battisti-name-that-tune/',

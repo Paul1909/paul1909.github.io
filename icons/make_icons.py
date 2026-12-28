@@ -289,6 +289,12 @@ def g_aerosmith(k, a):
     return (record(k, a, 300, 104) +
             f'<path d="{bolt}" fill="{k}" stroke="{a}" stroke-width="14" stroke-linejoin="round" paint-order="stroke"/>')
 
+def g_genesis(k, a):
+    # a record under three crossing stage lights
+    lamps = ''.join(f'<path d="M{x-9} 120L{t-46} 300H{t+46}L{x+9} 120Z" {T(k,.2)}/>' for x, t in ((160, 214), (256, 256), (352, 298)))
+    heads = ''.join(f'<rect x="{x-30}" y="96" width="60" height="32" rx="12" fill="{k}" transform="rotate({r} {x} 112)"/>' for x, r in ((160, -18), (256, 0), (352, 18)))
+    return lamps + record(k, a, 306, 106) + heads
+
 def g_trader(k, a):
     # three rising candlesticks with a trend arrow: a trading screen at a glance
     def candle(x, w1, w2, b1, b2, solid):
@@ -593,6 +599,7 @@ APPS = [
     ('polyglot-dictionary', '#ff6b4a', g_polyglot), ('say-nothing-generator', '#3b4cca', g_saynothing),
     ('jukebox/lucio-battisti', '#e8692a', g_battisti), ('where-is-all-the-money', '#1f9d5c', g_money),
     ('jukebox', '#d7263d', g_jukebox), ('jukebox/aerosmith', '#5d6f8c', g_aerosmith),
+    ('jukebox/genesis', '#8e6be8', g_genesis),
     ('stock-trader-screensaver', '#13a86a', g_trader), ('iron-log', '#4c7dd8', g_ironlog),
     ('nonogram-studio', '#6a4cff', g_nonogram),
     ('infinite-4-in-a-row', '#f2385a', g_connect),
