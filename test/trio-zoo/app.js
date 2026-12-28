@@ -193,8 +193,12 @@ function award(trio, pts, who) {
   const g = G; if (!g || view !== 'game') return;
   const p = g.players[who]; p.score += pts; p.trios++;
   g.log.push({ c: trio, p: pts, w: who, t: g.t - g.mark }); g.mark = g.t;
-  // New cards land where the old ones were, so the rest of the table stays put.
-  g.table = g.table.map(c => trio.includes(c) ? g.deck.shift() : c).filter(c => c !== undefined);
+  // Refill to 12 only, so cards added with the button count towards the three new ones.
+  // New cards take the empty places, then the last cards on the table do; the rest stay put.
+  const holes = trio.map(c => g.table.indexOf(c)).sort((x, y) => x - y);
+  let deal = Math.max(0, START - (g.table.length - 3));
+  for (const h of holes) g.table[h] = deal-- > 0 && g.deck.length ? g.deck.shift() : null;
+  while (g.table.includes(null)) { const c = g.table.pop(); if (c !== null) g.table[g.table.indexOf(null)] = c; }
   g.extra = Math.min(g.extra, Math.max(0, g.table.length - START));
   picked = []; busy = false; pending = null; draw();
   if (over()) return endSoon();
