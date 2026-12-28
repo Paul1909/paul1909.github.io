@@ -565,7 +565,12 @@ def g_spl(k, a):
     return (f'<path d="M{P(160, -80)}A160 160 0 0 1 {P(160, 80)}" fill="none" {S(k, 24)}/>{ticks}'
             f'<path d="M256 322L{P(128, 58)}" {S(k, 24)}/><circle cx="256" cy="322" r="40" fill="{k}"/><circle cx="256" cy="322" r="14" fill="{a}"/>')
 
+def g_antikythera(k, a):
+    teeth = ''.join(f'<rect x="239" y="74" width="34" height="55" rx="7" transform="rotate({i*22.5} 256 256)" fill="{k}"/>' for i in range(16))
+    return teeth + f'<circle cx="256" cy="256" r="139" fill="none" stroke="{k}" stroke-width="36"/><path d="M179 291 L256 256 295 164" fill="none" stroke="{k}" stroke-width="25" stroke-linecap="round"/><circle cx="256" cy="256" r="30" fill="{k}"/>'
+
 APPS = [
+    ('antikythera', '#167975', g_antikythera),
     ('spl-meter', '#0e8c99', g_spl),
     ('imagynary', '#7c3aed', g_imagynary),
     ('imageenary', '#3fae2e', g_imageenary),
