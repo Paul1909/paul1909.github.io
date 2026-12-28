@@ -1,6 +1,6 @@
 #guide{color:#15262b;background:var(--gold);font-size:13px;min-height:38px;padding:0 13px}
 #hint{text-align:center}
-#lesson{width:min(960px,96vw);max-width:none;max-height:96dvh;padding:clamp(14px,2vw,28px);background:linear-gradient(155deg,#153740,#08191f 70%);border-color:#77929070;overscroll-behavior:contain}
+#lesson{width:min(1240px,96vw);max-width:none;max-height:96dvh;padding:clamp(14px,2vw,28px);background:linear-gradient(155deg,#153740,#08191f 70%);border-color:#77929070;overscroll-behavior:contain}
 #lesson .row{gap:8px}
 #lesson h2{font-size:clamp(25px,3.3vw,38px);margin:0}
 #lesson p{font-size:16px;line-height:1.48;margin:10px 0}

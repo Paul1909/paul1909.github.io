@@ -1,13 +1,13 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{color-scheme:dark;--gold:#f1c889;--line:#ffffff26;--panel:#10262c;--text:#fff3db}
-body{margin:auto;max-width:1220px;height:100dvh;background:radial-gradient(ellipse at 34% 40%,#184049,#07171d 65%,#061319);color:var(--text);font:15px system-ui;padding:max(12px,env(safe-area-inset-top)) 4vw max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
+body{margin:0;height:100dvh;background:radial-gradient(ellipse at 34% 40%,#184049,#07171d 65%,#061319);color:var(--text);font:15px system-ui;padding:max(12px,env(safe-area-inset-top)) clamp(12px,3vw,84px) max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
 .mast,.row,.time,nav{display:flex;align-items:center;justify-content:space-between}
 .mast{padding:1.5vh 0 2vh;border-bottom:1px solid var(--line)}
 h1,h2{font:normal clamp(24px,3.5vw,44px) Georgia,serif;margin:5px 0 0;letter-spacing:-.035em}
 small{font:bold 10px system-ui;letter-spacing:.18em;color:var(--gold)}
 button{font:600 14px system-ui;min-width:44px;min-height:44px;cursor:pointer;background:transparent;color:inherit;border:1px solid var(--line);border-radius:24px;padding:0 16px;white-space:nowrap}
 button:hover{background:#ffffff12}button:disabled{opacity:.35}
-main{display:grid;grid-template-columns:58% 1fr;gap:5%;flex:1;min-height:510px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(336px,36vw,820px);gap:3vw;flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
 section{display:flex;flex-direction:column;align-items:center;padding-top:2vh}
 nav{border:1px solid var(--line);border-radius:30px;background:#05141977}
 nav button{border:0;width:92px}nav .active{color:var(--gold);background:#284145;box-shadow:inset 0 0 0 1px #efcb8b66}
@@ -16,25 +16,25 @@ canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}ca
 #tools{position:absolute;right:0;bottom:5%;display:grid;gap:5px}
 #tools button,#prev{font:21px system-ui;padding:0;background:#07171d99}
 #hint{font-size:12px;color:#adbfbe;margin:2px 0 12px}
-.time{width:100%;max-width:560px;border:1px solid var(--line);background:#0615198c;border-radius:22px;padding:10px 14px;gap:15px}
+.time{width:100%;border:1px solid var(--line);background:#0615198c;border-radius:22px;padding:10px 14px;gap:15px}
 #play,#next{background:var(--gold);color:#231906}
 .time div{flex:1}input{width:100%;accent-color:var(--gold);height:24px;display:block;margin:0;cursor:pointer}
 b{float:right;color:var(--gold);font-weight:500;font-variant-numeric:tabular-nums}
-article{align-self:center;padding:24px 0}
+article{align-self:center;min-width:0;max-height:100%;overflow:auto;padding:16px 0}
 #dots{display:flex;gap:5px;margin:12px 0 26px}
 i{flex:1;height:2px;background:var(--line)}i.on{background:var(--gold)}
 p{font-size:clamp(16px,1.48vw,20px);line-height:1.6;color:#c7d6d6;margin:16px 0 28px}
 #info{font-size:13px;border:0;padding:0;color:#b5cece;text-decoration:underline;text-underline-offset:4px}
 dialog{border:1px solid var(--line);border-radius:20px;background:#10262c;padding:22px;width:min(94%,600px)}dialog::backdrop{background:#020d12da}dialog p{font-size:16px;margin:12px 0}a{color:var(--gold)}#closeNotes{float:right}
-@media(max-width:740px) and (orientation:portrait){
+@media(max-width:799px){
 body{background:radial-gradient(ellipse at 45% 30%,#17434b,#07171d 60%);font-size:13px}
 main{display:flex;flex-direction:column;gap:0;min-height:600px}
-.mast{padding:0 0 8px}h1{font-size:5.75vw}small{font-size:9px}#send{font-size:12px;padding:0 9px}
-section{flex:1;padding-top:8px;min-height:360px}
+.mast{padding:0 0 8px}h1{font-size:clamp(18px,5.75vw,34px)}small{font-size:9px}#send{font-size:12px;padding:0 9px}
+section{flex:1 0 auto;padding-top:8px;min-height:360px}
 #hint{margin:0 0 6px;font-size:11px}.time{padding:6px 9px;gap:9px}#speed{padding:0 8px}
-article{padding:4px 0 12px;width:100%}#dots{margin:0 0 8px}h2{font-size:26px}p{font-size:15px;line-height:1.4;margin:7px 0 12px}
+article{overflow:visible;max-height:none;padding:4px 0 12px;width:100%}#dots{margin:0 0 8px}h2{font-size:26px}p{font-size:15px;line-height:1.4;margin:7px 0 12px}
 }
-@media(orientation:landscape) and (max-height:550px){.mast{display:none}main{min-height:340px}article{padding:0}p{font-size:14px;line-height:1.35;margin:8px 0}#dots{margin:3px}section{padding:0}.time{padding:3px 8px}#hint{margin:0}}
+@media(orientation:landscape) and (max-height:550px){.mast{padding:0 0 4px}.mast small{display:none}h1{font-size:24px}main{min-height:360px}article{padding:0}p{font-size:14px;line-height:1.35;margin:8px 0}#dots{margin:3px}section{padding:0}.time{padding:3px 8px}#hint{margin:0}}
 #language{position:absolute;top:4px;left:0;background:#07171ddd;color:var(--gold);font-size:12px;padding:0 11px}
 #photo{display:flex;align-items:center;text-align:left;width:100%;border-radius:15px;gap:14px;padding:6px 12px 6px 6px;margin:0 0 18px;background:#062027}
 #photo:hover{border-color:var(--gold)}
@@ -57,8 +57,8 @@ article{padding:4px 0 12px;width:100%}#dots{margin:0 0 8px}h2{font-size:26px}p{f
 #gallery ul{list-style:none;padding:0;margin:8px 0}
 summary{cursor:pointer;padding:14px 0}
 footer{font-size:12px;line-height:1.7;color:#afc3c5;border-top:1px solid var(--line);padding-top:10px}
-@media(max-width:740px) and (orientation:portrait){
- main{min-height:655px}#photo{gap:9px;margin-bottom:9px}#photo img{height:64px;width:26%}#photo strong{font-size:17px;margin:2px 0}#photo span span{font-size:12px}#photo small{font-size:8px}
+@media(max-width:799px){
+ main{min-height:655px;flex:1 0 auto}#photo{gap:9px;margin-bottom:9px}#photo img{height:64px;width:26%}#photo strong{font-size:17px;margin:2px 0}#photo span span{font-size:12px}#photo small{font-size:8px}
  #language{top:0;font-size:11px;padding:0 6px;min-height:36px}#gallery{font-size:15px;padding:12px}
  #tools{bottom:0}#tools button{background:#07171dcc}
 }
@@ -112,4 +112,78 @@ footer{font-size:12px;line-height:1.7;color:#afc3c5;border-top:1px solid var(--l
  #evidence{font-size:12px;padding:0 7px;gap:5px}
  #keyBar button{padding:0 6px;font-size:12px}
  #evidenceNote{font-size:13px}
+}
+
+/* Let the viewer take the available height while long chapters scroll alongside it. */
+#photo{white-space:normal}
+#photo>span{min-width:0}
+#photo img{flex:none}
+.row{gap:6px;flex-wrap:wrap}
+dialog{overflow-wrap:anywhere}
+@media(min-width:800px){
+ main{min-height:330px;grid-template-rows:auto}
+ article{min-height:0}
+ section{min-width:0;min-height:min-content}
+ article{padding-inline:clamp(12px,2vw,48px) 4px;border-left:1px solid var(--line)}
+ #gallery{width:min(90vw,1000px)}
+ #notes{width:min(88vw,780px)}
+ #viewport{max-height:52dvh}
+ #magnify img{max-height:51dvh}
+}
+@media(min-width:800px) and (max-width:1050px){
+ #num{letter-spacing:.04em;font-size:9px}
+ #guide{padding:0 8px;font-size:12px}
+ #info{font-size:12px}
+ #language{padding:0 6px;font-size:11px;min-height:34px}
+ #photo{gap:8px}
+ #photo strong{font-size:17px}
+ #photo span span{font-size:12px}
+}
+@media(min-width:800px) and (max-height:680px){
+ body{padding-block:6px}
+ .mast{padding:0 0 5px}
+ h1{font-size:26px;margin:0}
+ section{padding-top:5px}
+ #hint{margin:0}
+ .time{padding:4px 10px}
+ #stage{min-height:155px}
+ #dots{margin:6px 0 12px}
+ #story{font-size:16px;line-height:1.4;margin:8px 0 14px}
+}
+@media(min-width:1450px) and (min-height:800px){
+ h1,h2{font-size:clamp(44px,3vw,68px)}
+ #story{font-size:clamp(20px,1.28vw,29px)}
+ #photo img{height:clamp(110px,8vw,200px)}
+ #photo strong{font-size:clamp(22px,1.45vw,32px)}
+ #photo span span,#hint,#readingLine,#evidenceNote,button,#evidence,#info,#guide,.choices button,#language,#keyBar button,.time{font-size:clamp(15px,.93vw,21px)}
+ small{font-size:clamp(11px,.7vw,16px)}
+ button{min-height:clamp(46px,2.9vw,62px)}
+ nav button{width:clamp(100px,6vw,148px)}
+ #evidenceNote{max-width:38em}
+}
+@media(max-width:799px){
+ body{padding-inline:4vw}
+ article{flex:none}
+ #stage{min-height:clamp(246px,31dvh,500px)}
+}
+@media(max-width:365px){
+ #num{font-size:8px}
+ #info{font-size:12px}
+ .time label{font-size:11px}
+ #keyBar button{padding-inline:3px}
+ #photo>span:last-child{display:none}
+}
+@media(min-width:800px) and (max-height:550px){
+ section{padding-top:2px}
+ #hint{font-size:11px}
+ #readingLine{font-size:12px}
+ #stage{min-height:150px}
+ #tools{bottom:0}
+}
+@media(min-width:800px) and (max-height:450px){
+ #story{font-size:14px;line-height:1.35;margin:5px 0 8px}
+ article{padding-block:0}
+ #dots{margin:4px 0}
+ h2{font-size:23px}
+ #photo img{height:50px}
 }
