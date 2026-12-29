@@ -79,7 +79,7 @@ main{display:grid;grid-template-columns:39% 1fr;grid-template-rows:auto auto aut
 #sharePanel textarea{display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:10px;font:inherit;color:inherit;background:transparent;border:1px solid;border-radius:6px;resize:none}
 #sharePanel div{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 #sharePanel button{min-height:44px;padding:0 16px}
-body:has(#intro:not([hidden])){background:#ffd322}
+body:has(main[hidden]){background:#ffd322}
 #intro{position:relative;margin:auto;color:#17191e;width:100%;max-width:610px;height:100vh;height:100dvh;min-height:415px;display:grid;grid-template-rows:31% 1fr 15%;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow:hidden}
 body:has(#net:not([hidden])) #intro{height:calc(100dvh - 24px)}
 #intro h1{font-size:min(19.4vw,9.3dvh,112px);letter-spacing:-.035em;line-height:.88;font-weight:900;margin:0 6%;align-self:end;padding-bottom:4%}
@@ -105,12 +105,34 @@ body:has(#net:not([hidden])) #intro{height:calc(100dvh - 24px)}
  #prompt{grid-column:2}
 }
 @media(prefers-reduced-motion:reduce){#paper{transition:none}}
+#setup{color:#17191e;max-width:560px;min-height:100dvh;margin:auto;padding:max(22px,env(safe-area-inset-top)) min(6vw,30px) max(24px,env(safe-area-inset-bottom));display:grid;align-content:space-evenly;gap:clamp(25px,6dvh,62px)}
+body:has(#net:not([hidden])) #setup{min-height:calc(100dvh - 24px)}
+#setup h2{font-size:clamp(34px,11vw,58px);font-weight:900;letter-spacing:-.055em;margin-bottom:clamp(10px,2dvh,19px)}
+#setup [role=group]{display:grid;grid-template-columns:1fr 1fr;gap:clamp(9px,1.5dvh,14px)}
+#setup button{font-weight:800;font-size:clamp(16px,4.65vw,24px);padding:6px;line-height:1.1}
+#setup [aria-pressed]{color:inherit;background:#fff;border:2.5px solid;border-radius:17px;min-height:clamp(52px,9dvh,88px);position:relative}
+#setup [aria-pressed=true]{box-shadow:0 4px 0 #17191e;background:var(--c,#17191e)}
+#setup #modeOptions [aria-pressed=true]{color:white;border-color:#17191e}
+#setup #moodOptions [aria-pressed=false]:before{content:"";display:inline-block;background:var(--c);width:.75em;height:.75em;border-radius:50%;margin-right:.4em}
+#setup [aria-pressed=true]:after{content:"✓";position:absolute;right:-4px;top:-7px;background:#fff;color:#17191e;border:2px solid;border-radius:50%;width:21px;line-height:21px;font-size:15px}
+#setup #startDeck{color:white;background:#17191e;min-height:clamp(64px,10dvh,96px);border-radius:60px;font-size:clamp(28px,7.5vw,39px)}
+@media (orientation:landscape) and (min-width:650px), (max-height:475px) and (min-width:490px){
+ #setup{max-width:1100px;grid-template-columns:1fr 1fr;gap:clamp(16px,4vw,72px);padding:16px max(20px,4vw)}
+ #setup h2{font-size:clamp(28px,6vw,60px)}
+ #setup button{font-size:clamp(14px,2.3vw,24px)}
+ #setup #startDeck{grid-column:1/-1;width:min(54%,500px);justify-self:center}
+}
 </style>
 <script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head><body>
 <div id="net" hidden>You're offline. All cards still work.</div>
 <div id="boot" hidden>Couldn't load the deck. <button onclick="location.reload()">Retry</button></div>
-<section id="intro" data-hits="0">
+<section id="setup">
+  <div><h2 id="modeLabel">Mode</h2><div role="group" aria-labelledby="modeLabel" id="modeOptions"></div></div>
+  <div><h2 id="moodLabel">Mood</h2><div role="group" aria-labelledby="moodLabel" id="moodOptions"></div></div>
+  <button id="startDeck">Start →</button>
+</section>
+<section id="intro" data-hits="0" hidden>
   <h1>Small<br>Talk<br>Killer</h1>
   <button id="introLang" lang="it" aria-label="Italiano">IT</button>
   <button id="bubble" aria-describedby="hint">

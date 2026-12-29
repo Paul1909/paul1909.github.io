@@ -150,11 +150,12 @@ function nav(id,list,active){
   const root=$(id)
   if(!root.children.length) list.forEach((_,i)=>{
     const b=document.createElement('button')
-    if(id==='#moods')b.style.setProperty('--c',colors[i])
+    if(id==='#moods'||id==='#moodOptions')b.style.setProperty('--c',colors[i])
     b.onclick=()=>{
-      if(id==='#who'){if(group===i)return;group=i;spicy=false}
+      if(id==='#who'||id==='#modeOptions'){if(group===i)return;group=i;spicy=false}
       else {if(i===mood)return;mood=i}
-      nextCard()
+      if(!setup.hidden)renderSetup()
+      else nextCard()
     }
     root.append(b)
   })
@@ -226,7 +227,7 @@ card.onpointerup=e=>{
   if(x>40&&x>y)nextCard()
 }
 document.onkeydown=e=>{
-  if(!intro.hidden||$('dialog[open]'))return
+  if($('main').hidden||$('dialog[open]'))return
   if(['ArrowLeft','ArrowRight'].includes(e.key))nextCard()
 }
 function preferences(){
@@ -276,7 +277,18 @@ async function picture(text,m){
 const intro=$('#intro'), bubble=$('#bubble'), enter=$('#openDeck')
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 // Installed launches use the manifest. Browser tabs need a user gesture.
-intro.addEventListener('click', async () => {
+const setup=$('#setup')
+function renderSetup(){
+  $('#modeLabel').textContent=t('Mode','Modalità')
+  $('#moodLabel').textContent=t('Mood','Umore')
+  $('#startDeck').textContent=t('Start →','Inizia →')
+  nav('#modeOptions',names(),group)
+  nav('#moodOptions',moods(),mood)
+}
+$('#startDeck').addEventListener('click', async () => {
+  setup.hidden=true
+  intro.hidden=false
+  bubble.focus({preventScroll:true})
   if (installed || document.fullscreenElement || !document.fullscreenEnabled) return
   try {
     await document.documentElement.requestFullscreen({navigationUI:'hide'})
@@ -333,4 +345,5 @@ enter.onclick=()=>{
   $('#next').focus({preventScroll:true})
 }
 renderIntro()
+renderSetup()
 window.appStarted=true
