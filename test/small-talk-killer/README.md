@@ -1,8 +1,8 @@
 # Small Talk Killer
 
-Open https://paul1909.github.io/test/small-talk-killer/ in Chrome on Android and choose ⋮ → Add to home screen → Install. On iPhone use Safari → Share → Add to Home Screen. Launch from the icon for fullscreen.
+Open https://paul1909.github.io/test/small-talk-killer/ in Chrome on Android and choose ⋮ → Add to home screen → Install. On iPhone use Safari → Share → Add to Home Screen. The installed app opens in standalone mode.
 
-Choose a mode and mood, then tap Start. In a browser tab, Start requests fullscreen where supported. If declined, the deck still works in the tab.
+Choose a mode and mood, then tap Start. Start leaves the current window mode unchanged. Where supported, use the four-corner button on setup, intro or cards to enter or exit fullscreen.
 
 After setup, tap the speech bubble three times and press Now talk properly. The language button switches between English and Italian. Reduced motion preferences disable the impact animation.
 

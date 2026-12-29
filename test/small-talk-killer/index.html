@@ -122,19 +122,30 @@ body:has(#net:not([hidden])) #setup{min-height:calc(100dvh - 24px)}
  #setup button{font-size:clamp(14px,2.3vw,24px)}
  #setup #startDeck{grid-column:1/-1;width:min(54%,500px);justify-self:center}
 }
+.screenToggle{width:44px;height:44px;padding:0}
+#setup .row{margin-bottom:clamp(10px,2dvh,19px)}
+#setup .row h2{margin:0}
+#intro .screenToggle,#setup .screenToggle{border:2px solid}
+#intro .screenToggle{position:absolute;right:calc(6% + 54px);top:calc(env(safe-area-inset-top) + 5%);z-index:1}
+@media(orientation:landscape) and (min-aspect-ratio:6/5){#intro .screenToggle{right:calc(3% + 54px);top:2%}}
+@media(max-width:450px){main header h1{font-size:5.5vw}}
+@media(max-width:360px){#logo{display:none}main header h1{margin-left:0}}
+@media(orientation:landscape) and (max-height:560px){main header h1{font-size:clamp(14px,2.35vw,19px)}}
+#screenNote{position:fixed;bottom:10%;left:50%;transform:translateX(-50%);background:#17191e;color:white;padding:12px 18px;border-radius:16px;z-index:10;text-align:center;width:max-content;max-width:90%}
 </style>
 <script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head><body>
+<div id="screenNote" role="status" hidden></div>
 <div id="net" hidden>You're offline. All cards still work.</div>
 <div id="boot" hidden>Couldn't load the deck. <button onclick="location.reload()">Retry</button></div>
 <section id="setup">
-  <div><h2 id="modeLabel">Mode</h2><div role="group" aria-labelledby="modeLabel" id="modeOptions"></div></div>
+  <div><div class="row"><h2 id="modeLabel">Mode</h2><button type="button" class="screenToggle" hidden><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path/></svg></button></div><div role="group" aria-labelledby="modeLabel" id="modeOptions"></div></div>
   <div><h2 id="moodLabel">Mood</h2><div role="group" aria-labelledby="moodLabel" id="moodOptions"></div></div>
   <button id="startDeck">Start →</button>
 </section>
 <section id="intro" data-hits="0" hidden>
   <h1>Small<br>Talk<br>Killer</h1>
-  <button id="introLang" lang="it" aria-label="Italiano">IT</button>
+  <button type="button" class="screenToggle" hidden><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path/></svg></button><button id="introLang" lang="it" aria-label="Italiano">IT</button>
   <button id="bubble" aria-describedby="hint">
     <span id="paper">
       <svg viewBox="0 0 390 344" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
@@ -168,7 +179,7 @@ body:has(#net:not([hidden])) #setup{min-height:calc(100dvh - 24px)}
 </section>
 <main hidden>
 <header><svg id="logo" viewBox="0 0 52 42"><path d="M23 28Q42 26 41 12C55 15 54 32 45 34L48 42Z"/><path d="M6 24C-8 7 9 0 19 0C44 0 45 29 16 28L3 35Z"/><g stroke="#fff6df" stroke-width="4" stroke-linecap="round"><path d="M17 11v5m8-5v5"/></g></svg><h1>Small Talk Killer</h1>
-<button id="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 10H3v11h18V10h-2M12 15V2l-5 5m5-5 5 5"/></svg></button>
+<button type="button" class="screenToggle" hidden><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><path/></svg></button><button id="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 10H3v11h18V10h-2M12 15V2l-5 5m5-5 5 5"/></svg></button>
 <button id="settings"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M1 5h22M1 12h22M1 19h22"/><g fill="#fff6df"><circle cx="8" cy="5" r="3"/><circle cx="17" cy="12" r="3"/><circle cx="6" cy="19" r="3"/></g></svg></button></header>
 <nav id="who"></nav><nav id="moods"></nav><div id="adult"><button id="spice" aria-pressed="false"></button></div>
 <section id="stack"><article><div id="space"><h2 id="q" aria-live="polite"></h2></div></article></section>

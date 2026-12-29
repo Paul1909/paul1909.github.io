@@ -9,7 +9,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(APP + ':' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(APP + ':' + k, JSON.stringify(v)); } catch {} },
 };
-const installed = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
+
 
 // Connection banner: the app needs the internet, so say so plainly instead of failing silently.
 const netBar = document.getElementById('net');
@@ -164,6 +164,7 @@ function nav(id,list,active){
 function draw(){
   if(!panel.open)$('#saved').replaceChildren()
   document.documentElement.lang=it?'it':'en'
+  syncScreen()
   stop()
   netBar.textContent=t("You're offline. All cards still work.",'Sei offline. Tutte le carte funzionano.')
   nav('#who',names(),group);nav('#moods',moods(),mood)
@@ -276,7 +277,38 @@ async function picture(text,m){
 // The deck stays hidden until the third hit and an explicit tap to enter.
 const intro=$('#intro'), bubble=$('#bubble'), enter=$('#openDeck')
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-// Installed launches use the manifest. Browser tabs need a user gesture.
+// Only an explicit press on the expand/collapse control changes display mode.
+const screenButtons=document.querySelectorAll('.screenToggle')
+const root=document.documentElement
+const isFull=()=>Boolean(document.fullscreenElement || document.webkitFullscreenElement)
+function syncScreen(){
+  const full=isFull()
+  for(const btn of screenButtons){
+    btn.hidden=!full && !(document.fullscreenEnabled || document.webkitFullscreenEnabled)
+    label(btn,full?t('Exit fullscreen','Esci da schermo intero'):t('Enter fullscreen','Schermo intero'))
+    btn.querySelector('path').setAttribute('d',full?
+      'M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6':
+      'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6')
+  }
+}
+let screenTimer
+async function toggleScreen(){
+  const note=$('#screenNote')
+  note.hidden=true
+  try{
+    if(isFull()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document)
+    else await (root.requestFullscreen || root.webkitRequestFullscreen).call(root)
+  }catch{
+    note.textContent=t('Fullscreen unavailable','Schermo intero non disponibile')
+    note.hidden=false
+    clearTimeout(screenTimer)
+    screenTimer=setTimeout(()=>{note.hidden=true},2400)
+  }
+  syncScreen()
+}
+for(const btn of screenButtons)btn.onclick=toggleScreen
+document.addEventListener('fullscreenchange',syncScreen)
+document.addEventListener('webkitfullscreenchange',syncScreen)
 const setup=$('#setup')
 function renderSetup(){
   $('#modeLabel').textContent=t('Mode','Modalità')
@@ -285,20 +317,15 @@ function renderSetup(){
   nav('#modeOptions',names(),group)
   nav('#moodOptions',moods(),mood)
 }
-$('#startDeck').addEventListener('click', async () => {
+$('#startDeck').onclick=()=>{
   setup.hidden=true
   intro.hidden=false
   bubble.focus({preventScroll:true})
-  if (installed || document.fullscreenElement || !document.fullscreenEnabled) return
-  try {
-    await document.documentElement.requestFullscreen({navigationUI:'hide'})
-  } catch {
-    // Keep the intro usable when the browser declines fullscreen.
-  }
-}, {once:true, capture:true})
+}
 let hits=0
 function renderIntro(){
   document.documentElement.lang=it?'it':'en'
+  syncScreen()
   const lines=t(['So, how’s work?','Did you see the match?','Things aren’t what they used to be','Weather’s been crazy'],
     ['Allora, come va il lavoro?','Hai visto la partita?','Non ci sono più le mezze stagioni','Che tempo pazzo!'])
   $('#banter').textContent=lines[hits]
