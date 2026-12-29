@@ -39,7 +39,7 @@ const L = {
     r1: 'Trova tre carte. Animale, colore, quantità e motivo devono essere tutti e tre uguali o tutti e tre diversi.',
     r2: 'È un trio: tutto è diverso.', r3: 'Non è un trio: due blu e una rossa.',
     r4: "Un trio vale 100. Ogni carta aggiunta toglie 10, a meno che in tavola non ci fossero trii. Da solo, la velocità vale fino a 50 punti in più e un trio dopo un aiuto vale 0.",
-    resume: t => `Continua · ${t}`, player: n => `Giocatore ${n}`, add: 'Aggiungi carta', hint: 'Aiuto', noneHere: 'Qui non ci sono trii: aggiungi una carta', full: "Qui c'è un trio", noTrio: "Non c'erano trii: carta gratis",
+    resume: t => `Continua · ${t}`, player: n => `Gioc. ${n}`, add: 'Aggiungi carta', hint: 'Aiuto', noneHere: 'Qui non ci sono trii: aggiungi una carta', full: "Qui c'è un trio", noTrio: "Non c'erano trii: carta gratis",
     none: 'Non ci sono più trii', left: n => n === 1 ? 'Resta 1 trio' : `Restano ${n} trii`, change: 'Cambia', attr: ['Animale', 'Colore', 'Quantità', 'Motivo'],
     val: [['gatto', 'cane', 'uccello'], ['blu', 'giallo', 'rosso'], ['1', '2', '3'], ['vuoto', 'a righe', 'pieno']],
     done: 'Punteggio finale', record: 'Nuovo record!', wins: n => `Vince ${n}!`, tie: n => `Pareggio: ${n}!`,
@@ -153,7 +153,7 @@ function draw(first) {
     if (B.children[i] !== b) B.insertBefore(b, B.children[i] || null);
   });
   old.forEach(b => b.remove());
-  $('game').classList.toggle('multi', G.multi); $('scoreS').hidden = G.multi; $('pl').hidden = !G.multi;
+  $('game').classList.toggle('multi', G.multi); $('game').classList.toggle('many', G.players.length > 4); $('scoreS').hidden = G.multi; $('pl').hidden = !G.multi;
   $('pl').innerHTML = G.multi ? G.players.map((p, i) => `<div style="--p:${PCOL[i]}"><i></i><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('') : '';
   $('score').textContent = G.players[0].score; $('deck').textContent = G.deck.length;
   $('hint').hidden = G.multi; $('hint').disabled = !!G.hint;
