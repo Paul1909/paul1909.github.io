@@ -150,6 +150,9 @@ dialog h2{font-size:30px;margin-bottom:14px}
  #whoCards{margin:0}#whoCards .card{height:54px;--s:22px;--g:2px}
  #whoB{grid-column:1/-1;grid-template-columns:repeat(4,1fr);margin:0;gap:8px}#whoB button{min-height:50px;font-size:17px;padding:4px 8px}
  #whoX{grid-column:1/-1;min-height:44px}
+ #menu .stack{grid-template-columns:1fr 1fr}#menu{padding:14px 18px}
+ #home .stack{grid-template-columns:1fr 1fr;gap:6px}#home h1,#home .row,#resume{grid-column:1/-1}#home h1{font-size:40px;margin:0 0 4px}#home .stack>button.big{min-height:44px;padding:4px 8px;font-size:17px}
+ #home .row{gap:6px}#home .row>button{min-height:42px;padding:4px 10px;font-size:16px}
 }
 @media (orientation:landscape) and (max-height:310px){
  #menuB{height:40px;min-height:40px}#msg button{min-height:34px;padding:2px 12px}#pl{gap:3px}#pl div{padding:1px 7px}#game,#act{row-gap:4px}
@@ -167,7 +170,7 @@ dialog h2{font-size:30px;margin-bottom:14px}
     <button class="big go" id="resume" hidden></button>
     <button class="big go" id="solo" data-t="solo"></button>
     <button class="big" id="multi" data-t="multi"></button>
-    <div class="row"><button data-open="rules" data-t="rules"></button><button data-open="opts" data-t="opts"></button><button class="shareB" data-t="share"></button></div>
+    <div class="row"><button data-open="rules" data-t="rules"></button><button data-open="opts" data-t="opts"></button><button class="shareB" data-t="share"></button><button class="fullB" hidden></button></div>
   </div>
 </main>
 
@@ -211,7 +214,7 @@ dialog h2{font-size:30px;margin-bottom:14px}
 
 <dialog id="menu"><h2 data-t="paused"></h2><div class="stack">
   <button class="go" data-close data-t="cont"></button><button data-open="rules" data-t="rules"></button><button data-open="opts" data-t="opts"></button>
-  <button id="finish" data-t="finish"></button><button class="homeB" data-t="home"></button></div></dialog>
+  <button class="fullB" hidden></button><button id="finish" data-t="finish"></button><button class="homeB" data-t="home"></button></div></dialog>
 <dialog id="who"><h2 data-t="who"></h2><div id="whoCards" class="tri"></div><div id="whoB"></div><button id="whoX" style="width:100%"></button></dialog>
 <dialog id="rules"><h2 data-t="rules"></h2><p data-t="r1"></p><div class="ex tri" data-ex="0,40,80"></div><p data-t="r2"></p><div class="ex tri" data-ex="2,32,80"></div><p data-t="r3"></p><p data-t="r4"></p><button class="go" data-close data-t="ok" style="width:100%"></button></dialog>
 <dialog id="opts"><h2 data-t="opts"></h2>

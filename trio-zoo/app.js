@@ -14,6 +14,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 /* ---------- words ---------- */
 const L = {
   en: {
+    fsOn: 'Full screen', fsOff: 'Exit full screen',
     solo: 'Play solo', multi: 'Play together', rules: 'Rules', opts: 'Settings', share: 'Share ↗', howMany: 'How many players?',
     back: 'Back', start: 'Start', score: 'score', time: 'time', deck: 'in deck', next: 'next trio', again: 'Play again', home: 'Home',
     paused: 'Paused', cont: 'Continue', finish: 'End game', who: 'Who found it?', putBack: 'Nobody, put it back', cancel: 'Cancel', ok: 'Got it',
@@ -32,6 +33,7 @@ const L = {
     okI: 'Picture copied. Now paste it into your chat.', noI: "The picture can't be copied here, so it was downloaded.", okT: 'Text and link copied.', noT: 'Text selected: press Ctrl+C to copy it.', okD: 'Picture downloaded.',
   },
   it: {
+    fsOn: 'Schermo intero', fsOff: 'Esci da schermo intero',
     solo: 'Gioca da solo', multi: 'Giocate insieme', rules: 'Regole', opts: 'Opzioni', share: 'Condividi ↗', howMany: 'Quanti giocatori?',
     back: 'Indietro', start: 'Inizia', score: 'punti', time: 'tempo', deck: 'nel mazzo', next: 'prossimo trio', again: 'Rigioca', home: 'Inizio',
     paused: 'Pausa', cont: 'Continua', finish: 'Termina', who: "Chi l'ha trovato?", putBack: 'Nessuno, rimettilo giù', cancel: 'Annulla', ok: 'Capito',
@@ -378,6 +380,16 @@ function tone(f, len, type = 'sine', at = 0, vol = .16) {
 const chime = long => [523, 659, 784, ...(long ? [1047, 1319] : [])].forEach((f, i) => tone(f, .3, 'triangle', i * .09));
 const buzz = p => { if (opt.vib === 'on') navigator.vibrate?.(p); };
 
+/* ---------- full screen (browser tab only: the installed app already is, and iPhones can't) ---------- */
+const root = document.documentElement;
+const canFull = !!root.requestFullscreen && document.fullscreenEnabled && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+const goFull = () => root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+function drawFull() { all('.fullB').forEach(b => { b.hidden = !canFull; b.textContent = document.fullscreenElement ? T.fsOff : T.fsOn; }); }
+all('.fullB').forEach(b => b.onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else goFull(); if ($('menu').open) $('menu').close(); });
+// The choice is remembered: the next Play or Continue tap goes back to full screen.
+document.addEventListener('fullscreenchange', () => { opt.full = !!document.fullscreenElement; store.set('opt', opt); drawFull(); });
+['solo', 'start', 'resume'].forEach(id => $(id).addEventListener('click', () => { if (canFull && opt.full && !document.fullscreenElement) goFull(); }));
+
 /* ---------- setup ---------- */
 let count = store.get('count', 2);
 const names = store.get('names', []);
@@ -415,6 +427,7 @@ function apply() {
   T = L[opt.lang]; document.documentElement.lang = opt.lang; document.documentElement.dataset.theme = opt.theme;
   document.querySelector('meta[name=theme-color]').content = opt.theme === 'dark' ? '#0b2a20' : '#bfe0cd';
   all('[data-t]').forEach(e => { e.textContent = T[e.dataset.t]; });
+  drawFull();
   all('[data-set]').forEach(b => b.setAttribute('aria-pressed', opt[b.dataset.set] === b.dataset.v));
   if (view === 'game') { draw(); idle(); } else if (view === 'end') drawEnd();
 }
