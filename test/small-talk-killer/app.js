@@ -274,9 +274,6 @@ async function picture(text,m){
   }
   return new Promise(resolve=>c.toBlob(resolve))
 }
-// The deck stays hidden until the third hit and an explicit tap to enter.
-const intro=$('#intro'), bubble=$('#bubble'), enter=$('#openDeck')
-const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 // Only an explicit press on the expand/collapse control changes display mode.
 const screenButtons=document.querySelectorAll('.screenToggle')
 const root=document.documentElement
@@ -319,58 +316,13 @@ function renderSetup(){
 }
 $('#startDeck').onclick=()=>{
   setup.hidden=true
-  intro.hidden=false
-  bubble.focus({preventScroll:true})
-}
-let hits=0
-function renderIntro(){
-  document.documentElement.lang=it?'it':'en'
-  syncScreen()
-  const lines=t(['So, how’s work?','Did you see the match?','Things aren’t what they used to be','Weather’s been crazy'],
-    ['Allora, come va il lavoro?','Hai visto la partita?','Non ci sono più le mezze stagioni','Che tempo pazzo!'])
-  $('#banter').textContent=lines[hits]
-  $('#hint').textContent=hits?t('Hit it again','Colpisci ancora'):t('Tap to stab','Tocca per colpire')
-  $('#hint').hidden=hits===3
-  enter.hidden=hits!==3
-  enter.textContent=t('Now talk properly','Ora parliamo sul serio')
-  $('#introLang').textContent=t('IT','EN')
-  $('#introLang').lang=t('it','en')
-  label($('#introLang'),t('Italiano','English'))
-  netBar.textContent=t("You're offline. All cards still work.",'Sei offline. Tutte le carte funzionano.')
-  intro.dataset.hits=hits
-}
-$('#introLang').onclick=()=>{
-  it=1-it;lang.value=it;store.set('language',it);renderIntro()
-}
-function stab(e){
-  if(buzz.checked) navigator.vibrate?.(hits===3?[25,35,40]:18)
-  if(reduced.matches)return
-  const effect=$('#impact'), box=bubble.getBoundingClientRect()
-  effect.style.left=(e.detail?e.clientX-box.left:box.width*.52)+'px'
-  effect.style.top=(e.detail?e.clientY-box.top:box.height*.5)+'px'
-  for(const el of [effect,$('#blade'),$('#burst'),bubble])el.getAnimations().forEach(a=>a.cancel())
-  effect.animate([{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.62},{opacity:0}],340)
-  $('#blade').animate([{transform:'translate(55px,-65px)'},{transform:'translate(0,0)',offset:.28},{transform:'translate(0,0)',offset:.53},{transform:'translate(42px,-55px)'}],340)
-  $('#burst').animate([{transform:'scale(0)'},{transform:'scale(0)',offset:.2},{transform:'scale(1.3)',offset:.4},{transform:'scale(1.6)',opacity:0}],340)
-  bubble.animate(['none','translate(-7px,6px) scale(.94)','translate(5px,-3px)','translate(-3px,1px)','none'].map(transform=>({transform})),{duration:230,delay:65})
-}
-bubble.onclick=e=>{
-  if(hits>=3)return
-  hits++;stab(e);renderIntro()
-  if(hits===3){
-    bubble.disabled=true
-    enter.focus({preventScroll:true})
-    if(!reduced.matches)enter.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{delay:180,duration:200,fill:'backwards'})
-  }
-}
-enter.onclick=()=>{
-  if(hits!==3||intro.hidden)return
-  intro.hidden=true
   $('main').hidden=false
   $('meta[name="theme-color"]').content='#fff6df'
   nextCard(true)
   $('#next').focus({preventScroll:true})
 }
-renderIntro()
+document.documentElement.lang=it?'it':'en'
+netBar.textContent=t("You're offline. All cards still work.",'Sei offline. Tutte le carte funzionano.')
+syncScreen()
 renderSetup()
 window.appStarted=true
