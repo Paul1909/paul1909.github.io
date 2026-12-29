@@ -1,6 +1,6 @@
 # Small Talk Killer
 
-Open https://paul1909.github.io/test/small-talk-killer/ in Chrome on Android and choose ⋮ → Add to home screen → Install. On iPhone use Safari → Share → Add to Home Screen. The installed app opens in standalone mode.
+Open https://paul1909.github.io/small-talk-killer/ in Chrome on Android and choose ⋮ → Add to home screen → Install. On iPhone use Safari → Share → Add to Home Screen. The installed app opens in standalone mode.
 
 Choose a mode and mood, then tap Start to open the first question directly. Use the four-corner button on setup or cards to enter or exit fullscreen where supported.
 
