@@ -275,12 +275,21 @@ async function picture(text,m){
 // The deck stays hidden until the third hit and an explicit tap to enter.
 const intro=$('#intro'), bubble=$('#bubble'), enter=$('#openDeck')
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+// Installed launches use the manifest. Browser tabs need a user gesture.
+intro.addEventListener('click', async () => {
+  if (installed || document.fullscreenElement || !document.fullscreenEnabled) return
+  try {
+    await document.documentElement.requestFullscreen({navigationUI:'hide'})
+  } catch {
+    // Keep the intro usable when the browser declines fullscreen.
+  }
+}, {once:true, capture:true})
 let hits=0
 function renderIntro(){
   document.documentElement.lang=it?'it':'en'
-  const lines=t(['So, how’s work?','Did you see the match?','Things aren’t what they used to be'],
-    ['Allora, come va il lavoro?','Hai visto la partita?','Non ci sono più le mezze stagioni'])
-  $('#banter').textContent=lines[Math.min(2,hits)]
+  const lines=t(['So, how’s work?','Did you see the match?','Things aren’t what they used to be','Weather’s been crazy'],
+    ['Allora, come va il lavoro?','Hai visto la partita?','Non ci sono più le mezze stagioni','Che tempo pazzo!'])
+  $('#banter').textContent=lines[hits]
   $('#hint').textContent=hits?t('Hit it again','Colpisci ancora'):t('Tap to stab','Tocca per colpire')
   $('#hint').hidden=hits===3
   enter.hidden=hits!==3
