@@ -251,7 +251,14 @@ function preferences(){
 }
 $('#settings').onclick=()=>{stop();preferences();panel.showModal()}
 $('#close').onclick=()=>panel.close()
-lang.onchange=()=>{it=+lang.value;store.set('language',it);draw();preferences()}
+function selectLanguage(value){
+  it=value
+  lang.value=it
+  store.set('language',it)
+  if(!setup.hidden)renderSetup()
+  else {draw();preferences()}
+}
+lang.onchange=()=>selectLanguage(+lang.value)
 mute.onchange=()=>{store.set('muted',mute.checked);draw()}
 buzz.onchange=()=>store.set('buzz',buzz.checked)
 async function picture(text,m){
@@ -307,7 +314,13 @@ for(const btn of screenButtons)btn.onclick=toggleScreen
 document.addEventListener('fullscreenchange',syncScreen)
 document.addEventListener('webkitfullscreenchange',syncScreen)
 const setup=$('#setup')
+const languages=document.querySelectorAll('#setupLanguage button')
+languages.forEach((button,i)=>{button.onclick=()=>selectLanguage(i)})
 function renderSetup(){
+  document.documentElement.lang=it?'it':'en'
+  languages.forEach((button,i)=>button.setAttribute('aria-pressed',it===i))
+  netBar.textContent=t("You're offline. All cards still work.",'Sei offline. Tutte le carte funzionano.')
+  syncScreen()
   $('#modeLabel').textContent=t('Mode','Modalità')
   $('#moodLabel').textContent=t('Mood','Umore')
   $('#startDeck').textContent=t('Start →','Inizia →')
@@ -321,8 +334,5 @@ $('#startDeck').onclick=()=>{
   nextCard(true)
   $('#next').focus({preventScroll:true})
 }
-document.documentElement.lang=it?'it':'en'
-netBar.textContent=t("You're offline. All cards still work.",'Sei offline. Tutte le carte funzionano.')
-syncScreen()
 renderSetup()
 window.appStarted=true

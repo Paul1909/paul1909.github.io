@@ -1,7 +1,7 @@
 // App shell + pinned libraries cached for fast opens. Live data, streams and media always go to the network.
 // Change VERSION whenever any file changes, so installed copies update.
 const APP = 'small-talk-killer';
-const VERSION = APP + '-v10';
+const VERSION = APP + '-v11';
 const FILES = [
   './',
   './index.html',
