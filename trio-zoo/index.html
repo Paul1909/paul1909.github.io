@@ -37,6 +37,8 @@ input{width:100%;border:2px solid var(--line);background:var(--card);color:#0d3b
 .tri .card,.card.tri{flex-wrap:wrap;align-content:center;padding:0 calc((100% - 2*var(--s) - var(--g,6px) - 2px)/2)}
 .col .card{flex-direction:column}
 .card[aria-pressed=true]{box-shadow:0 0 0 5px var(--mark);transform:scale(.95)}
+.card.hint{box-shadow:0 0 0 5px var(--ok);animation:pop .6s 2}
+.card.hint[aria-pressed=true]{box-shadow:0 0 0 5px var(--mark)}
 .card.new{animation:deal .32s cubic-bezier(.2,.9,.3,1.2) backwards}
 .card.bad{animation:shake .38s}
 .card.won{box-shadow:0 0 0 6px var(--ok);animation:pop .45s}
@@ -73,11 +75,11 @@ input{width:100%;border:2px solid var(--line);background:var(--card);color:#0d3b
 #pl i{width:12px;height:12px;border-radius:50%;background:var(--p);flex:none}#pl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}#pl b{font-variant-numeric:tabular-nums}
 .multi #top{flex-wrap:wrap}.multi .stats{flex:1 1 60%}
 #board{grid-area:board;display:grid;gap:8px;overflow:hidden;padding:5px;margin:-5px;place-items:center;place-content:center}
-#act{grid-area:act;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+#act{grid-area:act;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
 #msg{grid-column:1/-1;min-height:26px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;text-align:center;line-height:1.2}
 #msg button{min-height:44px;padding:4px 14px;margin:-9px 0}
 #worth b{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}#worth span{display:block;font-size:14px}
-#add{min-height:56px;font-size:18px}
+#add,#hint{min-height:56px;font-size:18px;padding:8px 16px}
 .paused #board{filter:blur(18px)}
 @media (min-width:900px),(orientation:landscape) and (min-width:640px){
  #game{grid-template:"board top" auto "board act" minmax(0,1fr) / minmax(0,1fr) clamp(210px,22vw,380px);gap:clamp(10px,1.6vw,28px)}
@@ -93,12 +95,12 @@ input{width:100%;border:2px solid var(--line);background:var(--card);color:#0d3b
  .stat b{font-size:clamp(28px,2.6vw,48px)}.stat span,#worth span{font-size:17px}#worth b{font-size:clamp(44px,4vw,76px)}
  #pl{display:grid;gap:8px}#pl div{font-size:20px;padding:9px 14px}#msg{font-size:20px}
  .stats{flex-wrap:wrap;justify-content:flex-start;gap:16px 24px;flex-basis:100%;order:2}#pl{order:3}
- button{font-size:19px}.stack>button.big{min-height:84px;font-size:26px}.row>button{min-height:60px}#add{min-height:72px;font-size:22px}
+ button{font-size:19px}.stack>button.big{min-height:84px;font-size:26px}.row>button{min-height:60px}#add,#hint{min-height:72px;font-size:22px}
  #setup{grid-template:auto auto 1fr auto / 1fr;height:100%;padding:clamp(28px,4vw,72px);gap:28px}#nums button{min-height:84px;font-size:34px}
  #names{grid-template-columns:repeat(2,1fr);align-content:start;gap:18px 28px}.nm input{min-height:72px;font-size:26px}.dot{width:48px;height:48px;font-size:22px}
 }
 @media (orientation:landscape) and (max-height:480px){
- .stats{gap:6px}.stat b{font-size:20px}#worth b{font-size:24px}#add{min-height:48px}#home h1{margin-bottom:10px}.stack{gap:7px}.stack>button.big{min-height:48px}
+ .stats{gap:6px}.stat b{font-size:20px}#worth b{font-size:24px}#add,#hint{min-height:48px}#home h1{margin-bottom:10px}.stack{gap:7px}.stack>button.big{min-height:48px}
  #pl{max-height:112px;overflow:auto}#msg{font-size:15px}
 }
 
@@ -172,6 +174,7 @@ dialog h2{font-size:30px;margin-bottom:14px}
   <div id="act">
     <div id="msg" role="status"></div>
     <div id="worth"><b></b><span data-t="next"></span></div>
+    <button id="hint" data-t="hint" hidden></button>
     <button id="add"></button>
   </div>
 </main>

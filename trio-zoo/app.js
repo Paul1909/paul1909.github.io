@@ -20,8 +20,8 @@ const L = {
     lang: 'Language', theme: 'Theme', light: 'Light', dark: 'Dark', sound: 'Sound', vib: 'Vibration', on: 'On', off: 'Off', sureQ: 'End this game?',
     r1: 'Find three cards. For animal, colour, quantity and pattern, all three must be the same or all three different.',
     r2: 'A trio: everything is different.', r3: 'Not a trio: two blue and one red.',
-    r4: 'A trio is worth 100. Each added card takes off 10, unless there was no trio on the table. Playing solo, speed earns up to 50 more.',
-    resume: t => `Continue · ${t}`, player: n => `Player ${n}`, add: 'Add card', full: 'There is a trio here', noTrio: 'There was no trio: free card',
+    r4: 'A trio is worth 100. Each added card takes off 10, unless there was no trio on the table. Playing solo, speed earns up to 50 more, and a trio after a hint is worth 0.',
+    resume: t => `Continue · ${t}`, player: n => `Player ${n}`, add: 'Add card', hint: 'Hint', noneHere: 'No trio here: add a card', full: 'There is a trio here', noTrio: 'There was no trio: free card',
     none: 'No trios left', left: n => n === 1 ? '1 trio left' : `${n} trios left`, change: 'Change', attr: ['Animal', 'Colour', 'Quantity', 'Pattern'],
     val: [['cat', 'dog', 'bird'], ['blue', 'yellow', 'red'], ['1', '2', '3'], ['empty', 'striped', 'full']],
     done: 'Final score', record: 'New record!', wins: n => `${n} wins!`, tie: n => `${n} tie!`,
@@ -38,8 +38,8 @@ const L = {
     lang: 'Lingua', theme: 'Tema', light: 'Chiaro', dark: 'Scuro', sound: 'Suoni', vib: 'Vibrazione', on: 'Sì', off: 'No', sureQ: 'Terminare la partita?',
     r1: 'Trova tre carte. Animale, colore, quantità e motivo devono essere tutti e tre uguali o tutti e tre diversi.',
     r2: 'È un trio: tutto è diverso.', r3: 'Non è un trio: due blu e una rossa.',
-    r4: "Un trio vale 100. Ogni carta aggiunta toglie 10, a meno che in tavola non ci fossero trii. Da solo, la velocità vale fino a 50 punti in più.",
-    resume: t => `Continua · ${t}`, player: n => `Giocatore ${n}`, add: 'Aggiungi carta', full: "Qui c'è un trio", noTrio: "Non c'erano trii: carta gratis",
+    r4: "Un trio vale 100. Ogni carta aggiunta toglie 10, a meno che in tavola non ci fossero trii. Da solo, la velocità vale fino a 50 punti in più e un trio dopo un aiuto vale 0.",
+    resume: t => `Continua · ${t}`, player: n => `Giocatore ${n}`, add: 'Aggiungi carta', hint: 'Aiuto', noneHere: 'Qui non ci sono trii: aggiungi una carta', full: "Qui c'è un trio", noTrio: "Non c'erano trii: carta gratis",
     none: 'Non ci sono più trii', left: n => n === 1 ? 'Resta 1 trio' : `Restano ${n} trii`, change: 'Cambia', attr: ['Animale', 'Colore', 'Quantità', 'Motivo'],
     val: [['gatto', 'cane', 'uccello'], ['blu', 'giallo', 'rosso'], ['1', '2', '3'], ['vuoto', 'a righe', 'pieno']],
     done: 'Punteggio finale', record: 'Nuovo record!', wins: n => `Vince ${n}!`, tie: n => `Pareggio: ${n}!`,
@@ -87,7 +87,9 @@ let G = null, picked = [], busy = false, view = 'home', pending = null, last = n
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const time = ms => { const s = Math.floor(ms / 1000), m = Math.floor(s / 60); return (m > 59 ? Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
-const value = () => 100 - 10 * G.extra + (G.multi ? 0 : Math.max(0, 50 - Math.floor((G.t - G.mark) / 1000)));
+// After a hint the next trio is worth nothing.
+const value = () => G.hint ? 0 : 100 - 10 * G.extra + (G.multi ? 0 : Math.max(0, 50 - Math.floor((G.t - G.mark) / 1000)));
+const findTrio = t => { for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) { const c = third(t[i], t[j]); if (t.includes(c)) return [t[i], t[j], c]; } return null; };
 const save = () => store.set('game', G);
 
 function newGame(names) {
@@ -147,12 +149,14 @@ function draw(first) {
       b.style.animationDelay = d++ * (first ? 35 : 70) + 'ms'; b.onanimationend = () => b.classList.remove('new', 'bad');
     }
     b.setAttribute('aria-label', label(c)); b.setAttribute('aria-pressed', picked.includes(c));
+    b.classList.toggle('hint', !!G.hint?.includes(c));
     if (B.children[i] !== b) B.insertBefore(b, B.children[i] || null);
   });
   old.forEach(b => b.remove());
   $('game').classList.toggle('multi', G.multi); $('scoreS').hidden = G.multi; $('pl').hidden = !G.multi;
   $('pl').innerHTML = G.multi ? G.players.map((p, i) => `<div style="--p:${PCOL[i]}"><i></i><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('') : '';
   $('score').textContent = G.players[0].score; $('deck').textContent = G.deck.length;
+  $('hint').hidden = G.multi; $('hint').disabled = !!G.hint;
   $('add').textContent = G.deck.length ? T.add : T.finish;
   $('add').disabled = G.deck.length > 0 && G.table.length >= MAX;
   tickUI(); fit();
@@ -192,7 +196,7 @@ function unpick() {
 function award(trio, pts, who) {
   const g = G; if (!g || view !== 'game') return;
   const p = g.players[who]; p.score += pts; p.trios++;
-  g.log.push({ c: trio, p: pts, w: who, t: g.t - g.mark }); g.mark = g.t;
+  g.log.push({ c: trio, p: pts, w: who, t: g.t - g.mark }); g.mark = g.t; g.hint = null;
   // Refill to 12 only, so cards added with the button count towards the three new ones.
   // New cards take the empty places, then the last cards on the table do; the rest stay put.
   const holes = trio.map(c => g.table.indexOf(c)).sort((x, y) => x - y);
@@ -234,6 +238,11 @@ $('add').onclick = () => {
   if (over()) return endSoon();
   if (free) say(T.noTrio); else idle();
   save();
+};
+$('hint').onclick = () => {
+  if (busy || G.hint) return;
+  const t = findTrio(G.table); if (!t) return say(T.noneHere);
+  G.hint = t; picked = []; tone(660, .15); draw(); save();
 };
 $('finish').onclick = () => { $('menu').close(); $('sure').showModal(); };
 $('sureY').onclick = () => { $('sure').close(); if (!busy) finish(); };
