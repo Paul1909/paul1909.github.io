@@ -109,7 +109,7 @@ const lang=$('#lang'), mute=$('#mute'), buzz=$('#buzz')
 let it=store.get('language',0), group=1, mood=0, spicy=false, index=0
 const t=(a,b)=>it?b:a
 const names=()=>t(['Just us','Friends','Family','Total strangers'],['Solo noi','Amici','Famiglia','Sconosciuti'])
-const moods=()=>t(['Ridiculous','Deep','Curious','Nerd'],['Assurde','Profonde','Curiose','Nerd'])
+const moods=()=>t(['Funny','Deep','Curious','Geek'],['Divertenti','Profonde','Curiose','Geek'])
 const colors=['#ff682f','#ba9aff','#99de89','#74c8ff']
 const key=()=> (spicy?'s':'')+group+mood
 const current=()=>key()+'-'+index
