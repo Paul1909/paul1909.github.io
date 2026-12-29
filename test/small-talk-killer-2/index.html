@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#dcdcd8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Small Talk 2">
+<title>Small Talk Killer 2</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+@font-face{font-family:"Big Shoulders";font-weight:900;src:url(big-shoulders-900.woff2) format("woff2");font-display:block}
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#12101a;--dull:#dcdcd8;--bub:#efefec;--grey:#55554f;--panel:#fff;--text:#12101a;--loud:"Big Shoulders","Arial Narrow",Impact,sans-serif;--flat:Arial,Helvetica,sans-serif;
+ --t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px)}
+html,body{margin:0;height:100%;background:var(--dull);color:var(--ink);font-family:var(--flat)}
+button{font:inherit;color:inherit;background:none;border:0;min-width:44px;min-height:44px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* The wall: every dull line people say */
+#wall{min-height:100dvh;display:flex;flex-direction:column;gap:clamp(12px,2vh,26px);padding:calc(var(--t) + clamp(12px,2vw,30px)) calc(var(--r) + clamp(14px,2.4vw,40px)) calc(var(--b) + clamp(14px,2.4vw,34px)) calc(var(--l) + clamp(14px,2.4vw,40px))}
+#wall header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+h1{margin:0;font:900 clamp(40px,7vw,92px)/.86 var(--loud);letter-spacing:-.01em;text-wrap:balance}
+.tools{display:flex;margin:-4px -8px 0 0;font-weight:700}
+.tools button{display:grid;place-items:center}
+#bubbles{flex:1;display:flex;flex-wrap:wrap;gap:clamp(7px,.8vw,14px)}
+#bubbles button{flex:1 1 auto;padding:8px clamp(13px,1.5vw,28px);background:var(--bub);color:var(--grey);border-radius:22px 22px 22px 5px;font-size:clamp(16px,1.75vw,30px);line-height:1.1;transition:transform .15s}
+#bubbles button:nth-child(3n){border-radius:22px 22px 5px 22px}
+#bubbles button:active{transform:scale(.97)}
+#bubbles .cut{background:var(--c);color:var(--k);font:900 clamp(21px,2.35vw,40px)/1 var(--loud)}
+#bubbles .dead{text-decoration:line-through;text-decoration-thickness:.11em}
+@media(hover:hover){#bubbles button:hover{transform:translateY(-2px)}}
+#wall footer{display:flex;gap:10px}
+.main{flex:1;min-height:60px;padding:0 22px;border-radius:14px;background:var(--ink);color:#fff;font:900 clamp(25px,2.4vw,36px)/1 var(--loud)}
+#reset{border:2px solid var(--ink);border-radius:14px;padding:0 16px;font-weight:700}
+
+/* The stage: one line at a time, cut in half */
+#stage{position:fixed;inset:0;overflow:hidden;background:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+.face{position:absolute;inset:0;background:var(--c);color:var(--k);padding:calc(var(--t) + 72px) calc(var(--r) + clamp(18px,4vw,72px)) calc(var(--b) + 104px) calc(var(--l) + clamp(18px,4vw,72px))}
+.in{height:100%;display:flex;flex-direction:column;gap:14px}
+.turned .in{transform:rotate(180deg)}
+.old{margin:0;font-size:clamp(17px,1.7vw,26px);text-decoration:line-through;text-decoration-thickness:2px}
+.box{flex:1;min-height:0;display:flex;align-items:center}
+.say{margin:0;width:100%;font:900 60px/1 var(--loud);letter-spacing:-.005em;text-wrap:balance}
+.dull .box{justify-content:center}
+.dull .say{font:400 clamp(30px,5vw,68px)/1.2 var(--flat);letter-spacing:0;text-align:center}
+.guide{position:absolute;inset:0;width:100%;height:100%;stroke:var(--ink);stroke-width:3;stroke-dasharray:3 13;pointer-events:none}
+.bar{position:absolute;z-index:3;left:calc(var(--l) + clamp(10px,3.4vw,62px));right:calc(var(--r) + clamp(10px,3.4vw,62px));display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--k);cursor:default}
+.bar button{display:grid;place-items:center}
+#top{top:calc(var(--t) + 12px)}
+#low{bottom:calc(var(--b) + 20px)}
+#cut{background:var(--k);color:var(--c)}
+.dullbar #cut{background:var(--ink);color:#fff}
+.ic{width:60px;height:60px}
+#trail{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;stroke:#fff;stroke-width:7;filter:drop-shadow(0 0 1px #0008)}
+@media(max-height:480px){.face{padding-top:calc(var(--t) + 54px);padding-bottom:calc(var(--b) + 76px)}#top{top:calc(var(--t) + 4px)}#low{bottom:calc(var(--b) + 8px)}.ic,.main{min-height:52px;height:52px}.in{gap:4px}}
+
+#sharePanel{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:20px;border:0;border-radius:14px;background:var(--panel);color:var(--text)}
+#sharePanel::backdrop{background:rgb(0 0 0/.6)}
+#sharePanel header{display:flex;justify-content:space-between;align-items:center}
+#sharePanel h2{margin:0;font:900 34px/1 var(--loud)}
+#sharePanel img{display:block;max-width:100%;max-height:42vh;margin:14px auto 0}
+#sharePanel textarea{display:block;width:100%;margin-top:14px;padding:10px;font:inherit;color:inherit;background:transparent;border:1px solid;border-radius:6px;resize:none}
+#sharePanel div{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#sharePanel div button{padding:0 16px;border:2px solid;border-radius:10px;font-weight:700}
+</style>
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<div id="wall">
+  <header>
+    <h1 id="ask"></h1>
+    <div class="tools">
+      <button id="lang"></button>
+      <button id="sound"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/><path class="off" d="M17 9.500l5 5M22 9.500l-5 5"/></svg></button>
+      <button id="shareApp"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"/></svg></button>
+    </div>
+  </header>
+  <main id="bubbles"></main>
+  <footer><button class="main" id="silence"></button><button id="reset" hidden></button></footer>
+</div>
+<section id="stage" hidden>
+  <div class="bar" id="top">
+    <button id="close"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    <button id="shareQ"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"/></svg></button>
+  </div>
+  <svg id="trail"><path/></svg>
+  <div class="bar" id="low">
+    <button class="ic" id="back"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M9 6l-5 5 5 5M4 11h10a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button class="main" id="cut"></button>
+    <button class="ic" id="turn"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M7 20V5M3 9l4-4 4 4M17 4v15M13 15l4 4 4-4"/></svg></button>
+  </div>
+  <p class="sr" id="live" aria-live="polite"></p>
+</section>
+<script src="lines.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

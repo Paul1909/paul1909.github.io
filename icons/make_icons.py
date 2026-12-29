@@ -587,7 +587,14 @@ def g_smalltalk(k, a):
             f'<path d="M130 282C49 222 109 103 224 103C378 103 398 306 203 306L118 350Z" fill="{k}"/>'
             + ''.join(f'<ellipse cx="{x}" cy="203" rx="16" ry="32" fill="{a}"/>' for x in (200,255)))
 
+def g_smalltalk2(k, a):   # Small Talk Killer 2: a speech bubble sliced in two
+    b = 'M150 138H362A44 44 0 0 1 406 182V282A44 44 0 0 1 362 326H246L172 392V326H150A44 44 0 0 1 106 282V182A44 44 0 0 1 150 138Z'
+    return ('<clipPath id="s1"><path d="M0 0H512V148L0 318Z"/></clipPath><clipPath id="s2"><path d="M0 318L512 148V512H0Z"/></clipPath>'
+            f'<g transform="translate(-14 -22)"><path d="{b}" fill="{k}" clip-path="url(#s1)"/></g>'
+            f'<g transform="translate(12 18)"><path d="{b}" fill="{k}" clip-path="url(#s2)"/></g>')
+
 APPS = [
+    ('small-talk-killer-2', '#ffd400', g_smalltalk2),
     ('small-talk-killer', '#ff6028', g_smalltalk),
     ('antikythera', '#167975', g_antikythera),
     ('spl-meter', '#0e8c99', g_spl),
