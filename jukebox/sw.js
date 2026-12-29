@@ -2,7 +2,7 @@
 // Each game in a subfolder (queen/, backstreet-boys/, ...) has its own service worker,
 // so this one leaves their requests alone.
 const APP = 'jukebox';
-const VERSION = APP + '-hub-v3';
+const VERSION = APP + '-hub-v4';
 const FILES = [
   './',
   './index.html',

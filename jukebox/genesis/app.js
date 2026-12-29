@@ -104,7 +104,8 @@ const AVOID = /\b(live|remix|instrumental|demo|a ?cappella|karaoke|bbc|session|a
 
 const LIVE = /\blive\b|in concert|on tour/i;
 const OTHER = /\b(remix|instrumental|demo|a ?cappella|karaoke|bbc|session|alternat\w*|backing|rehearsal|take \d|outtake|rough mix|early version)\b/i;
-let cache = store.get('tracks', {});
+const GABRIEL_SONGS = new Set(Object.values(GABRIEL_LEVELS).flatMap(L => L.songs.map(norm)));
+let cache = store.get('tracks2', {});
 // live = true looks for a concert recording instead of the studio version.
 async function findTrack(title, live) {
   const key = title + (live ? '|live' : '');
@@ -114,8 +115,11 @@ async function findTrack(title, live) {
     '&term=' + encodeURIComponent('genesis ' + title + (live ? ' live' : ''));
   const data = await jsonp(url);
   const want = norm(title);
+  // Later concerts have Phil Collins singing the early songs, so those only count as studio versions.
+  const studioOnly = !live && GABRIEL_SONGS.has(want);
   const picks = (data.results || [])
     .filter(r => r.previewUrl && isBand(r) && names(r.trackName).includes(want))
+    .filter(r => !studioOnly || !(LIVE.test(r.trackName) || LIVE.test(r.collectionName || '') || LIVE_ALBUMS.test(r.collectionName || '')))
     .filter(r => !live || LIVE.test(r.trackName) || LIVE.test(r.collectionName || ''))
     .map(r => {
       const name = r.trackName, alb = r.collectionName || '';
@@ -136,19 +140,24 @@ async function findTrack(title, live) {
     live: !!live,
     at: Date.now(),
   };
-  cache[key] = t; store.set('tracks', cache);
+  cache[key] = t; store.set('tracks2', cache);
   return t;
 }
-function forget(song) { delete cache[song.title + (song.live ? '|live' : '')]; store.set('tracks', cache); }
+function forget(song) { delete cache[song.title + (song.live ? '|live' : '')]; store.set('tracks2', cache); }
 
-/* ---------------- levels ---------------- */
+/* ---------------- eras and levels ---------------- */
+let era = ERAS[store.get('era')] ? store.get('era') : 'all';
+let LEVELS = ERAS[era].levels;
+const levelKey = level => era === 'all' ? level : era + '-' + level;   // "all" keeps the scores from before the split
+const levelLabel = level => (era === 'all' ? '' : ERAS[era].name + ' · ') + LEVELS[level].name;
+function setEra(id) { era = id; LEVELS = ERAS[id].levels; store.set('era', id); paintHome(); }
 const uniq = list => { const seen = new Set(); return list.filter(t => { const n = norm(t); if (seen.has(n)) return false; seen.add(n); return true; }); };
 // Titles offered as wrong answers on each level.
 function answerPool(level) {
   if (level === 'hard') return uniq([...LEVELS.hard.songs, ...(LEVELS.hard.live || []), ...LEVELS.medium.songs]);
   return uniq(LEVELS[level].songs);
 }
-const bestOf = level => store.get('best-' + level, 0);
+const bestOf = level => store.get('best-' + levelKey(level), 0);
 
 /* ---------------- screens ---------------- */
 const screens = ['home', 'loading', 'play', 'results'];
@@ -156,6 +165,9 @@ function show(id) { screens.forEach(s => $(s).classList.toggle('hidden', s !== i
 
 const LEVEL_UI = { easy: ['✦', '#0b7f86'], medium: ['✦✦', '#6a45cf'], hard: ['✦✦✦', '#b0307f'] };
 function paintHome() {
+  $('eras').innerHTML = Object.entries(ERAS).map(([id, E]) =>
+    `<button data-era="${id}" aria-pressed="${id === era}"><b>${esc(E.name)}</b><small>${esc(E.years)}</small></button>`).join('');
+  $('eras').querySelectorAll('button').forEach(b => b.onclick = () => { fx('tap'); setEra(b.dataset.era); });
   $('levels').innerHTML = Object.entries(LEVELS).map(([id, L]) => {
     const best = bestOf(id);
     return `<button class="lvl" data-level="${id}" style="--c:${LEVEL_UI[id][1]}">
@@ -228,7 +240,7 @@ async function startGame(level) {
     return;
   }
   game = { level, rounds: [], spares, i: 0, score: 0 };
-  track('start-' + level, 'started a game (' + L.name + ')');
+  track('start-' + levelKey(level), 'started a game (' + levelLabel(level) + ')');
   game.rounds = picked.map(makeRound);
   $('levelName').textContent = L.name;
   history.pushState({ qntt: 1 }, '');
@@ -389,8 +401,8 @@ function finish() {
   stopAudio(); stopTimer(); wake(false);
   const best = bestOf(game.level);
   const isBest = game.score > best;
-  if (isBest) store.set('best-' + game.level, game.score);
-  $('finalLevel').textContent = LEVELS[game.level].name + ' level';
+  if (isBest) store.set('best-' + levelKey(game.level), game.score);
+  $('finalLevel').textContent = levelLabel(game.level) + ' level';
   const right = game.rounds.filter(r => r.points > 0).length;
   $('finalScore').textContent = game.score;
   $('finalLine').textContent = `${right} of ${ROUNDS} songs right · best ${Math.max(best, game.score)}`;
@@ -404,7 +416,7 @@ function finish() {
       ${r.song.link ? `<a href="${esc(r.song.link)}" target="_blank" rel="noopener" aria-label="Listen on Apple Music">↗</a>` : ''}
     </li>`).join('');
   fx('end');
-  track('finish-' + game.level, 'finished a game (' + LEVELS[game.level].name + ')');
+  track('finish-' + levelKey(game.level), 'finished a game (' + levelLabel(game.level) + ')');
   track('score-' + right + 'of' + ROUNDS, right + '/' + ROUNDS + ' songs right');
   show('results');
 }
@@ -420,7 +432,7 @@ function shareText() {
   const right = game.rounds.filter(r => r.points > 0).length;
   const grid = game.rounds.map(r => r.points ? '🟣' : '⬜').join('');
   return {
-    text: `🎹 ${TITLE} (${LEVELS[game.level].name})\n` +
+    text: `🎹 ${TITLE} (${levelLabel(game.level)})\n` +
           `I scored ${game.score} points and named ${right}/${ROUNDS} songs!\n${grid}\nCan you beat me?` +
           (/^https?:/.test(SHARE_URL) ? `\n${SHARE_URL}` : ''),
     url: /^https?:/.test(SHARE_URL) ? SHARE_URL : '',
@@ -447,7 +459,7 @@ function buildRecap() {
   x.fillStyle = '#5f5678'; x.font = `700 34px ${sans}`; x.fillText('N A M E   T H A T   T U N E', W / 2, 150);
   x.fillStyle = hot; x.font = `900 112px ${sans}`; x.fillText('GENESIS', W / 2, 270);
   x.fillStyle = '#5f5678'; x.font = `500 34px ${sans}`;
-  x.fillText(`${LEVELS[g.level].name} level · ${right}/${ROUNDS} songs`, W / 2, 335);
+  x.fillText(`${levelLabel(g.level)} level · ${right}/${ROUNDS} songs`, W / 2, 335);
   x.fillStyle = '#221a3a'; x.font = `900 150px ${sans}`; x.fillText(String(g.score), W / 2, 500);
   x.fillStyle = '#0b7f86'; x.font = `800 46px ${sans}`; x.fillText(rankFor(right), W / 2, 575);
   x.textAlign = 'left';

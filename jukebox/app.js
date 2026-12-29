@@ -36,7 +36,11 @@ const RECORDS = [
     code: 'A4', folder: 'genesis', title: 'Genesis', color: '#a78bfa',
     sub: 'From Invisible Touch and I Can\'t Dance back to the prog epics of the Peter Gabriel years.',
     lang: 'English', store: 'genesis-name-that-tune',
-    levels: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
+    levels: {
+      easy: 'Easy', medium: 'Medium', hard: 'Hard',
+      'gabriel-easy': 'Gabriel, Easy', 'gabriel-medium': 'Gabriel, Medium', 'gabriel-hard': 'Gabriel, Hard',
+      'after-easy': 'After Gabriel, Easy', 'after-medium': 'After Gabriel, Medium', 'after-hard': 'After Gabriel, Hard',
+    },
   },
   {
     code: 'B1', folder: 'lucio-battisti', title: 'Lucio Battisti', color: '#e8692a',
