@@ -49,16 +49,18 @@
   </main>
 
   <main id="cal" hidden>
-    <div class="tools"><div class="seg" id="cyears" role="group" aria-label="Year"></div>
+    <div class="tools"><select id="cyear" aria-label="Year"></select>
       <div class="seg" id="cdir" role="group" aria-label="Direction"><button data-v="both">Both</button><button data-v="n" aria-label="Southbound">↓ South</button><button data-v="s" aria-label="Northbound">↑ North</button></div>
       <div class="seg zoom" role="group" aria-label="Zoom"><button id="czout" aria-label="Zoom out" disabled>−</button><button id="czin" aria-label="Zoom in">+</button></div>
-      <div class="key"><span>Clear</span><i id="scale"></i><span>16 km+</span><span class="rk">Few reports</span></div></div>
+      <div class="key"><span>Clear</span><i id="scale"></i><span>16 km+</span><span class="rk" id="rk">Few reports</span></div></div>
+    <p class="note" id="cnote" hidden><b>Estimate</b> from past years, not real data.</p>
     <div id="pane"><div id="grid" role="group" aria-label="Expected queue for every day of the year"></div></div>
   </main>
 
   <main id="one" hidden>
     <div class="nav"><button id="oneBack">← Calendar</button><span></span><button class="ico" id="onePrev" aria-label="Earlier day"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button class="ico" id="oneNext" aria-label="Later day"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
     <h2 id="oneTitle"></h2>
+    <p class="note" id="onenote" hidden><b>Estimate</b> from past years, not real data.</p>
     <div id="oneLanes"></div>
   </main>
   <div id="bub" hidden></div>
@@ -84,7 +86,7 @@
     <li><b>Live and since July 2026:</b> official messages of the Swiss roads office (ASTRA, <a href="https://opentransportdata.swiss" target="_blank" rel="noopener">opentransportdata.swiss</a>), collected by <a href="https://gotthard.jubr.app" target="_blank" rel="noopener">gotthard.jubr.app</a> by Julian Brügger. The queue is given in whole kilometres and checked about every 3 minutes. Peaks for July to September 2026 from <a href="https://bacchin.app/stampa/gotthard" target="_blank" rel="noopener">Gottardo Live</a>.</li>
     <li><b>2020 to July 2026:</b> queue reports by TCS, compiled by <a href="https://github.com/julianbruegger/gotthard-traffic" target="_blank" rel="noopener">Julian Brügger</a>, plus TCS reviews and press. These cover the days somebody reported, not every day. A grey day may have had a queue.</li>
     <li><b>Wait:</b> as published. With ≈ it is estimated at 10 minutes per km, the ratio in the official messages.</li>
-    <li><b>Calendar:</b> days already gone this year, and today, show the real queue where there is a report. All others are an estimate, not a forecast: accidents, closures and weather are not in it. Each day averages the matching days since 2021: the same weekday in the same week, holidays such as Easter by their own date, Christmas and New Year by date. Unreported days count as a small queue for the season. Hollow dots rest on few reports, so treat them as a rough guess. Tested on July to December 2026, it was about 1 to 1.5 km off per day on average. Big dots are weekends.</li>
+    <li><b>Calendar:</b> past days and today show the real queue where there is a report, and grey where there is none. Days still to come are an estimate, not a forecast: accidents, closures and weather are not in it. Each day averages the matching days since 2021: the same weekday in the same week, holidays such as Easter by their own date, Christmas and New Year by date. Unreported days count as a small queue for the season. Hollow dots rest on few reports, so treat them as a rough guess. Tested on July to December 2026, it was about 1 to 1.5 km off per day on average. Big dots are weekends.</li>
     <li><b>Map:</b> © <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a>. Road line © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors. Drawn with Leaflet.</li>
   </ul>
 </dialog>

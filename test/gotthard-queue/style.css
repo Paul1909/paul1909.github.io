@@ -161,3 +161,8 @@ dialog ul{padding-left:18px;margin:6px 0}dialog li{margin:8px 0}
 #now p a{text-decoration:underline;padding:10px 0}
 @media (min-width:900px){#now p{max-width:none;display:grid;grid-template-columns:repeat(3,auto);gap:0 14px;align-items:center}#now p span{grid-column:1/-1}}
 #now .side{align-self:stretch}
+#cyear{font:inherit;font-size:15px;font-weight:700;color:var(--text);background:var(--panel);border:0;border-radius:8px;height:42px;padding:0 6px 0 10px}
+.note{margin:0;padding:7px 12px;border-radius:8px;background:color-mix(in srgb,var(--q1) 28%,var(--panel));font-size:14px}
+#one .note{margin-top:10px}
+#cal:not(.guess) .rk::before{border-color:var(--qx)}
+@media (max-width:400px){#cyear{font-size:14px;height:42px;max-width:142px}#cal .zoom button{width:32px}}

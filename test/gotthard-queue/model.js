@@ -20,7 +20,7 @@ export const QUIET = { n: [.3, .5, .7, 1.2, 1.5, 2, 4, 2, 2, .3, 0, 0], s: [.5, 
 const quiet = (d, k) => { const s = d.slice(5); if (still(d)) return 0; if (s >= '12-26') return k === 'n' ? 2 : 1.5; if (s <= '01-06') return k === 'n' ? .5 : 3; return QUIET[k][+d.slice(5, 7) - 1]; };
 export function matches(d, before, from = 2021) {
   const t = Date.parse(d), Y = +d.slice(0, 4), off = Math.round((t - easter(Y)) / DAY), out = [];
-  const put = (x, w) => { if (iso(x) < before) out.push({ d: iso(x), w }); };
+  const put = (x, w) => { if (iso(x) < before && iso(x) !== d) out.push({ d: iso(x), w }); };
   for (let y = from; y <= +before.slice(0, 4); y++) {
     if (feast(off)) { put(easter(y) + off * DAY, 1); continue; }
     if (xmas(t)) { const b = U(y, +d.slice(5, 7), +d.slice(8)); put(b, 1); for (const s of [-1, 1]) if (xmas(b + s * DAY) && !still(d) && !still(iso(b + s * DAY))) put(b + s * DAY, .25); continue; }
