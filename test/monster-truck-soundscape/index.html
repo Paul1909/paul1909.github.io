@@ -51,6 +51,16 @@ h2{font:1000 italic 36px system-ui;margin:0;color:#ffdb42}
 #menu p{line-height:1.8}
 #sharePanel button{background:#562b90;color:white}
 #menu{gap:18px;grid-template-columns:min(76%,310px);background:#10062adb}#menu button{width:100%;margin:0;min-height:52px;white-space:nowrap}#menu p{margin:0 0 6px}#sharePanel div{gap:15px}#dist{font-variant-numeric:tabular-nums;font-size:clamp(15px,4.5vw,21px)}@media(max-height:500px){#menu{gap:10px;overflow:auto;place-content:safe center}}
+#boosts,#notes{position:absolute;left:0;width:100%;display:flex;gap:5px;justify-content:center;pointer-events:none}
+#boosts{top:72px;flex-wrap:wrap;font-size:12px}
+#boosts span,#notes span{background:#130b35dd;border-radius:10px;padding:5px 9px;font-weight:850}
+#notes{bottom:37%;left:3%;width:auto;flex-direction:column;align-items:flex-start;font-size:13px}
+#notes span{animation:rise 1.05s ease-out forwards}
+@keyframes rise{0%{opacity:0;transform:translateY(10px)}12%,70%{opacity:1}100%{opacity:0;transform:translateY(-22px)}}
+#fire{position:absolute;bottom:5%;right:6%;border:3px solid var(--accent);border-radius:50%;width:82px;height:82px;padding:0;background:#1e0d3fdd;box-shadow:0 0 18px var(--accent),inset 0 0 13px var(--accent);font:1000 italic 19px system-ui;color:var(--accent)}
+#fire:active{background:#fff;color:#1e0d3f}
+#hud[hidden]~#notes,#hud[hidden]~#boosts{display:none}
+#dist{font-size:clamp(14px,4.1vw,19px)}
 </style>
 <script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
@@ -59,10 +69,11 @@ h2{font:1000 italic 36px system-ui;margin:0;color:#ffdb42}
 <main>
 <section id="intro">
 <div id="logo"><small>PAOLO’S ARCADE</small><h1>MONSTER<b>TRUCK</b><strong>SOUNDSCAPE</strong></h1></div>
-<footer>Smash walls, tags, cones and barrels.<br>3 minutes · 1 point per smash
+<footer>Wreck instruments. Grab power-ups.<br>3 minutes to beat your best score.
 <button class="primary" id="start"><svg width="23" height="25" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="8" y="2" width="8" height="14" rx="4" fill="currentColor"/><path d="M4 12a8 8 0 0 0 16 0M12 20v4M8 24h8"/></svg><span id="label">START ENGINE</span></button>
 <div id="note" role="status">Mic required · Audio stays on your device</div></footer></section>
 <section id="hud" hidden><div id="stats"><span id="dist"></span><div id="track"><i id="progress"></i></div></div><div>MIC<div id="level"><i id="power"></i></div></div><button id="sound"><svg width="23" height="23" viewBox="0 0 24 24" fill="white"><path d="M2 9H6L12 4V20L6 15H2Z"/><path id="waves" stroke="white" fill="none" stroke-width="2" stroke-linecap="round"/></svg></button><button id="pause" aria-label="Pause">Ⅱ</button></section>
+<div id="boosts"></div><div id="notes"></div><button id="fire" hidden>FIRE</button>
 <div id="hint" hidden>Drag to turn · Pull back to reverse</div>
 <section id="menu" hidden><h2 id="title"></h2><p id="result"></p><button id="resume" class="primary">RESUME</button><button id="share">Share ↗</button><button id="home">Main menu</button></section>
 </main><script type="module" src="app.js"></script></body></html>

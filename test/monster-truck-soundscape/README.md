@@ -2,7 +2,11 @@
 
 Open the game over HTTPS or localhost. Tap Start Engine and allow the microphone. Audio is analysed locally, never stored or transmitted. Pause releases the mic. The optional arcade visit counter uses the page address.
 
-Smash white walls, SHHHH tags, cones and explosive barrels in three minutes. Each target scores once. Wreckage stays in play and can be pushed again. The neon track is 20 metres wide. Cross either edge to explore freely. Drag sideways to turn, up to speed up and down to brake or reverse. Release to cruise straight. Signs break into nine panels and two legs. Only barrels explode, pushing nearby wreckage. Sound raises the terrain. Tap the speaker to mute explosions. Share your score when time runs out.
+Wreck as many targets as possible in three minutes. Your score appears at the top. Small popups reveal the points after each hit. Broken parts stay in play and never score twice. Only barrels explode. Musical targets include speakers, guitars, basses, keyboards and drum kits.
+
+Drag sideways to turn, up to speed up and down to brake or reverse. Release to cruise straight. The 20-metre neon track has open edges. Sound raises the terrain. Tap the speaker to mute game sounds.
+
+Drive through floating badges for 15 seconds of Giant, Mini, Turbo or Slow. A new pickup of the same category replaces the previous effect. A weapon lasts 30 seconds of active play. Tap or hold FIRE while steering with your other thumb. Rockets strike an area, lasers cut through multiple targets and the machine gun fires successive shots. Pause freezes the timers.
 
 Android — Chrome → ⋮ → Add to home screen → Install. Launch the icon for fullscreen.
 iPhone — Safari → Share → Add to Home Screen. Launch from the icon.
