@@ -323,8 +323,8 @@ function sharePanel(file, text) {
 }
 
 /* ---------- controls ---------- */
-const cal = calendar({ $, state, store, pal, today, fmtD, minT, kmT, waitT, go, open, NAME, WAY });
-const markDir = () => { for (const b of $('#dir').children) b.setAttribute('aria-pressed', b.dataset.v === state.dir); };
+const cal = calendar({ $, state, store, pal, today, fmtD, minT, kmT, waitT, wait, go, open, NAME, WAY });
+const markDir = () => { for (const b of $('#metric').children) b.setAttribute('aria-pressed', b.dataset.v === state.metric); for (const b of $('#dir').children) b.setAttribute('aria-pressed', b.dataset.v === state.dir); };
 for (const id of ['dir', 'metric']) { const el = $('#' + id), mark = () => { for (const b of el.children) b.setAttribute('aria-pressed', b.dataset.v === state[id]); }; mark(); el.onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { state[id] = v; store.set(id, v); mark(); changed(); } }; }
 $('#zin').onclick = () => zoom(.5); $('#zout').onclick = () => zoom(2);
 { const y1 = +today().slice(0, 4), add = (t, a, b) => { const e = document.createElement('button'); e.textContent = t; e.dataset.a = a; e.dataset.b = b; e.onclick = () => flyTo(a, Math.min(b, end())); $('#years').append(e); };

@@ -3,7 +3,7 @@ import { days } from './data.js';
 import { estimate, feastName } from './model.js';
 const DAY = 864e5, MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const iso = t => new Date(t).toISOString().slice(0, 10), add = (d, n) => iso(Date.parse(d) + n * DAY), dow = d => new Date(Date.parse(d)).getUTCDay();
-export default function calendar({ $, state, store, pal, today, fmtD, minT, kmT, waitT, go, open, NAME, WAY }) {
+export default function calendar({ $, state, store, pal, today, fmtD, minT, kmT, waitT, wait, go, open, NAME, WAY }) {
   const y0 = +today().slice(0, 4), Y1 = +add(today(), 60).slice(0, 4);
   let year = Y1, day = null, memo = {}, cells = {}, built = 0, z = 1, keep = [0, 0], drag = null;
   const est = (d, k) => (memo[d + k] ??= estimate(d, k, days, today()));
@@ -68,21 +68,35 @@ export default function calendar({ $, state, store, pal, today, fmtD, minT, kmT,
       if (!v) continue; const p = Math.max(...v); if (p) { v.forEach((q, i) => { sum[i] += w * q / p; }); W += w; } }
     if (!W) return null; const p = Math.max(...sum); return sum.map(v => v / p);
   }
-  function lane(d, k) {
+  // the same day in every year, newest first, plus the day itself
+  const own = d => real(d, 'n') || real(d, 's');
+  function years(d, k) {
+    const L = est(d, k).m.filter(m => m.w === 1).map(m => ({ d: m.d, e: days[m.d]?.[k] })); if (L.some(x => x.d.slice(0, 4) === d.slice(0, 4))) return L.reverse();
+    L.push(past(d) ? { d, e: real(d, k), me: true } : { d, e: est(d, k), me: true, guess: true }); return L.sort((p, q) => p.d < q.d ? 1 : -1);
+  }
+  const val = e => state.metric === 'km' ? e.km : e.w ?? Math.round(e.km * 10), short = (e, g) => e.km < .5 ? '0' : (g ? '≈ ' : '') + (state.metric === 'km' ? (g ? Math.round(e.km) : Math.round(e.km * 10) / 10) + ' km' : minT(g ? Math.round(e.km) * 10 : wait(e)));
+  const scale = d => Math.max(state.metric === 'km' ? 10 : 100, ...['n', 's'].flatMap(k => years(d, k).map(x => x.e ? val(x.e) : 0)));
+  function bars(d, k, top) {
+    const e = est(d, k), u = past(d) && e.solid >= 2 && val({ km: e.km }) / top * 100;
+    return `<div class="yrs">${years(d, k).map(x => { const y = x.d.slice(0, 4), v = x.e && val(x.e);
+      return `<button ${x.guess || !own(x.d) ? 'disabled' : `data-go="${x.d}"`} class="${x.me ? 'me' : ''}${x.guess ? ' est' : ''}" aria-label="${y}: ${x.e ? short(x.e, x.guess) : 'no report'}"><span>${y}</span><i class="tr">${x.e ? `<i class="b" style="width:${Math.max(1.2, v / top * 100)}%;--c:${heat(x.e.km)}"></i>` : '<i class="none"></i>'}${u ? `<i class="u" style="left:${u}%"></i>` : ''}</i><b>${x.e ? short(x.e, x.guess) : '–'}</b></button>`; }).join('')}
+      ${u ? `<div class="ul"><span></span><i><em style="left:${u}%">usual</em></i><b></b></div>` : ''}</div>`;
+  }
+  function lane(d, k, top) {
     const e = est(d, k), a = real(d, k), gone = past(d), h = !gone && e.km >= 1 && hours(d, k), hot = h && h.map((v, i) => v >= .7 ? i : -1).filter(i => i >= 0);
-    const yrs = e.m.filter(m => m.w === 1).reverse().map(m => { const r = days[m.d]?.[k]; return r ? `<button data-go="${m.d}"><i style="background:${heat(r.km)}"></i>${m.d.slice(0, 4)}: ${r.km < .5 ? 'clear' : kmT(r.km)}</button>` : ''; }).join('');
     return `<div class="lane" style="--c:${gone && !a ? pal.cx : heat((a || e).km)}"><p><span>${k === 'n' ? '↓' : '↑'} ${WAY[k]}</span><b>${a ? (a.km < .5 ? 'No queue' : kmT(a.km)) : gone ? 'No report' : about(e.km)}</b><span>${a ? (a.km < .5 ? '' : waitT(a) + ' wait') : gone || e.km < 1 ? '' : '≈ ' + minT(Math.round(e.km) * 10) + ' wait'}</span></p>
-      ${a && d === today() ? '<p class="busy">Longest queue so far today.</p>' : ''}${gone ? `<p class="busy">Usual for this date: ${about(e.km)}</p>` : ''}${e.solid < 2 ? `<p class="busy">Few past reports: ${gone ? 'the usual is' : 'this is'} a rough guess.</p>` : ''}
-      ${h ? `<div class="hrs" role="img" aria-label="Busiest ${hot[0]}:00 to ${hot.at(-1) + 1}:00">${h.map(v => `<i style="height:${Math.max(6, v * 100)}%;background:${heat(v * e.km)}"></i>`).join('')}</div><div class="hx"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div><p class="busy">Busiest ${String(hot[0]).padStart(2, '0')}:00–${String(hot.at(-1) + 1).padStart(2, '0')}:00</p>` : ''}
-      <div class="past">${yrs || '<span>No past reports</span>'}${a ? `<button data-go="${d}">${d === today() ? "Today's map" : 'Map of this day'}</button>` : ''}</div></div>`;
+      ${!gone && e.solid < 2 ? '<p class="busy">Rough guess, few past reports.</p>' : ''}${bars(d, k, top)}
+      ${h ? `<div class="hrs" role="img" aria-label="Busiest ${hot[0]}:00 to ${hot.at(-1) + 1}:00">${h.map(v => `<i style="height:${Math.max(6, v * 100)}%;background:${heat(v * e.km)}"></i>`).join('')}</div><div class="hx"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>` : ''}</div>`;
   }
   function show(d) {
     day = d; year = +d.slice(0, 4); const f = feastName(d);
     $('#oneTitle').innerHTML = fmtD(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (f ? ` <small>${f}</small>` : '');
-    $('#onenote').hidden = past(d); $('#oneLanes').innerHTML = lane(d, 'n') + lane(d, 's');
+    $('#onenote').hidden = past(d); const top = scale(d); $('#oneLanes').innerHTML = lane(d, 'n', top) + lane(d, 's', top);
+    for (const b of $('#omet').children) b.setAttribute('aria-pressed', b.dataset.v === state.metric); $('#omap').hidden = !own(d); $('#omap').onclick = () => go(d);
     for (const [id, n] of [['#onePrev', -1], ['#oneNext', 1]]) { const t = add(d, n), b = $(id); b.disabled = !valid(t); b.onclick = () => { history.replaceState(null, '', '#calendar/' + t); show(t); }; }
   }
   const valid = d => +d.slice(0, 4) >= 2020 && +d.slice(0, 4) <= y0 + 1;
+  $('#omet').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { state.metric = v; store.set('metric', v); show(day); } };
   $('#oneLanes').onclick = e => { const d = e.target.closest('[data-go]')?.dataset.go; if (d) go(d); };
 
   /* recap picture */
@@ -90,6 +104,8 @@ export default function calendar({ $, state, store, pal, today, fmtD, minT, kmT,
     if (one) { f(48); t(fmtD(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), 60, 235); f(32, 400); t([past(day) ? '' : 'Estimate from past years', feastName(day)].filter(Boolean).join(', '), 60, 285, pal.muted);
       ['n', 's'].forEach((k, j) => { const a = real(day, k), no = !a && past(day), v = no ? 0 : (a || est(day, k)).km, y = 330 + j * 330, h = !a && v >= 1 && hours(day, k); f(34, 400); t(`${k === 'n' ? '↓' : '↑'} ${WAY[k]}`, 60, y + 40, pal.muted); f(64); t(no ? 'No report' : a ? (v < .5 ? 'No queue' : kmT(v)) : about(v), 60, y + 112, no ? pal.muted : heat(v)); if (v >= 1) { f(32, 400); t(a ? waitT(a) + ' wait' : '≈ ' + minT(Math.round(v) * 10) + ' wait', 60, y + 165); }
         if (h) { h.forEach((q, i) => { const H = Math.max(6, q * 190); x.fillStyle = heat(q * v); x.fillRect(480 + i * 22.5, y + 210 - H, 19, H); }); f(22, 400); ['00', '06', '12', '18', '24'].forEach((c, i) => t(c, 480 + i * 135, y + 240, pal.muted, i === 4 ? 'right' : 'left')); } });
+      const top = scale(day); ['n', 's'].forEach((k, j) => { if (!past(day) && est(day, k).km >= 1 && hours(day, k)) return; const Y = years(day, k), y = 330 + j * 330, H = 240 / Y.length;
+        Y.forEach((q, i) => { const m = y + 10 + i * H + H / 2; f(24, q.me ? 700 : 400); t(q.d.slice(0, 4), 480, m + 8, q.me ? pal.text : pal.muted); x.fillStyle = q.e ? heat(q.e.km) : pal.cx; x.fillRect(550, m - H * .3, q.e ? Math.max(4, val(q.e) / top * 340) : 3, H * .6); t(q.e ? short(q.e, q.guess) : '–', 1020, m + 8, q.me ? pal.text : pal.muted, 'right'); }); });
       return; }
     f(48); t(`${year > y0 ? 'Estimate: queues' : 'Queues'}${state.dir === 'both' ? '' : state.dir === 'n' ? ' south' : ' north'}, ${year}`, 60, 235);
     for (const d in cells) { const m = +d.slice(5, 7) - 1, n = +d.slice(8) - 1; x.beginPath(); x.arc(142 + n * 29.4, 318 + m * 54, dow(d) % 6 ? 10 : 13.5, 0, 7); if (seen(d)) { x.fillStyle = heat(worst(d)); x.fill(); } else { x.lineWidth = 3; x.strokeStyle = blank(d) ? pal.cx : heat(worst(d)); x.stroke(); } }
