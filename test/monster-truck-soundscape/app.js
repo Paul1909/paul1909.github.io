@@ -314,6 +314,16 @@ const legs=batch(rounded(.085,1.3,.1,.018),0xb4c7d5,512);
 const feet=batch(rounded(.34,.14,.87,.04),0x302d42,512);
 const tags=batch(new T.PlaneGeometry(1.53,1.75),0xffffff,512,hush());
 tags.material=new T.MeshBasicMaterial({map:tags.material.map,alphaTest:.45});
+// Reuse the sign artwork on both faces of each loose panel.
+const panel=batch(rounded(.505,.575,.11,.012),0x8796a9,1024);
+const scraps=Array.from({length:9},(_,index)=>{
+ const shape=new T.PlaneGeometry(.503,.573);
+ const uv=shape.attributes.uv;
+ for(let i=0;i<uv.count;i++)uv.setXY(i,(index%3+uv.getX(i))/3,(Math.floor(index/3)+uv.getY(i))/3);
+ const m=batch(shape,0xffffff,256);
+ m.material=tags.material;
+ return m;
+});
 const studs=batch(new T.SphereGeometry(.041,8,6),0xc1cbd3,1024);
 const drum=batch(new T.CylinderGeometry(.56,.56,1.42,24),0xe62714);
 drum.material.metalness=.27;
@@ -330,12 +340,18 @@ function detail(m,a,h,b,rx=0,ry=0){
  cursor.position.set(a,h,b);cursor.rotation.set(rx,ry,0);cursor.scale.setScalar(1);cursor.updateMatrix();
  stamp(m,cursor.matrix.premultiply(pose.matrix));
 }
-function drawBody(type,a,h,b,q,angle=0,rise=1){
+function drawBody(type,a,h,b,q,angle=0,rise=1,fragment=-1){
  pose.position.set(a,h,b);
  if(q)pose.quaternion.copy(q);else pose.rotation.set(0,angle,0);
  pose.scale.set(1,rise,1);pose.updateMatrix();
  if(type===0)stamp(bricks,pose.matrix);
- if(type===1){
+ if(type===1&&fragment===9){
+  detail(legs,0,0,0);detail(feet,0,-.66,0);
+ }else if(type===1&&fragment>=0){
+  detail(panel,0,0,0);
+  detail(scraps[fragment],0,0,.058);
+  detail(scraps[fragment+2-2*(fragment%3)],0,0,-.058,0,Math.PI);
+ }else if(type===1){
   detail(metal,0,.26,0);
   for(const side of [-1,1]){
    detail(tags,0,.26,.058*side,0,side<0?Math.PI:0);
@@ -357,17 +373,17 @@ function drawBody(type,a,h,b,q,angle=0,rise=1){
   }
  }
  const floor=ground(a,b);
- const w=[.45,1,.78,.76][type];
+ const w=fragment>=0?.39:[.45,1,.78,.76][type];
  cursor.position.set(a,floor+.025,b);
  cursor.rotation.set(-Math.PI/2,0,angle);
  cursor.scale.set(w,w*.72,1);cursor.updateMatrix();stamp(shade,cursor.matrix);
 }
 let cell;
 function populate(){
- const spacing=6.25,u=Math.round(x/spacing),v=Math.round(z/spacing);
+ const spacing=8,u=Math.round(x/spacing),v=Math.round(z/spacing);
  if(cell===u+','+v)return;
  cell=u+','+v;targets.length=0;
- for(let i=u-8;i<=u+8;i++)for(let j=v-8;j<=v+8;j++){
+ for(let i=u-6;i<=u+6;i++)for(let j=v-6;j<=v+6;j++){
   const id=i+','+j;
   if(taken.has(id)||(!i&&!j))continue;
   const hash=k=>Math.abs(Math.sin(i*42.135+j*12.716+k)*8931.53)%1;
@@ -581,11 +597,14 @@ bumper.addEventListener('collide',e=>{
  const v=Math.abs(e.contact.getImpactVelocityAlongNormal());
  if(v>1.3)impact=Math.max(impact,Math.min(.3,v*.023));
 });
-function drop(type,a,h,b,angle){
- const body=new Body({mass:[2.8,4,1.3,3.4][type],position:new Vec3(a,h,b),linearDamping:.18,angularDamping:.32,sleepSpeedLimit:.22,sleepTimeLimit:.55});
+function drop(type,a,h,b,angle,fragment=-1){
+ const body=new Body({mass:[2.8,fragment===9?.8:.32,1.3,3.4][type],position:new Vec3(a,h,b),linearDamping:.18,angularDamping:.32,sleepSpeedLimit:.22,sleepTimeLimit:.55});
  function boxShape(w,v,d,offset=0){body.addShape(new Box(new Vec3(w/2,v/2,d/2)),new Vec3(0,offset,0))}
  if(type===0)boxShape(.665,.36,.49);
- if(type===1){boxShape(1.55,1.77,.12,.26);boxShape(1.41,.14,.87,-.98)}
+ if(type===1){
+  if(fragment===9){boxShape(.085,1.3,.1);boxShape(.34,.14,.87,-.66)}
+  else boxShape(.505,.575,.11);
+ }
  if(type===2){boxShape(1.16,.2,1.16,-.33);boxShape(.62,.65,.62,.095);boxShape(.29,.54,.29,.69)}
  if(type===3)boxShape(1.07,1.42,1.07);
  body.quaternion.setFromEuler(0,angle,0);
@@ -594,6 +613,14 @@ function drop(type,a,h,b,angle){
  const kick=Math.abs(speed)*Math.max(.1,1-Math.abs(side)*.56);
  body.velocity.set(s*kick*.52-c*side*1.55,kick*(type?.16:.27),c*kick*.52+s*side*1.55);
  body.angularVelocity.set(c*kick*.76,side*2,-s*kick*.76);
+ if(fragment>=0){
+  const spread=fragment===9?.24:1;
+  body.velocity.x+=(Math.random()-.5)*3*spread;
+  body.velocity.z+=(Math.random()-.5)*2*spread;
+  body.velocity.y+=Math.random()*1.7*spread;
+  body.angularVelocity.z+=(Math.random()-.5)*13*spread;
+  body.fragment=fragment;
+ }
  body.kind=type;world.addBody(body);debris.push(body);
 }
 function wall(o,fn){
@@ -605,8 +632,15 @@ function wall(o,fn){
 function smash(o){
  taken.add(o.id);score++;counts[o.type]++;
  if(o.type===0)wall(o,drop);
- else drop(o.type,o.a,[0,1.05,.43,.71][o.type],o.b,o.angle);
- explode(o);
+ else if(o.type===1){
+  for(let j=0;j<3;j++)for(let i=0;i<3;i++){
+   drop(1,o.a+(i-1)*.51,1.31+(j-1)*1.75/3,o.b,0,j*3+i);
+  }
+  for(const side of [-1,1])drop(1,o.a+side*.54,.73,o.b+.14,0,9);
+ }else{
+  drop(o.type,o.a,o.type===2?.43:.71,o.b,o.angle);
+  if(o.type===3)explode(o);
+ }
  speed*=[.64,.78,.87,.73][o.type];
 }
 function simulateDebris(dt,s,c){
@@ -638,7 +672,7 @@ function drawTargets(intro){
   const {x:a,y:h,z:b}=p.position;
   const ahead=(a-x)*s-(b-z)*c;
   if(ahead< -3||ahead>43||Math.abs((a-x)*c+(b-z)*s)>(ahead+11)*cam.aspect*.68+2)continue;
-  drawBody(p.kind,a,ground(a,b)+h,b,p.quaternion);
+  drawBody(p.kind,a,ground(a,b)+h,b,p.quaternion,0,1,p.fragment);
  }
  for(const m of pieces)m.instanceMatrix.needsUpdate=true;
 }
