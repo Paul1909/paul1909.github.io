@@ -16,6 +16,11 @@ const setTheme = t => { document.documentElement.dataset.theme = t; store.set('t
 setTheme(store.get('theme', 'light'));
 $('#theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 
+/* ---------- fullscreen (hidden where it can't work, or when the installed app already fills the screen) ---------- */
+$('#full').hidden = !document.fullscreenEnabled || matchMedia('(display-mode: fullscreen)').matches;
+$('#full').onclick = async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch { toast('Fullscreen is not available here'); } };
+document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; $('#full').setAttribute('aria-pressed', on); $('#full').setAttribute('aria-label', on ? 'Leave fullscreen' : 'Fullscreen'); });
+
 /* ---------- content types ---------- */
 const enc = encodeURIComponent, digits = s => (s || '').replace(/[^\d+]/g, ''), w = s => (s || '').replace(/([\\;,:"])/g, '\\$1'), v = s => (s || '').replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n');
 const stamp = s => (s || '').replace(/[-:]/g, '') + (s ? '00' : '');

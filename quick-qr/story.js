@@ -75,7 +75,7 @@ const Story = (() => {
   }
 
   const INK = '#17191c', DATA = '#1d5fbf', FIX = '#c8432a', DIM = '#c4c8cd', EMPTY = '#eceef0';
-  function card(w, h) { const k = Math.min((W - 24) / w, (H - 24) / h), x = (W - w * k) / 2, y = (H - h * k) / 2; g.fillStyle = 'rgba(40,20,0,.3)'; g.fillRect(x + 1, y + 4, w * k, h * k); g.fillStyle = '#fff'; g.fillRect(x, y, w * k, h * k); return { x, y, k }; }
+  function card(w, h) { const k = Math.min((W - 24) / w, (H - 24) / h), x = (W - w * k) / 2, y = (H - h * k) / 2; g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x + 1, y + 4, w * k, h * k); g.fillStyle = '#fff'; g.fillRect(x, y, w * k, h * k); return { x, y, k }; }
   const cell = (c, x, y, col, s = 1) => { g.fillStyle = col; const e = (1 - s) / 2; const a = Math.round(c.x + (x + e) * c.k), b = Math.round(c.y + (y + e) * c.k); g.fillRect(a, b, Math.round(c.x + (x + 1 - e) * c.k) - a, Math.round(c.y + (y + 1 - e) * c.k) - b); };
   function drawHow(now) {
     const s = HOW[at.how].d, el = calm() ? 1e6 : now - t0, n = q.n, K = QR.K;
@@ -134,7 +134,7 @@ const Story = (() => {
     $('#prev').disabled = i === 0; $('#next').disabled = i === l.length - 1; draw();
   }
   function setMode(m) {
-    mode = m; document.querySelectorAll('#which button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === m));
+    mode = m; cv.parentElement.classList.toggle('wood', m === 'hist'); document.querySelectorAll('#which button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === m));
     $('#dots').innerHTML = list().map((s, i) => `<button data-i="${i}" aria-label="${s.h}"><span>${s.h}</span></button>`).join(''); show(at[m]);
   }
   $('#which').onclick = e => { const v = e.target.dataset.v; if (v && v !== mode) setMode(v); };

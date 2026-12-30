@@ -1,11 +1,13 @@
 @font-face { font-family: Zen; font-weight: 500; src: url(zen-500.woff2) format("woff2"); font-display: block; }
 @font-face { font-family: Zen; font-weight: 700; src: url(zen-700.woff2) format("woff2"); font-display: block; }
-/* A Go board, black stones and white stones: where the QR code came from. */
+/* The work surface is a green cutting mat; only the History pictures keep the wooden Go board. */
 :root {
+  --mat: #1f7a5a; --mat1: rgba(255,255,255,.13); --mat5: rgba(255,255,255,.38);
   --wood: #d9a54f; --wood2: #cf9840; --rule: rgba(58,34,4,.34); --bg: #ffffff; --soft: #eff0f1; --line: #c9ccd0; --text: #15171a; --muted: #555b63;
   --stone: #17191c; --on-stone: #ffffff; --good: #0f6b3a; --warn: #a32b12; --panel: #fff; color-scheme: light;
 }
 :root[data-theme="dark"] {
+  --mat: #165340; --mat1: rgba(255,255,255,.09); --mat5: rgba(255,255,255,.26);
   --wood: #7d5a24; --wood2: #70501e; --rule: rgba(0,0,0,.45); --bg: #15171a; --soft: #23262b; --line: #3d4249; --text: #f2f3f4; --muted: #a9b0b9;
   --stone: #f2f3f4; --on-stone: #15171a; --good: #6fd39c; --warn: #ff9b80; --panel: #1b1e22; color-scheme: dark;
 }
@@ -31,8 +33,9 @@ nav button { display: flex; align-items: center; justify-content: center; gap: 8
 nav button[aria-current] { color: var(--text); box-shadow: inset 0 3px 0 var(--stone); }
 .view { grid-area: view; min-height: 0; min-width: 0; display: grid; }
 
-.stage { position: relative; min-height: 0; min-width: 0; display: grid; place-items: center; overflow: hidden; background: var(--wood); }
-.board:not(.plain) { background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px); background-size: 28px 28px; background-position: calc(50% + 14px) calc(50% + 14px); }
+.stage { position: relative; min-height: 0; min-width: 0; display: grid; place-items: center; overflow: hidden; background-color: var(--mat);
+  background-image: linear-gradient(var(--mat5) 1px, transparent 1px), linear-gradient(90deg, var(--mat5) 1px, transparent 1px), linear-gradient(var(--mat1) 1px, transparent 1px), linear-gradient(90deg, var(--mat1) 1px, transparent 1px); background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px; background-position: calc(50% + 30px) calc(50% + 30px), calc(50% + 30px) calc(50% + 30px), calc(50% + 6px) calc(50% + 6px), calc(50% + 6px) calc(50% + 6px); }
+.stage.wood { background: var(--wood); }
 .bar { display: flex; align-items: center; gap: 10px; padding: 6px 14px; min-height: 56px; }
 .bar > button, .pri, .grid button { min-height: 44px; padding: 0 18px; border: 1.5px solid var(--text); border-radius: 22px; font-weight: 700; white-space: nowrap; }
 .bar > button.pri, .pri { background: var(--stone); color: var(--on-stone); border-color: var(--stone); padding: 0 26px; }
@@ -40,7 +43,7 @@ nav button[aria-current] { color: var(--text); box-shadow: inset 0 3px 0 var(--s
 /* make */
 #make { grid-template: minmax(0, 1fr) auto auto 196px / minmax(0, 1fr); }
 #code { position: absolute; inset: 14px; display: grid; place-items: center; }
-#code svg { width: 100%; height: 100%; filter: drop-shadow(0 3px 5px rgba(40,22,0,.35)); }
+#code svg { width: 100%; height: 100%; filter: drop-shadow(0 3px 5px rgba(0,0,0,.35)); }
 #code.ghost svg { opacity: .55; }
 #code .none { background: var(--bg); padding: 12px 18px; border-radius: 8px; font-weight: 700; text-align: center; }
 #verdict { flex: 1; font-size: 14px; line-height: 1.25; }
@@ -138,7 +141,7 @@ dialog ul { padding-left: 18px; display: grid; gap: 8px; } dialog a { color: inh
 
 @media (min-width: 700px) {
   #app { grid-template: "head nav" 56px "view view" minmax(0, 1fr) / auto minmax(0, 1fr); }
-  #app > header { display: contents; } #app > header h1 { grid-area: head; align-self: center; padding: 0 28px 0 20px; font-size: 22px; } #theme { grid-area: nav; justify-self: end; align-self: center; margin-right: 58px; } #shareApp { grid-area: nav; justify-self: end; align-self: center; margin-right: 12px; } #theme, #shareApp { z-index: 1; }
+  #app > header { display: contents; } #app > header h1 { grid-area: head; align-self: center; padding: 0 28px 0 20px; font-size: 22px; } #theme { grid-area: nav; justify-self: end; align-self: center; margin-right: 58px; } #shareApp { grid-area: nav; justify-self: end; align-self: center; margin-right: 12px; } #full { grid-area: nav; justify-self: end; align-self: center; margin-right: 104px; } #theme, #shareApp, #full { z-index: 1; }
   nav { border: 0; grid-template-columns: repeat(3, auto); justify-content: start; gap: 6px; } nav button { padding: 0 16px; } nav button[aria-current] { box-shadow: inset 0 -3px 0 var(--stone); }
   #toast { bottom: 24px; }
 }
@@ -163,3 +166,4 @@ dialog ul { padding-left: 18px; display: grid; gap: 8px; } dialog a { color: inh
   .steps { padding: 0 20px; align-items: end; padding-bottom: 20px; } #prev, #next { display: none; } #dots { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; } #dots button { display: flex; gap: 10px; width: 100%; height: clamp(36px, 5vh, 48px); text-align: left; align-items: center; } #dots button::before { flex: none; } #dots span { display: inline; font-size: 15px; white-space: nowrap; } #dots button[aria-current] span { font-weight: 700; }
 }
 .row > .two { line-height: 1.15; }
+#full .in, #full[aria-pressed="true"] .out { display: none; } #full[aria-pressed="true"] .in { display: block; }

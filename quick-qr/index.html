@@ -20,6 +20,7 @@
 <div id="app" data-view="make" data-tab="content">
   <header>
     <h1>Quick QR</h1>
+    <button class="ico" id="full" aria-label="Fullscreen" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
     <button class="ico" id="theme" aria-label="Switch light and dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" class="fill"/></svg></button>
     <button class="ico" id="shareApp" aria-label="Share this app"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></button>
   </header>
@@ -30,7 +31,7 @@
   </nav>
 
   <main id="make" class="view">
-    <section class="stage board" aria-label="Your code">
+    <section class="stage" aria-label="Your code">
       <div id="code" role="img" aria-label="QR code preview"></div>
     </section>
     <div class="bar"><p id="verdict" role="status"></p><button class="pri" id="save">Save</button></div>
@@ -75,7 +76,7 @@
   </main>
 
   <main id="scan" class="view" hidden>
-    <section class="stage board cam">
+    <section class="stage cam">
       <video id="video" playsinline muted hidden></video><img id="shot" alt="The picture you opened" hidden>
       <div id="idle"><button class="pri" id="camOn">Start camera</button></div>
       <svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M2 14V2h12M86 2h12v12M98 86v12H86M14 98H2V86"/></svg>
@@ -86,7 +87,7 @@
   </main>
 
   <main id="story" class="view" hidden>
-    <section class="stage board plain"><canvas id="goban" role="img"></canvas></section>
+    <section class="stage"><canvas id="goban" role="img"></canvas></section>
     <div class="bar"><div class="seg" id="which"><button data-v="hist">History</button><button data-v="how">How it's made</button></div></div>
     <section class="tale"><p id="when"></p><h2 id="head"></h2><p id="txt"></p><button id="credits">Sources</button></section>
     <div class="steps"><button class="ico" id="prev" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><div id="dots"></div><button class="ico" id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
