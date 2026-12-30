@@ -1,4 +1,5 @@
 import { days, road, urls } from './data.js';
+import calendar from './calendar.js';
 
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 const APP = 'gotthard-queue', API = 'https://gotthard.jubr.app/api/', $ = s => document.querySelector(s);
@@ -66,7 +67,7 @@ async function refresh(all) {
     getJSON(API + 'history.php').then(addToday).catch(() => {})];
   if (all) jobs.push(getJSON(API + 'observed.php').then(j => addObserved(j.days || [])).catch(() => {}));
   await Promise.all(jobs);
-  renderNow(); if (state.day) { if (state.day === today()) renderDay(); } else draw(), renderRank();
+  renderNow(); cal.update(); if (state.day) { if (state.day === today()) renderDay(); } else draw(), renderRank();
 }
 function renderNow() {
   const L = live || store.get('live'), box = $('#now'); box.textContent = '';
@@ -170,8 +171,7 @@ function renderRank() {
 }
 
 /* ---------- day + map ---------- */
-let home = false;   // the entry before this day is the overview
-const go = d => { home = !state.day; if (location.hash !== '#' + d) location.hash = d; else route(); };
+const go = d => { if (location.hash !== '#' + d) location.hash = d; else route(); };
 const known = () => Object.keys(days).sort();
 let map, base, sat, grp, at = null, cur = { n: 0, s: 0 }, anim = 0, wide = false;
 const LEN = {}; for (const k of ['n', 's']) { let t = 0; LEN[k] = road[k].map((p, i, a) => i ? t += Math.hypot((p[0] - a[i - 1][0]) * 111.2, (p[1] - a[i - 1][1]) * 111.3 * Math.cos(p[0] * Math.PI / 180)) : 0); }
@@ -242,13 +242,21 @@ function curve(o) {
   sv.onclick = e => { const r = sv.getBoundingClientRect(), m = Math.max(0, Math.min(1439, ((e.clientX - r.left) / r.width * w - L0) / (w - 8) * 1440)), all = has.flatMap(z => reads(o[z]).map(q => q[0]));
     const nl = has.some(z => o[z].s === 'l') ? Math.min(m, local(Date.now()).m) : all.reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a); at = at != null && Math.abs(at - nl) < 8 ? null : nl; renderDay('keep'); };
 }
+const open = h => { location.hash = h; };
+const real = d => /^\d{4}-\d\d-\d\d$/.test(d || '') && !isNaN(Date.parse(d));
 function route() {
-  const d = /^#\d{4}-\d\d-\d\d$/.test(location.hash) && !isNaN(Date.parse(location.hash.slice(1))) ? location.hash.slice(1) : null, was = state.day; state.day = d; at = null;
-  $('#home').hidden = !!d; $('#day').hidden = !d; scrollTo(0, 0);
-  if (d) renderDay(!was); else { cancelAnimationFrame(anim); renderNow(); draw(); renderRank(); }
+  const [h, a, b] = location.hash.slice(1).split('/'), was = state.day; at = null;
+  const v = real(h) ? 'day' : h === 'calendar' ? 'cal' : h === 'trip' && real(a) && real(b) && a <= b && Date.parse(b) - Date.parse(a) < 370 * DAY ? 'trip' : 'home';
+  state.view = v; state.day = v === 'day' ? h : null; for (const id of ['home', 'cal', 'trip', 'day']) $('#' + id).hidden = id !== v; $('#bub').hidden = true; scrollTo(0, 0);
+  for (const t of $('#tabs').children) t.setAttribute('aria-current', (t.dataset.t === 'calendar') === (v === 'cal' || v === 'trip') && v !== 'day' ? 'page' : 'false');
+  if (v !== 'day') cancelAnimationFrame(anim);
+  if (v === 'day') renderDay(!was); else if (v === 'cal') cal.show(); else if (v === 'trip') { cal.setYear(+a.slice(0, 4)); cal.trip(a, b); } else { markDir(); renderNow(); draw(); renderRank(); }
 }
-addEventListener('hashchange', e => { if (state.day && /#\d/.test(e.oldURL)) home = false; route(); });
-$('#back').onclick = () => { if (home) history.back(); else { history.replaceState(null, '', PAGE); route(); } };
+let prev = null;   // the view before this one, so Back returns to it
+addEventListener('hashchange', () => { prev = state.view; route(); });
+$('#back').onclick = () => { if (prev && prev !== 'day') history.back(); else { history.replaceState(null, '', PAGE); route(); } };
+$('#tripBack').onclick = () => { if (prev === 'cal') history.back(); else { history.replaceState(null, '', '#calendar'); route(); } };
+$('#tabs').onclick = e => { const t = e.target.closest('button')?.dataset.t; if (t == null) return; if (t) open(t); else { history.pushState(null, '', PAGE); prev = state.view; route(); } };
 $('#wide').onclick = e => { wide = !wide; e.target.setAttribute('aria-pressed', wide); frame(true); };
 $('#sat').onclick = e => { if (!map) return; const on = !map.hasLayer(sat); on ? (map.removeLayer(base), sat.addTo(map)) : (map.removeLayer(sat), base.addTo(map)); e.target.setAttribute('aria-pressed', on); };
 $('#mapRetry').onclick = () => location.reload();
@@ -260,7 +268,8 @@ async function recap() {
   const t = (s, X0, Y, col = pal.text, al = 'left') => { x.fillStyle = col; x.textAlign = al; x.fillText(s, X0, Y); };
   x.fillStyle = pal.panel; x.fillRect(0, 0, 1080, 1080); x.fillStyle = pal.sign; x.fillRect(0, 0, 1080, 150);
   f(60); t('Gotthard Queue', 60, 96, '#fff');
-  if (state.day) {
+  if (state.view === 'cal' || state.view === 'trip') cal.recap(x, f, t, state.view === 'trip');
+  else if (state.day) {
     const o = days[state.day] || {}; f(48); t(long(state.day), 60, 235);
     const pr = p => [250 + (p[1] - 8.74) * 111.3 * Math.cos(46.65 * Math.PI / 180) * 13.5, 300 + (46.93 - p[0]) * 111.2 * 11.8];
     const line = (P, w, col, dash = []) => { x.beginPath(); P.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...pr(p))); x.lineWidth = w; x.strokeStyle = col; x.setLineDash(dash); x.lineCap = x.lineJoin = 'round'; x.stroke(); x.setLineDash([]); };
@@ -278,8 +287,8 @@ const onComputer = () => matchMedia('(hover: hover) and (pointer: fine)').matche
 let pic = null; const prep = () => { pic = recap(); };
 $('#share').onpointerdown = prep;
 $('#share').onclick = async () => {
-  const o = days[state.day] || {}, link = PAGE + (state.day ? '#' + state.day : ''), best = ['n', 's'].filter(k => o[k]).sort((a, b) => o[b].km - o[a].km)[0];
-  const text = (!state.day ? 'Every reported Gotthard queue since 2020' : best && o[best].km >= .5 ? `Gotthard, ${short(state.day)}: ${kmT(o[best].km)} of queue ${WAY[best]}, ${waitT(o[best])} wait` : `Gotthard, ${short(state.day)}`) + `: ${link}`;
+  const o = days[state.day] || {}, link = PAGE + (state.view === 'home' ? '' : location.hash), best = ['n', 's'].filter(k => o[k]).sort((a, b) => o[b].km - o[a].km)[0];
+  const text = (state.view === 'cal' || state.view === 'trip' ? cal.text(state.view === 'trip') : !state.day ? 'Every reported Gotthard queue since 2020' : best && o[best].km >= .5 ? `Gotthard, ${short(state.day)}: ${kmT(o[best].km)} of queue ${WAY[best]}, ${waitT(o[best])} wait` : `Gotthard, ${short(state.day)}`) + `: ${link}`;
   const blob = await (pic || recap()).catch(() => null); pic = null; const file = blob && new File([blob], 'gotthard-queue.png', { type: 'image/png' });
   if (onComputer()) return sharePanel(file, text, link);
   try { if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text }); if (navigator.share) return await navigator.share({ title: 'Gotthard Queue', text }); } catch (e) { if (e?.name === 'AbortError') return; }
@@ -302,12 +311,14 @@ function sharePanel(file, text) {
 }
 
 /* ---------- controls ---------- */
+const cal = calendar({ $, state, store, pal, today, fmtD, minT, kmT, go, open, NAME, WAY });
+const markDir = () => { for (const b of $('#dir').children) b.setAttribute('aria-pressed', b.dataset.v === state.dir); };
 for (const id of ['dir', 'metric']) { const el = $('#' + id), mark = () => { for (const b of el.children) b.setAttribute('aria-pressed', b.dataset.v === state[id]); }; mark(); el.onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { state[id] = v; store.set(id, v); mark(); changed(); } }; }
 $('#zin').onclick = () => zoom(.5); $('#zout').onclick = () => zoom(2);
 { const y1 = +today().slice(0, 4), add = (t, a, b) => { const e = document.createElement('button'); e.textContent = t; e.dataset.a = a; e.dataset.b = b; e.onclick = () => flyTo(a, Math.min(b, end())); $('#years').append(e); };
   add('All', 0, 1e6); for (let y = 2020; y <= y1; y++) add(y, idx(y + '-01-01'), idx(y + 1 + '-01-01')); }
 const setTheme = t => { document.documentElement.dataset.theme = t; readPal(); }; setTheme(store.get('theme', 'light'));
-$('#theme').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; store.set('theme', t); setTheme(t); state.day ? renderDay('keep') : draw(); };
+$('#theme').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; store.set('theme', t); setTheme(t); cal.theme(); state.day ? renderDay('keep') : draw(); };
 $('#info').onclick = () => $('#about').showModal(); $('#about').onclick = e => { if (e.target === $('#about') || e.target.closest('[data-x]')) $('#about').close(); };
 const full = $('#full'); full.hidden = !document.fullscreenEnabled || matchMedia('(display-mode: fullscreen)').matches;
 full.onclick = async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} };

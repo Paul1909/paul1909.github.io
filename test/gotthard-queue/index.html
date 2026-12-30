@@ -29,6 +29,7 @@
     <button class="ico" id="theme" aria-label="Switch light and dark" title="Light / dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
     <button class="ico" id="full" aria-label="Fullscreen" title="Fullscreen" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
     <button class="ico" id="share" aria-label="Share" title="Share"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></button>
+    <nav id="tabs" aria-label="Main"><button data-t="">History</button><button data-t="calendar">Calendar</button></nav>
   </header>
   <div id="net" role="status" hidden>You're offline. The live queue needs a connection.</div>
 
@@ -47,12 +48,28 @@
     <section id="rank" aria-label="Ranking"><h2 id="rankTitle"></h2><ol id="list"></ol></section>
   </main>
 
+  <main id="cal" hidden>
+    <div class="tools"><div class="seg" id="cyears" role="group" aria-label="Year"></div>
+      <div class="seg" id="cdir" role="group" aria-label="Direction"><button data-v="both">Both</button><button data-v="n" aria-label="Southbound">↓ South</button><button data-v="s" aria-label="Northbound">↑ North</button></div>
+      <div class="key"><span>Clear</span><i id="scale"></i><span>16 km+</span><span class="rk">No reports</span></div></div>
+    <div id="grid" role="group" aria-label="Expected queue for every day of the year"></div>
+    <div id="pickbar" aria-live="polite"></div>
+  </main>
+
+  <main id="trip" hidden>
+    <div class="nav"><button id="tripBack">← Calendar</button></div>
+    <h2 id="tripTitle"></h2>
+    <div id="tripBest"></div>
+    <div id="tripDays"></div>
+  </main>
+  <div id="bub" hidden></div>
+
   <main id="day" hidden>
     <div id="mapWrap"><div id="map"></div>
       <div class="mapbar"><button id="wide" aria-pressed="false">Switzerland</button><button id="sat" aria-pressed="false">Satellite</button></div>
       <p id="mapErr" hidden>The map needs a connection. <button id="mapRetry">Retry</button></p></div>
     <section id="panel">
-      <div class="nav"><button id="back">← All days</button><span></span><button class="ico" id="prev" aria-label="Earlier day"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button class="ico" id="next" aria-label="Later day"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
+      <div class="nav"><button id="back">← Back</button><span></span><button class="ico" id="prev" aria-label="Earlier day"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button class="ico" id="next" aria-label="Later day"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
       <h2 id="date"></h2>
       <div id="sides"></div>
       <div id="curve"></div>
@@ -67,6 +84,7 @@
     <li><b>Live and since July 2026:</b> official messages of the Swiss roads office (ASTRA, <a href="https://opentransportdata.swiss" target="_blank" rel="noopener">opentransportdata.swiss</a>), collected by <a href="https://gotthard.jubr.app" target="_blank" rel="noopener">gotthard.jubr.app</a> by Julian Brügger. Peaks for July to September 2026 from <a href="https://bacchin.app/stampa/gotthard" target="_blank" rel="noopener">Gottardo Live</a>.</li>
     <li><b>2020 to July 2026:</b> queue reports by TCS, compiled by <a href="https://github.com/julianbruegger/gotthard-traffic" target="_blank" rel="noopener">Julian Brügger</a>, plus TCS reviews and press. These cover the days somebody reported, not every day. A grey day may have had a queue.</li>
     <li><b>Wait:</b> as published. With ≈ it is estimated at 10 minutes per km, the ratio in the official messages.</li>
+    <li><b>Calendar:</b> an estimate, not a forecast. Each day averages the matching days since 2021: the same weekday in the same week, holidays such as Easter by their own date, Christmas and New Year by date. Unreported days count as a small queue for the season. Tested on July to December 2026, it was about 1 to 1.5 km off per day on average. Big dots are weekends.</li>
     <li><b>Map:</b> © <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a>. Road line © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors. Drawn with Leaflet.</li>
   </ul>
 </dialog>
