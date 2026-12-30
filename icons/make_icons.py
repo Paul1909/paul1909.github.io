@@ -609,7 +609,15 @@ def g_gotthard(k, a):   # mountain, tunnel mouth, queue lights
             f'<path d="M176 366v-54a80 80 0 0 1 160 0v54Z" fill="{a}"/>'
             f'<path d="M256 272v18M256 312v20" {S(k, 14)} stroke-linecap="round"/><circle cx="216" cy="342" r="13" fill="{k}"/><circle cx="296" cy="342" r="13" fill="{k}"/>')
 
+def g_hashloom(k, a):   # three threads over and under three: a bit of cloth
+    v = lambda x, y, h: f'<rect x="{x}" y="{y}" width="58" height="{h}" rx="12" fill="{k}"/>'
+    h = lambda x, y, w: f'<rect x="{x}" y="{y}" width="{w}" height="58" rx="12" fill="#fff" fill-opacity=".5"/>'
+    # rows and columns at 141, 227, 313; solid = blue thread on top, glass = cross thread on top
+    return (v(141, 112, 104) + v(141, 296, 104) + v(227, 112, 18) + v(227, 210, 92) + v(227, 382, 18) + v(313, 112, 104) + v(313, 296, 104)
+            + h(112, 141, 18) + h(210, 141, 92) + h(382, 141, 18) + h(112, 227, 104) + h(296, 227, 104) + h(112, 313, 18) + h(210, 313, 92) + h(382, 313, 18))
+
 APPS = [
+    ('hash-loom', '#3f51c9', g_hashloom),
     ('gotthard-queue', '#d62f33', g_gotthard),
     ('orange-plate', '#ff7d14', g_orangeplate),
     ('quick-qr', '#f0bd5e', g_quickqr),
