@@ -51,16 +51,15 @@
   <main id="cal" hidden>
     <div class="tools"><div class="seg" id="cyears" role="group" aria-label="Year"></div>
       <div class="seg" id="cdir" role="group" aria-label="Direction"><button data-v="both">Both</button><button data-v="n" aria-label="Southbound">↓ South</button><button data-v="s" aria-label="Northbound">↑ North</button></div>
+      <div class="seg zoom" role="group" aria-label="Zoom"><button id="czout" aria-label="Zoom out" disabled>−</button><button id="czin" aria-label="Zoom in">+</button></div>
       <div class="key"><span>Clear</span><i id="scale"></i><span>16 km+</span><span class="rk">No reports</span></div></div>
-    <div id="grid" role="group" aria-label="Expected queue for every day of the year"></div>
-    <div id="pickbar" aria-live="polite"></div>
+    <div id="pane"><div id="grid" role="group" aria-label="Expected queue for every day of the year"></div></div>
   </main>
 
-  <main id="trip" hidden>
-    <div class="nav"><button id="tripBack">← Calendar</button></div>
-    <h2 id="tripTitle"></h2>
-    <div id="tripBest"></div>
-    <div id="tripDays"></div>
+  <main id="one" hidden>
+    <div class="nav"><button id="oneBack">← Calendar</button><span></span><button class="ico" id="onePrev" aria-label="Earlier day"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button class="ico" id="oneNext" aria-label="Later day"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
+    <h2 id="oneTitle"></h2>
+    <div id="oneLanes"></div>
   </main>
   <div id="bub" hidden></div>
 

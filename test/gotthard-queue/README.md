@@ -3,7 +3,7 @@
 Queues at the Gotthard road tunnel since January 2020, with the live queue. English only.
 
 - `data.js`: bundled history and the A2 line. `app.js`: chart, ranking, map, live data, sharing.
-- `model.js`: the sample year behind the Calendar page. `calendar.js`: Calendar and trip pages. Links: `#calendar`, `#trip/2027-03-25/2027-03-29`.
+- `model.js`: the sample year behind the Calendar page. `calendar.js`: Calendar and one-day pages. Links: `#calendar`, `#calendar/2027-03-26`.
 - The app updates itself: on every open it reads finished days from `observed.php` and today from `history.php` and `gotthard.php`, and refreshes every 5 minutes. No key needed.
 - `observed.php` keeps 365 days, so refresh `data.js` at least once a year.
 

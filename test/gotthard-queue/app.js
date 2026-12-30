@@ -245,17 +245,17 @@ function curve(o) {
 const open = h => { location.hash = h; };
 const real = d => /^\d{4}-\d\d-\d\d$/.test(d || '') && !isNaN(Date.parse(d));
 function route() {
-  const [h, a, b] = location.hash.slice(1).split('/'), was = state.day; at = null;
-  const v = real(h) ? 'day' : h === 'calendar' ? 'cal' : h === 'trip' && real(a) && real(b) && a <= b && Date.parse(b) - Date.parse(a) < 370 * DAY ? 'trip' : 'home';
-  state.view = v; state.day = v === 'day' ? h : null; for (const id of ['home', 'cal', 'trip', 'day']) $('#' + id).hidden = id !== v; $('#bub').hidden = true; scrollTo(0, 0);
-  for (const t of $('#tabs').children) t.setAttribute('aria-current', (t.dataset.t === 'calendar') === (v === 'cal' || v === 'trip') && v !== 'day' ? 'page' : 'false');
+  const [h, a] = location.hash.slice(1).split('/'), was = state.day; at = null;
+  const v = real(h) ? 'day' : h === 'calendar' ? (real(a) && cal.valid(a) ? 'one' : 'cal') : 'home';
+  state.view = v; state.day = v === 'day' ? h : null; for (const id of ['home', 'cal', 'one', 'day']) $('#' + id).hidden = id !== v; $('#bub').hidden = true; scrollTo(0, 0);
+  for (const t of $('#tabs').children) t.setAttribute('aria-current', (t.dataset.t === 'calendar') === (v === 'cal' || v === 'one') && v !== 'day' ? 'page' : 'false');
   if (v !== 'day') cancelAnimationFrame(anim);
-  if (v === 'day') renderDay(!was); else if (v === 'cal') cal.show(); else if (v === 'trip') { cal.setYear(+a.slice(0, 4)); cal.trip(a, b); } else { markDir(); renderNow(); draw(); renderRank(); }
+  if (v === 'day') renderDay(!was); else if (v === 'cal') cal.show(); else if (v === 'one') cal.day(a); else { markDir(); renderNow(); draw(); renderRank(); }
 }
 let prev = null;   // the view before this one, so Back returns to it
 addEventListener('hashchange', () => { prev = state.view; route(); });
 $('#back').onclick = () => { if (prev && prev !== 'day') history.back(); else { history.replaceState(null, '', PAGE); route(); } };
-$('#tripBack').onclick = () => { if (prev === 'cal') history.back(); else { history.replaceState(null, '', '#calendar'); route(); } };
+$('#oneBack').onclick = () => { if (prev === 'cal') history.back(); else { history.replaceState(null, '', '#calendar'); route(); } };
 $('#tabs').onclick = e => { const t = e.target.closest('button')?.dataset.t; if (t == null) return; if (t) open(t); else { history.pushState(null, '', PAGE); prev = state.view; route(); } };
 $('#wide').onclick = e => { wide = !wide; e.target.setAttribute('aria-pressed', wide); frame(true); };
 $('#sat').onclick = e => { if (!map) return; const on = !map.hasLayer(sat); on ? (map.removeLayer(base), sat.addTo(map)) : (map.removeLayer(sat), base.addTo(map)); e.target.setAttribute('aria-pressed', on); };
@@ -268,7 +268,7 @@ async function recap() {
   const t = (s, X0, Y, col = pal.text, al = 'left') => { x.fillStyle = col; x.textAlign = al; x.fillText(s, X0, Y); };
   x.fillStyle = pal.panel; x.fillRect(0, 0, 1080, 1080); x.fillStyle = pal.sign; x.fillRect(0, 0, 1080, 150);
   f(60); t('Gotthard Queue', 60, 96, '#fff');
-  if (state.view === 'cal' || state.view === 'trip') cal.recap(x, f, t, state.view === 'trip');
+  if (state.view === 'cal' || state.view === 'one') cal.recap(x, f, t, state.view === 'one');
   else if (state.day) {
     const o = days[state.day] || {}; f(48); t(long(state.day), 60, 235);
     const pr = p => [250 + (p[1] - 8.74) * 111.3 * Math.cos(46.65 * Math.PI / 180) * 13.5, 300 + (46.93 - p[0]) * 111.2 * 11.8];
@@ -288,7 +288,7 @@ let pic = null; const prep = () => { pic = recap(); };
 $('#share').onpointerdown = prep;
 $('#share').onclick = async () => {
   const o = days[state.day] || {}, link = PAGE + (state.view === 'home' ? '' : location.hash), best = ['n', 's'].filter(k => o[k]).sort((a, b) => o[b].km - o[a].km)[0];
-  const text = (state.view === 'cal' || state.view === 'trip' ? cal.text(state.view === 'trip') : !state.day ? 'Every reported Gotthard queue since 2020' : best && o[best].km >= .5 ? `Gotthard, ${short(state.day)}: ${kmT(o[best].km)} of queue ${WAY[best]}, ${waitT(o[best])} wait` : `Gotthard, ${short(state.day)}`) + `: ${link}`;
+  const text = (state.view === 'cal' || state.view === 'one' ? cal.text(state.view === 'one') : !state.day ? 'Every reported Gotthard queue since 2020' : best && o[best].km >= .5 ? `Gotthard, ${short(state.day)}: ${kmT(o[best].km)} of queue ${WAY[best]}, ${waitT(o[best])} wait` : `Gotthard, ${short(state.day)}`) + `: ${link}`;
   const blob = await (pic || recap()).catch(() => null); pic = null; const file = blob && new File([blob], 'gotthard-queue.png', { type: 'image/png' });
   if (onComputer()) return sharePanel(file, text, link);
   try { if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text }); if (navigator.share) return await navigator.share({ title: 'Gotthard Queue', text }); } catch (e) { if (e?.name === 'AbortError') return; }
