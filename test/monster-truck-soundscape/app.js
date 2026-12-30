@@ -204,10 +204,12 @@ function ground(a,b){
 }
 const n=136,geo=new T.PlaneGeometry(n,n,n,n),pos=geo.attributes.position;
 const mat=new T.ShaderMaterial({
+ uniforms:{pulses:{value:Array.from({length:3},()=>new T.Vector4(0,0,0,0))}},
  transparent:true,side:T.DoubleSide,vertexShader:`
  varying vec3 p;
  void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
  `,fragmentShader:`
+ uniform vec4 pulses[3];
  varying vec3 p;
  void main(){
  float d=distance(p.xz,cameraPosition.xz);
@@ -233,6 +235,17 @@ const mat=new T.ShaderMaterial({
  vec3 road=col*.65+tint*(grid*.76+.14*exp(-.32*line))*(1.-smoothstep(24.,51.,d));
  col=mix(road,col,smoothstep(10.-aa,10.+aa,side));
  col+=vec3(1.,.07,.42)*(.63*exp(-rail*4.)+1.-smoothstep(.075,.13+aa,rail));
+ for(int i=0;i<3;i++){
+  vec4 pulse=pulses[i];
+  if(pulse.w>0.){
+   float dist=length(q-pulse.xy)/pulse.w;
+   float radius=.2+5.*(1.-exp(-4.*pulse.z));
+   float delta=abs(dist-radius);
+   float flash=exp(-dist*1.1-pulse.z*7.);
+   float ring=exp(-delta*14.)+.32*exp(-delta*3.)+.45*exp(-abs(dist-radius*.81)*24.);
+   col+=vec3(1.,.43,.075)*flash*1.8+vec3(1.,.56,.17)*ring*(1.-smoothstep(.035,.56,pulse.z));
+  }
+ }
  col=mix(col,vec3(.88,.17,.54),smoothstep(15.,63.,d)*.83);
  gl_FragColor=vec4(col,1.-smoothstep(50.,63.,d));
  }`});
@@ -367,14 +380,80 @@ function populate(){
   targets.push({id,type,a,b,angle:type<2?0:hash(4)*Math.PI});
  }
 }
-// Short-lived light, sparks and smoke are separate from persistent collision bodies.
+// Instanced camera-facing quads. instanceMatrix packs centre, size, age,
+// and the previous world position for motion streaks.
 const blasts=[];
-const fire=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshBasicMaterial(),256);
-const haze=new T.InstancedMesh(fire.geometry,new T.MeshBasicMaterial({transparent:true,opacity:.24,depthWrite:false}),64);
-haze.renderOrder=3;
-const shock=new T.InstancedMesh(new T.RingGeometry(.94,1,48),new T.MeshBasicMaterial({color:0xffbd44,side:T.DoubleSide}),12);
-for(const m of [fire,shock,haze]){m.frustumCulled=false;m.count=0;scene.add(m)}
-const tone=new T.Color();
+const glowLight=new T.PointLight(0xff8a29,0,7,1.6);
+scene.add(glowLight);
+const grain=new T.DataTexture(Uint8Array.from({length:128*128},()=>Math.random()*256),128,128,T.RedFormat);
+grain.wrapS=grain.wrapT=T.RepeatWrapping;
+grain.magFilter=grain.minFilter=T.LinearFilter;grain.needsUpdate=true;
+function plume(limit,order,additive,body){
+ const material=new T.ShaderMaterial({
+  uniforms:{grain:{value:grain}},transparent:true,depthWrite:false,
+  blending:additive?T.AdditiveBlending:T.NormalBlending,
+  vertexShader:`
+  varying vec2 v; varying vec3 data;
+  void main(){
+    v=position.xy*2.;
+    vec4 center=viewMatrix*vec4(instanceMatrix[3].xyz,1.);
+    vec2 size=instanceMatrix[0].xy;
+    data=instanceMatrix[2].xyz;
+    if(size.y<0.){
+      vec4 tail=viewMatrix*vec4(instanceMatrix[1].xyz,1.);
+      vec2 dir=center.xy-tail.xy*(center.z/tail.z);
+      vec2 normal=normalize(vec2(-dir.y,dir.x)+vec2(.00001));
+      center=mix(tail,center,uv.x);
+      center.xy+=normal*size.x*v.y;
+    }else center.xy+=v*size;
+    gl_Position=projectionMatrix*center;
+  }`,
+  fragmentShader:`
+  uniform sampler2D grain;
+  varying vec2 v; varying vec3 data;
+  void main(){
+    float age=data.x, seed=data.y, strength=data.z;
+    ${body}
+  }`
+ });
+ const mesh=new T.InstancedMesh(new T.PlaneGeometry(),material,limit);
+ mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ mesh.renderOrder=order;mesh.frustumCulled=false;mesh.count=0;scene.add(mesh);
+ return mesh;
+}
+const fire=plume(144,5,false,`
+ vec2 uv=v*.038+vec2(seed,age*.055);
+ float noise=.57*texture2D(grain,uv).r+.29*texture2D(grain,uv*2.6).r+.14*texture2D(grain,uv*6.3).r;
+ float heat=1.-length(v)*1.14+(noise-.5)*.96-age*.34;
+ float alpha=smoothstep(.0,.22,heat)*(1.-smoothstep(.38,1.,age));
+ vec3 color=mix(vec3(.73,.045,.013),vec3(1.,.43,.025),smoothstep(.09,.36,heat));
+ color=mix(color,vec3(1.,.97,.58),smoothstep(.38,.85,heat-age*.27));
+ gl_FragColor=vec4(color,alpha*strength);
+`);
+const haze=plume(80,4,false,`
+ vec2 uv=v*.046+vec2(seed,age*.06);
+ float n=texture2D(grain,uv).r*.62+texture2D(grain,uv*3.2).r*.38;
+ float a=1.-smoothstep(.24,.95,length(v)+(n-.5)*.52);
+ gl_FragColor=vec4(mix(vec3(.22,.13,.3),vec3(.96,.45,.23),n*(1.-age)),a*sin(age*3.14159)*.38);
+`);
+const glow=plume(96,6,true,`
+ float r=dot(v,v);
+ float a=max(0.,1.-r);
+ gl_FragColor=vec4(mix(vec3(1.,.19,.026),vec3(1.,.83,.39),exp(-r*10.)*(1.-age)),a*a*a*strength);
+`);
+const streak=plume(720,7,true,`
+ float along=v.x*.5+.5;
+ float a=(1.-abs(v.y))*along;
+ vec3 hot=mix(vec3(1.,.19,.014),vec3(1.,.97,.61),a*a);
+ gl_FragColor=vec4(hot,(a*1.7+pow(a,5.)*1.8)*strength);
+`);
+function emit(m,a,h,b,w,l,t,seed,power,u=0,v=0,r=0){
+ if(m.count>=m.instanceMatrix.count)return;
+ const arr=m.instanceMatrix.array,i=m.count++*16;
+ arr[i]=w;arr[i+1]=l;arr[i+4]=u;arr[i+5]=v;arr[i+6]=r;
+ arr[i+8]=t;arr[i+9]=seed;arr[i+10]=power;
+ arr[i+12]=a;arr[i+13]=h;arr[i+14]=b;
+}
 let sound=store.get('sound',true);
 function soundIcon(){
  $('sound').setAttribute('aria-pressed',String(sound));
@@ -397,15 +476,27 @@ function boom(scale){
  noise.buffer=buf;filter.frequency.setValueAtTime(6200,now);
  filter.frequency.exponentialRampToValueAtTime(240,now+duration*.75);
  noise.connect(filter).connect(gain);noise.start();
+ if(scale>1.2){
+  // A delayed low rumble and separate quick crackles for the barrel's secondary bursts.
+  for(const offset of [.105,.183,.23,.315,.407]){
+   const at=now+offset,rumble=offset===.105;
+   const voice=ctx.createBufferSource(),eq=ctx.createBiquadFilter(),amp=ctx.createGain();
+   voice.buffer=buf;eq.type=rumble?'lowpass':'bandpass';
+   eq.frequency.value=rumble?170:900+Math.random()*2300;
+   amp.gain.setValueAtTime(rumble?.42:.11,at);
+   amp.gain.exponentialRampToValueAtTime(.0001,at+(rumble?.5:.07));
+   voice.connect(eq).connect(amp).connect(ctx.destination);voice.start(at);
+  }
+ }
 }
 function explode(o){
  const scale=[1,.8,.65,1.55][o.type];
  const particles=[];
- for(let i=0;i<34;i++){
-  const a=Math.random()*Math.PI*2,v=3+Math.random()*6;
-  particles.push([Math.sin(a)*v,Math.random()*6+1,Math.cos(a)*v]);
+ for(let i=0;i<(o.type===3?124:75);i++){
+  const a=Math.random()*Math.PI*2,v=1.7+Math.random()*7;
+  particles.push([Math.sin(a)*v,Math.random()*(i%4===0?12:7)+.4,Math.cos(a)*v,.35+Math.random()*.65,Math.random()]);
  }
- blasts.push({a:o.a,b:o.b,h:ground(o.a,o.b)+.55,age:0,scale,particles});
+ blasts.push({a:o.a,b:o.b,h:ground(o.a,o.b)+.55,age:0,scale,particles,yaw:heading});
  boom(scale);
  if(o.type===3)for(const p of debris){
   const a=p.position.x-o.a,b=p.position.z-o.b,r=Math.hypot(a,b);
@@ -416,41 +507,63 @@ function explode(o){
  }
 }
 function drawBlasts(dt){
- fire.count=shock.count=haze.count=0;
+ const batches=[fire,glow,streak,haze];
+ for(const m of batches)m.count=0;
+ for(const pulse of mat.uniforms.pulses.value)pulse.w=0;
+ glowLight.intensity=0;
  for(let k=blasts.length-1;k>=0;k--){
-  const e=blasts[k],t=e.age;
-  e.age+=Math.min(.06,dt);
-  if(t>.82){blasts.splice(k,1);continue}
-  if(t<.27){
-   cursor.position.set(e.a,e.h-.4,e.b);cursor.rotation.set(-Math.PI/2,0,0);
-   cursor.scale.setScalar(e.scale*(.35+8*t));cursor.updateMatrix();stamp(shock,cursor.matrix);
+  const e=blasts[k],t=e.age,s=e.scale,big=s>1.2;
+  e.age+=Math.min(.1,dt);
+  if(t>1.22){blasts.splice(k,1);continue}
+  // Light the truck and wreckage, and wrap the shock front over the actual hills.
+  const light=s*13*Math.exp(-t*7)*(1+.15*Math.cos(t*65));
+  if(light>glowLight.intensity){
+   glowLight.position.set(e.a,e.h+1.2,e.b);glowLight.intensity=light;
   }
-  e.particles.forEach(([u,v,w],i)=>{
-   const smoke=i<5,flame=i>=5&&i<14;
-   if(fire.count>=256||t>(smoke?.82:flame?.32:.52))return;
-   const r=e.scale*(smoke?.2:flame?.33:1);
-   const h=smoke?t*3:flame?t*1.25:-8*t*t;
-   cursor.position.set(e.a+u*t*r,e.h+v*t*r+h,e.b+w*t*r);
-   cursor.rotation.set(t*6,i,t*4);
-   if(smoke){
-    cursor.scale.setScalar(e.scale*Math.sin(Math.PI*t/.82)*.24);
-    tone.setHex(t<.2?0xff6823:0x685777);
-   }else if(flame){
-    cursor.scale.setScalar(e.scale*(1-t/.32)*(.32+.2*Math.sin(t*14)));
-    tone.setHex(t<.08?0xfff9b1:i%2?0xff6b14:0xffbe18);
-   }else{
-    const size=e.scale*.052*(1-t/.52);
-    cursor.scale.set(size,size*4,size);tone.setHex(i%2?0xffdb54:0xff7b22);
+  if(t<.56&&blasts.length-k<=3)mat.uniforms.pulses.value[blasts.length-k-1].set(e.a,e.b,t,s);
+  if(t<.32){
+   const w=s*(1.1+3*t);
+   emit(glow,e.a,e.h+.16,e.b,w,w,t,0,1.15*Math.exp(-9*t));
+   emit(glow,e.a,e.h+.16,e.b,w*1.65,.085,t,0,1.2*Math.exp(-15*t));
+  }
+  e.particles.forEach(([u,v,w,life,seed],i)=>{
+   // A fan of rising lobes followed by two smaller delayed bursts on barrels.
+   if(i<(big?21:11)){
+    const delay=i<11?i*.006:i<16?.125:.215;
+    const age=(t-delay)/(.34+life*.14);
+    if(age<0||age>1)return;
+    const side=i<11?0:(i<16?-1:1);
+    const radius=(side?.76:1)*s*(.27+.39*Math.sin(Math.PI*Math.pow(age,.65)))*(1-age*.38);
+    const spread=s*(.018+.09*age);
+    const a=e.a+u*spread+side*1.18*Math.cos(e.yaw);
+    const b=e.b+w*spread+side*1.18*Math.sin(e.yaw);
+    const h=e.h+v*.038*s+age*(.63+v*.1)+Math.abs(side)*.28;
+    emit(fire,a,h,b,radius,radius*1.1,age,seed,.96);
+    emit(glow,a,h,b,radius*1.72,radius*1.72,age,seed,.21*(1-age));
+    return;
    }
-   const batch=smoke?haze:fire;
-   if(batch.count>=batch.instanceMatrix.count)return;
-   batch.setColorAt(batch.count,tone);cursor.updateMatrix();stamp(batch,cursor.matrix);
+   if(i<29){
+    const age=(t-.095)/1.1;
+    if(age<=0||age>1||i<21)return;
+    const size=s*(.27+.48*age);
+    emit(haze,e.a+u*s*.14*age,e.h+.35+age*(1.6+v*.16),e.b+w*s*.14*age,size,size,age,seed,1);
+    return;
+   }
+   // Project both ends of each ballistic trail so it follows the camera during turns.
+   const age=t-(i%5)*.016;
+   if(age<0||age>life)return;
+   const tail=Math.max(0,age-.139*(1-age/life)-.014);
+   const f=s*(1-Math.exp(-2.9*age))*.39,g=s*(1-Math.exp(-2.9*tail))*.39;
+   const h=e.h+v*age-8.3*age*age;
+   if(h<e.h-.6)return;
+   const fade=1-age/life;
+   const a=e.a+u*f,b=e.b+w*f;
+   emit(streak,a,h,b,.014+.024*fade,-1,age,seed,fade*1.5,
+    e.a+u*g,e.h+v*tail-8.3*tail*tail,e.b+w*g);
+   if(i%3===0)emit(glow,a,h,b,.105,.105,age,seed,fade*.8);
   });
  }
- if(haze.instanceColor)haze.instanceColor.needsUpdate=true;
- haze.instanceMatrix.needsUpdate=true;
- if(fire.instanceColor)fire.instanceColor.needsUpdate=true;
- fire.instanceMatrix.needsUpdate=shock.instanceMatrix.needsUpdate=true;
+ for(const m of batches)if(m.count)m.instanceMatrix.needsUpdate=true;
 }
 // Solve collisions in metres above the moving sound surface. The ground
 // offset is reapplied when drawing, so a new mic sample cannot launch a pile.
