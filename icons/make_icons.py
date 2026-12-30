@@ -598,7 +598,14 @@ def g_quickqr(k, a):
     return (eye(142, 142) + eye(274, 142) + eye(142, 274)
             + f'<circle cx="290" cy="290" r="27" fill="{k}"/><circle cx="354" cy="290" r="27" fill="#fff"/><circle cx="290" cy="354" r="27" fill="#fff"/><circle cx="354" cy="354" r="27" fill="{k}"/>')
 
+def g_orangeplate(k, a):   # the ADR plate itself: 33 over a split plate
+    d3 = 'M{x} {t}q2-15 19-15q20 0 20 19q0 17-20 17q22 0 22 20q0 20-22 20q-18 0-20-15'
+    return (f'<rect x="92" y="136" width="328" height="240" rx="30" {T(k,.3)} {S(k,22)}/><path d="M92 268H420" {S(k,18)}/>'
+            f'<g fill="none" {S(k,15)} stroke-linecap="round" stroke-linejoin="round"><path d="{d3.format(x=204, t=180)}"/><path d="{d3.format(x=268, t=180)}"/></g>'
+            f'<g fill="{k}">' + ''.join(f'<rect x="{x}" y="298" width="40" height="46" rx="9"/>' for x in (138, 202, 266, 330)) + '</g>')
+
 APPS = [
+    ('orange-plate', '#ff7d14', g_orangeplate),
     ('quick-qr', '#f0bd5e', g_quickqr),
     ('small-talk-killer-2', '#ffd400', g_smalltalk2),
     ('small-talk-killer', '#ff6028', g_smalltalk),
