@@ -121,6 +121,27 @@ dialog{border:0;border-radius:12px;background:var(--panel);color:var(--text);pad
 dialog::backdrop{background:rgb(0 0 0/.6)}
 dialog header{justify-content:space-between}
 dialog h2{font-size:1.25rem;font-weight:600}
+#db{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;background:var(--bg);overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#db[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.dbtop{padding:clamp(6px,1vw,18px) clamp(10px,1.5vw,28px) 0;border-bottom:1px solid var(--line)}
+.dbtools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}
+.dbtools>*{height:48px;min-width:0;width:100%;padding:0 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);font-size:max(16px,1em)}
+.dbtools input{grid-column:1/-1}
+.dbtools input::placeholder{color:var(--soft);opacity:1}
+#dbL{overflow:auto;overscroll-behavior:contain;padding:0 clamp(10px,1.5vw,28px) 24px;outline:0}
+.dr{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;height:60px;padding:0 6px;text-align:left;border-bottom:1px solid var(--line)}
+button.dr:hover{background:var(--panel)}
+button.dr:focus-visible{outline-offset:-3px}
+.dr .n{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.28}
+.dr .d{display:flex;justify-content:flex-end}
+.dr .dia{width:32px;height:32px;margin-left:-8px}
+.dr .x{display:none;color:var(--soft)}
+.dbh{display:none}
+@media(min-width:900px){
+  .dbtools{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)} .dbtools input{grid-column:auto}
+  .dr{grid-template-columns:58px minmax(0,1fr) minmax(0,16em) 8em 5em 86px;gap:20px} .dr .x{display:block}
+  .dbh{display:grid;height:32px;border:0;color:var(--soft)} .dbh span{font-size:.88em}
+}
 #about h3{font-size:1em;margin:16px 0 4px}
 #about a{color:var(--hot)}
 .cards+.card{margin-top:clamp(10px,1vw,18px)}
@@ -151,6 +172,7 @@ main{display:grid;gap:clamp(14px,2vw,36px);min-width:0;align-items:start}
 <body>
 <div id="app">
   <header>
+    <button id="bDb" aria-label="Database" title="Database"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     <h1>Orange Plate</h1>
     <button id="bFull" aria-label="Fullscreen" title="Fullscreen" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
     <button id="bShare" aria-label="Share" title="Share"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"/></svg></button>
@@ -173,6 +195,18 @@ main{display:grid;gap:clamp(14px,2vw,36px);min-width:0;align-items:start}
     <section id="out" aria-live="polite"></section>
   </main>
 </div>
+<dialog id="db" aria-labelledby="dbT">
+  <div class="dbtop">
+    <header><h2 id="dbT">Database <span class="mean" id="dbN"></span></h2><button id="dbX" aria-label="Close" title="Close">✕</button></header>
+    <div class="dbtools">
+      <input id="dbQ" type="search" placeholder="Number or name" aria-label="Filter by number or name" autocomplete="off" spellcheck="false" enterkeyhint="search">
+      <select id="dbC" aria-label="Class"></select>
+      <select id="dbS" aria-label="Sort by"><option value="un">By UN number</option><option value="hin">By hazard number</option><option value="name">By name</option></select>
+    </div>
+    <div class="dr dbh" aria-hidden="true"><span>Plate</span><span>Name</span><span>Class</span><span>Packing group</span><span>Tunnel</span><span class="d">Labels</span></div>
+  </div>
+  <div id="dbL" tabindex="-1"></div>
+</dialog>
 <dialog id="about" aria-labelledby="aboutT">
   <header><h2 id="aboutT">About</h2><button data-close aria-label="Close">✕</button></header>
   <h3>How to read the plate</h3>

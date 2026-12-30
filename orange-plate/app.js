@@ -196,7 +196,7 @@ document.addEventListener('click', e => {
 });
 $('#out').addEventListener('change', e => e.target.matches('select') && setRow(+e.target.value));
 function setRow(i) { const o = $('#out details')?.open; topI.value = ''; autoTop = true; open(sel, i); if (o) $('#out details').open = true; }
-addEventListener('popstate', () => fromHash());
+addEventListener('popstate', () => { if (dbD.open) { dbClose(); return; } fromHash(); });
 function fromHash() {
   const x = BYUN.get((location.hash.match(/\d{4}/) || [])[0]);
   topI.value = botI.value = ''; autoTop = false;
@@ -207,6 +207,43 @@ $('#bAbout').onclick = () => $('#about').showModal(); $('#cnt').textContent = IT
 function theme(t) { document.documentElement.dataset.theme = t; $('meta[name=theme-color]').content = t === 'dark' ? '#141719' : '#e9ebea'; }
 theme(store.get('theme', 'light'));
 $('#bTheme').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; theme(t); store.set('theme', t); };
+
+// ---------- database ----------
+const dbD = $('#db'), dbL = $('#dbL'), CHUNK = 40;
+const clsOf = x => x.un[0] === '0' ? '1' : x.rows[0].cl;
+let dbList = null, dbTop = 0;
+const dbEye = new IntersectionObserver(es => es.forEach(e => {   // only the rows near the screen are drawn
+  const i = +e.target.dataset.i;
+  e.target.innerHTML = e.isIntersecting ? dbList.slice(i, i + CHUNK).map(dbRow).join('') : '';
+}), { root: dbL, rootMargin: '1200px 0px' });
+function dbRow(x) {
+  const r = x.rows.find(r => r.hin) || x.rows[0], ls = [...new Set(x.rows.flatMap(labels))].slice(0, 4), uniq = k => [...new Set(x.rows.map(r => r[k]).filter(Boolean))].join(', '), c = clsOf(x);
+  return `<button class="dr" data-db="${x.un}">${mini(r.hin, x.un)}<span class="n">${esc(short(x.en))}</span><span class="x">${c} ${CLASS[c] || ''}</span><span class="x">${uniq('pg')}</span><span class="x">${uniq('tun')}</span><span class="d">${ls.map(l => diamond(l)).join('')}</span></button>`;
+}
+function dbDraw() {
+  const words = fold($('#dbQ').value.trim()).split(/\s+/).filter(Boolean), c = $('#dbC').value, s = $('#dbS').value;
+  const num = x => plain((x.rows.find(r => r.hin) || {}).hin || '~');
+  dbList = ITEMS.filter(x => (!c || clsOf(x) === c) && words.every(w => x.un.startsWith(w) || x.hay.includes(w) || x.rows.some(r => r.hin === w.toUpperCase())));
+  dbList.sort((a, b) => (s === 'name' ? a.fen.localeCompare(b.fen) : s === 'hin' ? (num(a) < num(b) ? -1 : num(a) > num(b) ? 1 : 0) : 0) || a.un - b.un);
+  $('#dbN').textContent = dbList.length.toLocaleString('en');
+  dbEye.disconnect(); dbL.innerHTML = '';
+  if (!dbList.length) dbL.innerHTML = '<p class="none">Nothing matches.</p>';
+  for (let i = 0; i < dbList.length; i += CHUNK) {
+    const d = document.createElement('div'); d.dataset.i = i; d.style.height = Math.min(CHUNK, dbList.length - i) * 60 + 'px';
+    dbL.append(d); dbEye.observe(d);
+  }
+  dbL.scrollTop = dbTop = 0;
+}
+function dbClose() { dbTop = dbL.scrollTop; dbD.close(); }
+$('#dbC').innerHTML = '<option value="">All classes</option>' + Object.entries(CLASS).map(([c, n]) => `<option value="${c}">${c} ${n}</option>`).join('');
+$('#bDb').onclick = () => { dbD.showModal(); if (!dbList) dbDraw(); dbL.scrollTop = dbTop; dbL.focus({ preventScroll: true }); history.pushState({ db: 1 }, ''); };
+$('#dbX').onclick = () => history.back();
+dbD.addEventListener('cancel', e => { e.preventDefault(); history.back(); });
+$('#dbQ').oninput = $('#dbC').onchange = $('#dbS').onchange = dbDraw;
+dbL.onclick = e => {
+  const t = e.target.closest('[data-db]'); if (!t) return;
+  dbClose(); topI.value = ''; autoTop = true; open(BYUN.get(t.dataset.db), undefined, false); history.replaceState({ un: t.dataset.db }, '', '#' + t.dataset.db);
+};
 
 // ---------- fullscreen (hidden where it can't work, or when the installed app already fills the screen) ----------
 $('#bFull').hidden = !document.fullscreenEnabled || matchMedia('(display-mode: fullscreen)').matches;
