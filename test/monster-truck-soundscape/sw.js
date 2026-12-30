@@ -1,11 +1,12 @@
 // Offline cache. Change VERSION whenever any file changes, so installed copies update.
 const APP = 'monster-truck-soundscape';
-const VERSION = APP + '-v3';
+const VERSION = APP + '-v4';
 const FILES = [
   './',
   './index.html',
   './app.js',
   './three.min.js',
+  "./physics.js",
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',

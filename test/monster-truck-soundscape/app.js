@@ -178,7 +178,7 @@ function release(){drag=null;dx=dy=0}
 $('road').onlostpointercapture=release;
 
 const duration=180;
-let elapsed,score,counts,x,z,y,vy,heading,speed,turn,camY,previous,loud,popup;
+let elapsed,score,counts,x,z,y,vy,heading,speed,turn,camY,previous,loud;
 const taken=new Set(), targets=[], debris=[];
 
 // Roll a short history of log-frequency samples through the open world.
@@ -272,20 +272,70 @@ function hush(){
  c.fillStyle='white';c.font='italic 1000 83px sans-serif';c.textAlign='center';c.fillText('SHHHH',192,396,319);
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;return map;
 }
-const cursor=new T.Object3D();
-function batch(shape,color,limit,map=null){
- const m=new T.InstancedMesh(shape,new T.MeshStandardMaterial({color,map,alphaTest:.35,roughness:.72}),limit);
- m.frustumCulled=false;m.count=0;scene.add(m);return m;
+// Shared geometry keeps the cost of rendering a field of props low.
+import {World,Body,Box,Vec3,Plane,SAPBroadphase} from './physics.js';
+const pieces=[],cursor=new T.Object3D(),pose=new T.Object3D();
+function batch(shape,color,limit=256,map=null){
+ const m=new T.InstancedMesh(shape,new T.MeshStandardMaterial({color,map,roughness:.7}),limit);
+ m.frustumCulled=false;m.count=0;scene.add(m);pieces.push(m);return m;
 }
-const cube=new T.BoxGeometry();
-const bricks=batch(cube,0xffffff,2400),orange=batch(cube,0xff5112,120);
-const coneBands=[0,1,2,3,4].map(i=>batch(new T.CylinderGeometry(.47-.08*(i+1),.47-.08*i,.255,16),i%2?0xffffff:0xff5810,120));
-const tags=batch(new T.PlaneGeometry(1.68,1.96),0xffffff,120,hush());
-tags.material.emissive.setHex(0x242020);
-const pieces=[bricks,orange,tags,...coneBands];
-function place(m,a,h,b,w=1,v=1,d=1,yaw=0,spin=0){
- cursor.position.set(a,h,b);cursor.scale.set(w,v,d);cursor.rotation.set(spin,yaw,spin*.7);cursor.updateMatrix();
- m.setMatrixAt(m.count++,cursor.matrix);
+function stone(){
+ const cv=document.createElement('canvas');cv.width=128;cv.height=64;
+ const c=cv.getContext('2d');
+ c.fillStyle='#fbfaf4';c.fillRect(0,0,128,64);
+ for(let i=0;i<2400;i++){
+  c.fillStyle='rgba(72,65,64,'+Math.random()*.23+')';
+  c.fillRect(Math.random()*128,Math.random()*64,Math.random()*2,1);
+ }
+ const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;return map;
+}
+const rounded=(a,b,c,r)=>new T.RoundedBoxGeometry(a,b,c,1,r);
+const bricks=batch(rounded(.665,.36,.49,.027),0xffffff,4096,stone());
+const rubber=batch(rounded(1.16,.145,1.16,.065),0x272634);
+const flange=batch(rounded(1.08,.065,1.08,.03),0xff5112);
+const stripes=[0,1,2,3,4].map(i=>batch(new T.CylinderGeometry(.455-.069*(i+1),.455-.069*i,.235,24),i%2?0xfffdf3:0xff530b));
+const rim=batch(new T.TorusGeometry(.094,.027,8,24),0xff5a0b);
+const hole=batch(new T.CircleGeometry(.075,20),0x481504);
+const metal=batch(rounded(1.55,1.77,.11,.055),0x8796a9);
+const legs=batch(rounded(.085,1.3,.1,.018),0xb4c7d5,512);
+const feet=batch(rounded(.34,.14,.87,.04),0x302d42,512);
+const tags=batch(new T.PlaneGeometry(1.53,1.75),0xffffff,512,hush());
+tags.material=new T.MeshBasicMaterial({map:tags.material.map,alphaTest:.45});
+const studs=batch(new T.SphereGeometry(.041,8,6),0xc1cbd3,1024);
+const shade=batch(new T.CircleGeometry(1,20),0x100628,4096);
+shade.material=new T.MeshBasicMaterial({color:0x0d0626,transparent:true,opacity:.53,depthWrite:false});
+shade.renderOrder=2;
+function stamp(m,matrix){
+ if(m.count<m.instanceMatrix.count)m.setMatrixAt(m.count++,matrix);
+}
+function detail(m,a,h,b,rx=0,ry=0){
+ cursor.position.set(a,h,b);cursor.rotation.set(rx,ry,0);cursor.scale.setScalar(1);cursor.updateMatrix();
+ stamp(m,cursor.matrix.premultiply(pose.matrix));
+}
+function drawBody(type,a,h,b,q,angle=0,rise=1){
+ pose.position.set(a,h,b);
+ if(q)pose.quaternion.copy(q);else pose.rotation.set(0,angle,0);
+ pose.scale.set(1,rise,1);pose.updateMatrix();
+ if(type===0)stamp(bricks,pose.matrix);
+ if(type===1){
+  detail(metal,0,.26,0);
+  for(const side of [-1,1]){
+   detail(tags,0,.26,.058*side,0,side<0?Math.PI:0);
+   detail(legs,side*.54,-.32,0);
+   detail(feet,side*.54,-.98,0);
+   for(const v of [-.49,1.01])detail(studs,side*.54,v,.066*side);
+  }
+ }
+ if(type===2){
+  detail(rubber,0,-.355,0);detail(flange,0,-.26,0);
+  stripes.forEach((m,i)=>detail(m,0,-.11+.234*i,0));
+  detail(rim,0,.95,0,-Math.PI/2);detail(hole,0,.949,0,-Math.PI/2);
+ }
+ const floor=ground(a,b);
+ const w=[.45,1,.78][type];
+ cursor.position.set(a,floor+.025,b);
+ cursor.rotation.set(-Math.PI/2,0,angle);
+ cursor.scale.set(w,w*.72,1);cursor.updateMatrix();stamp(shade,cursor.matrix);
 }
 let cell;
 function populate(){
@@ -301,35 +351,80 @@ function populate(){
   targets.push({id,type,a:i*9+(first?[0,1.8,-1.8][type]:hash(1)*6-3),b:j*9+hash(2)*5-2.5,angle:first?0:Math.floor(hash(4)*4)*Math.PI/4});
  }
 }
-function drawTargets(intro){
- for(const m of pieces)m.count=0;
- if(!intro)for(const o of targets){
-  const {a,b,type,angle}=o,ax=a-x,bz=b-z;
-  const ahead=ax*Math.sin(heading)-bz*Math.cos(heading);
-  if(ahead< -2||ahead>43||Math.abs(ax*Math.cos(heading)+bz*Math.sin(heading))>(ahead+11)*cam.aspect*.68)continue;
-  const h=ground(a,b),rise=clamp((43-ahead)*.25);
-  if(type===0){
-   for(let j=0;j<4;j++)for(let i=0;i<5;i++){
-    const l=(i-2+(j%2-.5)*.46)*.69;
-    place(bricks,a+l*Math.cos(angle),h+(.185+j*.38)*rise,b-l*Math.sin(angle),.655,.348*rise,.49,angle);
-   }
-  }else if(type===1){
-   place(tags,a,h+rise,b,1,rise,1,-heading);
-  }else{
-   place(orange,a,h+.08,b,1.15,.16,1.15,angle);
-   coneBands.forEach((m,i)=>place(m,a,h+(.285+i*.25)*rise,b,1,rise));
-  }
+// Solve collisions in metres above the moving sound surface. The ground
+// offset is reapplied when drawing, so a new mic sample cannot launch a pile.
+const world=new World({gravity:new Vec3(0,-16,0),allowSleep:true});
+world.broadphase=new SAPBroadphase(world);
+world.solver.iterations=6;
+world.defaultContactMaterial.friction=.52;
+world.defaultContactMaterial.restitution=.14;
+const floorBody=new Body({mass:0,shape:new Plane()});
+floorBody.quaternion.setFromEuler(-Math.PI/2,0,0);world.addBody(floorBody);
+const bumper=new Body({type:Body.KINEMATIC,shape:new Box(new Vec3(.52,.34,.6))});
+world.addBody(bumper);
+let impact=0;
+bumper.addEventListener('collide',e=>{
+ const v=Math.abs(e.contact.getImpactVelocityAlongNormal());
+ if(v>1.3)impact=Math.max(impact,Math.min(.3,v*.023));
+});
+function drop(type,a,h,b,angle){
+ const body=new Body({mass:[2.8,4,1.3][type],position:new Vec3(a,h,b),linearDamping:.18,angularDamping:.32,sleepSpeedLimit:.22,sleepTimeLimit:.55});
+ function boxShape(w,v,d,offset=0){body.addShape(new Box(new Vec3(w/2,v/2,d/2)),new Vec3(0,offset,0))}
+ if(type===0)boxShape(.665,.36,.49);
+ if(type===1){boxShape(1.55,1.77,.12,.26);boxShape(1.41,.14,.87,-.98)}
+ if(type===2){boxShape(1.16,.2,1.16,-.33);boxShape(.62,.65,.62,.095);boxShape(.29,.54,.29,.69)}
+ body.quaternion.setFromEuler(0,angle,0);
+ const f=Math.sign(speed)||1,s=Math.sin(heading)*f,c=-Math.cos(heading)*f;
+ const side=(a-x)*(-c)+(b-z)*s;
+ const kick=Math.abs(speed)*Math.max(.1,1-Math.abs(side)*.56);
+ body.velocity.set(s*kick*.52-c*side*1.55,kick*(type?.16:.27),c*kick*.52+s*side*1.55);
+ body.angularVelocity.set(c*kick*.76,side*2,-s*kick*.76);
+ body.kind=type;world.addBody(body);debris.push(body);
+}
+function wall(o,fn){
+ for(let j=0;j<4;j++)for(let i=0;i<5;i++){
+  const l=(i-2+(j%2-.5)*.46)*.68;
+  fn(0,o.a+l*Math.cos(o.angle),.18+j*.367,o.b-l*Math.sin(o.angle),o.angle);
  }
- for(const p of debris)place(p.m,p.a,p.h,p.b,p.size,p.size*.65,p.size*.6,p.t*8,p.t*5);
- for(const m of pieces)m.instanceMatrix.needsUpdate=true;
 }
 function smash(o){
  taken.add(o.id);score++;counts[o.type]++;
- $('pop').hidden=false;$('pop').textContent=['WALL','SHHHH','CONE'][o.type]+' +1';popup=.72;
- for(let j=0;j<15;j++){
-  const r=Math.random;
-  debris.push({a:o.a,h:y+r()*1.3,b:o.b,vx:r()*10-5,vz:r()*10-5,vy:r()*6+2,t:0,size:.16+r()*.37,m:o.type&&j%3?orange:bricks});
+ if(o.type===0)wall(o,drop);
+ else drop(o.type,o.a,o.type===1?1.05:.43,o.b,o.angle);
+ speed*=[.64,.78,.87][o.type];
+}
+function simulateDebris(dt,s,c){
+ // Park distant bodies without discarding their position or orientation.
+ for(const p of debris){
+  const d=(p.position.x-x)**2+(p.position.z-z)**2;
+  if(d>24*24&&p.world){p.sleep();world.removeBody(p)}
+  else if(d<19*19&&!p.world){world.addBody(p);p.wakeUp()}
  }
+ if(world.bodies.length===2||dt<.00001)return;
+ bumper.position.set(x-s*speed*dt,Math.max(0,y-ground(x,z))+.37,z+c*speed*dt);
+ bumper.velocity.set(s*speed,0,-c*speed);
+ bumper.quaternion.setFromEuler(0,-heading,0);bumper.aabbNeedsUpdate=true;
+ impact=0;world.step(dt);
+ if(impact){speed*=1-impact;vy=Math.max(vy,impact*4)}
+}
+function drawTargets(intro){
+ for(const m of pieces)m.count=0;
+ const s=Math.sin(heading),c=Math.cos(heading);
+ if(!intro)for(const o of targets){
+  const {a,b,type,angle}=o,ax=a-x,bz=b-z;
+  const ahead=ax*s-bz*c;
+  if(ahead< -2||ahead>43||Math.abs(ax*c+bz*s)>(ahead+11)*cam.aspect*.68+2)continue;
+  const h=ground(a,b),rise=clamp((43-ahead)*.25);
+  if(!type)wall(o,(k,u,v,w,r)=>drawBody(k,u,h+v*rise,w,null,r,rise));
+  else drawBody(type,a,h+(type===1?1.05:.43)*rise,b,null,angle,rise);
+ }
+ if(!intro)for(const p of debris){
+  const {x:a,y:h,z:b}=p.position;
+  const ahead=(a-x)*s-(b-z)*c;
+  if(ahead< -3||ahead>43||Math.abs((a-x)*c+(b-z)*s)>(ahead+11)*cam.aspect*.68+2)continue;
+  drawBody(p.kind,a,ground(a,b)+h,b,p.quaternion);
+ }
+ for(const m of pieces)m.instanceMatrix.needsUpdate=true;
 }
 function drive(dt){
  phase+=dt*12;
@@ -352,16 +447,12 @@ function drive(dt){
   const o=targets[i],a=x-o.a,b=z-o.b;
   if(Math.abs(a)>2.6||Math.abs(b)>2.6)continue;
   const co=Math.cos(o.angle),si=Math.sin(o.angle);
-  const hit=o.type===0?Math.abs(a*co-b*si)<2.27&&Math.abs(a*si+b*co)<.89:a*a+b*b<(o.type===1?1.64:1.17);
-  if(hit&&y<ground(o.a,o.b)+[1.52,2,1.44][o.type]){
+  const hit=o.type===0?Math.abs(a*co-b*si)<2.27&&Math.abs(a*si+b*co)<.89:o.type===1?Math.abs(a*co-b*si)<1.29&&Math.abs(a*si+b*co)<.77:a*a+b*b<1.17;
+  if(hit&&y<ground(o.a,o.b)+[1.48,2.19,1.39][o.type]){
    smash(o);targets.splice(i,1);
   }
  }
- for(let i=debris.length-1;i>=0;i--){
-  const p=debris[i];p.t+=dt;p.vy-=19*dt;p.h+=p.vy*dt;p.a+=p.vx*dt;p.b+=p.vz*dt;
-  if(p.t>.84)debris.splice(i,1);
- }
- popup-=dt;
+ simulateDebris(dt,s,c);
 }
 function timeLeft(){
  const t=Math.ceil(Math.max(0,duration-elapsed));
@@ -378,11 +469,10 @@ function frame(now){
   elapsed+=remain;
   remain=Math.min(.25,remain);
   while(remain>0){const step=Math.min(remain,1/90);drive(step);remain-=step}
-  $('dist').textContent=timeLeft()+'   ·   '+score+' pts';
+  $('dist').textContent=timeLeft()+'   ·   '+score+(score===1?' pt':' pts');
   $('progress').style.width=100*(1-elapsed/duration)+'%';
   $('progress').style.background=elapsed>165?'#ff5974':'#5ffbf6';
   $('hint').hidden=elapsed>4;
-  $('pop').hidden=popup<=0;$('pop').style.transform='translateY('+((popup-.72)*52)+'px)';
  }
  surface(intro);drawTargets(intro);
  truck.scale.setScalar(intro?1:.46);shadow.scale.set(intro?1.4:.64,intro?1.64:.75,1);
@@ -396,10 +486,12 @@ function frame(now){
  if(!intro&&elapsed>=duration)stop(true);
 }
 function reset(){
- elapsed=score=x=z=y=vy=camY=loud=heading=turn=popup=phase=row=0;speed=10;
- counts=[0,0,0];cell=null;taken.clear();debris.length=targets.length=0;
+ elapsed=score=x=z=y=vy=camY=loud=heading=turn=phase=row=0;speed=10;
+ counts=[0,0,0];cell=null;taken.clear();
+ for(const p of debris)if(p.world)world.removeBody(p);
+ debris.length=targets.length=0;
  for(const band of spectrum)band.fill(0);
- $('pop').hidden=true;release();
+ release();
 }
 reset();previous=performance.now();requestAnimationFrame(frame);
 function closeMic(){
@@ -435,7 +527,7 @@ async function begin(resuming){
 function stop(done){
  if(mode!=='run')return;
  mode=done?'finish':'pause';release();closeMic();
- $('hud').hidden=$('hint').hidden=$('pop').hidden=true;
+ $('hud').hidden=$('hint').hidden=true;
  $('menu').hidden=false;$('share').hidden=!done;
  $('title').textContent=done?'TIME’S UP!':'PAUSED';
  $('result').textContent=score+' point'+(score===1?'':'s')+'  ·  '+(done?'3:00 played':timeLeft()+' left');
