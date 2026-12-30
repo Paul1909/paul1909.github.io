@@ -208,6 +208,11 @@ function theme(t) { document.documentElement.dataset.theme = t; $('meta[name=the
 theme(store.get('theme', 'light'));
 $('#bTheme').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; theme(t); store.set('theme', t); };
 
+// ---------- fullscreen (hidden where it can't work, or when the installed app already fills the screen) ----------
+$('#bFull').hidden = !document.fullscreenEnabled || matchMedia('(display-mode: fullscreen)').matches;
+$('#bFull').onclick = async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} };
+document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement, b = $('#bFull'); b.setAttribute('aria-pressed', on); b.title = on ? 'Leave fullscreen' : 'Fullscreen'; b.setAttribute('aria-label', b.title); });
+
 // ---------- share ----------
 const onComputer = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
 const pageUrl = () => new URL('./', location.href).href.replace(/[?#].*$/, '') + (sel ? '#' + sel.un : '');

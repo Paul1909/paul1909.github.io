@@ -31,6 +31,8 @@ h1,h2,h3,p,dl,dd{margin:0}
 header{display:flex;align-items:center;gap:4px}
 h1{font:600 1.25rem/1 Barlow,sans-serif;flex:1}
 header button{min-width:44px;height:44px;display:grid;place-items:center;border-radius:8px}
+header button[hidden],#bFull .in,#bFull[aria-pressed=true] .out{display:none}
+#bFull[aria-pressed=true] .in{display:inline}
 header button:hover{background:var(--panel)}
 header svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
@@ -150,6 +152,7 @@ main{display:grid;gap:clamp(14px,2vw,36px);min-width:0;align-items:start}
 <div id="app">
   <header>
     <h1>Orange Plate</h1>
+    <button id="bFull" aria-label="Fullscreen" title="Fullscreen" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
     <button id="bShare" aria-label="Share" title="Share"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"/></svg></button>
     <button id="bTheme" aria-label="Light or dark" title="Light or dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
     <button id="bAbout" aria-label="About" title="About"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.1"/></svg></button>
