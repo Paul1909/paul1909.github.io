@@ -1,8 +1,8 @@
 // Offline cache. Change VERSION whenever any file changes, so installed copies update.
 const APP = 'quick-qr';
-const VERSION = APP + '-v2';
+const VERSION = APP + '-v3';
 const FILES = [
-  './', './index.html', './style.css', './qr.js', './jsqr.js', './render.js', './read.js', './story.js', './app.js',
+  './', './index.html', './style.css', './qr.js', './jsqr.js', './render.js', './read.js', './story.js', './logos.js', './app.js',
   './zen-500.woff2', './zen-700.woff2', './manifest.webmanifest', './icon.svg',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png',
 ];

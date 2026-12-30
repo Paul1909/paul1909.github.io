@@ -99,17 +99,23 @@
   <div class="row"><span>PNG size</span><div class="seg" data-seg="px"><button data-v="512">512</button><button data-v="1024">1024</button><button data-v="2048">2048</button><button data-v="4096">4096</button></div></div>
   <div class="grid"><button data-dl="png">PNG</button><button data-dl="svg">SVG</button><button data-dl="pdf">PDF</button><button data-dl="copy">Copy picture</button><button data-dl="share">Share ↗</button></div>
 </dialog>
+<dialog id="logoBox" aria-label="Logos">
+  <header><h2>Logos</h2><button class="ico" data-x aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <input type="text" id="logoFind" placeholder="Search" aria-label="Search logos" autocomplete="off" autocapitalize="none" spellcheck="false">
+  <div id="logoList"></div><p id="logoNone" hidden>No match. Upload your own picture instead.</p>
+</dialog>
 <dialog id="credBox" aria-label="Sources">
   <header><h2>Sources</h2><button class="ico" data-x aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
   <ul>
     <li>The QR code was created by Masahiro Hara and his team at Denso Wave.</li>
     <li>History: <a href="https://www.qrcode.com/en/history/" target="_blank" rel="noopener">Denso Wave</a>, <a href="https://spectrum.ieee.org/how-a-board-game-and-skyscrapers-inspired-the-development-of-the-qr-code" target="_blank" rel="noopener">IEEE Spectrum</a></li>
     <li>Reader: <a href="https://github.com/cozmo/jsQR" target="_blank" rel="noopener">jsQR</a> by Cosmo Wolfe</li>
+    <li>Logos: <a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor Icons</a></li>
     <li>Options modelled on <a href="https://short.io/tools/qr-code-generator/" target="_blank" rel="noopener">Short.io's generator</a></li>
     <li>QR Code is a registered trademark of Denso Wave.</li>
   </ul>
 </dialog>
 <p id="toast" role="status"></p>
-<script src="qr.js"></script><script src="jsqr.js"></script><script src="render.js"></script><script src="read.js"></script><script src="story.js"></script><script src="app.js"></script>
+<script src="qr.js"></script><script src="jsqr.js"></script><script src="render.js"></script><script src="read.js"></script><script src="story.js"></script><script src="logos.js"></script><script src="app.js"></script>
 </body>
 </html>

@@ -81,7 +81,7 @@ const sync = () => {
   $$('[data-seg]').forEach(s => [...s.children].forEach(b => b.setAttribute('aria-pressed', String(S[s.dataset.seg]) === b.dataset.v)));
   $$('[data-s]').forEach(i => { if (i.value !== String(S[i.dataset.s])) i.value = S[i.dataset.s]; });
   $('#fadeTo').classList.toggle('off', S.grad === 'none');
-  $$('#logos [data-l]').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === (S.logoId || 'none')));
+  $$('#logos [data-l], #logoList [data-l]').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === (S.logoId || 'none')));
 };
 $$('[data-seg]').forEach(s => s.addEventListener('click', e => {
   const b = e.target.closest('[data-v]'); if (!b) return; const k = s.dataset.seg, x = b.dataset.v;
@@ -99,15 +99,21 @@ const layoutPanels = () => $$('.panels section').forEach(s => { s.hidden = !wide
 wide.onchange = layoutPanels; $('.tabs').onclick = e => { if (e.target.dataset.tab) pickTab(e.target.dataset.tab); };
 
 /* ---------- logo ---------- */
-const GLYPH = {
-  wifi: '<path d="M3 9.5a13 13 0 0 1 18 0M6.2 13a8.5 8.5 0 0 1 11.6 0M9.3 16.4a4 4 0 0 1 5.4 0" fill="none" stroke="C" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="19.5" r="1.7" fill="C"/>',
-  heart: '<path d="M12 21C5 15.5 2.5 12 2.5 8.3A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9.5 1.8C21.5 12 19 15.5 12 21z" fill="C"/>',
-  mail: '<path d="M2.5 5h19v14h-19z" fill="C"/><path d="m3.5 6.5 8.5 7 8.5-7" fill="none" stroke="B" stroke-width="2"/>',
-  pin: '<path d="M12 22c-5-6-7.5-9.5-7.5-12.5a7.5 7.5 0 0 1 15 0C19.5 12.5 17 16 12 22z" fill="C"/><circle cx="12" cy="9.5" r="2.8" fill="B"/>',
-  cup: '<path d="M4 8h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9.5h1.5a2.7 2.7 0 0 1 0 5.5H17" fill="C" stroke="C" stroke-width="1.5"/><path d="M8 2.5v3M12.5 2.5v3" stroke="C" stroke-width="2" stroke-linecap="round"/>',
+const GLYPH = Object.fromEntries(Object.values(LOGOS).flat()), nice = k => k.replace(/-/g, ' ');
+const glyph = (k, c = 'currentColor') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="480" height="480"><path fill="${c}" d="${GLYPH[k]}"/></svg>`;
+const logoBtn = k => `<button data-l="${k}" aria-label="${nice(k)}" title="${nice(k)}">${glyph(k)}</button>`;
+let quick = ['heart', 'wifi-high', 'coffee', 'cat']; // shortcuts in the row; a logo picked from the full list takes the first place
+const drawLogos = () => { $('#quick').innerHTML = quick.map(logoBtn).join(''); };
+$('#logos').innerHTML = `<button data-l="none" aria-label="No logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="M6 18 18 6"/></svg></button><span id="quick"></span><button class="up" id="allLogos">All</button><button class="up" data-l="own">Upload</button><input type="file" id="logoFile" accept="image/*" hidden>`;
+drawLogos();
+$('#logoList').innerHTML = Object.entries(LOGOS).map(([c, l]) => `<section data-c="${c.toLowerCase()}"><h3>${c}</h3><div>${l.map(([k]) => logoBtn(k)).join('')}</div></section>`).join('');
+$('#allLogos').onclick = () => { $('#logoFind').value = ''; $('#logoFind').dispatchEvent(new Event('input')); $('#logoBox').showModal(); sync(); $('#logoList [aria-pressed="true"]')?.scrollIntoView({ block: 'center' }); };
+$('#logoFind').oninput = e => {
+  const q = e.target.value.trim().toLowerCase(); let any = false;
+  $$('#logoList section').forEach(x => { const all = x.dataset.c.includes(q); let n = 0; x.querySelectorAll('button').forEach(b => { b.hidden = !(all || nice(b.dataset.l).includes(q)); if (!b.hidden) n++; }); x.hidden = !n; any ||= n > 0; });
+  $('#logoNone').hidden = any;
 };
-const glyph = (k, c = 'currentColor', b = 'var(--bg)') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="480" height="480">${GLYPH[k].replace(/"C"/g, `"${c}"`).replace(/"B"/g, `"${b}"`)}</svg>`;
-$('#logos').innerHTML = `<button data-l="none" aria-label="No logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="M6 18 18 6"/></svg></button>` + Object.keys(GLYPH).map(k => `<button data-l="${k}" aria-label="${k}">${glyph(k)}</button>`).join('') + '<button class="up" data-l="own">Upload</button><input type="file" id="logoFile" accept="image/*" hidden>';
+$('#logoList').onclick = e => { const id = e.target.closest('[data-l]')?.dataset.l; if (!id) return; if (!quick.includes(id)) { quick = [id, ...quick].slice(0, 4); drawLogos(); } $('#logoBox').close(); builtIn(id); };
 async function useLogo(src, id) {
   const img = new Image(); img.src = src; try { await img.decode(); } catch { return toast('That picture will not open'); }
   const c = document.createElement('canvas'), k = Math.min(1, 640 / Math.max(img.naturalWidth || 480, img.naturalHeight || 480)), W = Math.round((img.naturalWidth || 480) * k), H = Math.round((img.naturalHeight || 480) * k);
@@ -117,7 +123,7 @@ async function useLogo(src, id) {
   if (!S.logoId && 'LM'.includes(S.ecc)) S.ecc = 'H'; // a logo hides squares, so use the strongest repair
   S.logoId = id; sync(); update();
 }
-const builtIn = id => useLogo('data:image/svg+xml,' + enc(glyph(id, S.code, S.back)), id);
+const builtIn = id => useLogo('data:image/svg+xml,' + enc(glyph(id, S.code)), id);
 $('#logos').addEventListener('click', e => {
   const id = e.target.closest('[data-l]')?.dataset.l; if (!id) return;
   if (id === 'none') { S.logo = null; S.logoId = ''; logoImg = null; sync(); update(); } else if (id === 'own') $('#logoFile').click(); else builtIn(id);
@@ -127,7 +133,7 @@ $('#logoFile').onchange = e => { const f = e.target.files[0]; e.target.value = '
 /* ---------- build + self-check ---------- */
 let checkT, glyphCol = '';
 function update() {
-  if (GLYPH[S.logoId] && glyphCol !== S.code + S.back) { glyphCol = S.code + S.back; builtIn(S.logoId); }
+  if (GLYPH[S.logoId] && glyphCol !== S.code) { glyphCol = S.code; builtIn(S.logoId); }
   payload = TYPES[type][2](vals[type] || {}) || ''; const ghost = !payload;
   qr = QR.encode(payload || APP_URL.replace(/^file:.*/, 'https://paul1909.github.io/quick-qr/'), { ecc: S.ecc, mask: S.mask });
   $('#code').classList.toggle('ghost', ghost); clearTimeout(checkT);

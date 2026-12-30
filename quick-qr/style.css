@@ -86,7 +86,13 @@ input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; } input[type="co
 #presets i { width: 16px; height: 16px; border-radius: 50%; }
 #logos { display: flex; justify-content: space-between; align-items: center; gap: 2px; }
 #logos button { flex: none; min-width: 38px; height: 42px; border-radius: 10px; display: grid; place-items: center; border: 1.5px solid transparent; }
-#logos svg { width: 24px; height: 24px; } #logos .up { border: 1.5px solid var(--text); padding: 0 12px; border-radius: 21px; font-weight: 700; font-size: 14px; }
+#logos svg { width: 24px; height: 24px; } #logos .up { border-color: var(--text); border: 1.5px solid var(--text); padding: 0 12px; border-radius: 21px !important; font-weight: 700; font-size: 14px; }
+
+#quick { display: contents; }
+#logoBox { width: min(720px, calc(100vw - 24px)); height: min(680px, calc(100dvh - 24px)); padding-bottom: 0; overflow: hidden; } #logoBox[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
+#logoList { overflow-y: auto; margin: 6px -6px 0; padding: 0 6px 16px; overscroll-behavior: contain; } #logoList h3 { margin: 10px 0 2px; font-size: 14px; color: var(--muted); }
+#logoList div { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 2px; } #logoList button { height: 48px; display: grid; place-items: center; border-radius: 10px; border: 1.5px solid transparent; } #logoList svg { width: 28px; height: 28px; }
+#logoList button[aria-pressed="true"] { border-color: var(--text); background: var(--soft); } @media (hover: hover) { #logoList button:hover { background: var(--soft); } } #logoNone { padding: 16px 0; grid-row: 3; }
 
 /* scan */
 #scan { grid-template: minmax(0, 1fr) auto minmax(150px, 220px) / minmax(0, 1fr); }
