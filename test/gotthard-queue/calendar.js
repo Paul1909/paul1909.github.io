@@ -80,6 +80,7 @@ export default function calendar({ $, state, store, pal, today, fmtD, minT, kmT,
     sel = [a, b]; const r = range(); $('#tripTitle').textContent = `${span(a, b)} ${b.slice(0, 4)}`;
     $('#tripBest').innerHTML = r.length < 2 ? '' : ['n', 's'].map(k => { const m = Math.min(...r.map(d => est(d, k).km)), x = Math.max(...r.map(d => est(d, k).km)), f = bestDay(k), w = r.find(d => est(d, k).km === x), nm = d => fmtD(d, { weekday: 'short', day: 'numeric', month: 'short' });
       return `<div style="--c:${heat(m)}"><small>Best day ${k === 'n' ? 'south' : 'north'}</small><b>${nm(f)}</b><span>${about(m)}${est(f, k).known ? '' : ', no past reports'}${x - m > 1 ? `. Worst: ${nm(w)}, ${about(x)}` : ''}</span></div>`; }).join('');
+    $('#tripDays').className = r.length < 4 ? 'few' : '';
     $('#tripDays').innerHTML = r.map(d => { const f = feastName(d); return `<article><h3>${fmtD(d, { weekday: 'long', day: 'numeric', month: 'long' })}${f ? ` <small>${f}</small>` : ''}</h3>${lane(d, 'n')}${lane(d, 's')}</article>`; }).join('');
   }
   $('#tripDays').onclick = e => { const d = e.target.closest('[data-go]')?.dataset.go; if (d) go(d); };

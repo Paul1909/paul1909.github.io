@@ -164,3 +164,11 @@ h3{margin:0 0 8px;font-size:18px}h3 small{font-weight:400;color:var(--muted);fon
   #grid .on.a{border-top-left-radius:8px!important;border-bottom-left-radius:8px!important}#grid .on.z{border-top-right-radius:8px!important;border-bottom-right-radius:8px!important}
 }
 @media (orientation:landscape) and (max-height:500px){#cal{min-height:330px}}
+/* a short trip fills the window on a computer */
+@media (min-width:900px){
+  #trip:has(.few){display:flex;flex-direction:column}
+  .few{flex:1;min-height:min(620px,calc(100dvh - 260px))}
+  .few article{display:flex;flex-direction:column}.few .lane{flex:1;display:flex;flex-direction:column}
+  .few .lane:not(:has(.hrs)){flex:none}.few .hrs{flex:1;min-height:44px}
+}
+@media (max-width:400px){#cal .seg button{padding:0 8px;font-size:14px}#cal .tools{gap:6px}}
