@@ -70,6 +70,7 @@
     <section id="panel">
       <div class="nav"><button id="back">← Back</button><span></span><button class="ico" id="prev" aria-label="Earlier day"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button class="ico" id="next" aria-label="Later day"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
       <h2 id="date"></h2>
+      <p id="when"></p>
       <div id="sides"></div>
       <div id="curve"></div>
       <p id="src"></p>
@@ -80,7 +81,7 @@
 <dialog id="about" aria-label="Sources">
   <header><h2>Sources</h2><button class="ico" data-x aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
   <ul>
-    <li><b>Live and since July 2026:</b> official messages of the Swiss roads office (ASTRA, <a href="https://opentransportdata.swiss" target="_blank" rel="noopener">opentransportdata.swiss</a>), collected by <a href="https://gotthard.jubr.app" target="_blank" rel="noopener">gotthard.jubr.app</a> by Julian Brügger. Peaks for July to September 2026 from <a href="https://bacchin.app/stampa/gotthard" target="_blank" rel="noopener">Gottardo Live</a>.</li>
+    <li><b>Live and since July 2026:</b> official messages of the Swiss roads office (ASTRA, <a href="https://opentransportdata.swiss" target="_blank" rel="noopener">opentransportdata.swiss</a>), collected by <a href="https://gotthard.jubr.app" target="_blank" rel="noopener">gotthard.jubr.app</a> by Julian Brügger. The queue is given in whole kilometres and checked about every 3 minutes. Peaks for July to September 2026 from <a href="https://bacchin.app/stampa/gotthard" target="_blank" rel="noopener">Gottardo Live</a>.</li>
     <li><b>2020 to July 2026:</b> queue reports by TCS, compiled by <a href="https://github.com/julianbruegger/gotthard-traffic" target="_blank" rel="noopener">Julian Brügger</a>, plus TCS reviews and press. These cover the days somebody reported, not every day. A grey day may have had a queue.</li>
     <li><b>Wait:</b> as published. With ≈ it is estimated at 10 minutes per km, the ratio in the official messages.</li>
     <li><b>Calendar:</b> days already gone this year, and today, show the real queue where there is a report. All others are an estimate, not a forecast: accidents, closures and weather are not in it. Each day averages the matching days since 2021: the same weekday in the same week, holidays such as Easter by their own date, Christmas and New Year by date. Unreported days count as a small queue for the season. Hollow dots rest on few reports, so treat them as a rough guess. Tested on July to December 2026, it was about 1 to 1.5 km off per day on average. Big dots are weekends.</li>

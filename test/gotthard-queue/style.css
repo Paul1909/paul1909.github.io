@@ -156,3 +156,8 @@ dialog ul{padding-left:18px;margin:6px 0}dialog li{margin:8px 0}
 }
 @media (orientation:landscape) and (max-height:500px){#cal{min-height:330px}}
 @media (max-width:400px){#cal .seg button{padding:0 7px;font-size:14px}#cal .tools{gap:6px}#cal .zoom button{padding:0;width:28px}#cal .key{gap:5px}}
+#when{margin:-4px 0 10px;color:var(--muted);font-size:15px}#when:empty{display:none}
+#sides .tr{display:block;font-size:14px}
+#now p a{text-decoration:underline;padding:10px 0}
+@media (min-width:900px){#now p{max-width:none;display:grid;grid-template-columns:repeat(3,auto);gap:0 14px;align-items:center}#now p span{grid-column:1/-1}}
+#now .side{align-self:stretch}

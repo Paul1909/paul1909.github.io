@@ -61,13 +61,24 @@ function addToday(points) {
     } }
   if (t.n) days[d] = t;
 }
+const age = L => (Date.now() - Date.parse(L?.updated)) / 6e4, fresh = () => live?.tunnel && live.tunnel.status !== 'unknown' && age(live) < 20;
+// the queue right now: a missing figure in a fresh message means there is no queue
+const now = k => { if (!fresh()) return null; const p = live.tunnel[k === 'n' ? 'north' : 'south'] || {}, km = p.queueKm ?? (p.waitMinutes ? p.waitMinutes / 10 : 0); return { km, w: p.waitMinutes ?? undefined, cause: p.cause }; };
+const CAUSE = [[/berlast/i, ''], [/unfall/i, 'accident'], [/panne/i, 'broken-down vehicle'], [/baustelle|bauarbeit/i, 'roadworks'], [/brand|feuer/i, 'fire'], [/schnee|winter|eis/i, 'snow or ice'], [/transport/i, 'special transport']];
+const cause = t => t ? (CAUSE.find(c => c[0].test(t)) || [0, ''])[1] : '';
+function trend(k) { // compared with 45 minutes ago
+  const e = now(k), R = days[today()]?.[k]?.r; if (!e || !R?.length) return ''; const m = local(Date.now()).m, o = R.filter(x => x[0] <= m - 45).at(-1); if (!o) return '';
+  return e.km > o[1] ? 'growing' : e.km < o[1] ? 'shrinking' : e.km >= .5 ? 'steady' : ''; }
+const peakAt = e => { const x = e?.r?.find(q => q[1] === e.km); return x ? hm(x[0]) : ''; };
+let lastAll = 0;
 async function refresh(all) {
   if (!navigator.onLine) { renderNow(); return; }
   const jobs = [getJSON(API + 'gotthard.php').then(j => { live = j; liveErr = false; store.set('live', j); }).catch(() => { liveErr = true; }),
     getJSON(API + 'history.php').then(addToday).catch(() => {})];
   if (all) jobs.push(getJSON(API + 'observed.php').then(j => addObserved(j.days || [])).catch(() => {}));
+  if (all) lastAll = Date.now();
   await Promise.all(jobs);
-  renderNow(); cal.update(); if (state.day) { if (state.day === today()) renderDay(); } else draw(), renderRank();
+  renderNow(); cal.update(); if (state.day) { if (state.day === today()) renderDay('keep'); } else draw(), renderRank();
 }
 function renderNow() {
   const L = live || store.get('live'), box = $('#now'); box.textContent = '';
@@ -75,15 +86,15 @@ function renderNow() {
     box.innerHTML = `<p>${liveErr || !navigator.onLine ? 'Live queue not available. <button>Retry</button>' : 'Loading the live queue…'}</p>`;
     const b = box.querySelector('button'); if (b) b.onclick = () => refresh(true); return;
   }
-  const old = Date.now() - Date.parse(L.updated) > 45 * 6e4, up = local(L.updated);
+  const ok = fresh(), up = local(L.updated);
   for (const k of ['n', 's']) {
-    const p = L.tunnel[k === 'n' ? 'north' : 'south'] || {}, km = p.queueKm ?? (p.waitMinutes ? p.waitMinutes / 10 : 0), e = { km, w: p.waitMinutes ?? undefined };
-    const b = document.createElement('button'); b.className = 'side ' + (old ? 'cx' : sev(e));
-    b.innerHTML = `<small>${NAME[k]} <span>${WAY[k]}</span></small><b>${km < .5 ? 'No queue' : kmT(km)}</b><small>${km < .5 ? '&nbsp;' : waitT(e) + ' wait'}</small>`;
+    const p = L.tunnel[k === 'n' ? 'north' : 'south'] || {}, km = p.queueKm ?? (p.waitMinutes ? p.waitMinutes / 10 : 0), e = now(k) || { km, w: p.waitMinutes ?? undefined }, tr = trend(k), c = cause(p.cause), pk = days[today()]?.[k];
+    const b = document.createElement('button'); b.className = 'side ' + (ok ? sev(e) : 'cx');
+    b.innerHTML = `<small>${NAME[k]} <span>${WAY[k]}</span></small><b>${km < .5 ? 'No queue' : kmT(km)}</b><small>${[km < .5 ? '' : waitT(e) + ' wait', tr, c].filter(Boolean).join(', ')}</small><small>${pk?.km > km ? `Peak today ${kmT(pk.km)}, ${peakAt(pk)}` : '&nbsp;'}</small>`;
     b.onclick = () => go(today()); box.append(b);
   }
-  const p = document.createElement('p'), closed = /closed/i.test(L.tunnel.status || '');
-  p.innerHTML = `<span>${old ? `Last known, ${up.d === today() ? '' : short(up.d) + ', '}${up.h}` : `Live, ${up.h}`}${closed ? '. <b>Tunnel closed</b>' : ''}</span><button>Today's map</button>`;
+  const p = document.createElement('p'), T = L.tunnel, plan = T.plannedClosures?.[0], shut = /closed/i.test(T.status || ''), pl = plan?.from && local(plan.from), mins = Math.max(0, Math.round(age(L)));
+  p.innerHTML = `<span>${ok ? `Live, ${mins < 1 ? 'just now' : mins + ' min ago'}` : `Not live. Last known ${up.d === today() ? '' : short(up.d) + ', '}${up.h}`}${shut ? `<br><b>Tunnel closed${cause(T.closureReason) ? ': ' + cause(T.closureReason) : ''}</b>` : ''}${pl && !shut ? `<br>Next closure ${pl.d === today() ? '' : fmtD(pl.d, { weekday: 'short', day: 'numeric', month: 'short' }) + ', '}${pl.h}` : ''}</span><button>Map</button><a href="https://www.afbn.ch/verkehr-und-baustellen/webcams" target="_blank" rel="noopener">Webcams</a><a href="https://www.tcs.ch/de/tools/verkehrsinfo-verkehrslage/gotthard-tunnel.php" target="_blank" rel="noopener">TCS</a>`;
   p.querySelector('button').onclick = () => go(today()); box.append(p);
 }
 
@@ -217,12 +228,13 @@ function renderDay(first) {
   const d = state.day, o = days[d] || {}, k = known(), i = k.indexOf(d); $('#date').textContent = d === today() ? 'Today, ' + fmtD(d, { day: 'numeric', month: 'long' }) : long(d);
   const before = k.filter(x => x < d).at(-1), after = k.find(x => x > d); $('#prev').disabled = !before; $('#next').disabled = !after;
   $('#prev').onclick = () => step(before); $('#next').onclick = () => step(after);
-  const q = at == null ? { n: o.n?.km ?? null, s: o.s?.km ?? null } : { n: atTime(o.n, at), s: atTime(o.s, at) };
-  $('#sides').innerHTML = ['n', 's'].map(z => { const e = q[z] == null ? null : { km: q[z], w: at == null ? o[z]?.w : undefined };
-    return `<div class="${sev(e)}"><small>${NAME[z]} <span>${WAY[z]}</span></small><b${e ? '' : ' class="nr"'}>${!e ? 'No report' : e.km < .5 ? 'No queue' : kmT(e.km)}</b><span>${e && e.km >= .5 ? waitT(e) + ' wait' : '&nbsp;'}</span></div>`; }).join('');
+  const nowOn = d === today() && at == null && fresh(), q = nowOn ? { n: now('n').km, s: now('s').km } : at == null ? { n: o.n?.km ?? null, s: o.s?.km ?? null } : { n: atTime(o.n, at), s: atTime(o.s, at) };
+  $('#when').textContent = d !== today() ? '' : at != null ? 'At ' + hm(at) + '. Tap the time again for now.' : nowOn ? `Now, message from ${local(live.updated).h}` : 'Longest queue today. The live queue is not available.';
+  $('#sides').innerHTML = ['n', 's'].map(z => { const e = q[z] == null ? null : { km: q[z], w: nowOn ? now(z).w : at == null ? o[z]?.w : undefined }, tr = nowOn && trend(z), pk = nowOn && o[z]?.km > q[z] && `Peak ${kmT(o[z].km)}, ${peakAt(o[z])}`;
+    return `<div class="${sev(e)}"><small>${NAME[z]} <span>${WAY[z]}</span></small><b${e ? '' : ' class="nr"'}>${!e ? 'No report' : e.km < .5 ? 'No queue' : kmT(e.km)}</b><span>${e && e.km >= .5 ? waitT(e) + ' wait' : '&nbsp;'}</span>${tr ? `<span class="tr">${tr[0].toUpperCase() + tr.slice(1)}</span>` : ''}${pk ? `<span class="tr">${pk}</span>` : ''}</div>`; }).join('');
   curve(o); const src = new Set(['n', 's'].map(z => o[z]?.s).filter(Boolean)), u = [...new Set(['n', 's'].map(z => o[z]?.u).filter(x => x != null))];
   const tcs = src.has('t') || ['n', 's'].some(z => o[z]?.r && o[z].s !== 'l');
-  $('#src').innerHTML = (src.has('l') ? 'ASTRA messages, live' : src.has('m') ? 'ASTRA messages' : tcs ? 'TCS reports' : '') + (u.length ? (src.has('m') || tcs ? ', ' : '') + u.map(x => `<a href="${urls[x]}" target="_blank" rel="noopener">${new URL(urls[x]).hostname.replace('www.', '')}</a>`).join(', ') : '');
+  $('#src').innerHTML = (src.has('l') ? 'ASTRA messages, checked every 3 minutes, in whole km' : src.has('m') ? 'ASTRA messages' : tcs ? 'TCS reports' : '') + (u.length ? (src.has('m') || tcs ? ', ' : '') + u.map(x => `<a href="${urls[x]}" target="_blank" rel="noopener">${new URL(urls[x]).hostname.replace('www.', '')}</a>`).join(', ') : '');
   if (initMap()) { if (first !== 'keep') frame(first); paint(q); }
 }
 function step(d) { if (!d) return; history.replaceState(null, '', '#' + d); at = null; state.day = d; renderDay(); }
@@ -270,7 +282,7 @@ async function recap() {
   f(60); t('Gotthard Queue', 60, 96, '#fff');
   if (state.view === 'cal' || state.view === 'one') cal.recap(x, f, t, state.view === 'one');
   else if (state.day) {
-    const o = days[state.day] || {}; f(48); t(long(state.day), 60, 235);
+    const nw = state.day === today() && fresh(), o = nw ? { n: now('n'), s: now('s') } : days[state.day] || {}; f(48); t(nw ? `${short(state.day)}, ${local(live.updated).h}` : long(state.day), 60, 235);
     const pr = p => [250 + (p[1] - 8.74) * 111.3 * Math.cos(46.65 * Math.PI / 180) * 13.5, 300 + (46.93 - p[0]) * 111.2 * 11.8];
     const line = (P, w, col, dash = []) => { x.beginPath(); P.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...pr(p))); x.lineWidth = w; x.strokeStyle = col; x.setLineDash(dash); x.lineCap = x.lineJoin = 'round'; x.stroke(); x.setLineDash([]); };
     line(road.t, 7, pal.muted, [3, 16]);
@@ -287,8 +299,8 @@ const onComputer = () => matchMedia('(hover: hover) and (pointer: fine)').matche
 let pic = null; const prep = () => { pic = recap(); };
 $('#share').onpointerdown = prep;
 $('#share').onclick = async () => {
-  const o = days[state.day] || {}, link = PAGE + (state.view === 'home' ? '' : location.hash), best = ['n', 's'].filter(k => o[k]).sort((a, b) => o[b].km - o[a].km)[0];
-  const text = (state.view === 'cal' || state.view === 'one' ? cal.text(state.view === 'one') : !state.day ? 'Every reported Gotthard queue since 2020' : best && o[best].km >= .5 ? `Gotthard, ${short(state.day)}: ${kmT(o[best].km)} of queue ${WAY[best]}, ${waitT(o[best])} wait` : `Gotthard, ${short(state.day)}`) + `: ${link}`;
+  const od = days[state.day] || {}, o = state.day === today() && fresh() ? { n: now('n'), s: now('s') } : od, link = PAGE + (state.view === 'home' ? '' : location.hash), best = ['n', 's'].filter(k => o[k]).sort((a, b) => o[b].km - o[a].km)[0];
+  const text = (state.view === 'cal' || state.view === 'one' ? cal.text(state.view === 'one') : !state.day ? 'Every reported Gotthard queue since 2020' : best && o[best].km >= .5 ? `Gotthard, ${state.day === today() && fresh() ? 'now (' + local(live.updated).h + ')' : short(state.day)}: ${kmT(o[best].km)} of queue ${WAY[best]}, ${waitT(o[best])} wait` : `Gotthard, ${short(state.day)}`) + `: ${link}`;
   const blob = await (pic || recap()).catch(() => null); pic = null; const file = blob && new File([blob], 'gotthard-queue.png', { type: 'image/png' });
   if (onComputer()) return sharePanel(file, text, link);
   try { if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text }); if (navigator.share) return await navigator.share({ title: 'Gotthard Queue', text }); } catch (e) { if (e?.name === 'AbortError') return; }
@@ -326,7 +338,7 @@ document.addEventListener('fullscreenchange', () => { const on = !!document.full
 const net = () => { $('#net').hidden = navigator.onLine; }; addEventListener('online', () => { net(); refresh(true); }); addEventListener('offline', net); net();
 new ResizeObserver(() => { if (!state.day) draw(); }).observe($('.plot')); new ResizeObserver(() => map?.invalidateSize()).observe($('#mapWrap'));
 document.fonts?.ready.then(() => { if (!state.day) draw(); });
-let last = Date.now(); const poll = () => { if (!document.hidden && Date.now() - last > 29e4) { last = Date.now(); refresh(false); } }; setInterval(poll, 3e4); document.addEventListener('visibilitychange', poll);
+let last = Date.now(); const poll = () => { if (!document.hidden && Date.now() - last > 6e4) { last = Date.now(); refresh(Date.now() - lastAll > 36e5); } else if (!document.hidden && state.view === 'home') renderNow(); }; setInterval(poll, 2e4); document.addEventListener('visibilitychange', poll);
 
 state.b = end(); window.appStarted = true;
 const boot = () => { route(); refresh(true); };
