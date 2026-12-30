@@ -617,7 +617,7 @@ def g_hashloom(k, a):   # three threads over and under three: a bit of cloth
             + h(112, 141, 18) + h(210, 141, 92) + h(382, 141, 18) + h(112, 227, 104) + h(296, 227, 104) + h(112, 313, 18) + h(210, 313, 92) + h(382, 313, 18))
 
 APPS = [
-    ('hash-loom', '#3f51c9', g_hashloom),
+    ('hash-loom', '#6478f5', g_hashloom),
     ('gotthard-queue', '#d62f33', g_gotthard),
     ('orange-plate', '#ff7d14', g_orangeplate),
     ('quick-qr', '#f0bd5e', g_quickqr),
