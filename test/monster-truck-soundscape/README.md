@@ -2,7 +2,7 @@
 
 Open the game over HTTPS or localhost. Tap Start Engine and allow the microphone. Audio is analysed locally, never stored or transmitted. Pause releases the mic. The optional arcade visit counter uses the page address.
 
-Drive 600 m. A quiet room takes 60 seconds. Drag left or right to steer, down to brake or reverse and back up to accelerate to cruising speed. Release to cruise straight. Bass appears on the left and treble on the right. Aim for flatter areas to save time. Share your time and jumps at the finish.
+Smash white walls, SHHHH tags and cones in three minutes. Each target scores once. Drag sideways to turn, up to speed up and down to brake or reverse. Release to cruise straight. Sound raises the terrain. Share your score when time runs out.
 
 Android — Chrome → ⋮ → Add to home screen → Install. Launch the icon for fullscreen.
 iPhone — Safari → Share → Add to Home Screen. Launch from the icon.

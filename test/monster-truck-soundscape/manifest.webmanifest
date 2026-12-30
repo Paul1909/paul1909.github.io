@@ -1,7 +1,7 @@
 {
   "name": "Monster Truck Soundscape",
   "short_name": "Soundscape",
-  "description": "Drive a red monster truck across hills made by your microphone.",
+  "description": "Smash obstacles for three minutes on hills built by your microphone.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
