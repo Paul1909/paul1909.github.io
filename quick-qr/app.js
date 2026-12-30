@@ -44,6 +44,7 @@ const DEF = { code: '#17191c', eye: '#17191c', pupil: '#17191c', back: '#ffffff'
 const S = { ...DEF, ...store.get('style', {}) };
 let type = store.get('type', 'link'); if (!TYPES[type]) type = 'link';
 const vals = { link: { url: store.get('url', '') } }; // only the link is remembered: Wi-Fi passwords and IBANs are not
+let recipe = null; // set by "Remake it": how the scanned code was built
 let qr = null, geo = null, logoImg = null, payload = '';
 
 /* ---------- content panel ---------- */
@@ -135,16 +136,22 @@ let checkT, glyphCol = '';
 function update() {
   if (GLYPH[S.logoId] && glyphCol !== S.code) { glyphCol = S.code; builtIn(S.logoId); }
   payload = TYPES[type][2](vals[type] || {}) || ''; const ghost = !payload;
-  qr = QR.encode(payload || APP_URL.replace(/^file:.*/, 'https://paul1909.github.io/quick-qr/'), { ecc: S.ecc, mask: S.mask });
+  if (recipe && payload !== recipe.text) { Object.assign(S, recipe.before); recipe = null; sync(); } // new content: back to your own settings
+  qr = QR.encode(payload || APP_URL.replace(/^file:.*/, 'https://paul1909.github.io/quick-qr/'), { ecc: S.ecc, mask: S.mask, ...(recipe && { min: recipe.ver, segs: recipe.segs }) });
   $('#code').classList.toggle('ghost', ghost); clearTimeout(checkT);
   if (!qr) { geo = null; $('#code').innerHTML = '<p class="none">Too much for one code</p>'; say('bad', 'Too long', 'Shorten it, or pick a lower "Survives"'); return; }
   geo = Draw.build(qr, S); $('#code').innerHTML = Draw.svg(geo);
   const size = `${qr.n} × ${qr.n} squares`;
   if (ghost) say('', 'Example', 'Fill in the content below'); else checkT = setTimeout(() => {
     const px = Math.min(1100, Math.max(260, Math.round(geo.W) * (qr.n > 90 ? 5 : 7))), r = Read.check(Draw.paint(geo, px, logoImg, '#ffffff'), payload);
-    r === 'ok' ? say('ok', 'Reads fine', size) : r === 'inverted' ? say('bad', 'Light on dark', 'Some scanners will refuse it') : say('bad', 'Does not read', S.logo ? 'Shrink the logo or raise the contrast' : 'Raise the contrast or the margin');
+    if (r === 'ok') return say('ok', 'Reads fine', size);
+    if (r === 'inverted') return say('bad', 'Light on dark', 'Many scanners refuse it. Swap dots and back.');
+    // find the culprit: try again in black on white, and without the logo
+    const plain = { code: '#000000', eye: '#000000', pupil: '#000000', back: '#ffffff', grad: 'none', clear: false }, reads = (st, img) => Read.check(Draw.paint(Draw.build(qr, { ...S, ...st }), px, img, '#ffffff'), payload) === 'ok';
+    const logoBad = !!S.logo && !reads(plain, logoImg), colourBad = !reads({ logo: null }, null) && reads({ ...plain, logo: null }, null);
+    say('bad', 'Does not read', logoBad && colourBad ? 'Logo too big, and colours too hard to tell apart' : logoBad ? 'The logo hides too much. Make it smaller.' : colourBad ? 'Colours: use dark dots and eyes on a light back' : S.logo ? 'Make the logo smaller or the colours stronger' : 'Try more margin or a simpler shape');
   }, 140);
-  const { logo, logoId, label, ...keep } = S; store.set('style', keep);
+  const { logo, logoId, label, ...keep } = { ...S, ...recipe?.before }; store.set('style', keep);
 }
 function say(c, a, b) { const n = $('#verdict'); n.className = c; const h = `<b>${a}</b><span>${b}</span>`; if (n.innerHTML !== h) n.innerHTML = h; }
 
@@ -195,7 +202,7 @@ $('#shareApp').onclick = () => share(null, `Make and read QR codes, and see how 
 
 /* ---------- scan ---------- */
 const video = $('#video'), shot = $('#shot'); let stream = null, loop = 0, facing = 'environment', found = null, busy = 0;
-let past = store.get('past', []);
+let past = store.get('past', []).map(x => typeof x === 'string' ? { t: x } : x);
 function stopCam() { cancelAnimationFrame(loop); loop = 0; stream?.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null; video.hidden = true; $('#camTools').hidden = true; $('#idle').hidden = !shot.hidden; }
 async function startCam() {
   const id = ++busy; stopCam(); shot.hidden = true; $('.cam').classList.remove('still'); $('#again').hidden = true; $('#idle').hidden = false;
@@ -207,34 +214,41 @@ async function startCam() {
   await video.play().catch(() => {});
   $('#torch').hidden = !s.getVideoTracks()[0].getCapabilities?.().torch; $('#torch').setAttribute('aria-pressed', 'false');
   navigator.mediaDevices.enumerateDevices().then(l => { $('#flip').hidden = l.filter(d => d.kind === 'videoinput').length < 2; }).catch(() => {});
-  let last = 0, work = false;
+  let last = 0, work = false, since = 0;
   const tick = async now => {
     if (stream !== s) return; loop = requestAnimationFrame(tick);
     if (work || now - last < 110 || video.readyState < 2) return; work = true; last = now;
     const t = await Read.frame(video); work = false;
-    if (t && stream === s) { const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight; c.getContext('2d').drawImage(video, 0, 0); shot.src = c.toDataURL('image/jpeg', .8); shot.style.objectFit = 'cover'; shot.hidden = false; stopCam(); hit(t); }
+    if (t && stream === s) { const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight; c.getContext('2d').drawImage(video, 0, 0); const rec = Read.recipe(c, c.width, c.height, t); since ||= now; if (!rec && now - since < 900) return; shot.src = c.toDataURL('image/jpeg', .8); shot.style.objectFit = 'cover'; shot.hidden = false; stopCam(); hit(t, rec); }
   };
   loop = requestAnimationFrame(tick);
 }
-function hit(t) { navigator.vibrate?.(30); $('.cam').classList.add('still'); $('#again').hidden = false; result(t); past = [t, ...past.filter(x => x !== t)].slice(0, 20); store.set('past', past); drawPast(); }
+function hit(t, rec) { navigator.vibrate?.(30); $('.cam').classList.add('still'); $('#again').hidden = false; result(t, rec); past = [{ t, rec }, ...past.filter(x => x.t !== t)].slice(0, 20); store.set('past', past); drawPast(); }
 const note = (a, b) => { found = null; $('#result').innerHTML = `<p class="kind">${b}</p><h2>${a}</h2>`; };
-function result(t) {
-  const r = found = { ...Read.parse(t), raw: t };
+function result(t, rec) {
+  const r = found = { ...Read.parse(t), raw: t, rec };
+  if (rec) r.rows = [...r.rows, ['Pattern', `${rec.ver * 4 + 17} × ${rec.ver * 4 + 17}, survives ${{ L: 7, M: 15, Q: 25, H: 30 }[rec.ecc]}%, mask ${rec.mask}`]];
   $('#result').innerHTML = `<p class="kind">${r.kind}</p><h2>${esc(r.title || r.kind)}</h2>${r.rows.length ? `<dl>${r.rows.map(([a, b]) => `<dt${a === 'Careful' ? ' class="careful"' : ''}>${a}</dt><dd${a === 'Careful' ? ' class="careful"' : ''}>${esc(b)}</dd>`).join('')}</dl>` : ''}<div class="acts">${r.go && /^(https?|mailto|tel|sms|geo):/i.test(r.go[1]) ? `<a class="pri" href="${esc(r.go[1])}" target="_blank" rel="noopener noreferrer">${r.go[0]}</a>` : ''}${r.copy ? `<button class="pri" data-r="copy">${r.copy[0]}</button>` : ''}${r.file ? '<button class="pri" data-r="file">Save</button>' : ''}<button data-r="raw">Copy text</button><button data-r="edit">Remake it</button></div>`;
 }
 $('#result').onclick = async e => {
   const k = e.target.dataset.r; if (!k || !found) return;
   if (k === 'copy' || k === 'raw') try { await navigator.clipboard.writeText(k === 'copy' ? found.copy[1] : found.raw); toast('Copied'); } catch { toast('Copying is blocked here'); }
   if (k === 'file') { let t = found.raw; if (found.ics && !/BEGIN:VCALENDAR/i.test(t)) t = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\n${t}\r\nEND:VCALENDAR`; down(new Blob([t], { type: found.file[1] }), found.file[0]); }
-  if (k === 'edit') { if (found.kind === 'Link') { type = 'link'; vals.link = { url: found.raw.trim() }; } else { type = 'text'; vals.text = { text: found.raw }; } drawFields(); pickTab('content'); go('make'); update(); }
+  if (k === 'edit') { const rec = found.rec; recipe = null;
+    if (found.kind === 'Link' && found.raw === found.raw.trim()) { type = 'link'; vals.link = { url: found.raw }; } else { type = 'text'; vals.text = { text: found.raw }; } if (rec) { // same squares as the original: its recipe, plain shapes, nothing on top
+      recipe = { ...rec, text: found.raw, before: { ecc: S.ecc, mask: S.mask } };
+      Object.assign(S, { ecc: rec.ecc, mask: rec.mask, shape: 'dots', round: 0, eyeOut: 'square', eyeIn: 'square', logo: null, logoId: '', label: '' }); logoImg = null; sync();
+    }
+    drawFields(); pickTab('content'); go('make'); update(); toast(rec ? 'Same pattern as the original' : 'Same content. The pattern was not clear enough to copy.');
+  }
 };
-function drawPast() { $('#past').innerHTML = past.length ? `<div class="top"><span>Earlier</span><button data-clear>Clear</button></div>` + past.map((t, i) => { const p = Read.parse(t); return `<button class="item" data-i="${i}"><span>${p.kind}</span><b>${esc(p.title)}</b></button>`; }).join('') : ''; }
-$('#past').onclick = e => { if ('clear' in e.target.dataset) { past = []; store.set('past', past); drawPast(); return; } const b = e.target.closest('[data-i]'); if (b) { result(past[b.dataset.i]); $('.found').scrollTop = 0; } };
+function drawPast() { $('#past').innerHTML = past.length ? `<div class="top"><span>Earlier</span><button data-clear>Clear</button></div>` + past.map((x, i) => { const p = Read.parse(x.t); return `<button class="item" data-i="${i}"><span>${p.kind}</span><b>${esc(p.title)}</b></button>`; }).join('') : ''; }
+$('#past').onclick = e => { if ('clear' in e.target.dataset) { past = []; store.set('past', past); drawPast(); return; } const b = e.target.closest('[data-i]'); if (b) { const x = past[b.dataset.i]; result(x.t, x.rec); $('.found').scrollTop = 0; } };
 async function readPic(f) {
   busy++; stopCam(); shot.src = URL.createObjectURL(f); shot.style.objectFit = 'contain';
   try { await shot.decode(); } catch { return note('That picture will not open', 'Try another one.'); }
   shot.hidden = false; $('#idle').hidden = true; $('.cam').classList.add('still'); $('#again').hidden = false;
-  const t = await Read.still(shot, shot.naturalWidth, shot.naturalHeight); t ? hit(t) : note('No QR code found', 'Crop closer to the code and try again.');
+  const t = await Read.still(shot, shot.naturalWidth, shot.naturalHeight); t ? hit(t, Read.recipe(shot, shot.naturalWidth, shot.naturalHeight, t)) : note('No QR code found', 'Crop closer to the code and try again.');
 }
 $('#camOn').onclick = $('#again').onclick = startCam; $('#camOff').onclick = () => { busy++; stopCam(); };
 $('#flip').onclick = () => { facing = facing === 'environment' ? 'user' : 'environment'; startCam(); };

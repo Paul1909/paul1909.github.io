@@ -72,21 +72,25 @@ const QR = (() => {
     return p + Math.floor(Math.abs(dark * 20 - n * n * 10) / (n * n)) * 10;
   }
 
-  function encode(text, { ecc = 'M', mask = -1 } = {}) {
-    const bytes = [...new TextEncoder().encode(text)];
-    const mode = /^\d+$/.test(text) ? 'number' : text && [...text].every(c => ALNUM.includes(c)) ? 'alnum' : 'byte';
-    const count = mode === 'byte' ? bytes.length : text.length;
-    const lenBits = v => ({ number: [10, 12, 14], alnum: [9, 11, 13], byte: [8, 16, 16] })[mode][v < 10 ? 0 : v < 27 ? 1 : 2];
-    const body = mode === 'byte' ? count * 8 : mode === 'alnum' ? Math.floor(count / 2) * 11 + count % 2 * 6 : Math.floor(count / 3) * 10 + [0, 4, 7][count % 3];
-    let v = 1;
-    while (v <= 40 && 4 + lenBits(v) + body > dataLen(v, ecc) * 8) v++;
+  // segs: [{ m: 'number' | 'alnum' | 'byte' | 'eci', t: text, b: bytes, n: ECI number }] repeats another generator's packing; min: smallest version
+  function encode(text, { ecc = 'M', mask = -1, min = 1, segs = null } = {}) {
+    const all = [...new TextEncoder().encode(text)];
+    segs ||= [{ m: /^\d+$/.test(text) ? 'number' : text && [...text].every(c => ALNUM.includes(c)) ? 'alnum' : 'byte', t: text, b: all }];
+    const mode = segs.length === 1 ? segs[0].m : 'mixed', bytes = mode === 'byte' ? segs[0].b : all;
+    const lenBits = (m, v) => ({ number: [10, 12, 14], alnum: [9, 11, 13], byte: [8, 16, 16] })[m][v < 10 ? 0 : v < 27 ? 1 : 2];
+    const size = (s, v) => s.m === 'eci' ? (s.n < 128 ? 12 : 20) : 4 + lenBits(s.m, v) + (s.m === 'byte' ? s.b.length * 8 : s.m === 'alnum' ? Math.floor(s.t.length / 2) * 11 + s.t.length % 2 * 6 : Math.floor(s.t.length / 3) * 10 + [0, 4, 7][s.t.length % 3]);
+    let v = Math.max(1, min);
+    while (v <= 40 && segs.reduce((a, s) => a + size(s, v), 0) > dataLen(v, ecc) * 8) v++;
     if (v > 40) return null;
 
     const bits = [], put = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
-    put({ number: 1, alnum: 2, byte: 4 }[mode], 4); put(count, lenBits(v));
-    if (mode === 'byte') bytes.forEach(b => put(b, 8));
-    else if (mode === 'alnum') for (let i = 0; i < count; i += 2) i + 1 < count ? put(ALNUM.indexOf(text[i]) * 45 + ALNUM.indexOf(text[i + 1]), 11) : put(ALNUM.indexOf(text[i]), 6);
-    else for (let i = 0; i < count; i += 3) { const s = text.slice(i, i + 3); put(+s, s.length * 3 + 1); }
+    for (const { m, t, b, n } of segs) {
+      if (m === 'eci') { put(7, 4); n < 128 ? put(n, 8) : put(0x8000 | n, 16); continue; }
+      put({ number: 1, alnum: 2, byte: 4 }[m], 4); put(m === 'byte' ? b.length : t.length, lenBits(m, v));
+      if (m === 'byte') b.forEach(x => put(x, 8));
+      else if (m === 'alnum') for (let i = 0; i < t.length; i += 2) i + 1 < t.length ? put(ALNUM.indexOf(t[i]) * 45 + ALNUM.indexOf(t[i + 1]), 11) : put(ALNUM.indexOf(t[i]), 6);
+      else for (let i = 0; i < t.length; i += 3) { const s = t.slice(i, i + 3); put(+s, s.length * 3 + 1); }
+    }
     const cap = dataLen(v, ecc) * 8;
     put(0, Math.min(4, cap - bits.length)); put(0, (8 - bits.length % 8) % 8);
     for (let b = 0xec; bits.length < cap; b ^= 0xec ^ 0x11) put(b, 8);
