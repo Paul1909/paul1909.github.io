@@ -593,7 +593,13 @@ def g_smalltalk2(k, a):   # Small Talk Killer 2: a speech bubble sliced in two
             f'<g transform="translate(-14 -22)"><path d="{b}" fill="{k}" clip-path="url(#s1)"/></g>'
             f'<g transform="translate(12 18)"><path d="{b}" fill="{k}" clip-path="url(#s2)"/></g>')
 
+def g_quickqr(k, a):
+    eye = lambda x, y: f'<rect x="{x}" y="{y}" width="96" height="96" rx="20" fill="none" {S(k, 26)}/><rect x="{x+30}" y="{y+30}" width="36" height="36" rx="8" fill="{k}"/>'
+    return (eye(142, 142) + eye(274, 142) + eye(142, 274)
+            + f'<circle cx="290" cy="290" r="27" fill="{k}"/><circle cx="354" cy="290" r="27" fill="#fff"/><circle cx="290" cy="354" r="27" fill="#fff"/><circle cx="354" cy="354" r="27" fill="{k}"/>')
+
 APPS = [
+    ('quick-qr', '#f0bd5e', g_quickqr),
     ('small-talk-killer-2', '#ffd400', g_smalltalk2),
     ('small-talk-killer', '#ff6028', g_smalltalk),
     ('antikythera', '#167975', g_antikythera),

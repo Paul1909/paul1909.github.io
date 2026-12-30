@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#d9a54f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Quick QR">
+<meta name="description" content="Make and read QR codes, and see how one is built. Works offline.">
+<title>Quick QR</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<div id="app" data-view="make" data-tab="content">
+  <header>
+    <h1>Quick QR</h1>
+    <button class="ico" id="theme" aria-label="Switch light and dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" class="fill"/></svg></button>
+    <button class="ico" id="shareApp" aria-label="Share this app"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></button>
+  </header>
+  <nav aria-label="Main">
+    <button data-go="make"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6"/></svg>Make</button>
+    <button data-go="scan"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M4 12h16"/></svg>Scan</button>
+    <button data-go="story"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/></svg>Story</button>
+  </nav>
+
+  <main id="make" class="view">
+    <section class="stage board" aria-label="Your code">
+      <div id="code" role="img" aria-label="QR code preview"></div>
+    </section>
+    <div class="bar"><p id="verdict" role="status"></p><button class="pri" id="save">Save</button></div>
+    <div class="tabs" role="tablist" aria-label="Options">
+      <button role="tab" data-tab="content">Content</button><button role="tab" data-tab="colour">Colour</button><button role="tab" data-tab="shape">Shape</button><button role="tab" data-tab="logo">Logo</button><button role="tab" data-tab="label">Label</button><button role="tab" data-tab="code">Code</button>
+    </div>
+    <div class="panels">
+      <section data-p="content"><h2>Content</h2>
+        <select id="type" aria-label="What the code holds"></select><div id="fields"></div>
+      </section>
+      <section data-p="colour"><h2>Colour</h2>
+        <div class="wells"><label>Dots<input type="color" data-s="code"></label><label>Eyes<input type="color" data-s="eye"></label><label>Pupils<input type="color" data-s="pupil"></label><label>Back<input type="color" data-s="back"></label><label id="fadeTo">Fade to<input type="color" data-s="code2"></label></div>
+        <div class="row"><span>Fade</span><div class="seg" data-seg="grad"><button data-v="none">None</button><button data-v="linear">Diagonal</button><button data-v="radial">Centre</button></div></div>
+        <div class="row"><span>Back</span><div class="seg" data-seg="clear"><button data-v="false">Filled</button><button data-v="true">See-through</button></div></div>
+        <div id="presets" role="group" aria-label="Ready-made colours"></div>
+      </section>
+      <section data-p="shape"><h2>Shape</h2>
+        <div class="row"><span>Dots</span><div class="pick" data-seg="shape"></div></div>
+        <div class="row"><span>Roundness</span><input type="range" min="0" max="100" data-s="round" aria-label="Roundness"></div>
+        <div class="row"><span>Eyes</span><div class="pick" data-seg="eyeOut"></div></div>
+        <div class="row"><span>Pupils</span><div class="pick" data-seg="eyeIn"></div></div>
+      </section>
+      <section data-p="logo"><h2>Logo</h2>
+        <div id="logos" role="group" aria-label="Logo"></div>
+        <div class="row"><span>Width</span><input type="range" min="8" max="40" data-s="logoW" aria-label="Logo width"></div>
+        <div class="row"><span>Height</span><input type="range" min="8" max="40" data-s="logoH" aria-label="Logo height"></div>
+        <div class="row"><span>Clear space</span><div class="seg" data-seg="logoPad"><button data-v="none">None</button><button data-v="square">Square</button><button data-v="circle">Circle</button></div></div>
+      </section>
+      <section data-p="label"><h2>Label</h2>
+        <input type="text" data-s="label" maxlength="40" placeholder="Scan me" aria-label="Label text">
+        <div class="row"><span>Style</span><div class="seg" data-seg="labelStyle"><button data-v="below">Below</button><button data-v="pill">Pill</button><button data-v="box">Box</button></div></div>
+        <div class="row"><span>Size</span><input type="range" min="4" max="16" step=".5" data-s="labelSize" aria-label="Label size"></div>
+        <div class="row"><span>Colours</span><div class="wells two"><label>Text<input type="color" data-s="labelCol"></label><label>Behind<input type="color" data-s="labelBack"></label></div></div>
+      </section>
+      <section data-p="code"><h2>Code</h2>
+        <div class="row"><span>Survives</span><div class="seg" data-seg="ecc"><button data-v="L">7%</button><button data-v="M">15%</button><button data-v="Q">25%</button><button data-v="H">30%</button></div></div>
+        <div class="row"><span>Margin</span><input type="range" min="0" max="8" data-s="margin" aria-label="Margin"></div>
+        <div class="row"><span>Corners</span><input type="range" min="0" max="100" data-s="corner" aria-label="Corner radius"></div>
+        <div class="row"><span>Mask</span><div class="seg" data-seg="mask"><button data-v="-1">Auto</button><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button><button data-v="7">7</button></div></div>
+      </section>
+    </div>
+  </main>
+
+  <main id="scan" class="view" hidden>
+    <section class="stage board cam">
+      <video id="video" playsinline muted hidden></video><img id="shot" alt="The picture you opened" hidden>
+      <div id="idle"><button class="pri" id="camOn">Start camera</button></div>
+      <svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M2 14V2h12M86 2h12v12M98 86v12H86M14 98H2V86"/></svg>
+      <div id="camTools" hidden><button class="ico" id="torch" aria-label="Light" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M13 3 6 14h5l-1 7 8-11h-6z"/></svg></button><button class="ico" id="flip" aria-label="Switch camera" hidden><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5"/></svg></button><button class="ico" id="camOff" aria-label="Stop camera"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    </section>
+    <div class="bar"><button id="open">Open a picture</button><button id="again" hidden>Scan again</button><input type="file" id="pic" accept="image/*" hidden></div>
+    <section class="found"><div id="result" role="status"></div><div id="past"></div></section>
+  </main>
+
+  <main id="story" class="view" hidden>
+    <section class="stage board plain"><canvas id="goban" role="img"></canvas></section>
+    <div class="bar"><div class="seg" id="which"><button data-v="hist">History</button><button data-v="how">How it's made</button></div></div>
+    <section class="tale"><p id="when"></p><h2 id="head"></h2><p id="txt"></p><button id="credits">Sources</button></section>
+    <div class="steps"><button class="ico" id="prev" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><div id="dots"></div><button class="ico" id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
+  </main>
+</div>
+
+<dialog id="saveBox" aria-label="Save">
+  <header><h2>Save</h2><button class="ico" data-x aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <p id="saveNote"></p>
+  <div class="row"><span>PNG size</span><div class="seg" data-seg="px"><button data-v="512">512</button><button data-v="1024">1024</button><button data-v="2048">2048</button><button data-v="4096">4096</button></div></div>
+  <div class="grid"><button data-dl="png">PNG</button><button data-dl="svg">SVG</button><button data-dl="pdf">PDF</button><button data-dl="copy">Copy picture</button><button data-dl="share">Share ↗</button></div>
+</dialog>
+<dialog id="credBox" aria-label="Sources">
+  <header><h2>Sources</h2><button class="ico" data-x aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <ul>
+    <li>The QR code was created by Masahiro Hara and his team at Denso Wave.</li>
+    <li>History: <a href="https://www.qrcode.com/en/history/" target="_blank" rel="noopener">Denso Wave</a>, <a href="https://spectrum.ieee.org/how-a-board-game-and-skyscrapers-inspired-the-development-of-the-qr-code" target="_blank" rel="noopener">IEEE Spectrum</a></li>
+    <li>Reader: <a href="https://github.com/cozmo/jsQR" target="_blank" rel="noopener">jsQR</a> by Cosmo Wolfe</li>
+    <li>Options modelled on <a href="https://short.io/tools/qr-code-generator/" target="_blank" rel="noopener">Short.io's generator</a></li>
+    <li>QR Code is a registered trademark of Denso Wave.</li>
+  </ul>
+</dialog>
+<p id="toast" role="status"></p>
+<script src="qr.js"></script><script src="jsqr.js"></script><script src="render.js"></script><script src="read.js"></script><script src="story.js"></script><script src="app.js"></script>
+</body>
+</html>
