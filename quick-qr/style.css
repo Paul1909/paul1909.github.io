@@ -162,3 +162,4 @@ dialog ul { padding-left: 18px; display: grid; gap: 8px; } dialog a { color: inh
   #story { grid-template-areas: "stage bar" "stage tale" "stage steps"; grid-template-rows: auto auto minmax(0, 1fr); } .tale { padding: 18px 28px; min-height: 250px; } .tale h2 { font-size: clamp(30px, 3vw, 52px); } #txt { font-size: clamp(17px, 1.4vw, 24px); } #when { font-size: 18px; } #credits { right: 28px; top: 8px; }
   .steps { padding: 0 20px; align-items: end; padding-bottom: 20px; } #prev, #next { display: none; } #dots { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; } #dots button { display: flex; gap: 10px; width: 100%; height: clamp(36px, 5vh, 48px); text-align: left; align-items: center; } #dots button::before { flex: none; } #dots span { display: inline; font-size: 15px; white-space: nowrap; } #dots button[aria-current] span { font-weight: 700; }
 }
+.row > .two { line-height: 1.15; }

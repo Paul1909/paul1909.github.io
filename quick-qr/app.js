@@ -139,7 +139,7 @@ function update() {
   if (recipe && payload !== recipe.text) { Object.assign(S, recipe.before); recipe = null; sync(); } // new content: back to your own settings
   qr = QR.encode(payload || APP_URL.replace(/^file:.*/, 'https://paul1909.github.io/quick-qr/'), { ecc: S.ecc, mask: S.mask, ...(recipe && { min: recipe.ver, segs: recipe.segs }) });
   $('#code').classList.toggle('ghost', ghost); clearTimeout(checkT);
-  if (!qr) { geo = null; $('#code').innerHTML = '<p class="none">Too much for one code</p>'; say('bad', 'Too long', 'Shorten it, or pick a lower "Survives"'); return; }
+  if (!qr) { geo = null; $('#code').innerHTML = '<p class="none">Too much for one code</p>'; say('bad', 'Too long', 'Shorten it, or pick a lower "Damage protection"'); return; }
   geo = Draw.build(qr, S); $('#code').innerHTML = Draw.svg(geo);
   const size = `${qr.n} × ${qr.n} squares`;
   if (ghost) say('', 'Example', 'Fill in the content below'); else checkT = setTimeout(() => {
@@ -227,7 +227,7 @@ function hit(t, rec) { navigator.vibrate?.(30); $('.cam').classList.add('still')
 const note = (a, b) => { found = null; $('#result').innerHTML = `<p class="kind">${b}</p><h2>${a}</h2>`; };
 function result(t, rec) {
   const r = found = { ...Read.parse(t), raw: t, rec };
-  if (rec) r.rows = [...r.rows, ['Pattern', `${rec.ver * 4 + 17} × ${rec.ver * 4 + 17}, survives ${{ L: 7, M: 15, Q: 25, H: 30 }[rec.ecc]}%, mask ${rec.mask}`]];
+  if (rec) r.rows = [...r.rows, ['Pattern', `${rec.ver * 4 + 17} × ${rec.ver * 4 + 17}, damage protection ${{ L: 7, M: 15, Q: 25, H: 30 }[rec.ecc]}%, mask ${rec.mask}`]];
   $('#result').innerHTML = `<p class="kind">${r.kind}</p><h2>${esc(r.title || r.kind)}</h2>${r.rows.length ? `<dl>${r.rows.map(([a, b]) => `<dt${a === 'Careful' ? ' class="careful"' : ''}>${a}</dt><dd${a === 'Careful' ? ' class="careful"' : ''}>${esc(b)}</dd>`).join('')}</dl>` : ''}<div class="acts">${r.go && /^(https?|mailto|tel|sms|geo):/i.test(r.go[1]) ? `<a class="pri" href="${esc(r.go[1])}" target="_blank" rel="noopener noreferrer">${r.go[0]}</a>` : ''}${r.copy ? `<button class="pri" data-r="copy">${r.copy[0]}</button>` : ''}${r.file ? '<button class="pri" data-r="file">Save</button>' : ''}<button data-r="raw">Copy text</button><button data-r="edit">Remake it</button></div>`;
 }
 $('#result').onclick = async e => {
