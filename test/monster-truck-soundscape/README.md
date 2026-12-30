@@ -2,7 +2,7 @@
 
 Open the game over HTTPS or localhost. Tap Start Engine and allow the microphone. Audio is analysed locally, never stored or transmitted. Pause releases the mic. The optional arcade visit counter uses the page address.
 
-Smash white walls, SHHHH tags and cones in three minutes. Each target scores once. Wreckage stays in play and can be pushed again. The neon track is 20 metres wide. Cross either edge to explore freely. Drag sideways to turn, up to speed up and down to brake or reverse. Release to cruise straight. Sound raises the terrain. Share your score when time runs out.
+Smash white walls, SHHHH tags, cones and explosive barrels in three minutes. Each target scores once. Wreckage stays in play and can be pushed again. The neon track is 20 metres wide. Cross either edge to explore freely. Drag sideways to turn, up to speed up and down to brake or reverse. Release to cruise straight. Barrel blasts push nearby wreckage. Sound raises the terrain. Tap the speaker to mute explosions. Share your score when time runs out.
 
 Android — Chrome → ⋮ → Add to home screen → Install. Launch the icon for fullscreen.
 iPhone — Safari → Share → Add to Home Screen. Launch from the icon.
