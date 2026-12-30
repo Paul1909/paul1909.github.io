@@ -205,7 +205,7 @@ function paint(q) { // q: { n: km|null, s: km|null }
       if (km >= .1) { const c = sev({ km: Math.max(1, q[k] || km) }), l = along(k, km);
         L.polyline(l, { color: '#fff', weight: 15, interactive: false }).addTo(grp); L.polyline(l, { color: pal[c], weight: 11, interactive: false }).addTo(grp);
         tag(l.at(-1), kmT(p < 1 ? Math.round(km) : km), 'q ' + c).addTo(grp); }
-      tag(road[k][0], NAME[k], k === 's' ? 'left' : '').addTo(grp);
+      tag(road[k][0], NAME[k], 'left').addTo(grp);
     }
     if (p < 1) anim = requestAnimationFrame(step); };
   step(calm ? t0 + 1e4 : t0); if (!calm) anim = requestAnimationFrame(step);
@@ -311,7 +311,7 @@ function sharePanel(file, text) {
 }
 
 /* ---------- controls ---------- */
-const cal = calendar({ $, state, store, pal, today, fmtD, minT, kmT, go, open, NAME, WAY });
+const cal = calendar({ $, state, store, pal, today, fmtD, minT, kmT, waitT, go, open, NAME, WAY });
 const markDir = () => { for (const b of $('#dir').children) b.setAttribute('aria-pressed', b.dataset.v === state.dir); };
 for (const id of ['dir', 'metric']) { const el = $('#' + id), mark = () => { for (const b of el.children) b.setAttribute('aria-pressed', b.dataset.v === state[id]); }; mark(); el.onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { state[id] = v; store.set(id, v); mark(); changed(); } }; }
 $('#zin').onclick = () => zoom(.5); $('#zout').onclick = () => zoom(2);

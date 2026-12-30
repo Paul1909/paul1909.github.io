@@ -3,17 +3,19 @@ import { days } from './data.js';
 import { estimate, feastName } from './model.js';
 const DAY = 864e5, MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const iso = t => new Date(t).toISOString().slice(0, 10), add = (d, n) => iso(Date.parse(d) + n * DAY), dow = d => new Date(Date.parse(d)).getUTCDay();
-export default function calendar({ $, state, store, pal, today, fmtD, minT, kmT, go, open, NAME, WAY }) {
+export default function calendar({ $, state, store, pal, today, fmtD, minT, kmT, waitT, go, open, NAME, WAY }) {
   const y0 = +today().slice(0, 4), Y1 = +add(today(), 60).slice(0, 4);
   let year = Y1, day = null, memo = {}, cells = {}, built = 0, z = 1, keep = [0, 0], drag = null;
   const est = (d, k) => (memo[d + k] ??= estimate(d, k, days, today()));
+  const real = (d, k) => d <= today() ? days[d]?.[k] : null;   // what actually happened, for days gone by and today
   const dirs = () => state.dir === 'both' ? ['n', 's'] : [state.dir];
   const rgb = h => { h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
   const heat = km => { const S = [[0, pal.c0], [3, pal.c1], [7, pal.c2], [11, pal.c3], [16, document.documentElement.dataset.theme === 'dark' ? '#ff0f3c' : '#8c0a22']];
     const i = Math.max(1, S.findIndex(s => s[0] >= km)); if (km >= 16) return S[4][1]; const [a, c] = S[i - 1], [b, e] = S[i], f = (km - a) / (b - a), p = rgb(c), q = rgb(e); return `rgb(${p.map((v, j) => Math.round(v + (q[j] - v) * f))})`; };
   const about = km => km < 1 ? 'under 1 km' : '≈ ' + Math.round(km) + ' km';
-  const worst = d => Math.max(...dirs().map(k => est(d, k).km)), seen = d => dirs().some(k => est(d, k).known);
-  const line = d => dirs().map(k => `${k === 'n' ? '↓' : '↑'} ${about(est(d, k).km)}`).join('  ');
+  const known = d => dirs().map(k => real(d, k)).filter(Boolean), worst = d => { const a = known(d); return Math.max(...(a.length ? a : dirs().map(k => est(d, k))).map(e => e.km)); }, seen = d => known(d).length || dirs().some(k => est(d, k).solid >= 2);
+  const say = (d, k) => { const e = real(d, k); return e ? (e.km < .5 ? 'clear' : kmT(e.km)) : about(est(d, k).km); };
+  const line = d => dirs().map(k => `${k === 'n' ? '↓' : '↑'} ${say(d, k)}`).join('  ');
 
   /* year grid */
   const grid = $('#grid'), pane = $('#pane'), bub = $('#bub');
@@ -25,7 +27,7 @@ export default function calendar({ $, state, store, pal, today, fmtD, minT, kmT,
     size(); paint();
   }
   function paint() {
-    for (const d in cells) { const b = cells[d], km = worst(d), c = heat(km); b.classList.toggle('ring', !seen(d)); b.style.setProperty('--c', c); b.style.setProperty('--ink', km > 9 ? '#fff' : '#14211c'); b.setAttribute('aria-label', `${fmtD(d, { weekday: 'long', day: 'numeric', month: 'long' })}: ${dirs().map(k => WAY[k] + ' ' + about(est(d, k).km)).join(', ')}`); }
+    for (const d in cells) { const b = cells[d], km = worst(d), c = heat(km); b.classList.toggle('ring', !seen(d)); b.style.setProperty('--c', c); b.style.setProperty('--ink', km > 9 ? '#fff' : '#14211c'); b.setAttribute('aria-label', `${fmtD(d, { weekday: 'long', day: 'numeric', month: 'long' })}: ${dirs().map(k => WAY[k] + ' ' + say(d, k)).join(', ')}`); }
     for (const b of $('#cyears').children) b.setAttribute('aria-pressed', +b.dataset.v === year);
     for (const b of $('#cdir').children) b.setAttribute('aria-pressed', b.dataset.v === state.dir);
     $('#scale').style.background = `linear-gradient(90deg,${[0, 3, 7, 11, 16].map(heat)})`;
@@ -64,11 +66,12 @@ export default function calendar({ $, state, store, pal, today, fmtD, minT, kmT,
     if (!W) return null; const p = Math.max(...sum); return sum.map(v => v / p);
   }
   function lane(d, k) {
-    const e = est(d, k), h = e.km >= 1 && hours(d, k), hot = h && h.map((v, i) => v >= .7 ? i : -1).filter(i => i >= 0);
+    const e = est(d, k), a = real(d, k), h = !a && e.km >= 1 && hours(d, k), hot = h && h.map((v, i) => v >= .7 ? i : -1).filter(i => i >= 0);
     const yrs = e.m.filter(m => m.w === 1).reverse().map(m => { const r = days[m.d]?.[k]; return r ? `<button data-go="${m.d}"><i style="background:${heat(r.km)}"></i>${m.d.slice(0, 4)}: ${r.km < .5 ? 'clear' : kmT(r.km)}</button>` : ''; }).join('');
-    return `<div class="lane" style="--c:${heat(e.km)}"><p><span>${k === 'n' ? '↓' : '↑'} ${WAY[k]}</span><b>${about(e.km)}</b><span>${e.km < 1 ? '' : '≈ ' + minT(Math.round(e.km) * 10) + ' wait'}</span></p>
+    return `<div class="lane" style="--c:${heat((a || e).km)}"><p><span>${k === 'n' ? '↓' : '↑'} ${WAY[k]}</span><b>${a ? (a.km < .5 ? 'No queue' : kmT(a.km)) : about(e.km)}</b><span>${a ? (a.km < .5 ? '' : waitT(a) + ' wait') : e.km < 1 ? '' : '≈ ' + minT(Math.round(e.km) * 10) + ' wait'}</span></p>
+      ${a ? `<p class="busy">Usual for this date: ${about(e.km)}</p>` : ''}${e.solid < 2 ? `<p class="busy">Few past reports: ${a ? 'the usual is' : 'this is'} a rough guess.</p>` : ''}
       ${h ? `<div class="hrs" role="img" aria-label="Busiest ${hot[0]}:00 to ${hot.at(-1) + 1}:00">${h.map(v => `<i style="height:${Math.max(6, v * 100)}%;background:${heat(v * e.km)}"></i>`).join('')}</div><div class="hx"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div><p class="busy">Busiest ${String(hot[0]).padStart(2, '0')}:00–${String(hot.at(-1) + 1).padStart(2, '0')}:00</p>` : ''}
-      <div class="past">${yrs || '<span>No past reports</span>'}</div></div>`;
+      <div class="past">${yrs || '<span>No past reports</span>'}${a ? `<button data-go="${d}">${d === today() ? "Today's map" : 'Map of this day'}</button>` : ''}</div></div>`;
   }
   function show(d) {
     day = d; year = +d.slice(0, 4); const f = feastName(d);
@@ -82,7 +85,7 @@ export default function calendar({ $, state, store, pal, today, fmtD, minT, kmT,
   /* recap picture */
   function recap(x, f, t, one) {
     if (one) { f(48); t(fmtD(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), 60, 235); f(32, 400); t(feastName(day), 60, 285, pal.muted);
-      ['n', 's'].forEach((k, j) => { const v = est(day, k).km, y = 330 + j * 330, h = v >= 1 && hours(day, k); f(34, 400); t(`${k === 'n' ? '↓' : '↑'} ${WAY[k]}`, 60, y + 40, pal.muted); f(64); t(about(v), 60, y + 112, heat(v)); if (v >= 1) { f(32, 400); t('≈ ' + minT(Math.round(v) * 10) + ' wait', 60, y + 165); }
+      ['n', 's'].forEach((k, j) => { const a = real(day, k), v = (a || est(day, k)).km, y = 330 + j * 330, h = !a && v >= 1 && hours(day, k); f(34, 400); t(`${k === 'n' ? '↓' : '↑'} ${WAY[k]}`, 60, y + 40, pal.muted); f(64); t(a ? (v < .5 ? 'No queue' : kmT(v)) : about(v), 60, y + 112, heat(v)); if (v >= 1) { f(32, 400); t(a ? waitT(a) + ' wait' : '≈ ' + minT(Math.round(v) * 10) + ' wait', 60, y + 165); }
         if (h) { h.forEach((q, i) => { const H = Math.max(6, q * 190); x.fillStyle = heat(q * v); x.fillRect(480 + i * 22.5, y + 210 - H, 19, H); }); f(22, 400); ['00', '06', '12', '18', '24'].forEach((c, i) => t(c, 480 + i * 135, y + 240, pal.muted, i === 4 ? 'right' : 'left')); } });
       return; }
     f(48); t(`Best days to drive${state.dir === 'both' ? '' : state.dir === 'n' ? ' south' : ' north'}, ${year}`, 60, 235);
@@ -93,5 +96,5 @@ export default function calendar({ $, state, store, pal, today, fmtD, minT, kmT,
     show() { if (built !== year) build(); else paint(); size(); pane.scrollLeft = keep[0]; pane.scrollTop = keep[1]; pane.onscroll = () => { if (pane.offsetWidth) keep = [pane.scrollLeft, pane.scrollTop]; }; },
     day: show, valid, recap,
     update() { memo = {}; this.theme(); }, theme() { if (!$('#cal').hidden) paint(); if (!$('#one').hidden) show(day); },
-    text: one => one ? `Gotthard on ${fmtD(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}: southbound ${about(est(day, 'n').km)}, northbound ${about(est(day, 's').km)} of queue expected` : `Best and worst days to drive through the Gotthard in ${year}` };
+    text: one => one ? `Gotthard on ${fmtD(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}: southbound ${say(day, 'n')}, northbound ${say(day, 's')} of queue${real(day, 'n') ? '' : ' expected'}` : `Best and worst days to drive through the Gotthard in ${year}` };
 }

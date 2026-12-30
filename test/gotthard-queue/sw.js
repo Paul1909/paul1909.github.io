@@ -1,7 +1,7 @@
 // App shell and pinned libraries cached. Live queue data and map tiles always go to the network.
 // Change VERSION whenever any file changes, so installed copies update.
 const APP = 'gotthard-queue';
-const VERSION = APP + '-v4';
+const VERSION = APP + '-v5';
 const FILES = ['./', './index.html', './style.css', './app.js', './data.js', './model.js', './calendar.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 const STATIC_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
