@@ -604,7 +604,13 @@ def g_orangeplate(k, a):   # the ADR plate itself: 33 over a split plate
             f'<g fill="none" {S(k,15)} stroke-linecap="round" stroke-linejoin="round"><path d="{d3.format(x=204, t=180)}"/><path d="{d3.format(x=268, t=180)}"/></g>'
             f'<g fill="{k}">' + ''.join(f'<rect x="{x}" y="298" width="40" height="46" rx="9"/>' for x in (138, 202, 266, 330)) + '</g>')
 
+def g_gotthard(k, a):   # mountain, tunnel mouth, queue lights
+    return (f'<path d="M84 356L218 142q16-24 34 0l42 64 22-30q14-18 28 2L432 356Z" fill="{k}" stroke="{k}" stroke-width="18" stroke-linejoin="round"/>'
+            f'<path d="M176 366v-54a80 80 0 0 1 160 0v54Z" fill="{a}"/>'
+            f'<path d="M256 272v18M256 312v20" {S(k, 14)} stroke-linecap="round"/><circle cx="216" cy="342" r="13" fill="{k}"/><circle cx="296" cy="342" r="13" fill="{k}"/>')
+
 APPS = [
+    ('gotthard-queue', '#d62f33', g_gotthard),
     ('orange-plate', '#ff7d14', g_orangeplate),
     ('quick-qr', '#f0bd5e', g_quickqr),
     ('small-talk-killer-2', '#ffd400', g_smalltalk2),

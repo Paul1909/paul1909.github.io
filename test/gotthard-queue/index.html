@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b6b4a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gotthard Queue">
+<meta name="description" content="Every reported queue at the Gotthard road tunnel since 2020, plus the live one.">
+<title>Gotthard Queue</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Istok+Web:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+<link rel="stylesheet" href="style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<div id="boot" hidden>Couldn't load the app. Check your connection. <button onclick="location.reload()">Retry</button></div>
+<div id="app">
+  <header>
+    <b class="a2" aria-hidden="true">2</b>
+    <h1>Gotthard Queue</h1>
+    <button class="ico" id="info" aria-label="Sources" title="Sources"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.1"/></svg></button>
+    <button class="ico" id="theme" aria-label="Switch light and dark" title="Light / dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
+    <button class="ico" id="full" aria-label="Fullscreen" title="Fullscreen" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
+    <button class="ico" id="share" aria-label="Share" title="Share"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></button>
+  </header>
+  <div id="net" role="status" hidden>You're offline. The live queue needs a connection.</div>
+
+  <main id="home">
+    <section id="now" aria-label="Right now"></section>
+    <section id="hist" aria-label="Queue history">
+      <div class="tools">
+        <div class="seg" id="dir" role="group" aria-label="Direction"><button data-v="both">Both</button><button data-v="n">South&shy;bound</button><button data-v="s">North&shy;bound</button></div>
+        <div class="seg" id="metric" role="group" aria-label="Measure"><button data-v="km">km</button><button data-v="min">Wait</button></div>
+        <div class="seg zoom" role="group" aria-label="Zoom"><button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button></div>
+      </div>
+      <div class="plot"><canvas id="chart" tabindex="0" role="img" aria-label="Longest queue per day. Up: southbound at Göschenen. Down: northbound at Airolo. The ranking lists the same days."></canvas><div id="tip" hidden></div></div>
+      <div class="years" id="years" role="group" aria-label="Period"></div>
+      <ul class="legend"><li class="c0">Clear</li><li class="c1">1–4 km</li><li class="c2">5–9</li><li class="c3">10–14</li><li class="c4">15+</li><li class="cx">No report</li></ul>
+    </section>
+    <section id="rank" aria-label="Ranking"><h2 id="rankTitle"></h2><ol id="list"></ol></section>
+  </main>
+
+  <main id="day" hidden>
+    <div id="mapWrap"><div id="map"></div>
+      <div class="mapbar"><button id="wide" aria-pressed="false">Switzerland</button><button id="sat" aria-pressed="false">Satellite</button></div>
+      <p id="mapErr" hidden>The map needs a connection. <button id="mapRetry">Retry</button></p></div>
+    <section id="panel">
+      <div class="nav"><button id="back">← All days</button><span></span><button class="ico" id="prev" aria-label="Earlier day"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button class="ico" id="next" aria-label="Later day"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
+      <h2 id="date"></h2>
+      <div id="sides"></div>
+      <div id="curve"></div>
+      <p id="src"></p>
+    </section>
+  </main>
+</div>
+
+<dialog id="about" aria-label="Sources">
+  <header><h2>Sources</h2><button class="ico" data-x aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <ul>
+    <li><b>Live and since July 2026:</b> official messages of the Swiss roads office (ASTRA, <a href="https://opentransportdata.swiss" target="_blank" rel="noopener">opentransportdata.swiss</a>), collected by <a href="https://gotthard.jubr.app" target="_blank" rel="noopener">gotthard.jubr.app</a> by Julian Brügger. Peaks for July to September 2026 from <a href="https://bacchin.app/stampa/gotthard" target="_blank" rel="noopener">Gottardo Live</a>.</li>
+    <li><b>2020 to July 2026:</b> queue reports by TCS, compiled by <a href="https://github.com/julianbruegger/gotthard-traffic" target="_blank" rel="noopener">Julian Brügger</a>, plus TCS reviews and press. These cover the days somebody reported, not every day. A grey day may have had a queue.</li>
+    <li><b>Wait:</b> as published. With ≈ it is estimated at 10 minutes per km, the ratio in the official messages.</li>
+    <li><b>Map:</b> © <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a>. Road line © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors. Drawn with Leaflet.</li>
+  </ul>
+</dialog>
+<script>setTimeout(() => { if (!window.appStarted) document.getElementById('boot').hidden = false; }, 8000);</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
