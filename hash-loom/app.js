@@ -60,12 +60,14 @@ function spin(h) {
 function setHash(h, stats, animate) {
   hash = h; $('#stats').textContent = stats;
   spin(h);
-  $('#copy').disabled = $('#share').disabled = !h;
+  $('#copy').disabled = $('#copyTop').disabled = $('#share').disabled = !h;
   drawCloth(animate); check();
   recap = null; clearTimeout(recapTimer); if (h) recapTimer = setTimeout(() => { recap = buildRecap(h); }, 300);
 }
 function check() {
-  const v = $('#expect').value.toLowerCase().match(/[0-9a-f]{64}/)?.[0], raw = $('#expect').value.trim(), o = $('#verdict');
+  const raw = $('#expect').value.trim(), low = raw.toLowerCase(), one = /[0-9a-f]{64}/;
+  const v = (low.match(one) || low.replace(/[\s:]/g, '').match(one))?.[0], o   // spaces between groups are fine
+    = $('#verdict');
   const same = v && v === hash;
   o.textContent = !raw || !hash ? '' : !v ? 'A SHA-256 hash has 64 characters, 0–9 and a–f' : same ? '✓ Identical' : '✕ Different';
   o.className = same ? '' : 'no';
@@ -132,10 +134,17 @@ document.querySelector('header nav').onclick = e => { const v = e.target.dataset
 $('#trace').oninput = e => { $('#text').value = e.target.value; if (kind === 'text') hashText(); Story.set(e.target.value); };
 
 let toastTimer; function toast(t) { const o = $('#toast'); o.textContent = t; o.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => o.classList.remove('on'), 1600); }
-$('#copy').onclick = async () => {
+$('#copy').onclick = $('#copyTop').onclick = async () => {
   try { await navigator.clipboard.writeText(hash); toast('Hash copied'); }
   catch { getSelection().selectAllChildren($('#hex')); toast('Hash selected, copy it by hand'); }
 };
+
+// Selecting the hash by hand copies it without the gaps between the groups.
+document.addEventListener('copy', e => {
+  const s = getSelection(), t = s.toString().replace(/\s/g, '');
+  if (!t || !($('#hex').contains(s.anchorNode) && $('#hex').contains(s.focusNode) || /^[0-9a-f]{64}$/.test(t))) return;
+  e.clipboardData.setData('text/plain', t); e.preventDefault();
+});
 
 /* Theme and fullscreen */
 function setTheme(t) { document.documentElement.dataset.theme = t; $('meta[name=theme-color]').content = t === 'dark' ? '#12162e' : '#eceff6'; }
