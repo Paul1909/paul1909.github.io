@@ -222,6 +222,17 @@ const mat=new T.ShaderMaterial({
  vec2 cell=floor(q*1.7);
  float spark=fract(sin(dot(cell,vec2(45.2,73.38)))*5341.);
  col+=vec3(.3,.75,1.)*step(.87,spark)*(1.-smoothstep(.0,.105,length(fract(q*1.7)-.5)));
+ // Fixed world coordinates keep the 20 m track in place as the truck turns.
+ float side=abs(q.x);
+ float rail=abs(side-10.);
+ float aa=max(.012,fwidth(q.x));
+ vec2 edge=abs(fract(q-.5)-.5)/max(fwidth(q),vec2(.001));
+ float line=min(edge.x,edge.y);
+ float grid=1.-smoothstep(.32,1.38,line);
+ vec3 tint=mix(vec3(.08,.78,1.),vec3(1.,.09,.64),clamp(.09*side+.29*h,0.,1.));
+ vec3 road=col*.65+tint*(grid*.76+.14*exp(-.32*line))*(1.-smoothstep(24.,51.,d));
+ col=mix(road,col,smoothstep(10.-aa,10.+aa,side));
+ col+=vec3(1.,.07,.42)*(.63*exp(-rail*4.)+1.-smoothstep(.075,.13+aa,rail));
  col=mix(col,vec3(.88,.17,.54),smoothstep(15.,63.,d)*.83);
  gl_FragColor=vec4(col,1.-smoothstep(50.,63.,d));
  }`});
