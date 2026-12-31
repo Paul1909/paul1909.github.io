@@ -490,7 +490,7 @@ function clearEffects(){
  previousGun=sizeEffect=paceEffect=weapon=-1;held=false;changeSize(1);collected.clear();
  loot.length=notes.length=0;$('notes').replaceChildren();$('fire').hidden=true;
  for(const shot of shots)if(shot.mesh)scene.remove(shot.mesh);
- smoke.length=0;laserEnd=-1;recoil=0;
+ smoke.length=0;recoil=0;
  shots.length=0;mounts.forEach(m=>m.visible=false);
 }
 function expire(){
@@ -525,7 +525,7 @@ const mounts=Array.from({length:3},(_,i)=>{
 const depths=[.28,.24,.33,.54,.24,.58,.24,.35,.28];
 function contact(o,from,dir,limit,radius){
  let near=0,far=limit;
- for(const [d,v,r] of [[o.a-from.x,dir.x,widths[o.type]+radius],[o.b-from.z,dir.z,depths[o.type]+radius]]){
+ for(const [d,v,r] of [[o.a-from.x,dir.x,widths[o.type]+radius],[o.b-from.z,dir.z,Math.max(depths[o.type],o.type===1||o.type===2?.55:.35)+radius]]){
   if(Math.abs(v)<1e-6){if(Math.abs(d)>r)return Infinity;continue}
   const a=(d-r)/v,b=(d+r)/v;
   near=Math.max(near,Math.min(a,b));far=Math.min(far,Math.max(a,b));
@@ -546,29 +546,26 @@ function muzzle(offset=0){
  const s=Math.sin(heading),c=Math.cos(heading);
  return new T.Vector3(x+(s*.49+c*offset)*scaleNow,y+.96*scaleNow,z+(-c*.49+s*offset)*scaleNow);
 }
-function launch(kind,angle){
+function launch(kind,angle,offset=0){
  const dir=new T.Vector3(Math.sin(angle),0,-Math.cos(angle));
- const pos=muzzle(),mesh=kind===4?rocketTemplate.clone():null;
+ const pos=muzzle(offset),mesh=kind===4?rocketTemplate.clone():null;
  if(mesh){mesh.position.copy(pos);mesh.lookAt(pos.clone().add(dir));scene.add(mesh)}
  shots.push({kind,mesh,pos,dir,start:elapsed,last:elapsed,travel:0,trail:0});
 }
-function fireLaser(){
- const dir=new T.Vector3(Math.sin(heading),0,-Math.cos(heading));
- for(const side of [-1,1]){
-  const origin=muzzle(side*.51);
-  for(const o of targets.slice())if(contact(o,origin,dir,41,.19)<Infinity)destroy(o,true);
- }
-}
-let laserEnd=-1;
+// Test the full distance travelled since the previous frame, including the
+// luminous edge of each shot. Piercing pulses visit every crossed target.
 function updateShots(){
  for(let i=shots.length-1;i>=0;i--){
-  const p=shots[i],rocket=p.kind===4;
-  const limit=rocket?43:32;
-  let distance=Math.min(limit-p.travel,(elapsed-p.last)*(rocket?46:35)),hit=null;
+  const p=shots[i],rocket=p.kind===4,pulse=p.kind===5;
+  const limit=rocket?43:pulse?41:38;
+  const radius=rocket?.38:pulse?.48:.54;
+  let distance=Math.min(limit-p.travel,(elapsed-p.last)*(rocket?46:pulse?49:35)),hit=null;
   p.last=elapsed;
-  for(const o of targets){
-   const t=contact(o,p.pos,p.dir,distance,rocket?.19:.32);
-   if(t<=distance){distance=t;hit=o}
+  for(let j=targets.length-1;j>=0;j--){
+   const o=targets[j],t=contact(o,p.pos,p.dir,distance,radius);
+   if(t>distance)continue;
+   if(pulse)destroy(o,p.dir,p.pos.x+t*p.dir.x);
+   else{distance=t;hit=o}
   }
   if(rocket){
    for(;p.trail<=p.travel+distance;p.trail+=.34){
@@ -583,9 +580,9 @@ function updateShots(){
    shots.splice(i,1);
    if(rocket){
     for(const o of targets.slice()){
-     if(Math.hypot(Math.max(0,Math.abs(o.a-p.pos.x)-widths[o.type]),o.b-p.pos.z)<5.5)destroy(o,true);
+     if(Math.hypot(Math.max(0,Math.abs(o.a-p.pos.x)-widths[o.type]),Math.max(0,Math.abs(o.b-p.pos.z)-depths[o.type]))<5.5)destroy(o,p.dir,p.pos.x);
     }
-   }else if(hit)destroy(hit,true);
+   }else if(hit)destroy(hit,p.dir,p.pos.x);
   }
  }
 }
@@ -601,8 +598,8 @@ function zap(k){
 }
 function shoot(){
  if(mode!=='run'||weapon<4||elapsed<nextShot||elapsed>=gunEnd)return;
- nextShot=elapsed+[.78,.18,.37][weapon-4];zap(weapon);
- if(weapon===5){laserEnd=elapsed+.22;fireLaser()}
+ nextShot=elapsed+[.78,.22,.37][weapon-4];zap(weapon);
+ if(weapon===5){for(const side of [-1,1])launch(5,heading,side*.51)}
  else if(weapon===4)launch(4,heading);
  else for(const offset of [-.22,0,.22])launch(6,heading+offset);
 }
@@ -744,7 +741,7 @@ const exhaust=plume(420,4,false,`
  gl_FragColor=vec4(c,a*strength);
 `);
 const beams=plume(16,9,true,`
- float d=abs(v.y);
+ float d=length(vec2(v.y,max(0.,abs(v.x)-.68)*3.125));
  vec3 blue=vec3(.015,.24,1.)*(1.-smoothstep(.1,1.,d));
  blue+=vec3(.08,.44,1.)*(1.-smoothstep(.1,.48,d));
  blue+=vec3(.65,.96,1.)*(1.-smoothstep(.03,.18,d));
@@ -771,17 +768,13 @@ function drawWeapons(){
  }
  for(const shot of shots){
   const {pos:p,dir:d}=shot;
-  if(shot.kind===6)emit(orbs,p.x,p.y,p.z,.68,.68,elapsed-shot.start,d.x,1);
+  if(shot.kind===5){
+   const length=Math.min(3.25,shot.travel);
+   if(length>.01)emit(beams,p.x-d.x*length,p.y,p.z-d.z*length,.48,-1,0,0,1,p.x,p.y,p.z);
+  }else if(shot.kind===6)emit(orbs,p.x,p.y,p.z,.68,.68,elapsed-shot.start,d.x,1);
   else{
    emit(glow,p.x-d.x*.5,p.y,p.z-d.z*.5,.62,.62,0,0,1.4);
    emit(streak,p.x,p.y,p.z,.14,-1,0,0,1.8,p.x-d.x*1.9,p.y,p.z-d.z*1.9);
-  }
- }
- if(weapon===5&&laserEnd>elapsed){
-  for(const side of [-1,1]){
-   const p=muzzle(.51*side);
-   emit(beams,p.x,p.y,p.z,.48,-1,0,0,clamp((laserEnd-elapsed)*24),
-    p.x+Math.sin(heading)*41,p.y,p.z-Math.cos(heading)*41);
   }
  }
  for(const m of [exhaust,beams,orbs,glow,streak])if(m.count)m.instanceMatrix.needsUpdate=true;
@@ -932,9 +925,11 @@ function drop(type,a,h,b,angle,fragment=-1){
  if(models[type])boxShape(...models[type][fragment].size);
  if(type===3)boxShape(1.07,1.42,1.07);
  body.quaternion.setFromEuler(0,angle,0);
- const f=Math.sign(speed)||1,s=Math.sin(heading)*f,c=-Math.cos(heading)*f;
+ const f=Math.sign(speed)||1,s=shotDirection?.x??Math.sin(heading)*f,c=shotDirection?.z??-Math.cos(heading)*f;
+ // Let distant hits visibly break apart before suspending their physics.
+ body.parkAfter=shotDirection?elapsed+.85:elapsed;
  const side=clamp((a-impactX)*(-c)+(b-impactZ)*s,-2.8,2.8);
- const kick=Math.abs(speed)*Math.max(.1,1-Math.abs(side)*.56);
+ const kick=(shotDirection?13:Math.abs(speed))*Math.max(.1,1-Math.abs(side)*.56);
  body.velocity.set(s*kick*.52-c*side*1.55,kick*(type?.16:.27),c*kick*.52+s*side*1.55);
  body.angularVelocity.set(c*kick*.76,side*2,-s*kick*.76);
  if(fragment>=0){
@@ -963,13 +958,15 @@ function wall(o,fn){
   fn(0,o.a+l*Math.cos(o.angle),.18+j*.367,o.b-l*Math.sin(o.angle),o.angle);
  }
 }
-let impactX=0,impactZ=0;
-function destroy(o,ranged=false){
+let impactX=0,impactZ=0,shotDirection=null;
+function destroy(o,direction=null,hitX=o.a){
  if(taken.has(o.id))return;
  const index=targets.indexOf(o);
  if(index<0)return;
  targets.splice(index,1);
- impactX=ranged?o.a:x;impactZ=ranged?o.b:z;
+ shotDirection=direction;
+ impactX=direction?clamp(hitX,o.a-widths[o.type],o.a+widths[o.type]):x;
+ impactZ=direction?o.b:z;
  taken.add(o.id);score+=values[o.type];counts[o.type]++;
  notify(names[o.type]+' +'+values[o.type],'#ffed83');
  if(o.type===0||o.type===8)wall(o,drop);
@@ -985,13 +982,14 @@ function destroy(o,ranged=false){
   drop(3,o.a,.71,o.b,o.angle);
   explode(o);
  }
- if(!ranged)speed*=1-([.36,.22,.14,.27,.15,.21,.18,.19,.4][o.type]/scaleNow);
+ shotDirection=null;
+ if(!direction)speed*=1-([.36,.22,.14,.27,.15,.21,.18,.19,.4][o.type]/scaleNow);
 }
 function simulateDebris(dt,s,c){
  // Park distant bodies without discarding their position or orientation.
  for(const p of debris){
   const d=(p.position.x-x)**2+(p.position.z-z)**2;
-  if(d>17*17&&p.world){p.sleep();world.removeBody(p)}
+  if(d>17*17&&p.world&&elapsed>=p.parkAfter){p.sleep();world.removeBody(p)}
   else if(d<13*13&&!p.world){world.addBody(p);p.wakeUp()}
  }
  if(world.bodies.length===2||dt<.00001)return;
