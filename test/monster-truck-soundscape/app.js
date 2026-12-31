@@ -325,6 +325,17 @@ drum.material.metalness=.27;
 const hoop=batch(new T.CylinderGeometry(.578,.578,.075,24),0x292637,1024);
 const stripe=batch(new T.CylinderGeometry(.567,.567,.105,24),0xffcd24,512);
 const cap=batch(new T.CylinderGeometry(.105,.105,.06,12),0x39334a);
+// Five curved sections per half, plus the two end plates.
+function tornMetal(radius,height,tint){
+ const shape=new T.CylinderGeometry(radius,radius,height,5,1,true,-Math.PI/5,2*Math.PI/5);
+ shape.translate(0,0,-.505);
+ const piece=batch(shape,tint,1024);
+ piece.material.side=T.DoubleSide;piece.material.metalness=.32;
+ return piece;
+}
+const barrelPanel=tornMetal(.56,.69,0xe62714),rib=tornMetal(.578,.075,0x292637);
+const band=tornMetal(.567,.105,0xffcd24);
+const lid=batch(new T.CylinderGeometry(.55,.55,.055,20),0x962524);
 const shade=batch(new T.CircleGeometry(1,20),0x100628,4096);
 shade.material=new T.MeshBasicMaterial({color:0x0d0626,transparent:true,opacity:.53,depthWrite:false});
 shade.renderOrder=2;
@@ -633,7 +644,15 @@ function drawBody(type,a,h,b,q,angle=0,rise=1,fragment=-1){
   }
  }
  if(models[type])renderPart(models[type][fragment]);
- if(type===3){
+ if(type===3&&fragment>=0){
+  if(fragment<10){
+   const side=fragment<5?-1:1;
+   detail(barrelPanel,0,0,0);detail(rib,0,-.025*side,0);detail(band,0,-.14*side,0);
+  }else{
+   detail(lid,0,0,0);detail(hoop,0,0,0);
+   if(fragment===11)detail(cap,.31,.055,0);
+  }
+ }else if(type===3){
   detail(drum,0,0,0);detail(cap,.31,.74,0);
   for(const side of [-1,1]){
    detail(hoop,0,.68*side,0);detail(hoop,0,.33*side,0);
@@ -722,7 +741,7 @@ const haze=plume(80,4,false,`
  float a=1.-smoothstep(.24,.95,length(v)+(n-.5)*.52);
  gl_FragColor=vec4(mix(vec3(.22,.13,.3),vec3(.96,.45,.23),n*(1.-age)),a*sin(age*3.14159)*.38);
 `);
-const glow=plume(96,6,true,`
+const glow=plume(384,6,true,`
  float r=dot(v,v);
  float a=max(0.,1.-r);
  gl_FragColor=vec4(mix(vec3(1.,.19,.026),vec3(1.,.83,.39),exp(-r*10.)*(1.-age)),a*a*a*strength);
@@ -821,14 +840,14 @@ function boom(scale){
   }
  }
 }
-function explode(o){
- const scale=[1,.8,.65,1.55][o.type];
+function explode(o,a){
+ const scale=[1,.8,.72,1.55,.91,1.1,.94,1,1.2][o.type];
  const particles=[];
  for(let i=0;i<(o.type===3?124:75);i++){
   const a=Math.random()*Math.PI*2,v=1.7+Math.random()*7;
   particles.push([Math.sin(a)*v,Math.random()*(i%4===0?12:7)+.4,Math.cos(a)*v,.35+Math.random()*.65,Math.random()]);
  }
- blasts.push({a:o.a,b:o.b,h:ground(o.a,o.b)+.55,age:0,scale,particles,yaw:heading});
+ blasts.push({a,b:o.b,h:ground(a,o.b)+Math.min(1,heights[o.type]*.5),age:0,scale,particles,yaw:heading});
  boom(scale);
  if(o.type===3)for(const p of debris){
   const a=p.position.x-o.a,b=p.position.z-o.b,r=Math.hypot(a,b);
@@ -914,7 +933,7 @@ bumper.addEventListener('collide',e=>{
  if(v>1.3)impact=Math.max(impact,Math.min(.3,v*.023));
 });
 function drop(type,a,h,b,angle,fragment=-1){
- const body=new Body({mass:models[type] ? .65 : [2.8,fragment===9?.8:.32,1.3,3.4,0,0,0,0,9][type],position:new Vec3(a,h,b),linearDamping:.18,angularDamping:.32,sleepSpeedLimit:.22,sleepTimeLimit:.55});
+ const body=new Body({mass:models[type] ? .65 : [2.8,fragment===9?.8:.32,1.3,.38,0,0,0,0,9][type],position:new Vec3(a,h,b),linearDamping:.18,angularDamping:.32,sleepSpeedLimit:.22,sleepTimeLimit:.55});
  function boxShape(w,v,d,offset=0){body.addShape(new Box(new Vec3(w/2,v/2,d/2)),new Vec3(0,offset,0))}
  if(type===8)boxShape(1.99,.72,.49);
  if(type===0)boxShape(.665,.36,.49);
@@ -923,7 +942,10 @@ function drop(type,a,h,b,angle,fragment=-1){
   else boxShape(.505,.575,.11);
  }
  if(models[type])boxShape(...models[type][fragment].size);
- if(type===3)boxShape(1.07,1.42,1.07);
+ if(type===3){
+  if(fragment<10)boxShape(.54,.64,.105);
+  else boxShape(.91,.07,.91);
+ }
  body.quaternion.setFromEuler(0,angle,0);
  const f=Math.sign(speed)||1,s=shotDirection?.x??Math.sin(heading)*f,c=shotDirection?.z??-Math.cos(heading)*f;
  // Let distant hits visibly break apart before suspending their physics.
@@ -933,11 +955,16 @@ function drop(type,a,h,b,angle,fragment=-1){
  body.velocity.set(s*kick*.52-c*side*1.55,kick*(type?.16:.27),c*kick*.52+s*side*1.55);
  body.angularVelocity.set(c*kick*.76,side*2,-s*kick*.76);
  if(fragment>=0){
-  const spread=fragment===9?.24:1;
+  const spread=type===1&&fragment===9?.24:1;
   body.velocity.x+=(Math.random()-.5)*3*spread;
   body.velocity.z+=(Math.random()-.5)*2*spread;
   body.velocity.y+=Math.random()*1.7*spread;
   body.angularVelocity.z+=(Math.random()-.5)*13*spread;
+  if(type===3&&fragment<10){
+   const burst=2+Math.random()*3;
+   body.velocity.x+=Math.sin(angle)*burst;body.velocity.z+=Math.cos(angle)*burst;
+   body.angularVelocity.y+=(Math.random()-.5)*18;
+  }
   body.fragment=fragment;
  }
  body.kind=type;world.addBody(body);debris.push(body);
@@ -979,9 +1006,14 @@ function destroy(o,direction=null,hitX=o.a){
   }
   for(const side of [-1,1])drop(1,o.a+side*.54,.73,o.b+.14,0,9);
  }else{
-  drop(3,o.a,.71,o.b,o.angle);
-  explode(o);
+  for(let i=0;i<10;i++){
+   const angle=o.angle+i*2*Math.PI/5;
+   drop(3,o.a+.505*Math.sin(angle),i<5?.365:1.055,o.b+.505*Math.cos(angle),angle,i);
+  }
+  drop(3,o.a,.04,o.b,o.angle,10);drop(3,o.a,1.38,o.b,o.angle,11);
  }
+ // One blast per destroyed target, including rocket splash and piercing shots.
+ if(direction||o.type===3)explode(o,o.type===0||o.type===8?impactX:o.a);
  shotDirection=null;
  if(!direction)speed*=1-([.36,.22,.14,.27,.15,.21,.18,.19,.4][o.type]/scaleNow);
 }

@@ -2,7 +2,7 @@
 
 Open the game over HTTPS or localhost. Tap Start Engine and allow the microphone. Audio is analysed locally, never stored or transmitted. Pause releases the mic. The optional arcade visit counter uses the page address.
 
-Wreck as many targets as possible in three minutes. Your score appears at the top. Small popups reveal the points after each hit. Broken parts stay in play and never score twice. Only barrels explode. Musical targets include speakers, guitars, basses, keyboards and drum kits.
+Wreck as many targets as possible in three minutes. Your score appears at the top. Small popups reveal the points after each hit. Broken parts stay in play and never score twice. Every target destroyed by a weapon explodes. Barrels also explode on contact with the truck, scattering curved metal panels and both lids. Musical targets include speakers, guitars, basses, keyboards and drum kits.
 
 Drag sideways to turn, up to speed up and down to brake or reverse. Release to cruise straight. The 20-metre neon track has open edges. Sound raises the terrain. Tap the speaker to mute game sounds.
 
