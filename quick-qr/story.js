@@ -14,8 +14,8 @@ const Story = (() => {
       b: art(['', '', '...#......o....#', '..#.#.....oo..#.o', '...#o......#oo##o', '....o.......##o', '', '.....................', '..o......#..........', '..oo....##o.....#', '...#....#o.o....#o', '..##.....o......#o', '................oo', '', '....................', '...o#......#....#', '..o.o#....#oo..#o', '..oo##.....o#.#.o', '...o........o.#o', '']) },
     { y: '1992–94', h: 'A tower from the train', t: 'Scanners keep losing the code among other print. Then Hara sees a skyscraper standing out from the city: the code needs a landmark.',
       b: board(r => { r(0, 20, 21, 1); r(0, 16, 3, 4); r(3, 14, 3, 6); r(6, 17, 2, 3); r(13, 15, 3, 5); r(16, 17, 2, 3); r(18, 14, 3, 6); r(8, 3, 5, 17); r(10, 0, 1, 3); for (let y = 5; y < 19; y += 2) { r(9, y, 1, 1, 2); r(11, y, 1, 1, 2); } r(4, 16, 1, 1, 2); r(4, 18, 1, 1, 2); r(19, 16, 1, 1, 2); r(19, 18, 1, 1, 2); r(14, 17, 1, 1, 2); }) },
-    { y: '1992–94', h: 'The rarest pattern in print', t: 'The team measures black and white on fliers, magazines and boxes. The rarest rhythm is 1:1:3:1:1, so it becomes the three corner eyes.',
-      b: board(r => { r(3, 1, 14, 14); r(5, 3, 10, 10, 2); r(7, 5, 6, 6); r(3, 18, 2, 1); r(5, 18, 2, 1, 2); r(7, 18, 6, 1); r(13, 18, 2, 1, 2); r(15, 18, 2, 1); }) },
+    { y: '1992–94', h: 'The rarest pattern in print', t: "Cross an eye through its middle, at any angle: 1 black, 1 white, 3 black, 1 white, 1 black. The team found this rhythm to be the rarest in print, so a scanner hardly ever mistakes it for something else.",
+      b: board(r => { r(3, 1, 14, 14); r(5, 3, 10, 10, 2); r(7, 5, 6, 6); }), over: true },
     { y: '1994', h: 'Quick Response', t: 'The QR code is out: about 7,000 digits, read over ten times faster than other codes. The one on this board says "1994".', qr: '1994' },
     { y: '1994', h: 'Free for everyone', t: 'Denso Wave keeps the patent but promises not to use it against anyone. That is why the whole world could adopt it.',
       b: board(r => { r(4, 10, 13, 10); r(9, 13, 3, 2, 2); r(10, 15, 1, 3, 2); r(12, 2, 5, 2); r(11, 3, 2, 7); r(11, 3, 2, 2); r(16, 3, 2, 5); }) },
@@ -35,7 +35,7 @@ const Story = (() => {
   const HOW = [
     { h: 'Letters become bits', t: () => `${mine ? 'Your' : 'This'} text is ${q.bytes.length} bytes. Each byte is a number from 0 to 255, written as eight squares: black is 1, white is 0.`, d: 'bytes' },
     { h: 'Spare parts', t: () => `Maths adds <i class="r">${q.words.length - q.dataCount} repair bytes</i> to the <i class="d">${q.dataCount} data bytes</i>. Up to about ${{ L: 7, M: 15, Q: 25, H: 30 }[q.ecc]}% of the code can be dirty or torn and it still reads.`, d: 'words' },
-    { h: 'Three eyes', t: () => 'The scanner looks for 1:1:3:1:1, which works from any angle. Three corners, not four, tell it which way is up.', d: 'eyes' },
+    { h: 'Three eyes', t: () => 'The scanner looks for 1 black, 1 white, 3 black, 1 white, 1 black in a row. It works from any angle. Three corners, not four, tell it which way is up.', d: 'eyes' },
     { h: 'Rulers', t: () => q.version > 1 ? 'Two dotted lines count the rows and columns. The small square corrects for a tilted or curved surface.' : 'Two dotted lines count the rows and columns.', d: 'rulers' },
     { h: 'Pour in the bits', t: () => 'From the bottom right, two columns at a time, up and down. <i class="d">Data</i> first, then <i class="r">repair</i>.', d: 'pour' },
     { h: 'Shake it up', t: () => `Big blobs confuse scanners, so a mask flips some squares. Of eight masks, the one with the cleanest mix wins: here it is number ${q.mask}.`, d: 'mask' },
@@ -71,7 +71,27 @@ const Story = (() => {
       else if (k < .5) a && stone(px, py, c * .475 * (1 - ease(k * 2)), a);
       else b && stone(px, py, c * .475 * ease(k * 2 - 1), b);
     }
+    if (HIST[at.hist].over && scanEye(x0, y0, c, calm() ? 1e6 : el - 900)) busy = true;
     return busy;
+  }
+  // a line reads across the eye and lays its stones out below with the counts, then turns to show that every angle gives the same
+  function scanEye(x0, y0, c, el) {
+    if (el < 0) return true;
+    const p = Math.min(1, el / 2600), turn = Math.max(0, Math.min(1, (el - 3000) / 4200)), X = x => x0 + x * c, Y = y => y0 + y * c, head = 2.5 + p * 14, ink = document.documentElement.dataset.theme === 'dark' ? '#fff' : '#17191c';
+    let at = 3;
+    for (const [n, v] of [[1, 1], [1, 2], [3, 1], [1, 2], [1, 1]]) {
+      for (let i = 0; i < n * 2; i++) if (head >= at + i + .4) stone(X(at + i), Y(16.6), c * .475, v);
+      if (head >= at + n * 2 - .55) {
+        g.strokeStyle = g.fillStyle = ink; g.lineWidth = Math.max(1.5, c * .12); g.beginPath(); g.moveTo(X(at - .35), Y(17.5)); g.lineTo(X(at + n * 2 - .65), Y(17.5)); g.stroke();
+        g.font = `700 ${c * 1.75}px Zen, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, X(at + n - .5), Y(18.75));
+      }
+      at += n * 2;
+    }
+    const a = (turn < .5 ? 2 * turn * turn : 1 - 2 * (1 - turn) ** 2) * Math.PI, half = 7 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))) + .7;
+    g.save(); g.translate(X(9.5), Y(7.5)); g.rotate(a); g.lineCap = 'round';
+    for (const [col, w] of [['#fff', .5], ['#e0341b', .26]]) { g.strokeStyle = col; g.lineWidth = c * w; g.beginPath(); g.moveTo(-half * c, 0); g.lineTo((p < 1 ? head - 9.5 : half) * c, 0); g.stroke(); }
+    g.restore();
+    return el < 7300;
   }
 
   const INK = '#17191c', DATA = '#1d5fbf', FIX = '#c8432a', DIM = '#c4c8cd', EMPTY = '#eceef0';
@@ -140,6 +160,7 @@ const Story = (() => {
   $('#which').onclick = e => { const v = e.target.dataset.v; if (v && v !== mode) setMode(v); };
   $('#dots').onclick = e => { const b = e.target.closest('[data-i]'); if (b) show(+b.dataset.i); };
   $('#prev').onclick = () => show(at[mode] - 1); $('#next').onclick = () => show(at[mode] + 1);
+  cv.onclick = () => { if (mode === 'hist' && HIST[at.hist].over) { from = to; t0 = performance.now() - 700; draw(); } }; // tap to replay
   let sx = null, sy; const st = $('#story');
   st.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
   st.addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) show(at[mode] + (dx < 0 ? 1 : -1)); });
