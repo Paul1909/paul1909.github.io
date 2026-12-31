@@ -616,7 +616,13 @@ def g_hashloom(k, a):   # three threads over and under three: a bit of cloth
     return (v(141, 112, 104) + v(141, 296, 104) + v(227, 112, 18) + v(227, 210, 92) + v(227, 382, 18) + v(313, 112, 104) + v(313, 296, 104)
             + h(112, 141, 18) + h(210, 141, 92) + h(382, 141, 18) + h(112, 227, 104) + h(296, 227, 104) + h(112, 313, 18) + h(210, 313, 92) + h(382, 313, 18))
 
+def g_duegemelli(k, a):   # one house, two halves: a home and a stack of notes
+    return (f'<path d="M244 118L108 238q-10 9-10 22v94a24 24 0 0 0 24 24H244Z" fill="{k}"/><rect x="152" y="268" width="50" height="50" rx="8" fill="{a}"/>'
+            f'<path d="M280 134L396 236q6 6 6 14H280Z" {T(k, .35)} {S(k, 18)} stroke-linejoin="round"/>'
+            + ''.join(f'<rect x="272" y="{y}" width="140" height="32" rx="9" fill="{k}"/><circle cx="342" cy="{y+16}" r="8" fill="{a}"/>' for y in (270, 308, 346)))
+
 APPS = [
+    ('due-gemelli', '#ffc629', g_duegemelli),
     ('hash-loom', '#6478f5', g_hashloom),
     ('gotthard-queue', '#d62f33', g_gotthard),
     ('orange-plate', '#ff7d14', g_orangeplate),

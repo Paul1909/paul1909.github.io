@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e9eef6">
+<meta name="description" content="Affitto o mutuo? Due gemelli, stessa città, stesso stipendio: guarda chi ha di più dopo 20 anni.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Due Gemelli">
+<title>Due Gemelli: affitto o mutuo?</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>try { if (JSON.parse(localStorage.getItem('due-gemelli:dark'))) document.documentElement.classList.add('dark'); } catch {}</script>
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<div id="net" hidden>Sei offline: i calcoli funzionano, il video no.</div>
+<div id="boot" hidden>L'app non si è caricata. <button onclick="location.reload()">Riprova</button></div>
+<header class="top">
+  <h1>Due Gemelli</h1>
+  <button id="theme" class="ico" aria-label="Tema chiaro o scuro" title="Tema chiaro o scuro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+  <button id="full" class="ico" aria-label="Schermo intero" title="Schermo intero" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
+  <button id="share" class="main">Condividi</button>
+</header>
+<main>
+  <section class="stage" aria-label="Risultato">
+    <h2 id="verdict" aria-live="polite"></h2>
+    <p id="sub"></p>
+    <div id="scene"></div>
+    <div class="years">
+      <button id="play" class="ico" aria-label="Fai passare gli anni"><svg viewBox="0 0 24 24"><path class="p" d="M8 5l11 7-11 7z" fill="currentColor"/><path class="s" d="M8 5v14M16 5v14"/></svg></button>
+      <input id="year" type="range" min="1" max="20" step="1" value="20" aria-label="Anni passati">
+      <output id="yearOut" for="year"></output>
+    </div>
+  </section>
+
+  <section class="controls" aria-label="Ipotesi">
+    <div class="seg" id="city" role="group" aria-label="Città">
+      <button data-v="mi">Milano</button><button data-v="rm">Roma</button><button data-v="na">Napoli</button><button data-v="me">La mia casa</button>
+    </div>
+    <div class="seg" id="size" role="group" aria-label="Casa">
+      <button data-v="60">Single, 60 m²</button><button data-v="85">Famiglia, 85 m²</button>
+    </div>
+    <div class="own" id="own" hidden>
+      <label>Prezzo<span><input id="price" type="number" inputmode="numeric" min="20000" max="5000000" step="1000"> €</span></label>
+      <label>Affitto al mese<span><input id="rent" type="number" inputmode="numeric" min="50" max="20000" step="10"> €</span></label>
+    </div>
+    <div class="ruler">
+      <label for="yield">Affitto di un anno, diviso il prezzo <b id="yieldOut"></b></label>
+      <div class="track"><i class="z1"></i><i class="z2"></i><i class="z3"></i><input id="yield" type="range" min="2" max="8" step="0.01"></div>
+      <div class="zones"><span>vince l'affitto</span><span>dipende</span><span>vince comprare</span></div>
+      <div class="chips" id="zones"><button data-y="3.37">Milano centro 3,37%</button><button data-y="5.76">Bisceglie–Baggio 5,76%</button></div>
+    </div>
+    <div class="sliders" id="sliders"></div>
+    <label class="switch"><input type="checkbox" id="invest" checked><i></i>Chi affitta investe la differenza ogni mese</label>
+    <label class="switch"><input type="checkbox" id="sell"><i></i>Alla fine la casa si vende</label>
+    <div class="chips"><button id="crisis">Casa ferma, borsa all'8%</button><button id="reset">Torna ai dati del video</button></div>
+  </section>
+
+  <section class="chart" aria-label="Andamento">
+    <h3>Quanto resta a ciascuno, anno per anno</h3>
+    <div id="lines"></div>
+    <details><summary>Tabella</summary><div class="scroll"><table id="table"></table></div></details>
+  </section>
+
+  <section class="facts" aria-label="Prima di firmare">
+    <h3>Prima di firmare</h3>
+    <dl id="facts"></dl>
+  </section>
+
+  <section class="video" aria-label="Il video">
+    <h3>Il video</h3>
+    <div class="vwrap"><div id="player"><button id="watch" class="main">Guarda il video</button></div>
+    <ol id="chapters"></ol></div>
+  </section>
+</main>
+<footer>
+  <p>Dati e ipotesi: <a href="https://www.youtube.com/watch?v=6Dza4FZDv0A" target="_blank" rel="noopener">Marco Casario, 2 dicembre 2026</a>. Prezzi Immobiliare.it di ottobre 2026, tassi ABI. Le soglie del 3,5% e del 5% sono quelle del video. Calcoli rifatti da zero: i patrimoni finali distano al massimo il 2% da quelli del video. App non ufficiale, simulazione e non consulenza finanziaria.</p>
+</footer>
+<script>setTimeout(() => { if (!window.appStarted) document.getElementById('boot').hidden = false; }, 8000);</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
