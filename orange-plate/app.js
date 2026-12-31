@@ -196,7 +196,7 @@ document.addEventListener('click', e => {
 });
 $('#out').addEventListener('change', e => e.target.matches('select') && setRow(+e.target.value));
 function setRow(i) { const o = $('#out details')?.open; topI.value = ''; autoTop = true; open(sel, i); if (o) $('#out details').open = true; }
-addEventListener('popstate', () => { if (dbD.open) { dbClose(); return; } fromHash(); });
+addEventListener('popstate', () => { if (tagsD.open) { tagsD.close(); return; } if (dbD.open) { dbClose(); return; } fromHash(); });
 function fromHash() {
   const x = BYUN.get((location.hash.match(/\d{4}/) || [])[0]);
   topI.value = botI.value = ''; autoTop = false;
@@ -219,6 +219,12 @@ const dbEye = new IntersectionObserver(es => es.forEach(e => {   // only the row
   const i = +e.target.dataset.i;
   e.target.innerHTML = e.isIntersecting ? dbList.slice(i, i + CHUNK).map(dbRow).join('') : '';
 }), { root: dbL, rootMargin: '1200px 0px' });
+const TAGS = Object.keys(LABEL).sort((a, b) => parseFloat(a) - parseFloat(b));
+const tagName = l => `${l.replace(/^7.$/, '7')} ${LABEL[l][0]}`;
+function tagInfo(extra) {
+  const on = TAGS.filter(t => dbTags.has(t));
+  $('#dbI').innerHTML = extra ? `<b>${tagName(extra)}</b> (no matches with this filter)` : on.length ? `<b>${on.map(tagName).join(' + ')}</b>` : 'Tap a tag to filter';
+}
 function dbRow(x) {
   const best = dbBest(x), r = dbTags.size ? best : x.rows.find(r => r.hin) || x.rows[0], ls = labels(best), uniq = k => [...new Set(x.rows.map(r => r[k]).filter(Boolean))].join(', '), c = clsOf(x);
   return `<button class="dr" data-db="${x.un}">${mini(r.hin, x.un)}<span class="n">${esc(short(x.en))}</span><span class="x">${c} ${CLASS[c] || ''}</span><span class="x">${uniq('pg')}</span><span class="x">${uniq('tun')}</span><span class="d">${ls.map(l => diamond(l)).join('')}</span></button>`;
@@ -229,7 +235,8 @@ function dbDraw() {
   const base = ITEMS.filter(x => (!c || clsOf(x) === c) && words.every(w => x.un.startsWith(w) || x.hay.includes(w) || x.rows.some(r => r.hin === w.toUpperCase())));
   dbList = base.filter(x => x.rows.some(tagged));
   const left = new Set(dbList.flatMap(x => x.rows.filter(tagged).flatMap(labels)));
-  document.querySelectorAll('#dbT2 button').forEach(b => { const t = b.dataset.tag, on = dbTags.has(t); b.setAttribute('aria-pressed', on); b.disabled = !on && !left.has(t); });
+  document.querySelectorAll('#dbT2 button').forEach(b => { const t = b.dataset.tag, on = dbTags.has(t); b.setAttribute('aria-pressed', on); b.classList.toggle('off', !on && !left.has(t)); });
+  tagInfo();
   dbList.sort((a, b) => (s === 'tags' ? labels(dbBest(b)).length - labels(dbBest(a)).length : s === 'name' ? a.fen.localeCompare(b.fen) : s === 'hin' ? (num(a) < num(b) ? -1 : num(a) > num(b) ? 1 : 0) : 0) || a.un - b.un);
   $('#dbN').textContent = dbList.length.toLocaleString('en');
   dbEye.disconnect(); dbL.innerHTML = '';
@@ -242,8 +249,19 @@ function dbDraw() {
 }
 function dbClose() { dbTop = dbL.scrollTop; dbD.close(); }
 $('#dbC').innerHTML = '<option value="">All classes</option>' + Object.entries(CLASS).map(([c, n]) => `<option value="${c}">${c} ${n}</option>`).join('');
-$('#dbT2').innerHTML = Object.keys(LABEL).sort((a, b) => parseFloat(a) - parseFloat(b)).map(l => `<button data-tag="${l}" aria-pressed="false" title="${LABEL[l][0]}">${diamond(l)}</button>`).join('');
-$('#dbT2').onclick = e => { const t = e.target.closest('[data-tag]')?.dataset.tag; if (!t) return; dbTags.has(t) ? dbTags.delete(t) : dbTags.add(t); dbDraw(); };
+$('#dbT2').innerHTML = TAGS.map(l => `<button data-tag="${l}" aria-pressed="false" title="${tagName(l)}">${diamond(l)}</button>`).join('');
+$('#dbT2').onclick = e => { const t = e.target.closest('[data-tag]')?.dataset.tag; if (!t) return; if (e.target.closest('.off')) return tagInfo(t);   // no loads with this one added: just say what it is
+  dbTags.has(t) ? dbTags.delete(t) : dbTags.add(t); dbDraw(); };
+const tagsD = $('#tags');
+$('#tagsL').innerHTML = TAGS.map(l => `<button data-tag="${l}">${diamond(l)}<span><b>${tagName(l)}</b>${LABEL[l][1]}<small>${(n => n + (n === 1 ? ' UN number' : ' UN numbers'))(ITEMS.filter(x => x.rows.some(r => labels(r).includes(l))).length)}</small></span></button>`).join('');
+$('#bTags').onclick = () => { tagsD.showModal(); $('#tagsL').scrollTop = 0; history.pushState({ tags: 1 }, ''); };
+$('#tagsX').onclick = () => history.back();
+tagsD.addEventListener('cancel', e => { e.preventDefault(); history.back(); });
+$('#tagsL').onclick = e => {
+  const t = e.target.closest('[data-tag]')?.dataset.tag; if (!t) return;
+  dbTags.clear(); dbTags.add(t); $('#dbQ').value = $('#dbC').value = ''; dbDraw(); history.back();
+  document.querySelector(`#dbT2 [data-tag="${t}"]`).scrollIntoView({ inline: 'center', block: 'nearest' });
+};
 $('#bDb').onclick = () => { dbD.showModal(); if (!dbList) dbDraw(); dbL.scrollTop = dbTop; dbL.focus({ preventScroll: true }); history.pushState({ db: 1 }, ''); };
 $('#dbX').onclick = () => history.back();
 dbD.addEventListener('cancel', e => { e.preventDefault(); history.back(); });

@@ -121,7 +121,7 @@ dialog{border:0;border-radius:12px;background:var(--panel);color:var(--text);pad
 dialog::backdrop{background:rgb(0 0 0/.6)}
 dialog header{justify-content:space-between}
 dialog h2{font-size:1.25rem;font-weight:600}
-#db{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;background:var(--bg);overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#db,#tags{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;background:var(--bg);overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #db[open]{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
 .dbtop{padding:clamp(6px,1vw,18px) clamp(10px,1.5vw,28px) 0;border-bottom:1px solid var(--line)}
 .dbtools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}
@@ -134,8 +134,18 @@ dialog h2{font-size:1.25rem;font-weight:600}
 #dbT2 .dia{display:block;width:100%;height:100%}
 #dbT2 button:hover{background:var(--panel)}
 #dbT2 button[aria-pressed=true]{border-color:var(--text);background:var(--panel)}
-#dbT2 button:disabled{opacity:.22;cursor:default}
 #dbT2 button:focus-visible{outline-offset:-3px}
+#dbT2 button.off{opacity:.25}
+#dbI{min-height:1.5em;margin:0 0 8px;color:var(--soft)}
+#dbI b{color:var(--text);font-weight:600}
+#db header #bTags{margin-left:auto;padding:0 12px;border:1.5px solid var(--line);background:var(--panel)}
+#tags[open]{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+#tags header{padding:clamp(6px,1vw,18px) clamp(10px,1.5vw,28px)}
+#tagsL{overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:10px;align-content:start;padding:2px clamp(10px,1.5vw,28px) 24px}
+#tagsL button{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:center;text-align:left;padding:12px;border-radius:10px;background:var(--panel);line-height:1.35}
+#tagsL .dia{width:76px;height:76px}
+#tagsL b{display:block;font-weight:600;font-size:1.08em}
+#tagsL small{display:block;margin-top:4px;font-size:.9em;color:var(--soft)}
 #dbL{overflow:auto;overscroll-behavior:contain;padding:0 clamp(10px,1.5vw,28px) 24px;outline:0}
 .dr{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;height:60px;padding:0 6px;text-align:left;border-bottom:1px solid var(--line)}
 button.dr:hover{background:var(--panel)}
@@ -206,16 +216,21 @@ main{display:grid;gap:clamp(14px,2vw,36px);min-width:0;align-items:start}
 </div>
 <dialog id="db" aria-labelledby="dbT">
   <div class="dbtop">
-    <header><h2 id="dbT">Database <span class="mean" id="dbN"></span></h2><button id="dbX" aria-label="Close" title="Close">✕</button></header>
+    <header><h2 id="dbT">Database <span class="mean" id="dbN"></span></h2><button id="bTags">All danger tags</button><button id="dbX" aria-label="Close" title="Close">✕</button></header>
     <div class="dbtools">
       <input id="dbQ" type="search" placeholder="Number or name" aria-label="Filter by number or name" autocomplete="off" spellcheck="false" enterkeyhint="search">
       <select id="dbC" aria-label="Class"></select>
       <select id="dbS" aria-label="Sort by"><option value="un">By UN number</option><option value="hin">By hazard number</option><option value="name">By name</option><option value="tags">Most danger tags</option></select>
     </div>
     <div id="dbT2" role="group" aria-label="Filter by danger tag"></div>
+    <p id="dbI" role="status"></p>
     <div class="dr dbh" aria-hidden="true"><span>Plate</span><span>Name</span><span>Class</span><span>Packing group</span><span>Tunnel</span><span class="d">Labels</span></div>
   </div>
   <div id="dbL" tabindex="-1"></div>
+</dialog>
+<dialog id="tags" aria-labelledby="tagsT">
+  <header><h2 id="tagsT">Danger tags</h2><button id="tagsX" aria-label="Close" title="Close">✕</button></header>
+  <div id="tagsL"></div>
 </dialog>
 <dialog id="about" aria-labelledby="aboutT">
   <header><h2 id="aboutT">About</h2><button data-close aria-label="Close">✕</button></header>
