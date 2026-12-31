@@ -3,6 +3,7 @@ export const CITIES = {
   mi: { name: 'Milano', price: 5666, rent: 22.52 },
   rm: { name: 'Roma', price: 3895, rent: 19.75 },
   na: { name: 'Napoli', price: 3044, rent: 15.77 },
+  ge: { name: 'Genova', price: 1891, rent: 11.26 },   // not in the video: same source, same month
 };
 // Results stated in the video after 20 years: [buyer, renter]. Rounded ones were rounded by the author.
 export const VIDEO = { mi60: [514358, 303300], rm60: [416114, 154024], na60: [335000, 122631], mi85: [728000, 430000] };

@@ -1,4 +1,5 @@
 import { CITIES, VIDEO, BASE, YEARS, simulate, firstYear, breakEven } from './model.js';
+import { TEXT } from './lang.js';
 
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 const APP = 'due-gemelli', $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -16,8 +17,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // ---------- state ----------
 const SLIDERS = [
-  ['rate', 'Tasso del mutuo', 0, 8, 0.1], ['home', 'Crescita della casa', -3, 6, 0.1],
-  ['etf', 'Rendimento ETF', -2, 14, 0.1], ['maint', 'Manutenzione', 0, 3, 0.1],
+  ['rate', 0, 8, 0.1], ['home', -3, 6, 0.1],
+  ['etf', -2, 14, 0.1], ['maint', 0, 3, 0.1],
 ];
 const start = { city: 'mi', size: 60, price: 250000, rent: 1000, y: null, ...BASE, invest: true, sell: false, year: YEARS };
 const st = { ...start };
@@ -45,7 +46,7 @@ function readHash() {
   num('p', 20000, 5e6, 'price'); num('a', 50, 20000, 'rent'); num('n', 2, 8, 'y'); num('t', 1, YEARS, 'year');
   st.year = Math.round(st.year);
   if (st.city === 'me') mine = { price: st.price, rent: st.rent };
-  for (const [k, , a, b] of SLIDERS) num(k, a, b, k);
+  for (const [k, a, b] of SLIDERS) num(k, a, b, k);
   st.invest = q.get('i') !== '0'; st.sell = q.get('v') === '1';
 }
 function link() {
@@ -68,6 +69,20 @@ function params() {
 }
 const isBase = () => st.city !== 'me' && st.y == null && st.invest && SLIDERS.every(([k]) => st[k] === BASE[k]);
 let sim, par;
+// Genoa speaks Genoese, everywhere else the app is in Italian.
+let T = TEXT.it, shown = null;
+function setLang() {
+  T = st.city === 'ge' ? TEXT.lij : TEXT.it;
+  if (shown === T) return;
+  shown = T;
+  document.documentElement.lang = T === TEXT.lij ? 'lij' : 'it'; document.title = T.full;
+  for (const e of $$('[data-t]')) e.textContent = T[e.dataset.t];
+  const lab = (e, t) => { e.title = t; e.setAttribute('aria-label', t); };
+  lab($('#theme'), T.theme); lab($('#full'), document.fullscreenElement ? T.fullOff : T.fullOn); lab($('#play'), timer ? T.stop : T.play); $('#year').setAttribute('aria-label', T.yearLab);
+  $('#chapters').innerHTML = CHAPTERS.map((t, i) => `<li><button data-t0="${t}"><span>${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</span>${T.chapters[i]}</button></li>`).join('');
+  const a = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+  $('#foot').innerHTML = T.foot(t => a('https://www.youtube.com/watch?v=6Dza4FZDv0A', t), a('https://conseggio-ligure.org/dicionaio/deize', 'DEIZE'));
+}
 const at = y => { const r = sim.rows[y]; return { buy: st.sell ? r.sold : r.buyer, rent: r.renter, row: r }; };
 
 // ---------- drawing ----------
@@ -103,11 +118,11 @@ function sceneSVG(W, H) {
   const d = a.buy - a.rent, tie = isTie(a), sv = Math.max(0, a.row.savings), eq = Math.max(0, a.buy - sv);
   const he = h(eq), hs = h(sv), g2 = hs > 3 ? 2 : 0;
   const label = (x, y, v, name) => `<text x="${x}" y="${y - fs * 1.12 - 13}" text-anchor="middle" font-size="${fs * .78}" class="mu">${name}</text><text x="${x}" y="${y - 7}" text-anchor="middle" font-size="${fs * 1.12}" font-weight="800">${eur(v)}</text>`;
-  const key = [st.sell ? 'casa venduta' : 'casa, tolto il debito', 'risparmi investiti'];
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Dopo ${st.year} anni chi compra ha ${eur(a.buy)}, chi affitta ha ${eur(a.rent)}">
+  const key = [st.sell ? T.soldKey : T.homeKey, T.savKey];
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T.years(st.year)}. ${T.buyer}: ${eur(a.buy)}. ${T.renter}: ${eur(a.rent)}">
   ${twin(txA, ground, ts, 'var(--buy)', tie ? 0 : d)}${twin(txB, ground, ts, 'var(--rent)', tie ? 0 : -d)}
   ${block(xa, ground, bw, he)}${hs > .5 ? notes(xa, ground - he - g2, bw, Math.max(1, hs - g2), 'var(--buy2)') : ''}${notes(xb, ground, bw, h(a.rent), 'var(--rent)')}
-  ${label(xa + bw / 2, ground - he - hs, a.buy, 'Chi compra')}${label(xb + bw / 2, ground - h(a.rent), a.rent, 'Chi affitta')}
+  ${label(xa + bw / 2, ground - he - hs, a.buy, T.buyer)}${label(xb + bw / 2, ground - h(a.rent), a.rent, T.renter)}
   <rect x="${W * .01}" y="${ground}" width="${W * .98}" height="12" rx="3" fill="var(--wood)"/><rect x="${W * .06}" y="${ground + 12}" width="12" height="${H - ground}" fill="var(--wood2)"/><rect x="${W * .94 - 12}" y="${ground + 12}" width="12" height="${H - ground}" fill="var(--wood2)"/>
   ${[['var(--buy)', key[0]], ['var(--buy2)', key[1]]].map(([c, t], i) => { const kx = small ? W * .12 + i * W * .43 : W * .12 + i * fs * 13; return `<rect x="${kx}" y="${ground + 20}" width="12" height="12" fill="${c}"/><text x="${kx + 17}" y="${ground + 31}" font-size="${small ? 12.5 : 15}">${t}</text>`; }).join('')}
   </svg>`;
@@ -117,27 +132,26 @@ function linesSVG(W, H) {
   const all = sim.rows.map((_, y) => at(y)), hi = Math.max(...all.map(a => Math.max(a.buy, a.rent))), lo = Math.min(0, ...all.map(a => Math.min(a.buy, a.rent)));
   const raw = (hi - lo) / 4, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
   const y0 = Math.floor(lo / step) * step, y1 = Math.ceil(hi / step) * step;
-  const L = 46, R = W - 14, T = 14, B = H - 26, X = y => L + (R - L) * y / YEARS, Y = v => B - (B - T) * (v - y0) / (y1 - y0);
+  const L = 46, R = W - 14, top = 14, B = H - 26, X = y => L + (R - L) * y / YEARS, Y = v => B - (B - top) * (v - y0) / (y1 - y0);
   plot = { L, R };
   let o = '';
   for (let v = y0; v <= y1 + 1; v += step) o += `<path d="M${L} ${Y(v)}H${R}" stroke="var(--line)" stroke-width="${Math.abs(v) < 1 ? 1.5 : 1}"/><text x="${L - 7}" y="${Y(v) + 4}" text-anchor="end" font-size="12" class="mu">${Math.abs(v) < 1 ? 0 : Math.round(v / 1000) + 'k'}</text>`;
-  for (let y = 0; y <= YEARS; y += 5) o += `<text x="${X(y)}" y="${H - 6}" text-anchor="${y === YEARS ? 'end' : 'middle'}" font-size="12" class="mu">${y === 0 ? 'oggi' : y + ' anni'}</text>`;
+  for (let y = 0; y <= YEARS; y += 5) o += `<text x="${X(y)}" y="${H - 6}" text-anchor="${y === YEARS ? 'end' : 'middle'}" font-size="12" class="mu">${y === 0 ? T.today : T.years(y)}</text>`;
   const line = k => 'M' + all.map((a, y) => `${X(y).toFixed(1)} ${Y(a[k]).toFixed(1)}`).join('L');
   o += `<path d="${line('rent')}" fill="none" stroke="var(--rent)" stroke-width="2.5"/><path d="${line('buy')}" fill="none" stroke="var(--buy)" stroke-width="2.5"/>`;
   const a = all[st.year], x = X(st.year);
-  o += `<path d="M${x} ${T}V${B}" stroke="var(--muted)" stroke-dasharray="3 4"/>`;
+  o += `<path d="M${x} ${top}V${B}" stroke="var(--muted)" stroke-dasharray="3 4"/>`;
   for (const [k, c] of [['rent', 'var(--rent)'], ['buy', 'var(--buy)']]) o += `<circle cx="${x}" cy="${Y(a[k])}" r="6" fill="${c}" stroke="var(--panel)" stroke-width="2"/>`;
   // Legend with the values of the chosen year.
-  [['var(--buy)', 'Chi compra', a.buy], ['var(--rent)', 'Chi affitta', a.rent]].forEach(([c, t, v], i) => {
-    o += `<rect x="${L + 10}" y="${T + 4 + i * 21}" width="225" height="20" fill="var(--panel)" fill-opacity=".85"/><path d="M${L + 14} ${T + 14 + i * 21}h18" stroke="${c}" stroke-width="3"/><text x="${L + 40}" y="${T + 19 + i * 21}" font-size="14">${t} <tspan font-weight="700">${eur(v)}</tspan></text>`;
+  [['var(--buy)', T.buyer, a.buy], ['var(--rent)', T.renter, a.rent]].forEach(([c, t, v], i) => {
+    o += `<rect x="${L + 10}" y="${top + 4 + i * 21}" width="212" height="20" fill="var(--panel)" fill-opacity=".85"/><path d="M${L + 14} ${top + 14 + i * 21}h18" stroke="${c}" stroke-width="3"/><text x="${L + 40}" y="${top + 19 + i * 21}" font-size="14">${t} <tspan font-weight="700">${eur(v)}</tspan></text>`;
   });
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Patrimonio dei due gemelli in 20 anni">${o}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T.chart}">${o}</svg>`;
 }
 const isTie = a => Math.abs(a.buy - a.rent) < .06 * Math.max(Math.abs(a.buy), Math.abs(a.rent));
-const years = n => n === 1 ? '1 anno' : n + ' anni';
 function verdict() {
-  const a = at(st.year), d = a.buy - a.rent, t = `Dopo ${years(st.year)}`;
-  return isTie(a) ? `${t} i due gemelli sono quasi pari` : d > 0 ? `${t} chi ha comprato ha ${short(d)} in più` : `${t} chi è in affitto ha ${short(-d)} in più`;
+  const a = at(st.year), d = a.buy - a.rent, t = T.years(st.year);
+  return isTie(a) ? T.tie(t) : d > 0 ? T.buyWins(t, short(d)) : T.rentWins(t, short(-d));
 }
 
 // ---------- update ----------
@@ -146,12 +160,13 @@ function draw() {
   s.innerHTML = sceneSVG(s.clientWidth, s.clientHeight); l.innerHTML = linesSVG(l.clientWidth, l.clientHeight);
   $('#verdict').textContent = verdict();
   const v = VIDEO[st.city + st.size];
-  $('#sub').textContent = isBase() && !st.sell && st.year === YEARS && v ? `Nel video: ${eur(v[0])} contro ${eur(v[1])}`
-    : `Rata ${eur(sim.pay)}, affitto ${eur(par.rent)} al mese`;
-  $('#yearOut').textContent = years(st.year); $('#year').value = st.year;
+  $('#sub').textContent = isBase() && !st.sell && st.year === YEARS && v ? T.inVideo(eur(v[0]), eur(v[1]))
+    : T.monthly(eur(sim.pay), eur(par.rent));
+  $('#yearOut').textContent = T.years(st.year); $('#year').value = st.year;
 }
 function update(user = true) {
   if (user) save();
+  setLang();
   par = params(); sim = simulate(par);
   const y = par.rent * 1200 / par.price;
   for (const b of $$('#city button')) b.setAttribute('aria-pressed', b.dataset.v === st.city);
@@ -166,17 +181,17 @@ function update(user = true) {
   $('#crisis').setAttribute('aria-pressed', st.home === 0 && st.etf === 8);
   const fy = firstYear(sim.rows), be = breakEven(par);
   $('#facts').innerHTML = [
-    ['Contanti il primo giorno, tra anticipo e spese', eur(sim.upfront)],
-    ['Reddito netto al mese, perché la rata resti sotto un terzo', eur(Math.ceil(sim.pay * 3 / 10) * 10)],
-    ['Anni da restare, perché comprare convenga anche vendendo', fy ? 'almeno ' + fy : 'più di 20'],
-    ['Rendimento lordo annuo con cui l\'affitto pareggia in 20 anni', be > 39 ? 'oltre il 39%' : be < -9.9 ? 'anche in perdita' : pct(be)],
+    [T.facts[0], eur(sim.upfront)],
+    [T.facts[1], eur(Math.ceil(sim.pay * 3 / 10) * 10)],
+    [T.facts[2], fy ? T.atLeast(fy) : T.over20],
+    [T.facts[3], be > 39 ? T.over39 : be < -9.9 ? T.evenLoss : pct(be)],
   ].map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('');
-  $('#table').innerHTML = '<tr><th>Anno</th><th>Valore casa</th><th>Debito</th><th>Chi compra</th><th>Chi affitta</th></tr>' + sim.rows.map((r, k) => `<tr><td>${k}</td><td>${eur(r.value)}</td><td>${eur(r.debt)}</td><td>${eur(at(k).buy)}</td><td>${eur(at(k).rent)}</td></tr>`).join('');
+  $('#table').innerHTML = '<tr>' + T.cols.map(c => `<th>${c}</th>`).join('') + '</tr>' + sim.rows.map((r, k) => `<tr><td>${k}</td><td>${eur(r.value)}</td><td>${eur(r.debt)}</td><td>${eur(at(k).buy)}</td><td>${eur(at(k).rent)}</td></tr>`).join('');
   draw();
 }
 
 // ---------- controls ----------
-$('#sliders').innerHTML = SLIDERS.map(([k, t, a, b, s]) => `<label><span>${t}<b id="o-${k}"></b></span><input id="s-${k}" type="range" min="${a}" max="${b}" step="${s}"></label>`).join('');
+$('#sliders').innerHTML = SLIDERS.map(([k, a, b, s]) => `<label><span><em data-t="${k}"></em><b id="o-${k}"></b></span><input id="s-${k}" type="range" min="${a}" max="${b}" step="${s}"></label>`).join('');
 for (const [k] of SLIDERS) $('#s-' + k).oninput = e => { st[k] = +e.target.value; update(); };
 for (const b of $$('#city button')) b.onclick = () => {
   if (b.dataset.v === 'me' && mine) Object.assign(st, mine);
@@ -196,12 +211,12 @@ $('#sell').onchange = e => { st.sell = e.target.checked; update(); };
 $('#crisis').onclick = () => { const on = st.home === 0 && st.etf === 8; st.home = on ? BASE.home : 0; st.etf = on ? BASE.etf : 8; update(); };
 $('#reset').onclick = () => { Object.assign(st, start, { city: st.city === 'me' ? 'mi' : st.city, size: st.size, price: st.price, rent: st.rent }); update(); };
 let timer = 0;
-const stop = () => { clearInterval(timer); timer = 0; $('#play').classList.remove('on'); $('#play').setAttribute('aria-label', 'Fai passare gli anni'); };
+const stop = () => { clearInterval(timer); timer = 0; $('#play').classList.remove('on'); $('#play').setAttribute('aria-label', T.play); };
 $('#year').oninput = e => { stop(); st.year = +e.target.value; save(); draw(); };
 $('#play').onclick = () => {
   if (timer) return stop();
   if (st.year >= YEARS) st.year = 1;
-  draw(); $('#play').classList.add('on'); $('#play').setAttribute('aria-label', 'Ferma');
+  draw(); $('#play').classList.add('on'); $('#play').setAttribute('aria-label', T.stop);
   timer = setInterval(() => { st.year++; draw(); if (st.year >= YEARS) stop(); }, 220);
 };
 const scrub = e => {
@@ -216,10 +231,10 @@ themeBar();
 const full = $('#full');
 full.hidden = !document.fullscreenEnabled || matchMedia('(display-mode: fullscreen)').matches;
 full.onclick = async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} };
-document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; full.setAttribute('aria-pressed', on); full.title = on ? 'Esci da schermo intero' : 'Schermo intero'; full.setAttribute('aria-label', full.title); });
+document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; full.setAttribute('aria-pressed', on); full.title = on ? T.fullOff : T.fullOn; full.setAttribute('aria-label', full.title); });
 
 // ---------- video: loaded only when asked ----------
-const CHAPTERS = [[0, 'I due gemelli'], [90, 'Perché i conti online sbagliano'], [180, 'Le regole del test'], [270, 'Roma e Napoli'], [360, 'Milano'], [495, 'Quando vince l\'affitto'], [600, 'La sua scelta ad Amsterdam'], [690, 'Cinque regole pratiche']];
+const CHAPTERS = [0, 90, 180, 270, 360, 495, 600, 690];
 const play = t => {
   if (!navigator.onLine) { netBar.scrollIntoView({ block: 'start' }); return; }
   const f = document.createElement('iframe');
@@ -228,11 +243,10 @@ const play = t => {
   $('#player').replaceChildren(f); $('#player').scrollIntoView({ block: 'nearest' });
 };
 $('#watch').onclick = () => play(0);
-$('#chapters').innerHTML = CHAPTERS.map(([t, n]) => `<li><button data-t="${t}"><span>${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</span>${n}</button></li>`).join('');
-$('#chapters').onclick = e => { const b = e.target.closest('button'); if (b) play(+b.dataset.t); };
+$('#chapters').onclick = e => { const b = e.target.closest('button'); if (b) play(+b.dataset.t0); };
 
 // ---------- share ----------
-const place = () => st.city === 'me' ? `Casa da ${short(par.price)}` : `${CITIES[st.city].name}, ${st.size} m²`;
+const place = () => st.city === 'me' ? T.homeOf(short(par.price)) : `${T[st.city]}, ${st.size} m²`;
 async function buildRecap() {
   const W = 1080, H = 1080, css = getComputedStyle(document.documentElement);
   let svg = sceneSVG(1000, 640);
@@ -243,7 +257,7 @@ async function buildRecap() {
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), F = 'Archivo, Roboto, Arial, sans-serif';
   const col = n => css.getPropertyValue(n).trim();
   g.fillStyle = col('--panel'); g.fillRect(0, 0, W, H);
-  g.fillStyle = col('--sign'); g.fillRect(0, 0, W, 96); g.fillStyle = col('--signText'); g.font = `800 42px ${F}`; g.fillText('Due Gemelli: affitto o mutuo?', 40, 63);
+  g.fillStyle = col('--sign'); g.fillRect(0, 0, W, 96); g.fillStyle = col('--signText'); g.font = `800 42px ${F}`; g.fillText(T.full, 40, 63);
   g.fillStyle = col('--text'); g.font = `800 58px ${F}`;
   let line = '', y = 180; for (const w of verdict().split(' ')) { if (g.measureText(line + w).width > W - 80) { g.fillText(line, 40, y); y += 64; line = ''; } line += w + ' '; } g.fillText(line, 40, y);
   g.fillStyle = col('--muted'); g.font = `400 30px ${F}`; g.fillText(`${place()}. ${details()}`, 40, 296, W - 80);
@@ -251,30 +265,30 @@ async function buildRecap() {
   g.font = `400 26px ${F}`; g.fillText(new URL('./', location.href).href.replace(/^https?:\/\/|[?#].*$/g, ''), 40, 1040, W - 80);
   return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(), 'image/png'));
 }
-const details = () => `Mutuo ${pct(st.rate)}, casa ${pct(st.home)}, ETF ${pct(st.etf)} l'anno`;
+const details = () => T.details(pct(st.rate), pct(st.home), pct(st.etf));
 const onComputer = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
 $('#share').onpointerdown = () => { recap = buildRecap(); recap.catch(() => {}); };
 let recap = null;
 $('#share').onclick = share;
 async function share() {
   stop();
-  const url = link(), text = `Affitto o mutuo? ${place()}. ${verdict()}. Prova con i tuoi numeri: ${url}`;
+  const url = link(), text = T.msg(place(), verdict(), url);
   const blob = await (recap || buildRecap()).catch(() => null); recap = null;
   const file = blob && new File([blob], 'due-gemelli.png', { type: 'image/png' });
   if (onComputer()) return sharePanel(file, text, url);
   try {
     if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text });
-    if (navigator.share) return await navigator.share({ title: 'Due Gemelli', text, url });
+    if (navigator.share) return await navigator.share({ title: T.app, text, url });
   } catch (e) { if (e?.name === 'AbortError') return; }
   sharePanel(file, text, url);
 }
 function sharePanel(file, text, url) {
   $('#sharePanel')?.close();
   const src = file && URL.createObjectURL(file), d = document.createElement('dialog');
-  d.id = 'sharePanel'; d.setAttribute('aria-label', 'Condividi');
-  d.innerHTML = `<header><h2>Condividi</h2><button type="button" data-a="close" aria-label="Chiudi">✕</button></header>
-    ${src ? `<img src="${src}" alt="Immagine da condividere">` : ''}<textarea readonly rows="4" aria-label="Testo da condividere"></textarea>
-    <div>${src ? '<button type="button" data-a="img">Copia immagine</button>' : ''}<button type="button" data-a="txt">Copia testo e link</button>${src ? '<button type="button" data-a="save">Scarica immagine</button>' : ''}${navigator.share ? '<button type="button" data-a="more">Altro…</button>' : ''}</div><p role="status"></p>`;
+  d.id = 'sharePanel'; d.setAttribute('aria-label', T.share);
+  d.innerHTML = `<header><h2>${T.share}</h2><button type="button" data-a="close" aria-label="${T.close}">✕</button></header>
+    ${src ? `<img src="${src}" alt="">` : ''}<textarea readonly rows="4"></textarea>
+    <div>${src ? '<button type="button" data-a="img">' + T.copyImg + '</button>' : ''}<button type="button" data-a="txt">${T.copyTxt}</button>${src ? '<button type="button" data-a="save">' + T.save + '</button>' : ''}${navigator.share ? '<button type="button" data-a="more">' + T.more + '</button>' : ''}</div><p role="status"></p>`;
   const box = d.querySelector('textarea'), say = t => { d.querySelector('[role=status]').textContent = t; };
   box.value = text;
   const save = () => { const a = document.createElement('a'); a.href = src; a.download = file.name; document.body.append(a); a.click(); a.remove(); };
@@ -283,10 +297,10 @@ function sharePanel(file, text, url) {
     if (e.target === d) return d.close();
     const a = e.target.closest('[data-a]')?.dataset.a;
     if (a === 'close') d.close();
-    if (a === 'img') try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': file })]); say('Immagine copiata: incollala nella chat.'); } catch { save(); say('Qui non si può copiare: l\'immagine è stata scaricata.'); }
-    if (a === 'txt') try { await navigator.clipboard.writeText(text); say('Testo e link copiati.'); } catch { box.select(); say('Testo selezionato: premi Ctrl+C.'); }
-    if (a === 'save') { save(); say('Immagine scaricata.'); }
-    if (a === 'more') try { await navigator.share(file && navigator.canShare?.({ files: [file] }) ? { files: [file], text } : { title: 'Due Gemelli', text, url }); } catch {}
+    if (a === 'img') try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': file })]); say(T.okImg); } catch { save(); say(T.noImg); }
+    if (a === 'txt') try { await navigator.clipboard.writeText(text); say(T.okTxt); } catch { box.select(); say(T.noTxt); }
+    if (a === 'save') { save(); say(T.okSave); }
+    if (a === 'more') try { await navigator.share(file && navigator.canShare?.({ files: [file] }) ? { files: [file], text } : { title: T.app, text, url }); } catch {}
   };
   document.body.append(d); d.showModal(); d.querySelector('div button').focus();
 }
