@@ -21,6 +21,20 @@ const SLIDERS = [
 ];
 const start = { city: 'mi', size: 60, price: 250000, rent: 1000, y: null, ...BASE, invest: true, sell: false, year: YEARS };
 const st = { ...start };
+let mine = null;   // the user's own home, kept when they look at a city or leave the app
+function restore() {
+  const s = store.get('state', null), m = store.get('casa', null);
+  if (s) for (const k in start) if (typeof s[k] === typeof start[k] || k === 'y') st[k] = s[k] ?? start[k];
+  if (m?.price > 0 && m?.rent > 0) { mine = m; Object.assign(st, m); }
+  if (!CITIES[st.city] && !(st.city === 'me' && mine)) st.city = 'mi';
+}
+function save() {
+  const { price, rent, ...rest } = st;
+  if (st.city === 'me') { mine = { price, rent }; store.set('casa', mine); }
+  store.set('state', rest);
+  // From the first change on, the saved choices count, not the shared link the app was opened with.
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+}
 function readHash() {
   const q = new URLSearchParams(location.hash.slice(1));
   if (![...q.keys()].length) return;
@@ -30,6 +44,7 @@ function readHash() {
   const num = (k, a, b, key) => { const v = parseFloat(q.get(k)); if (Number.isFinite(v)) st[key] = clamp(v, a, b); };
   num('p', 20000, 5e6, 'price'); num('a', 50, 20000, 'rent'); num('n', 2, 8, 'y'); num('t', 1, YEARS, 'year');
   st.year = Math.round(st.year);
+  if (st.city === 'me') mine = { price: st.price, rent: st.rent };
   for (const [k, , a, b] of SLIDERS) num(k, a, b, k);
   st.invest = q.get('i') !== '0'; st.sell = q.get('v') === '1';
 }
@@ -135,7 +150,8 @@ function draw() {
     : `Rata ${eur(sim.pay)}, affitto ${eur(par.rent)} al mese`;
   $('#yearOut').textContent = years(st.year); $('#year').value = st.year;
 }
-function update() {
+function update(user = true) {
+  if (user) save();
   par = params(); sim = simulate(par);
   const y = par.rent * 1200 / par.price;
   for (const b of $$('#city button')) b.setAttribute('aria-pressed', b.dataset.v === st.city);
@@ -163,14 +179,15 @@ function update() {
 $('#sliders').innerHTML = SLIDERS.map(([k, t, a, b, s]) => `<label><span>${t}<b id="o-${k}"></b></span><input id="s-${k}" type="range" min="${a}" max="${b}" step="${s}"></label>`).join('');
 for (const [k] of SLIDERS) $('#s-' + k).oninput = e => { st[k] = +e.target.value; update(); };
 for (const b of $$('#city button')) b.onclick = () => {
-  if (b.dataset.v === 'me' && st.city !== 'me') { st.price = Math.round(par.price); st.rent = Math.round(par.rent); }
+  if (b.dataset.v === 'me' && mine) Object.assign(st, mine);
+  else if (b.dataset.v === 'me') { st.price = Math.round(par.price); st.rent = Math.round(par.rent); }
   st.city = b.dataset.v; st.y = null; update();
 };
 for (const b of $$('#size button')) b.onclick = () => { st.size = +b.dataset.v; update(); };
 for (const b of $$('#zones button')) b.onclick = () => { st.y = st.y === +b.dataset.y ? null : +b.dataset.y; update(); };
 const field = (id, k, a, b) => {
   $(id).oninput = e => { const v = +e.target.value; if (v >= a && v <= b) { st[k] = v; update(); } };
-  $(id).onblur = () => update();
+  $(id).onblur = () => update(false);
 };
 field('#price', 'price', 20000, 5e6); field('#rent', 'rent', 50, 20000);
 $('#yield').oninput = e => { const y = +e.target.value; if (st.city === 'me') st.rent = st.price * y / 1200; else st.y = y; update(); };
@@ -180,7 +197,7 @@ $('#crisis').onclick = () => { const on = st.home === 0 && st.etf === 8; st.home
 $('#reset').onclick = () => { Object.assign(st, start, { city: st.city === 'me' ? 'mi' : st.city, size: st.size, price: st.price, rent: st.rent }); update(); };
 let timer = 0;
 const stop = () => { clearInterval(timer); timer = 0; $('#play').classList.remove('on'); $('#play').setAttribute('aria-label', 'Fai passare gli anni'); };
-$('#year').oninput = e => { stop(); st.year = +e.target.value; draw(); };
+$('#year').oninput = e => { stop(); st.year = +e.target.value; save(); draw(); };
 $('#play').onclick = () => {
   if (timer) return stop();
   if (st.year >= YEARS) st.year = 1;
@@ -190,7 +207,7 @@ $('#play').onclick = () => {
 const scrub = e => {
   if (e.type === 'pointermove' && e.pointerType !== 'mouse' && !e.buttons) return;
   const b = $('#lines').getBoundingClientRect(), y = clamp(Math.round((e.clientX - b.left - plot.L) / (plot.R - plot.L) * YEARS), 1, YEARS);
-  if (y !== st.year) { stop(); st.year = y; draw(); }
+  if (y !== st.year) { stop(); st.year = y; save(); draw(); }
 };
 $('#lines').addEventListener('pointermove', scrub); $('#lines').addEventListener('pointerdown', scrub);
 $('#theme').onclick = () => { const d = document.documentElement.classList.toggle('dark'); store.set('dark', d); themeBar(); };
@@ -274,7 +291,7 @@ function sharePanel(file, text, url) {
   document.body.append(d); d.showModal(); d.querySelector('div button').focus();
 }
 
-readHash(); update();
-addEventListener('hashchange', () => { readHash(); update(); });
+restore(); readHash(); update(false);
+addEventListener('hashchange', () => { readHash(); update(false); });
 const ro = new ResizeObserver(() => draw()); ro.observe($('#scene')); ro.observe($('#lines'));
 window.appStarted = true;
