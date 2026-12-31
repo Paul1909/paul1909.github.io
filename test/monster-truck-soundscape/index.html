@@ -61,6 +61,24 @@ h2{font:1000 italic 36px system-ui;margin:0;color:#ffdb42}
 #fire:active{background:#fff;color:#1e0d3f}
 #hud[hidden]~#notes,#hud[hidden]~#boosts{display:none}
 #dist{font-size:clamp(14px,4.1vw,19px)}
+#menu:not(.done) .finalOnly{display:none}
+#menu.done{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;place-content:safe center;gap:clamp(9px,1.65vh,17px) 16px;padding:15px 6%;background:#160d31;overflow:auto;touch-action:pan-y}
+body:has(#menu.done:not([hidden])){background:#160d31}
+main:has(#menu.done:not([hidden])){box-shadow:0 0 0 120vmax #160d31}
+.done>*{grid-column:1/-1}
+.done #share,.done #home{grid-column:auto}
+.done #title{font:1000 italic clamp(19px,3.25vh,29px) system-ui;letter-spacing:.04em;color:#8cfff5}
+#trophy{position:static;display:block;width:114%;margin:0 -7%;max-height:34vh;height:auto;object-fit:contain}
+.done #points{font:1000 italic clamp(40px,7.7vh,77px)/1 system-ui;letter-spacing:-.04em;color:#ffe24e;text-shadow:0 4px #c4385e}
+.done #points:after{content:" PTS";font-size:.52em;letter-spacing:0}
+#menu.done #result{font:bold clamp(13px,2vh,17px)/1.35 system-ui;margin:0;color:#e4d6ff}
+#tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 7px;color:#eadfff;font-size:clamp(11px,3vw,14px)}
+#tally:not(:has(div)){display:block}
+#tally div{padding:5px 3px;border-radius:7px;background:#291949;display:flex;justify-content:space-evenly;align-items:center;gap:2px}
+#tally b{color:#77ffea;white-space:nowrap}
+#menu.done button{min-height:46px;height:clamp(46px,6.8vh,66px);padding:8px}
+#menu.done #resume{margin-bottom:5px}
+@media(max-width:370px){#tally div{flex-direction:column}#tally{font-size:11px}}
 </style>
 <script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
@@ -75,5 +93,5 @@ h2{font:1000 italic 36px system-ui;margin:0;color:#ffdb42}
 <section id="hud" hidden><div id="stats"><span id="dist"></span><div id="track"><i id="progress"></i></div></div><div>MIC<div id="level"><i id="power"></i></div></div><button id="sound"><svg width="23" height="23" viewBox="0 0 24 24" fill="white"><path d="M2 9H6L12 4V20L6 15H2Z"/><path id="waves" stroke="white" fill="none" stroke-width="2" stroke-linecap="round"/></svg></button><button id="pause" aria-label="Pause">Ⅱ</button></section>
 <div id="boosts"></div><div id="notes"></div><button id="fire" hidden>FIRE</button>
 <div id="hint" hidden>Drag to turn · Pull back to reverse</div>
-<section id="menu" hidden><h2 id="title"></h2><p id="result"></p><button id="resume" class="primary">RESUME</button><button id="share">Share ↗</button><button id="home">Main menu</button></section>
+<section id="menu" hidden><h2 id="title"></h2><canvas class="finalOnly" id="trophy" aria-label="Your truck and the wreckage from this round"></canvas><div id="points" class="finalOnly"></div><p id="result"></p><div id="tally" class="finalOnly"></div><button id="resume" class="primary">RESUME</button><button id="share">Share ↗</button><button id="home">Main menu</button></section>
 </main><script type="module" src="app.js"></script></body></html>

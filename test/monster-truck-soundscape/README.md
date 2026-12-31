@@ -6,7 +6,7 @@ Wreck as many targets as possible in three minutes. Your score appears at the to
 
 Drag sideways to turn, up to speed up and down to brake or reverse. Release to cruise straight. The 20-metre neon track has open edges. Sound raises the terrain. Tap the speaker to mute game sounds.
 
-Drive through floating badges for 15 seconds of Giant, Mini, Turbo or Slow. A new pickup of the same category replaces the previous effect. A weapon lasts 30 seconds of active play. Tap or hold FIRE while steering with your other thumb. Rockets strike an area, lasers cut through multiple targets and the machine gun fires successive shots. Pause freezes the timers.
+Drive through floating badges for 15 seconds of Giant, Mini, Turbo or Slow. A new pickup of the same category replaces the previous effect. A weapon lasts 30 seconds of active play. Tap or hold FIRE while steering with your other thumb. Rockets travel straight with a smoke trail and strike an area. Twin blue beams pierce targets. The spread gun fires three electric orbs. Mini bounces off walls, drum kits and keyboards, but weapons still work. The results picture and share card use wreckage from your run. Pause freezes the timers.
 
 Android — Chrome → ⋮ → Add to home screen → Install. Launch the icon for fullscreen.
 iPhone — Safari → Share → Add to Home Screen. Launch from the icon.
