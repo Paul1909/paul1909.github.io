@@ -122,12 +122,20 @@ dialog::backdrop{background:rgb(0 0 0/.6)}
 dialog header{justify-content:space-between}
 dialog h2{font-size:1.25rem;font-weight:600}
 #db{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;background:var(--bg);overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-#db[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#db[open]{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
 .dbtop{padding:clamp(6px,1vw,18px) clamp(10px,1.5vw,28px) 0;border-bottom:1px solid var(--line)}
 .dbtools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}
 .dbtools>*{height:48px;min-width:0;width:100%;padding:0 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);font-size:max(16px,1em)}
 .dbtools input{grid-column:1/-1}
 .dbtools input::placeholder{color:var(--soft);opacity:1}
+#dbT2{display:flex;gap:4px;overflow-x:auto;margin:-4px calc(-1*clamp(10px,1.5vw,28px)) 8px;padding:2px clamp(10px,1.5vw,28px);scrollbar-width:none}
+#dbT2::-webkit-scrollbar{display:none}
+#dbT2 button{flex:none;width:52px;height:52px;padding:4px;border:2px solid transparent;border-radius:8px}
+#dbT2 .dia{display:block;width:100%;height:100%}
+#dbT2 button:hover{background:var(--panel)}
+#dbT2 button[aria-pressed=true]{border-color:var(--text);background:var(--panel)}
+#dbT2 button:disabled{opacity:.22;cursor:default}
+#dbT2 button:focus-visible{outline-offset:-3px}
 #dbL{overflow:auto;overscroll-behavior:contain;padding:0 clamp(10px,1.5vw,28px) 24px;outline:0}
 .dr{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;height:60px;padding:0 6px;text-align:left;border-bottom:1px solid var(--line)}
 button.dr:hover{background:var(--panel)}
@@ -138,8 +146,9 @@ button.dr:focus-visible{outline-offset:-3px}
 .dr .x{display:none;color:var(--soft)}
 .dbh{display:none}
 @media(min-width:900px){
+  #dbT2{flex-wrap:wrap}
   .dbtools{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)} .dbtools input{grid-column:auto}
-  .dr{grid-template-columns:58px minmax(0,1fr) minmax(0,16em) 8em 5em 86px;gap:20px} .dr .x{display:block}
+  .dr{grid-template-columns:58px minmax(0,1fr) minmax(0,16em) 8em 5em 108px;gap:20px} .dr .x{display:block}
   .dbh{display:grid;height:32px;border:0;color:var(--soft)} .dbh span{font-size:.88em}
 }
 #about h3{font-size:1em;margin:16px 0 4px}
@@ -201,8 +210,9 @@ main{display:grid;gap:clamp(14px,2vw,36px);min-width:0;align-items:start}
     <div class="dbtools">
       <input id="dbQ" type="search" placeholder="Number or name" aria-label="Filter by number or name" autocomplete="off" spellcheck="false" enterkeyhint="search">
       <select id="dbC" aria-label="Class"></select>
-      <select id="dbS" aria-label="Sort by"><option value="un">By UN number</option><option value="hin">By hazard number</option><option value="name">By name</option></select>
+      <select id="dbS" aria-label="Sort by"><option value="un">By UN number</option><option value="hin">By hazard number</option><option value="name">By name</option><option value="tags">Most danger tags</option></select>
     </div>
+    <div id="dbT2" role="group" aria-label="Filter by danger tag"></div>
     <div class="dr dbh" aria-hidden="true"><span>Plate</span><span>Name</span><span>Class</span><span>Packing group</span><span>Tunnel</span><span class="d">Labels</span></div>
   </div>
   <div id="dbL" tabindex="-1"></div>
