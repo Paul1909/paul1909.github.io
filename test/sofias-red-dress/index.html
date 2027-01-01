@@ -2,59 +2,12 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#f4f1eb">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Vestito rosso">
-<meta name="description" content="Il disegno di Sofia in 3D: una ragazza con il vestito rosso e le forme che le volano intorno.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Il vestito rosso di Sofia</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/svg+xml" href="icon.svg">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<style>
-  @font-face { font-family: Hand; src: url(fonts/patrick-hand-sc.woff2) format('woff2'); font-display: block; }
-  :root { --ink: #17120f; --paper: #f4f1eb; --pen: #c4222a; --panel: #fffdf9; --text: #17120f; --l: max(14px, env(safe-area-inset-left)); --r: max(14px, env(safe-area-inset-right)); --t: max(14px, env(safe-area-inset-top)); --b: max(16px, env(safe-area-inset-bottom)); }
-  *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); color: var(--ink); font: 20px/1.2 Hand, system-ui, sans-serif; user-select: none; -webkit-user-select: none; overscroll-behavior: none; }
-  [hidden] { display: none !important; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
-  canvas.over { cursor: pointer; } canvas.drag { cursor: grabbing; }
-  button { font: inherit; color: var(--ink); background: var(--panel); border: 2.5px solid var(--ink); border-radius: 15px 11px 17px 10px; min-width: 48px; min-height: 48px; padding: 0; cursor: pointer; touch-action: manipulation; }
-  button:active { transform: translateY(1px) scale(.97); } button:focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
-  @media (hover: hover) { button:hover { background: #ffe9a8; } }
-  button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
-  button svg { display: block; margin: auto; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-  #full .in, #full[aria-pressed=true] .out { display: none; } #full[aria-pressed=true] .in { display: inline; }
-  #top { position: fixed; top: var(--t); right: var(--r); display: flex; gap: 8px; }
-  #card { position: fixed; left: 50%; bottom: var(--b); transform: translateX(-50%); display: grid; grid-template-columns: 48px auto 48px; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 28px); }
-  #who { display: flex; align-items: center; gap: 12px; min-height: 92px; width: min(300px, calc(100vw - 144px)); padding: 6px 14px 6px 8px; background: var(--panel); border: 2.5px solid var(--ink); border-radius: 18px 13px 20px 12px; text-align: left; font-size: 24px; line-height: 1.05; }
-  #pic { flex: none; width: 76px; height: 76px; background: url(art/cast.webp) 0 0 / auto 100%; border-radius: 10px; }
-  #back { position: fixed; top: var(--t); left: var(--l); padding: 0 16px 0 10px; display: flex; align-items: center; gap: 6px; }
-  #load { position: fixed; inset: 0; display: grid; place-items: center; background: var(--paper); font-size: 26px; color: var(--pen); transition: opacity .5s; pointer-events: none; } #load.off { opacity: 0; }
-  @media (max-height: 480px) { #card { left: auto; right: var(--r); transform: none; } }
-  #sharePanel { width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 20px; border: 2.5px solid var(--ink); border-radius: 20px 14px 22px 13px; background: var(--panel); color: var(--text); }
-  #sharePanel::backdrop { background: rgb(23 18 15 / .5); } #sharePanel header { display: flex; justify-content: space-between; align-items: center; } #sharePanel h2 { margin: 0; font-weight: 400; font-size: 30px; }
-  #sharePanel img { display: block; max-width: 100%; max-height: 42vh; margin: 14px auto 0; border: 2px solid var(--ink); border-radius: 8px; } #sharePanel textarea { display: block; width: 100%; margin-top: 14px; padding: 10px; font: inherit; font-size: 18px; color: inherit; background: transparent; border: 2px solid; border-radius: 8px; resize: none; user-select: text; -webkit-user-select: text; }
-  #sharePanel div { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; } #sharePanel div button { padding: 0 16px; } #sharePanel p { margin: 0; font-size: 18px; }
-</style>
-<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<!-- Moved into the Library of Seastar (Jan 2027). Old links and installed copies land here and are sent on. -->
+<link rel="canonical" href="https://paul1909.github.io/library-of-seastar/sofias-red-dress/">
+<meta http-equiv="refresh" content="0; url=../../library-of-seastar/sofias-red-dress/">
+<script>location.replace('../../library-of-seastar/sofias-red-dress/' + location.search + location.hash);</script>
 </head>
-<body>
-  <canvas id="gl" tabindex="0" aria-label="La ragazza con il vestito rosso in 3D. Trascina per girarle intorno, tocca lei o una forma per vederla da vicino."></canvas>
-  <div id="top">
-    <button id="paper" aria-label="Mostra il disegno" title="Mostra il disegno" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.6L16.6 4a2 2 0 0 1 2.9 0l.5.5a2 2 0 0 1 0 2.9L8.600 18.800z"/><path d="M14.500 6.200l3.300 3.300"/></svg></button>
-    <button id="full" aria-label="Schermo intero" title="Schermo intero" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
-    <button id="share" aria-label="Condividi" title="Condividi"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.500 8L12 3.500 16.500 8M5 13v7h14v-7"/></svg></button>
-  </div>
-  <button id="back" hidden><svg viewBox="0 0 24 24"><path d="M14.500 5.500L8 12l6.500 6.500"/></svg>Tutto</button>
-  <div id="card" hidden>
-    <button id="prev" aria-label="Precedente"><svg viewBox="0 0 24 24"><path d="M14.500 5.500L8 12l6.500 6.500"/></svg></button>
-    <button id="who"><span id="pic" aria-hidden="true"></span><span id="name" aria-live="polite"></span></button>
-    <button id="next" aria-label="Successivo"><svg viewBox="0 0 24 24"><path d="M9.500 5.500L16 12l-6.500 6.500"/></svg></button>
-  </div>
-  <div id="load">Sto disegnando…</div>
-  <script type="module" src="app.js"></script>
-</body>
+<body><p><a href="../../library-of-seastar/sofias-red-dress/">Il vestito rosso di Sofia</a></p></body>
 </html>

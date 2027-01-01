@@ -628,6 +628,12 @@ def g_felicita(k, a):   # the happiness machine: a smiling dome boat throwing ra
             f'<path d="M84 270H336Q398 262 432 176Q436 300 384 350Q362 370 330 370H142Q84 370 84 300Z" fill="{k}"/>'
             f'<rect x="136" y="384" width="76" height="40" rx="14" fill="{k}"/><rect x="268" y="384" width="76" height="40" rx="14" fill="{k}"/>'
             f'<path d="M176 308Q232 356 288 308" fill="none" {S(a, 20)} stroke-linecap="round"/>')
+def g_library(k, a):   # a sea star rising out of an open book
+    arms = ''.join(f'<path d="M256 196L{256 + 84 * math.cos(math.radians(d)):.1f} {196 + 84 * math.sin(math.radians(d)):.1f}" {S(k, 46)}/>' for d in (-90, -18, 54, 126, 198))
+    dots = ''.join(f'<circle cx="{256 + r * math.cos(math.radians(d)):.1f}" cy="{196 + r * math.sin(math.radians(d)):.1f}" r="7" fill="{a}"/>' for d in (-90, -18, 54, 126, 198) for r in (36, 66))
+    return (f'<path d="M256 372C222 338 168 326 104 330V226C130 224 152 226 172 232M256 372C290 338 344 326 408 330V226C382 224 360 226 340 232" {T(k)} {S(k, 22)}/>'
+            f'<path d="M256 372V330" {S(k, 22)}/>{arms}<circle cx="256" cy="196" r="34" fill="{k}"/>{dots}<circle cx="256" cy="196" r="8" fill="{a}"/>')
+
 def g_sofias_red_dress(k, a):
     # a girl in a flared striped dress, two cut shapes floating beside her
     stripes = ''.join(f'<path d="M{256-w} {y}Q256 {y+22} {256+w} {y}" fill="none" stroke="{a}" stroke-width="{s}" stroke-linecap="butt"/>' for y, w, s in ((262, 50, 13), (298, 80, 15), (336, 112, 16)))
@@ -651,8 +657,8 @@ def g_pizzadisastro(k, a):   # a slice that looks back: crust, two eyes, two squ
             f'<path d="M210 292Q256 324 302 292" fill="none" {S(k, 18)} stroke-linecap="round"/><path d="M229 302h20v26h-20zM263 302h20v26h-20z" fill="{k}"/>')
 
 APPS = [
-    ('pizza-disastro', '#8a74f0', g_pizzadisastro),
-    ('macchina-della-felicita', '#d3222a', g_felicita),
+    ('library-of-seastar/pizza-disastro', '#8a74f0', g_pizzadisastro),
+    ('library-of-seastar/macchina-della-felicita', '#d3222a', g_felicita),
     ('due-gemelli', '#ffc629', g_duegemelli),
     ('hash-loom', '#6478f5', g_hashloom),
     ('gotthard-queue', '#d62f33', g_gotthard),
@@ -702,8 +708,9 @@ APPS = [
     ('kawaii-maker', '#ff6f91', g_kawaii),
     ('toppe', '#b3243f', g_toppe),
     ('trio-zoo', '#2aa86f', g_triozoo),
-    ('patricias-tree', '#f0641c', g_patricias_tree),
-    ('sofias-red-dress', '#c4222a', g_sofias_red_dress),
+    ('library-of-seastar', '#0e8fa8', g_library),
+    ('library-of-seastar/patricias-tree', '#f0641c', g_patricias_tree),
+    ('library-of-seastar/sofias-red-dress', '#c4222a', g_sofias_red_dress),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):
@@ -778,7 +785,7 @@ def build_guide(path=os.path.join(ROOT, 'icons', 'style-guide.png')):
         x, y = 60 + (i % 12) * 126, 1000 + (i // 12) * 230
         tile = strip(build_svg(accent, glyph)).replace('id="', f'id="t{i}').replace('url(#', f'url(#t{i}')
         out.append(f'<g transform="translate({x} {y}) scale(0.207)">{tile}</g>')
-        out.append(lab(x + 53, y + 132, slug.replace('jukebox/', '').replace('-leveling-guide', '')[:14], 13, c='#9a92c4', anchor='middle'))
+        out.append(lab(x + 53, y + 132, slug.replace('jukebox/', '').replace('library-of-seastar/', '').replace('-leveling-guide', '')[:14], 13, c='#9a92c4', anchor='middle'))
     out.append('</svg>')
     tmp = path + '.svg'; open(tmp, 'w').write(''.join(out)); png_any(tmp, path); os.remove(tmp)
 

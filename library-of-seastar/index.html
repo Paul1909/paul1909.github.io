@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#cfe8e6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Seastar">
+<meta name="description" content="Four stories and drawings made by hand, alive in 3D.">
+<meta property="og:title" content="Library of Seastar">
+<meta property="og:description" content="Four stories and drawings made by hand, alive in 3D.">
+<meta property="og:image" content="https://paul1909.github.io/library-of-seastar/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<title>Library of Seastar</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  @font-face { font-family: Hand; src: url(fonts/patrick-hand-sc.woff2) format("woff2"); font-display: block; }
+  :root {
+    --wall: #cfe8e6; --line: #b3d6d5; --ink: #123c4a; --star: #ee6a3c; --panel: #fffdf8; --text: #123c4a;
+    --pad: clamp(12px, 2.4vw, 44px); --cols: 2; --head: 132px; --board: 74px;
+    /* A book is as wide as its column allows, or as tall as the window allows. */
+    --w: min(calc(100vw / var(--cols) - var(--pad) * 1.6), max(min(37vw, 140px), calc((100dvh - var(--head) - var(--board) * 2 - 70px) * .375)));
+  }
+  *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    min-height: 100dvh; display: flex; flex-direction: column; overflow-x: hidden;
+    color: var(--ink); font: 20px/1.15 Hand, system-ui, sans-serif;
+    background: var(--wall) linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 26px 26px;
+    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  }
+  [hidden] { display: none !important; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: max(12px, env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right)) 8px max(var(--pad), env(safe-area-inset-left)); }
+  header > a { margin-right: auto; }
+  .b { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; min-height: 46px; padding: 0 14px; font: inherit; color: var(--ink); background: var(--panel); border: 2.5px solid var(--ink); border-radius: 15px 11px 17px 10px; text-decoration: none; cursor: pointer; touch-action: manipulation; }
+  .b.i { padding: 0; }
+  .b:focus-visible, .book:focus-visible .cover, #star:focus-visible { outline: 4px solid var(--star); outline-offset: 3px; }
+  @media (hover: hover) { .b:hover { background: #ffdcae; } }
+  .b svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  #full .in, #full[aria-pressed=true] .out { display: none; } #full[aria-pressed=true] .in { display: inline; }
+  h1 { order: 9; width: 100%; margin: 6px 0 0; display: flex; align-items: center; justify-content: center; gap: .25em; font-size: clamp(33px, 9.4vw, 60px); font-weight: 400; line-height: 1; white-space: nowrap; }
+  #star { flex: none; width: 1.35em; height: 1.35em; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; border-radius: 50%; }
+  #star svg { display: block; width: 100%; height: 100%; overflow: visible; rotate: -12deg; }
+  #star.go svg { animation: wheel 1.1s cubic-bezier(.4, 0, .3, 1); }
+  @keyframes wheel { 40% { translate: 0 -.25em; } to { rotate: 348deg; } }
+
+  ul { flex: 1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--cols), 1fr); align-content: space-evenly; row-gap: 14px; }
+  li { display: flex; }
+  .book { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; color: inherit; text-decoration: none; perspective: 1400px; }
+  .vol { position: relative; width: var(--w); aspect-ratio: 3 / 4; transform-style: preserve-3d; transition: transform .3s; transform-origin: 50% 100%; }
+  /* pages behind the cover */
+  .vol::before { content: ""; position: absolute; inset: 1.2% -2.6% 0 0; border-radius: 2px 5px 5px 2px; background: repeating-linear-gradient(90deg, #fffdf6 0 2px, #d9d2c2 2px 3px); box-shadow: 10px 4px 16px rgb(18 60 74 / .35); }
+  .vol::after { content: ""; position: absolute; inset: 1.2% 0 0 0; background: #fffdf6; }
+  .cover { position: absolute; inset: 0; z-index: 1; border-radius: 3px 7px 7px 3px; transform-origin: 0 50%; transition: transform .45s cubic-bezier(.3, .1, .2, 1); overflow: hidden; background: #f4f1eb; }
+  .cover img { display: block; padding-left: 5.5%; width: 100%; height: 100%; object-fit: cover; }
+  .cover::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, var(--c) 0 5.5%, rgb(0 0 0 / .28) 5.5% 6.3%, rgb(255 255 255 / .3) 7.4%, transparent 11%); }
+  @media (hover: hover) { .book:hover .vol { transform: translateY(-4px) rotate(-.6deg); } .book:hover .cover { transform: rotateY(-20deg); } }
+  .book.open .cover { transform: rotateY(-74deg); }
+  .board { position: relative; z-index: 2; align-self: stretch; height: var(--board); display: grid; place-items: center; padding: 6px 8px; background: url(covers/shelf.webp) calc(var(--i) * 100% / (var(--cols) - 1)) 40% / calc(var(--cols) * 100%) auto; background-size: calc(var(--cols) * 100%) 260%; border-top: 5px solid #9a7148; box-shadow: 0 8px 12px rgb(18 60 74 / .45); }
+  .label { padding: 5px 12px 6px; max-width: 100%; text-align: center; text-wrap: balance; background: var(--panel); border-radius: 3px; box-shadow: 0 1px 3px rgb(0 0 0 / .5); font-size: clamp(18px, 1.5vw, 28px); line-height: 1.05; }
+  footer { height: max(14px, env(safe-area-inset-bottom)); }
+  li { --i: 0; } li:nth-child(even) { --i: 1; }
+  @media (orientation: landscape) and (min-width: 560px) {
+    :root { --cols: 4; --head: 90px; --board: clamp(58px, 8vh, 92px); --w: min(calc(25vw - var(--pad) * 1.3), calc((100dvh - var(--head) - var(--board) - 40px) * .75)); }
+    h1 { order: 0; width: auto; margin: 0; font-size: clamp(30px, 4.6vw, 74px); }
+    header { display: grid; grid-template-columns: 1fr auto 1fr; } header > a { margin: 0; justify-self: start; } .tools { justify-self: end; }
+    li:nth-child(2) { --i: 1; } li:nth-child(3) { --i: 2; } li:nth-child(4) { --i: 3; }
+    ul { align-content: center; }
+  }
+  .tools { display: flex; gap: 8px; }
+  @media (orientation: landscape) and (max-height: 480px) { :root { --head: 62px; --board: 50px; } .label { font-size: 17px; padding: 3px 8px; } }
+  @media (prefers-reduced-motion: reduce) { .vol, .cover { transition: none; } #star.go svg { animation: none; } }
+
+  #sharePanel { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 20px; border: 2.5px solid var(--ink); border-radius: 15px 11px 17px 10px; background: var(--panel); color: var(--text); }
+  #sharePanel::backdrop { background: rgb(8 40 50 / .6); }
+  #sharePanel header { padding: 0; display: flex; justify-content: space-between; }
+  #sharePanel h2 { margin: 0; font-size: 30px; font-weight: 400; }
+  #sharePanel img { display: block; max-width: 100%; max-height: 42vh; margin: 14px auto 0; }
+  #sharePanel textarea { display: block; width: 100%; margin-top: 14px; padding: 10px; font: inherit; color: inherit; background: transparent; border: 1.5px solid; border-radius: 6px; resize: none; }
+  #sharePanel div { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  #sharePanel p { margin: 0; }
+</style>
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header>
+  <a class="b" href="../">‹ Paolo's Arcade</a>
+  <h1><button id="star" type="button" aria-label="Seastar"><svg viewBox="-50 -50 100 100" aria-hidden="true"></svg></button><span>Library of Seastar</span></h1>
+  <div class="tools">
+    <button class="b i" id="full" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
+    <button class="b i" id="share" type="button"><svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7.5c0 .8.7 1.5 1.5 1.5h11c.8 0 1.5-.7 1.5-1.5V12"/></svg></button>
+  </div>
+</header>
+<ul id="shelf"></ul>
+<footer></footer>
+<script src="app.js"></script>
+</body>
+</html>
