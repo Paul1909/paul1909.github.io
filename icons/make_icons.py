@@ -635,7 +635,14 @@ def g_patricias_tree(k, a):
     return (f'<path d="M216 232H296C298 310 318 372 392 410H120C194 372 214 310 216 232Z" fill="{k}"/>'
             f'<ellipse cx="256" cy="316" rx="15" ry="25" fill="{a}"/><path d="M204 410C214 372 298 372 308 410Z" fill="{a}"/>{crown}')
 
+def g_pizzadisastro(k, a):   # a slice that looks back: crust, two eyes, two square teeth
+    return (f'<path d="M116 176L256 432L396 176Z" {T(.42)} {S(k, 22)} stroke-linejoin="round"/>'
+            f'<path d="M110 172Q256 104 402 172" fill="none" {S(k, 54)} stroke-linecap="round"/>'
+            f'<circle cx="212" cy="226" r="34" fill="{k}"/><circle cx="300" cy="226" r="34" fill="{k}"/><circle cx="220" cy="232" r="15" fill="{a}"/><circle cx="292" cy="232" r="15" fill="{a}"/>'
+            f'<path d="M210 292Q256 324 302 292" fill="none" {S(k, 18)} stroke-linecap="round"/><path d="M229 302h20v26h-20zM263 302h20v26h-20z" fill="{k}"/>')
+
 APPS = [
+    ('pizza-disastro', '#8a74f0', g_pizzadisastro),
     ('macchina-della-felicita', '#d3222a', g_felicita),
     ('due-gemelli', '#ffc629', g_duegemelli),
     ('hash-loom', '#6478f5', g_hashloom),
