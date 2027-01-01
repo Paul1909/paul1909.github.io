@@ -621,7 +621,16 @@ def g_duegemelli(k, a):   # one house, two halves: a home and a stack of notes
             f'<path d="M280 134L396 236q6 6 6 14H280Z" {T(k, .35)} {S(k, 18)} stroke-linejoin="round"/>'
             + ''.join(f'<rect x="272" y="{y}" width="140" height="32" rx="9" fill="{k}"/><circle cx="342" cy="{y+16}" r="8" fill="{a}"/>' for y in (270, 308, 346)))
 
+def g_felicita(k, a):   # the happiness machine: a smiling dome boat throwing rays
+    import math
+    rays = ''.join(f'<path d="M{232+math.cos(t)*152:.0f} {262-math.sin(t)*152:.0f}L{232+math.cos(t)*190:.0f} {262-math.sin(t)*190:.0f}" {S(k, 20)} stroke-linecap="round"/>' for t in (math.radians(d) for d in (32, 61, 90, 119, 148)))
+    return (rays + f'<path d="M116 270A116 116 0 0 1 348 270Z" {T(.42)}/><path d="M116 270A116 116 0 0 1 348 270" fill="none" {S(k, 20)} stroke-linecap="round"/>'
+            f'<path d="M84 270H336Q398 262 432 176Q436 300 384 350Q362 370 330 370H142Q84 370 84 300Z" fill="{k}"/>'
+            f'<rect x="136" y="384" width="76" height="40" rx="14" fill="{k}"/><rect x="268" y="384" width="76" height="40" rx="14" fill="{k}"/>'
+            f'<path d="M176 308Q232 356 288 308" fill="none" {S(a, 20)} stroke-linecap="round"/>')
+
 APPS = [
+    ('macchina-della-felicita', '#d3222a', g_felicita),
     ('due-gemelli', '#ffc629', g_duegemelli),
     ('hash-loom', '#6478f5', g_hashloom),
     ('gotthard-queue', '#d62f33', g_gotthard),
