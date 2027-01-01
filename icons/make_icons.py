@@ -628,6 +628,15 @@ def g_felicita(k, a):   # the happiness machine: a smiling dome boat throwing ra
             f'<path d="M84 270H336Q398 262 432 176Q436 300 384 350Q362 370 330 370H142Q84 370 84 300Z" fill="{k}"/>'
             f'<rect x="136" y="384" width="76" height="40" rx="14" fill="{k}"/><rect x="268" y="384" width="76" height="40" rx="14" fill="{k}"/>'
             f'<path d="M176 308Q232 356 288 308" fill="none" {S(a, 20)} stroke-linecap="round"/>')
+def g_sofias_red_dress(k, a):
+    # a girl in a flared striped dress, two cut shapes floating beside her
+    stripes = ''.join(f'<path d="M{256-w} {y}Q256 {y+22} {256+w} {y}" fill="none" stroke="{a}" stroke-width="{s}" stroke-linecap="butt"/>' for y, w, s in ((262, 50, 13), (298, 80, 15), (336, 112, 16)))
+    return (f'<path d="M84 190L150 116L138 236Z" {T(k, .28)}/><path d="M374 120L430 168L398 250L362 196Z" {T(k, .28)}/>'
+            f'<path d="M232 366V424M280 366V424" fill="none" {S(k, 20)}/>'
+            f'<path d="M204 196H308L290 244L384 366Q352 384 320 368Q288 386 256 370Q224 386 192 368Q160 384 128 366L222 244Z" fill="{k}"/>{stripes}'
+            f'<path d="M196 184V128C196 54 316 54 316 128V184Z" fill="{k}"/>'
+            f'<path d="M222 122H290V140C290 166 272 180 256 180C240 180 222 166 222 140Z" fill="{a}"/><circle cx="241" cy="141" r="8" fill="{k}"/><circle cx="271" cy="141" r="8" fill="{k}"/>')
+
 def g_patricias_tree(k, a):
     # pen-drawn tree: a crown of little ovals on a flared trunk with a hollow
     leaves = [(256,118,0),(206,128,-14),(306,128,14),(158,154,-26),(354,154,26),(232,168,-6),(282,168,8),(184,188,-14),(332,188,14),(136,202,-16),(376,202,16),(256,214,0),(210,226,-8),(302,226,8),(164,238,-10),(348,238,10)]
@@ -694,6 +703,7 @@ APPS = [
     ('toppe', '#b3243f', g_toppe),
     ('trio-zoo', '#2aa86f', g_triozoo),
     ('patricias-tree', '#f0641c', g_patricias_tree),
+    ('sofias-red-dress', '#c4222a', g_sofias_red_dress),
 ]
 
 def build_svg(accent, glyph, rounded=True, coin=True):

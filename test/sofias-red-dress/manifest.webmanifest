@@ -1,0 +1,19 @@
+{
+  "name": "Il vestito rosso di Sofia",
+  "short_name": "Vestito rosso",
+  "lang": "it",
+  "description": "Il disegno di Sofia in 3D: una ragazza con il vestito rosso e le forme che le volano intorno.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#f4f1eb",
+  "theme_color": "#f4f1eb",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
