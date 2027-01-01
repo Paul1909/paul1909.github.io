@@ -57,6 +57,22 @@ body.drag #pick,body.drag textarea{border-color:var(--accent)}
 #cloth{display:block;width:100%;aspect-ratio:1;max-width:560px}
 
 /* How it works */
+#count{margin:0 0 2px;color:var(--mute);font-weight:600;font-size:.92em}
+.stg{display:flex;gap:4px;margin-bottom:12px}.stg button{flex:1;padding:0 4px;border:0;border-bottom:4px solid var(--line);border-radius:0;background:none;color:var(--mute)}.stg button[aria-pressed=true]{color:var(--text);border-color:var(--accent)}
+.flow{display:grid;gap:26px}.flow button{position:relative;display:grid;gap:2px;text-align:left;padding:12px 16px;border:0;border-left:5px solid var(--warp);border-radius:0;min-width:0}.flow small{color:var(--mute);font-weight:500;font-size:.9em}.flow b{overflow-wrap:anywhere;font-size:clamp(17px,1.7vw,30px);line-height:1.25}.flow .hx{font-size:clamp(14px,1.3vw,22px)}
+.flow button+button::before{content:"↓";position:absolute;top:-27px;left:14px;font-weight:700;color:var(--mute);line-height:27px}
+.sw{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}.sw>div{display:grid;justify-items:center;padding:8px 0;background:var(--panel);color:var(--mute)}.sw small{font-size:clamp(13px,1.1vw,18px)}.sw b{font-size:clamp(24px,3.4vw,60px);line-height:1.15}.sw .on{background:var(--warp);color:var(--on)}
+.halves{display:grid;grid-template-columns:1fr 1fr;gap:20px}.halves .sw{grid-template-columns:repeat(4,1fr)}.halves>div{text-align:center}
+.eq{font-size:clamp(17px,1.7vw,30px);margin:14px 0 0}.halves .eq{font-size:clamp(14px,1.3vw,22px)}.eq mark{background:var(--gold);color:inherit;padding:0 .2em}.hexd{font-size:clamp(48px,6vw,104px);font-weight:600;line-height:1.1}
+.glue{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 14px}.glue small{color:var(--mute);font-size:13px}.glue>div>div{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid var(--warp)}.glue span{background:var(--tint);text-align:center;padding:clamp(5px,1vh,16px) 0;font-size:clamp(15px,1.4vw,23px)}.glue .z{background:var(--panel);color:var(--mute)}.glue .e{background:var(--accent);color:var(--on)}.glue .l{background:var(--gold)}
+.g8 small{font-size:12px;line-height:1;min-height:12px;font-weight:700}.g8 .no{background:none;border:1px dashed var(--line)}
+.pop{animation:pop .28s backwards cubic-bezier(.2,1.5,.5,1)}@keyframes pop{from{opacity:0;transform:scale(.3)}}
+.drop{animation:drop .5s backwards}@keyframes drop{from{transform:translateY(-100%)}}
+.regs .dim{opacity:.38}.regs .use b{color:var(--accent)}.regs .hot{fill:var(--accent)}.regs .cold{fill:none;stroke:var(--accent);stroke-width:.07}.regs.wide>div{grid-template-columns:4.2em 5.6em 1fr}
+.rnd{margin:0 0 8px;font-weight:600}.regs+.sum,.sum+.sum{margin-top:12px}.sum em{font-style:normal;font-family:Schibsted,sans-serif;color:var(--mute);margin-left:.5em}.sum mark{background:var(--gold);color:inherit}
+@media (min-width:900px){#fig .g8 span{aspect-ratio:auto;height:clamp(40px,calc((100dvh - 330px)/8),110px)}.regs.wide svg{height:clamp(30px,7vh,76px)}}
+@media (max-width:699px){#fig .key{display:none}}
+@media (prefers-reduced-motion:reduce){.pop,.drop{animation:none}}
 #mini{display:block;width:min(100%,46vh);margin-top:16px}.how{margin-bottom:14px}.how .sum{margin:0}.how .note{margin-top:8px}
 #story{display:flex;flex-direction:column;gap:16px}
 .tale{display:flex;flex-direction:column;gap:12px}
@@ -67,7 +83,7 @@ body.drag #pick,body.drag textarea{border-color:var(--accent)}
 #next{background:var(--warp);color:var(--on)}
 #list{flex:1;min-width:0;display:flex;justify-content:center;list-style:none;margin:0;padding:0}
 #list li{flex:0 1 26px;min-width:0}#list button{min-height:44px;width:100%;padding:0;border:0;background:none;font-size:0}
-#list button::before{content:"";display:block;width:12px;height:12px;margin:auto;border:2px solid var(--mute)}
+#list button::before{content:"";display:block;width:10px;height:10px;margin:auto;border:2px solid var(--mute)}
 #list button[aria-current]::before{background:var(--accent);border-color:var(--accent)}
 .m{font-variant-numeric:tabular-nums}
 .note{color:var(--mute);margin:12px 0 0}
@@ -76,7 +92,7 @@ body.drag #pick,body.drag textarea{border-color:var(--accent)}
 .chips>div{background:var(--panel);padding:10px 8px;text-align:center;border-top:4px solid var(--warp);display:grid;gap:2px;line-height:1.25}
 .chips b{font-size:clamp(28px,4vw,76px);line-height:1.2}.chips .m{color:var(--mute);font-size:clamp(14px,1.1vw,20px)}
 .g8{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
-.g8 span{aspect-ratio:1.35;display:grid;place-items:center;background:var(--tint);font-size:clamp(14px,1.5vw,24px)}
+.g8 span{aspect-ratio:1.2;display:grid;place-content:center;justify-items:center;line-height:1.15;background:var(--tint);font-size:clamp(14px,1.5vw,24px)}
 .g8 .z{background:var(--panel);color:var(--mute)}.g8 .e{background:var(--accent);color:var(--on)}.g8 .l{background:var(--gold)}
 .key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;padding:0;list-style:none}
 .key li::before{content:"";display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-2px;background:var(--c);border:1px solid var(--line)}
@@ -118,9 +134,10 @@ th{color:var(--mute);font-weight:500}td mark{background:var(--gold);color:inheri
   #story{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(300px,1fr);grid-template-rows:auto 1fr;gap:16px clamp(20px,3vw,60px)}
   .tale{grid-column:2;grid-row:1}#fig{grid-column:1;grid-row:1/3}.steps{grid-column:2;grid-row:2;align-self:end;position:static}
 }
-@media (min-width:900px) and (min-height:680px){
+@media (min-width:1100px){.glue{grid-template-columns:repeat(4,1fr)}}
+@media (min-width:900px) and (min-height:960px){
   .steps{flex-wrap:wrap}#list{order:-1;flex:0 0 100%;flex-direction:column;counter-reset:s}#list li{flex:none}
-  #list button{width:100%;min-height:clamp(30px,4vh,44px);font-size:1rem;text-align:left;padding:0 10px;color:var(--mute);counter-increment:s;border-radius:0;border-left:4px solid var(--line)}
+  #list button{width:100%;min-height:clamp(26px,2.9vh,40px);font-size:.95rem;text-align:left;padding:0 10px;color:var(--mute);counter-increment:s;border-radius:0;border-left:4px solid var(--line)}
   #list button::before{content:counter(s);display:inline;border:0;margin-right:12px;font-family:RHMono,monospace}
   #list button[aria-current]{border-color:var(--accent);color:var(--text)}#list button[aria-current]::before{background:none}
   .steps .ico{flex:1;width:auto}
