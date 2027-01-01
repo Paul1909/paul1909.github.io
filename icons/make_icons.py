@@ -621,7 +621,6 @@ def g_duegemelli(k, a):   # one house, two halves: a home and a stack of notes
             f'<path d="M280 134L396 236q6 6 6 14H280Z" {T(k, .35)} {S(k, 18)} stroke-linejoin="round"/>'
             + ''.join(f'<rect x="272" y="{y}" width="140" height="32" rx="9" fill="{k}"/><circle cx="342" cy="{y+16}" r="8" fill="{a}"/>' for y in (270, 308, 346)))
 
-<<<<<<< ours
 def g_felicita(k, a):   # the happiness machine: a smiling dome boat throwing rays
     import math
     rays = ''.join(f'<path d="M{232+math.cos(t)*152:.0f} {262-math.sin(t)*152:.0f}L{232+math.cos(t)*190:.0f} {262-math.sin(t)*190:.0f}" {S(k, 20)} stroke-linecap="round"/>' for t in (math.radians(d) for d in (32, 61, 90, 119, 148)))
@@ -629,14 +628,12 @@ def g_felicita(k, a):   # the happiness machine: a smiling dome boat throwing ra
             f'<path d="M84 270H336Q398 262 432 176Q436 300 384 350Q362 370 330 370H142Q84 370 84 300Z" fill="{k}"/>'
             f'<rect x="136" y="384" width="76" height="40" rx="14" fill="{k}"/><rect x="268" y="384" width="76" height="40" rx="14" fill="{k}"/>'
             f'<path d="M176 308Q232 356 288 308" fill="none" {S(a, 20)} stroke-linecap="round"/>')
-=======
 def g_patricias_tree(k, a):
     # pen-drawn tree: a crown of little ovals on a flared trunk with a hollow
     leaves = [(256,118,0),(206,128,-14),(306,128,14),(158,154,-26),(354,154,26),(232,168,-6),(282,168,8),(184,188,-14),(332,188,14),(136,202,-16),(376,202,16),(256,214,0),(210,226,-8),(302,226,8),(164,238,-10),(348,238,10)]
     crown = ''.join(f'<ellipse cx="{x}" cy="{y}" rx="29" ry="38" transform="rotate({r} {x} {y})" fill="{k}" stroke="{a}" stroke-width="9"/>' for x, y, r in leaves)
     return (f'<path d="M216 232H296C298 310 318 372 392 410H120C194 372 214 310 216 232Z" fill="{k}"/>'
             f'<ellipse cx="256" cy="316" rx="15" ry="25" fill="{a}"/><path d="M204 410C214 372 298 372 308 410Z" fill="{a}"/>{crown}')
->>>>>>> theirs
 
 APPS = [
     ('macchina-della-felicita', '#d3222a', g_felicita),
