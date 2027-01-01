@@ -1,4 +1,6 @@
-# Patricia's Tree
+# L'albero di Patricia (Patricia's Tree)
+
+The app's text is in Italian.
 
 Patricia's pen drawing, in 3D. Drag to walk around it, pinch or scroll to zoom, tap anyone to see them up close. The pencil button shows her original.
 

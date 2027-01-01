@@ -38,7 +38,7 @@ async function build() { const t0 = performance.now();
 
 // ---------- the drawing on top ----------
 let sheet = 1, sheetTo = 1;
-function showDrawing(on) { sheetTo = on ? 1 : 0; $('#paper').setAttribute('aria-pressed', on); const t = on ? 'Back to 3D' : 'Show the drawing'; $('#paper').title = t; $('#paper').setAttribute('aria-label', t); if (on) { leave(); home(); goal.po = PI / 2 - .01; goal.t.y = 9.5; spinV = 0; } else if (who < 0) home(); }
+function showDrawing(on) { sheetTo = on ? 1 : 0; $('#paper').setAttribute('aria-pressed', on); const t = on ? 'Torna al 3D' : 'Mostra il disegno'; $('#paper').title = t; $('#paper').setAttribute('aria-label', t); if (on) { leave(); home(); goal.po = PI / 2 - .01; goal.t.y = 9.5; spinV = 0; } else if (who < 0) home(); }
 function home() { goal.t.copy(HOME_T); goal.d = homeD; goal.po = 1.42; goal.az = Math.round(cur.az / (2 * PI)) * 2 * PI; lim = { a: -1e9, b: 1e9, d0: homeD * .3, d1: homeD * 1.35 }; fly = 1; }
 
 // ---------- visiting someone ----------
@@ -106,7 +106,7 @@ function step(dt) {
 // ---------- fullscreen ----------
 const full = $('#full'); full.hidden = !document.fullscreenEnabled || matchMedia('(display-mode: fullscreen)').matches;
 full.onclick = async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} };
-document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; full.setAttribute('aria-pressed', on); full.title = on ? 'Leave fullscreen' : 'Fullscreen'; full.setAttribute('aria-label', full.title); });
+document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; full.setAttribute('aria-pressed', on); full.title = on ? 'Esci da schermo intero' : 'Schermo intero'; full.setAttribute('aria-label', full.title); });
 
 // ---------- share: a picture of exactly this view ----------
 const GAME_URL = new URL('./', location.href).href.replace(/[?#].*$/, ''), onComputer = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -115,23 +115,23 @@ function picture() {
   if (who < 0) cur.d = Math.max(11.2, 7.9 / (W / (H - 110))) / Math.tan(15 * PI / 180) + 1; else if (a < .8) cur.d = d / Math.min(1.9, .8 / a);
   R.setPixelRatio(1); R.setSize(W, H - 110, false); place(); cam.clearViewOffset(); cam.aspect = W / (H - 110); cam.updateProjectionMatrix(); R.render(scene, cam); x.fillStyle = '#f4f1eb'; x.fillRect(0, 0, W, H); x.drawImage(cv, 0, 0); cur.d = d;
   const od = goal.d, oh = homeD; fit(); goal.d = od; homeD = oh; cur.d = d; place(); R.render(scene, cam);
-  x.fillStyle = '#7a3426'; x.font = '54px Hand, sans-serif'; x.textBaseline = 'middle'; x.fillText(who < 0 ? "Patricia's Tree" : cast[who].name, 44, H - 62); x.fillStyle = '#17120f'; x.font = '27px Hand, sans-serif'; x.textAlign = 'right'; x.fillText(GAME_URL.replace(/^https?:\/\//, '').replace(/\/$/, ''), W - 44, H - 58);
+  x.fillStyle = '#7a3426'; x.font = '54px Hand, sans-serif'; x.textBaseline = 'middle'; x.fillText(who < 0 ? "L'albero di Patricia" : cast[who].name, 44, H - 62); x.fillStyle = '#17120f'; x.font = '27px Hand, sans-serif'; x.textAlign = 'right'; x.fillText(GAME_URL.replace(/^https?:\/\//, '').replace(/\/$/, ''), W - 44, H - 58);
   return new Promise(r => c.toBlob(r, 'image/png'));
 }
 $('#share').onclick = async () => {
-  if (!built) return; const url = GAME_URL + (who < 0 ? '' : '#' + cast[who].id), text = who < 0 ? `Patricia drew a tree, and now you can walk around it: ${url}` : `${cast[who].name} from Patricia's tree: ${url}`;
-  const blob = await picture().catch(() => null), file = blob && new File([blob], 'patricias-tree.png', { type: 'image/png' }); if (onComputer()) return sharePanel(file, text, url);
-  try { if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text }); if (navigator.share) return await navigator.share({ title: "Patricia's Tree", text, url }); } catch (e) { if (e?.name === 'AbortError') return; } sharePanel(file, text, url);
+  if (!built) return; const url = GAME_URL + (who < 0 ? '' : '#' + cast[who].id), text = who < 0 ? `Patricia ha disegnato un albero, e adesso puoi girarci intorno: ${url}` : `${cast[who].name}, dall'albero di Patricia: ${url}`;
+  const blob = await picture().catch(() => null), file = blob && new File([blob], 'albero-di-patricia.png', { type: 'image/png' }); if (onComputer()) return sharePanel(file, text, url);
+  try { if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], text }); if (navigator.share) return await navigator.share({ title: "L'albero di Patricia", text, url }); } catch (e) { if (e?.name === 'AbortError') return; } sharePanel(file, text, url);
 };
 function sharePanel(file, text, url) {
-  $('#sharePanel')?.close(); const src = file && URL.createObjectURL(file), d = document.createElement('dialog'); d.id = 'sharePanel'; d.setAttribute('aria-label', 'Share');
-  d.innerHTML = `<header><h2>Share</h2><button type="button" data-a="close" aria-label="Close">✕</button></header>${src ? `<img src="${src}" alt="Picture to share">` : ''}<textarea readonly rows="3" aria-label="Text to share"></textarea><div>${src ? '<button type="button" data-a="img">Copy picture</button>' : ''}<button type="button" data-a="txt">Copy text + link</button>${src ? '<button type="button" data-a="save">Download picture</button>' : ''}${navigator.share ? '<button type="button" data-a="more">More…</button>' : ''}</div><p role="status"></p>`;
+  $('#sharePanel')?.close(); const src = file && URL.createObjectURL(file), d = document.createElement('dialog'); d.id = 'sharePanel'; d.setAttribute('aria-label', 'Condividi');
+  d.innerHTML = `<header><h2>Condividi</h2><button type="button" data-a="close" aria-label="Chiudi">✕</button></header>${src ? `<img src="${src}" alt="Immagine da condividere">` : ''}<textarea readonly rows="3" aria-label="Testo da condividere"></textarea><div>${src ? '<button type="button" data-a="img">Copia immagine</button>' : ''}<button type="button" data-a="txt">Copia testo + link</button>${src ? '<button type="button" data-a="save">Scarica immagine</button>' : ''}${navigator.share ? '<button type="button" data-a="more">Altro…</button>' : ''}</div><p role="status"></p>`;
   const box = d.querySelector('textarea'), say = t => { d.querySelector('[role=status]').textContent = t; }; box.value = text;
   const save = () => { const a = document.createElement('a'); a.href = src; a.download = file.name; document.body.append(a); a.click(); a.remove(); }; d.onclose = () => { d.remove(); if (src) setTimeout(() => URL.revokeObjectURL(src), 5000); };
   d.onclick = async e => { if (e.target === d) return d.close(); const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'close') d.close();
-    if (a === 'img') try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': file })]); say('Picture copied.'); } catch { save(); say("The picture can't be copied here, so it was downloaded."); }
-    if (a === 'txt') try { await navigator.clipboard.writeText(text); say('Text and link copied.'); } catch { box.select(); say('Text selected: press Ctrl+C to copy it.'); }
-    if (a === 'save') { save(); say('Picture downloaded.'); } if (a === 'more') try { await navigator.share(file && navigator.canShare?.({ files: [file] }) ? { files: [file], text } : { title: "Patricia's Tree", text, url }); } catch {} };
+    if (a === 'img') try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': file })]); say('Immagine copiata.'); } catch { save(); say("Qui non si può copiare l'immagine, quindi è stata scaricata."); }
+    if (a === 'txt') try { await navigator.clipboard.writeText(text); say('Testo e link copiati.'); } catch { box.select(); say('Testo selezionato: premi Ctrl+C per copiarlo.'); }
+    if (a === 'save') { save(); say('Immagine scaricata.'); } if (a === 'more') try { await navigator.share(file && navigator.canShare?.({ files: [file] }) ? { files: [file], text } : { title: "L'albero di Patricia", text, url }); } catch {} };
   document.body.append(d); d.showModal(); d.querySelector('div button').focus();
 }
 

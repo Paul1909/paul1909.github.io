@@ -1,7 +1,8 @@
 {
-  "name": "Patricia's Tree",
-  "short_name": "Patricia's Tree",
-  "description": "Patricia's pen drawing of a tree, in 3D. Walk around it and meet everyone who lives there.",
+  "name": "L'albero di Patricia",
+  "short_name": "L'albero",
+  "lang": "it",
+  "description": "Il disegno a penna di Patricia in 3D. Gira intorno all'albero e incontra chi ci abita.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

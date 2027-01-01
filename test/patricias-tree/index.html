@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -7,9 +7,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Patricia's Tree">
-<meta name="description" content="Patricia's pen drawing of a tree, in 3D. Walk around it and meet everyone who lives there.">
-<title>Patricia's Tree</title>
+<meta name="apple-mobile-web-app-title" content="L'albero di Patricia">
+<meta name="description" content="Il disegno a penna di Patricia in 3D. Gira intorno all'albero e incontra chi ci abita.">
+<title>L'albero di Patricia</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -42,19 +42,19 @@
 <script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
-  <canvas id="gl" tabindex="0" aria-label="Patricia's tree in 3D. Drag to look around, tap someone to see them up close."></canvas>
+  <canvas id="gl" tabindex="0" aria-label="L'albero di Patricia in 3D. Trascina per girarci intorno, tocca un personaggio per vederlo da vicino."></canvas>
   <div id="top">
-    <button id="paper" aria-label="Show the drawing" title="Show the drawing" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.6L16.6 4a2 2 0 0 1 2.9 0l.5.5a2 2 0 0 1 0 2.9L8.600 18.800z"/><path d="M14.500 6.200l3.300 3.300"/></svg></button>
-    <button id="full" aria-label="Fullscreen" title="Fullscreen" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
-    <button id="share" aria-label="Share" title="Share"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.500 8L12 3.500 16.500 8M5 13v7h14v-7"/></svg></button>
+    <button id="paper" aria-label="Mostra il disegno" title="Mostra il disegno" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.6L16.6 4a2 2 0 0 1 2.9 0l.5.5a2 2 0 0 1 0 2.9L8.600 18.800z"/><path d="M14.500 6.200l3.300 3.300"/></svg></button>
+    <button id="full" aria-label="Schermo intero" title="Schermo intero" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
+    <button id="share" aria-label="Condividi" title="Condividi"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.500 8L12 3.500 16.500 8M5 13v7h14v-7"/></svg></button>
   </div>
-  <button id="back" hidden><svg viewBox="0 0 24 24"><path d="M14.500 5.500L8 12l6.500 6.500"/></svg>The tree</button>
+  <button id="back" hidden><svg viewBox="0 0 24 24"><path d="M14.500 5.500L8 12l6.500 6.500"/></svg>L'albero</button>
   <div id="card" hidden>
-    <button id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M14.500 5.500L8 12l6.500 6.500"/></svg></button>
+    <button id="prev" aria-label="Precedente"><svg viewBox="0 0 24 24"><path d="M14.500 5.500L8 12l6.500 6.500"/></svg></button>
     <button id="who"><span id="pic" aria-hidden="true"></span><span id="name" aria-live="polite"></span></button>
-    <button id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9.500 5.500L16 12l-6.500 6.500"/></svg></button>
+    <button id="next" aria-label="Successivo"><svg viewBox="0 0 24 24"><path d="M9.500 5.500L16 12l-6.500 6.500"/></svg></button>
   </div>
-  <div id="load">Drawing…</div>
+  <div id="load">Sto disegnando…</div>
   <script type="module" src="app.js"></script>
 </body>
 </html>
