@@ -6,7 +6,7 @@
 header{position:absolute;top:5%;left:4%;pointer-events:none}small{display:flex;align-items:center;gap:10px;font:bold 10px monospace;letter-spacing:2px}small:before{content:'';width:26px;height:2px;background:#b55c31}h1{font:normal clamp(32px,4vw,62px) Georgia;letter-spacing:-.055em;margin:8px 0}
 nav{display:flex;position:absolute;bottom:max(22px,5%);left:50%;transform:translateX(-50%);padding:6px;border-radius:32px;background:#fafbf7ef;box-shadow:0 8px 36px #10282633;white-space:nowrap;align-items:center}
 button{cursor:pointer;color:inherit;background:none;border:0;border-radius:24px;font:bold 13px Arial;height:44px;padding:0 16px;display:flex;align-items:center;justify-content:center;gap:8px}button:hover{background:#b1c7c855}button[aria-pressed=true]{background:#1b393a;color:white}svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}hr{height:23px;border:0;border-left:1px solid #1234;margin:0 5px}.icon{width:44px;padding:0}
-#tip{position:absolute;right:4%;top:6%;font-size:12px;color:#456060}#info{position:absolute;bottom:calc(max(22px,5%) + 67px);left:50%;transform:translateX(-50%);background:#fafbf7ed;border-radius:20px;padding:9px 17px;white-space:nowrap;font-weight:bold}.tag{position:absolute;transform:translate(-50%,-50%);background:#fff;color:#143637;border:1px solid #2344;box-shadow:0 2px 6px #1233;font: bold 12px monospace;width:29px;height:29px;padding:0}.tag[aria-pressed=true]{background:#ae5024}
+#tip{position:absolute;right:4%;top:6%;font-size:12px;color:#456060}#info{max-width:96vw;font-size:clamp(10px,2.9vw,14px);position:absolute;bottom:calc(max(22px,5%) + 67px);left:50%;transform:translateX(-50%);background:#fafbf7ed;border-radius:20px;padding:9px 17px;white-space:nowrap;font-weight:bold}.tag{position:absolute;transform:translate(-50%,-50%);background:#fff;color:#143637;border:1px solid #2344;box-shadow:0 2px 6px #1233;font: bold 12px monospace;width:29px;height:29px;padding:0}.tag[aria-pressed=true]{background:#ae5024}
 @media(max-width:700px){header{top:4%;left:6%}#tip{top:calc(4% + 68px);left:6%}button{padding:0 10px;font-size:12px;gap:5px}.icon{width:38px}hr{margin:0 2px}}
 @media(max-width:355px){nav button:not(.icon) svg{display:none}}@media(max-height:520px){#tip{display:none}header{top:12px}h1{font-size:25px}nav{bottom:6px}#info{bottom:68px}}
 #tools{position:absolute;right:4%;top:5%;display:flex;background:#fafbf7ee;border-radius:24px;box-shadow:0 3px 14px #1231}
@@ -33,7 +33,7 @@ footer{background:#e6eee9;padding:6px 14px}
 @media(max-height:520px){#motorHint{bottom:66px}}
 </style>
 <header><small>PAOLO’S ARCADE</small><h1>Kinetic Fountain</h1></header>
-<div id="tip">Drag to orbit &nbsp; · &nbsp; Pinch or scroll to zoom</div>
+<div id="tip">Drag to orbit · Right-drag to pan · Scroll to zoom</div>
 <div id="motorHint" role="status">Tap the motor to reverse it</div>
 <div id="tags"></div><div id="info" hidden></div>
 <div id="tools">
@@ -244,7 +244,7 @@ function splash(t){
 }
 function renderPool(){
  water.visible=drops.visible=false
- ref.copy(cam);ref.position.y*=-1;ref.up.set(0,-1,0);ref.lookAt(0,-target,0)
+ ref.copy(cam);ref.position.y*=-1;ref.up.set(0,-1,0);ref.lookAt(center.x,-center.y,center.z)
  ref.updateMatrixWorld();proj.multiplyMatrices(ref.projectionMatrix,ref.matrixWorldInverse)
  scene.background=null;renderer.setClearColor(0,0);renderer.setRenderTarget(mirror);renderer.render(scene,ref);renderer.setRenderTarget(null)
  scene.background=bg;water.visible=drops.visible=true
@@ -254,7 +254,7 @@ let labels=true
 $('labels').onclick=()=>{labels=!labels;select(null);$('info').hidden=!labels;$('labels').setAttribute('aria-pressed',!labels)}
 let exploded=false,paused=false,amount=0,yaw=.145,pitch=.235,zoom=1,target=2.46,selected=null
 function select(g){
- selected=g
+ selected=g;pendingFocus=g
  for(const p of parts){
  p.b.setAttribute('aria-pressed',p.g===g)
  if(p.g===g)$('info').textContent=p.b.textContent+'  ·  '+p.name
@@ -262,9 +262,11 @@ function select(g){
  if(!o.userData.own){o.material=o.material.clone();o.userData.own=true}
  o.material.emissive.setHex(p.g===g?0xa44211:0)})
  }
- if(!g)$('info').textContent='Select a numbered part'
+ if(!g)$('info').textContent='Tap a number to focus · Drag with two fingers to pan'
 }
-function reset(){yaw=exploded?.41:.145;pitch=.235;zoom=1}
+const center=V(),offset=V()
+let pendingFocus=null,baseDistance=13.25
+function reset(){offset.set(0,0,0);pendingFocus=null;yaw=exploded?.41:.145;pitch=.235;zoom=1}
 function mode(v){
  labels=true;$('labels').style.display=v?'flex':'none';$('labels').setAttribute('aria-pressed',false)
  $('motorHint').hidden=v
@@ -274,7 +276,7 @@ function mode(v){
  $('info').hidden=!v
  if(!v&&paused)$('pause').click()
 }
-$('live').onclick=()=>mode(false);$('apart').onclick=()=>mode(true);$('reset').onclick=reset
+$('live').onclick=()=>mode(false);$('apart').onclick=()=>mode(true);$('reset').onclick=()=>{reset();select(null)}
 $('pause').onclick=()=>{
  paused=!paused
  $('pause').title=paused?'Play':'Pause';$('pause').setAttribute('aria-label',$('pause').title)
@@ -344,8 +346,21 @@ $('full').onclick=async()=>{
 for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,syncFull)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fallback&&!$('list').open){fallback=false;syncFull()}})
 const pointers=new Map(),clamp=(x,l,h)=>Math.min(h,Math.max(l,x))
-function scale(f){zoom=clamp(zoom*f,.34,2.8)}
-canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(e.deltaY*.001))}
+// Keep the point under the cursor or pinch midpoint fixed in the orbit plane.
+function navigate(x,y,dx,dy,factor=1){
+ const before=zoom
+ zoom=clamp(zoom*factor,(exploded?.48:1.25)/baseDistance,2.8)
+ const units=2*baseDistance*Math.tan(cam.fov*Math.PI/360)/innerHeight
+ const right=(x-innerWidth/2)*(before-zoom)-dx*zoom
+ const up=(innerHeight/2-y)*(before-zoom)+dy*zoom
+ offset.add(V(right*units,up*units,0).applyQuaternion(cam.quaternion))
+}
+canvas.oncontextmenu=e=>e.preventDefault()
+canvas.onwheel=e=>{
+ e.preventDefault()
+ const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)
+ navigate(e.clientX,e.clientY,0,0,Math.exp(clamp(delta*.0014,-1,1)))
+}
 const picker=new T.Raycaster(),assemblies=parts.map(p=>p.g)
 let tap=null,hintTimer=setTimeout(()=>{$('motorHint').textContent=''},5000)
 function hitsMotor(e){
@@ -364,7 +379,7 @@ function reverse(){
 }
 canvas.onpointerdown=e=>{
  canvas.setPointerCapture(e.pointerId)
- tap=!pointers.size&&e.button===0&&hitsMotor(e)?e:null
+ tap=!pointers.size&&e.button===0&&!e.shiftKey&&hitsMotor(e)?e:null
  pointers.set(e.pointerId,e)
 }
 const moved=e=>Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)>8
@@ -380,8 +395,15 @@ canvas.onpointermove=e=>{
  if(tap&&!moved(e))return
  tap=null
  canvas.style.cursor='grabbing'
- if(pointers.size===1){yaw-=(e.clientX-last.clientX)*.008;pitch=clamp(pitch+(e.clientY-last.clientY)*.008,exploded?-1.45:.035,1.5)}
- else{let other=[...pointers.values()].find(p=>p!==last),dist=p=>Math.hypot(other.clientX-p.clientX,other.clientY-p.clientY);scale(dist(last)/Math.max(1,dist(e)))}
+ const dx=e.clientX-last.clientX,dy=e.clientY-last.clientY
+ if(pointers.size===1){
+   if(e.shiftKey||(e.buttons&6))navigate(last.clientX,last.clientY,dx,dy)
+   else{yaw-=dx*.008;pitch=clamp(pitch+dy*.008,exploded?-1.45:.035,1.5)}
+ }else if(pointers.size===2){
+   const other=[...pointers.values()].find(p=>p!==last)
+   const dist=p=>Math.max(10,Math.hypot(other.clientX-p.clientX,other.clientY-p.clientY))
+   navigate((other.clientX+last.clientX)/2,(other.clientY+last.clientY)/2,dx/2,dy/2,dist(last)/dist(e))
+ }
  pointers.set(e.pointerId,e)
 }
 function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
@@ -396,14 +418,27 @@ function draw(now){
  if(exploded)motion(phase*(1-f)+Math.round(phase*4.83/(2*pi))*2*pi/4.83*f)
  if(!paused&&!exploded){t+=dt;phase+=direction*dt;motion(phase);splash(t);uniforms.clock.value=t}
  target=2.35+f*(cam.aspect<.9?.38:-.12)
- let radius=zoom*Math.max(13.25+f*8.5,(11.4+f*8.1)/cam.aspect)
- cam.position.set(radius*sin(yaw)*cos(pitch),target+radius*sin(pitch),radius*cos(yaw)*cos(pitch));cam.lookAt(0,target,0);cam.updateMatrixWorld()
+ baseDistance=Math.max(13.25+f*8.5,(11.4+f*8.1)/cam.aspect)
+ for(const p of parts)p.g.position.copy(p.shift).multiplyScalar(f)
+ if(pendingFocus&&amount===1){
+   const bounds=new T.Box3().setFromObject(pendingFocus,true)
+   bounds.getCenter(offset);offset.y-=target
+   const size=bounds.getSize(V())
+   zoom=clamp(size.length()*2.85/Math.min(1,cam.aspect),1.3,baseDistance)/baseDistance
+   pendingFocus=null
+ }
+ const radius=zoom*baseDistance
+ if(!exploded)offset.y=Math.max(offset.y,.08-target-radius*sin(pitch))
+ center.set(0,target,0).add(offset)
+ cam.position.set(radius*sin(yaw)*cos(pitch),radius*sin(pitch),radius*cos(yaw)*cos(pitch)).add(center)
+ cam.lookAt(center);cam.updateMatrixWorld()
  $('tags').hidden=f<.97||!labels
  let placed=[]
  for(let p of parts){
- p.g.position.copy(p.shift).multiplyScalar(f)
  if(f>.97&&labels){
  let point=p.g.localToWorld(p.label.clone()).project(cam)
+ p.b.style.display=(Math.abs(point.z)>1||Math.abs(point.x)>1||Math.abs(point.y)>1||p.g===selected)?'none':''
+ if(p.b.style.display==='none')continue
  let x=(1+point.x)*innerWidth/2,y=(1-point.y)*innerHeight/2
  for(let j=0;j<90;j++){
  let X=x+Math.sqrt(j)*6*cos(j*2.4),Y=y+Math.sqrt(j)*6*sin(j*2.4)
