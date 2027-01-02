@@ -2,7 +2,7 @@
 // Each story in a subfolder has its own service worker,
 // so this one leaves their requests alone.
 const APP = 'library-of-seastar';
-const VERSION = APP + '-hub-v3';
+const VERSION = APP + '-hub-v4';
 const FILES = [
   './',
   './index.html',
@@ -14,12 +14,13 @@ const FILES = [
   './icon-512.png',
   './icon-maskable-512.png',
   './apple-touch-icon.png',
-  './covers/katy-nel-mondo-del-pericolo.webp',
-  './covers/drago-di-lucerna.webp',
   './covers/macchina-della-felicita.webp',
   './covers/pizza-disastro.webp',
+  './covers/katy-nel-mondo-del-pericolo.webp',
+  './covers/acqua-magica.webp',
   './covers/patricias-tree.webp',
   './covers/sofias-red-dress.webp',
+  './covers/drago-di-lucerna.webp',
   './covers/shelf.webp',
   './fonts/patrick-hand-sc.woff2',
   './fonts/OFL-patrick-hand-sc.txt',

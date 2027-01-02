@@ -1,8 +1,8 @@
 # Library of Seastar
 
-A shelf with stories and comics, each one an app in its own folder:
-`katy-nel-mondo-del-pericolo/`, `drago-di-lucerna/`, `macchina-della-felicita/`, `pizza-disastro/`, `patricias-tree/`, `sofias-red-dress/`.
-The last four moved here from `test/` in Jan 2027; the old addresses forward here.
+A shelf with seven stories, comics and drawings, each one in its own folder:
+`katy-nel-mondo-del-pericolo/`, `drago-di-lucerna/`, `macchina-della-felicita/`, `pizza-disastro/`, `acqua-magica/`, `patricias-tree/`, `sofias-red-dress/`.
+All but `katy-nel-mondo-del-pericolo/`, `drago-di-lucerna/` and `acqua-magica/` moved here from `test/` in Jan 2027; the old addresses forward here.
 
 - `index.html`, `app.js`: the shelf (`BOOKS` is the list), sharing, fullscreen
 - `covers/`: a crop of each original drawing, plus the table it was photographed on as shelf wood

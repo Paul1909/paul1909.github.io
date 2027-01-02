@@ -21,9 +21,9 @@
   @font-face { font-family: Hand; src: url(fonts/patrick-hand-sc.woff2) format("woff2"); font-display: block; }
   :root {
     --wall: #cfe8e6; --line: #b3d6d5; --ink: #123c4a; --star: #ee6a3c; --panel: #fffdf8; --text: #123c4a;
-    --pad: clamp(12px, 2.4vw, 44px); --cols: 2; --head: 132px; --board: 74px;
+    --pad: clamp(12px, 2.4vw, 44px); --cols: 2; --rows: 4; --head: 132px; --board: 74px;
     /* A book is as wide as its column allows, or as tall as the window allows. */
-    --w: min(calc(100vw / var(--cols) - var(--pad) * 1.6), max(min(37vw, 140px), calc((100dvh - var(--head) - var(--board) * 3 - 84px) * .25)));
+    --w: min(calc(100vw / var(--cols) - var(--pad) * 1.6), max(min(37vw, 140px), calc((100dvh - var(--head) - var(--board) * var(--rows) - 90px) * .75 / var(--rows))));
   }
   *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; min-height: 100%; }
@@ -66,14 +66,14 @@
   li { --i: 0; } li:nth-child(even) { --i: 1; }
   @media (orientation: portrait), (max-width: 559px) { li:last-child:nth-child(odd) { grid-column: 1 / -1; } li:last-child:nth-child(odd) .board { background-size: 100% 260%; } }
   @media (orientation: landscape) and (min-width: 560px) {
-    :root { --cols: 6; --head: 90px; --board: clamp(58px, 8vh, 92px); --w: min(calc(100vw / 6 - var(--pad) * 1.1), calc((100dvh - var(--head) - var(--board) - 40px) * .75)); }
+    :root { --cols: 7; --head: 90px; --board: clamp(58px, 8vh, 92px); --w: min(calc(100vw / 7 - var(--pad) * .9), calc((100dvh - var(--head) - var(--board) - 40px) * .75)); }
     h1 { order: 0; width: auto; margin: 0; font-size: clamp(30px, 4.6vw, 74px); }
     header { display: grid; grid-template-columns: 1fr auto 1fr; } header > a { margin: 0; justify-self: start; } .tools { justify-self: end; }
-    li:nth-child(2) { --i: 1; } li:nth-child(3) { --i: 2; } li:nth-child(4) { --i: 3; } li:nth-child(5) { --i: 4; } li:nth-child(6) { --i: 5; }
+    li:nth-child(2) { --i: 1; } li:nth-child(3) { --i: 2; } li:nth-child(4) { --i: 3; } li:nth-child(5) { --i: 4; } li:nth-child(6) { --i: 5; } li:nth-child(7) { --i: 6; }
     ul { align-content: center; }
   }
   .tools { display: flex; gap: 8px; }
-  @media (orientation: landscape) and (max-height: 480px) { :root { --head: 62px; --board: 50px; } .label { font-size: clamp(13px, 1.9vw, 17px); padding: 3px 8px; } }
+  @media (orientation: landscape) and (max-height: 480px) { :root { --head: 62px; --board: 50px; } .label { font-size: clamp(13px, 2vw, 17px); padding: 3px 8px; } }
   @media (prefers-reduced-motion: reduce) { .vol, .cover { transition: none; } #star.go svg { animation: none; } }
 
   #sharePanel { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 20px; border: 2.5px solid var(--ink); border-radius: 15px 11px 17px 10px; background: var(--panel); color: var(--text); }
