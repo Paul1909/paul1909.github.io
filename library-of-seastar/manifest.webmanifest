@@ -1,7 +1,7 @@
 {
   "name": "Library of Seastar",
   "short_name": "Seastar",
-  "description": "Four stories and drawings made by hand, alive in 3D.",
+  "description": "Interactive 3D stories and comics.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

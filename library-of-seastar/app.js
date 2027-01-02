@@ -4,6 +4,7 @@
    add a line below, list the cover in sw.js and raise its VERSION. */
 const BOOKS = [
   { folder: 'katy-nel-mondo-del-pericolo', en: 'Katy nel mondo del pericolo', it: 'Katy nel mondo del pericolo', color: '#0f70b8' },
+  { folder: 'drago-di-lucerna', en: 'Il drago di Lucerna', it: 'Il drago di Lucerna', color: '#253966' },
   { folder: 'macchina-della-felicita', en: 'La macchina della felicità', it: 'La macchina della felicità', color: '#c8161d' },
   { folder: 'pizza-disastro', en: 'La pizza-disastro', it: 'La pizza-disastro', color: '#2343b5' },
   { folder: 'patricias-tree', en: "Patricia's Tree", it: "L'albero di Patricia", color: '#7a3426' },
@@ -22,10 +23,10 @@ document.documentElement.lang = lang;
 const TX = {
   en: { full: 'Fullscreen', leave: 'Leave fullscreen', share: 'Share', close: 'Close', alt: 'Picture to share', box: 'Text to share', img: 'Copy picture', txt: 'Copy text + link', save: 'Download picture', more: 'More…',
     how: 'Copy the picture and paste it into a chat. Then do the same with the text and link.', howTxt: 'Copy the text and paste it into a chat.', okImg: 'Picture copied.', noImg: "The picture can't be copied here, so it was downloaded.", okTxt: 'Text and link copied.', noTxt: 'Text selected: press Ctrl+C.', okSave: 'Picture downloaded.',
-    msg: 'Library of Seastar: five stories and drawings made by hand, alive in 3D.' },
+    msg: 'Library of Seastar: interactive 3D stories and comics.' },
   it: { full: 'Schermo intero', leave: 'Esci da schermo intero', share: 'Condividi', close: 'Chiudi', alt: 'Immagine da condividere', box: 'Testo da condividere', img: 'Copia immagine', txt: 'Copia testo + link', save: 'Scarica immagine', more: 'Altro…',
     how: "Copia l'immagine e incollala in una chat. Poi fai lo stesso con testo e link.", howTxt: 'Copia il testo e incollalo in una chat.', okImg: 'Immagine copiata.', noImg: "Qui l'immagine non si può copiare, quindi è stata scaricata.", okTxt: 'Testo e link copiati.', noTxt: 'Testo selezionato: premi Ctrl+C.', okSave: 'Immagine scaricata.',
-    msg: 'Library of Seastar: cinque storie e disegni fatti a mano, vivi in 3D.' },
+    msg: 'Library of Seastar: storie interattive in 3D e fumetti.' },
 }[lang];
 const $ = s => document.querySelector(s);
 

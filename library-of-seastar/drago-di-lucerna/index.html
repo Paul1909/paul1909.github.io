@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10192f">
+<title>Il drago di Lucerna · Library of Seastar</title>
+<meta property="og:image" content="https://paul1909.github.io/library-of-seastar/covers/drago-di-lucerna.webp">
+<style>
+[hidden]{display:none}*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 40%,#314b69,#10192f 76%);color:#fff6de;font:16px system-ui;height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header,footer{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px}
+h1{font: bold clamp(17px,4vw,26px) Georgia;text-align:center;margin:0 auto}
+button,a{font:600 14px system-ui;background:#213453;color:inherit;border:1px solid #ffffff45;border-radius:24px;min-height:44px;min-width:44px;padding:0 14px;display:grid;place-items:center;text-decoration:none;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid #ffc46a}
+button:disabled{opacity:.35;cursor:default}
+#next{background:#ffda91;color:#17213b}
+main{container-type:size;display:grid;place-items:center;touch-action:pan-y pinch-zoom}
+#frame{width:min(100cqw,73.41cqh);aspect-ratio:530/722;overflow:hidden;position:relative;box-shadow:0 10px 36px #0006;cursor:pointer;border-radius:5px}
+img{position:absolute;width:217.3585%;left:var(--x);top:var(--y);user-select:none}
+#frame.page{width:min(100cqw,75cqh);aspect-ratio:3/4}
+.page img{width:100%;top:0;left:0}
+output{text-align:center;font-size:14px;font-variant-numeric:tabular-nums;min-width:110px}
+progress{display:block;margin:5px auto 0;width:100%;height:5px;accent-color:#ffda91}
+@media(max-width:480px){header{flex-wrap:wrap;padding:6px}h1{order:-1;width:100%;font-size:21px}footer{gap:6px}button,a{padding:0 10px}}
+@media(max-height:500px) and (orientation:landscape){body{display:block}main{height:100%}header,footer{position:absolute;width:calc((100vw - 75dvh)/2);top:50%;transform:translateY(-50%);flex-direction:column;z-index:1}footer{right:0}h1{font-size:18px}}
+</style>
+<script data-goatcounter="https://paolosarcade.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<header><a href="../">‹ Seastar</a><h1>Il drago di Lucerna</h1><button id="mode">Pagina intera</button><button id="full" aria-label="Schermo intero">⛶</button></header>
+<main><div id="frame"><img draggable="false" alt=""></div></main>
+<footer><button id="prev">‹ Indietro</button><output><span></span><progress></progress></output><button id="next">Avanti ›</button></footer>
+<script>
+const get=id=>document.getElementById(id);
+const frameEl=get('frame'), img=document.querySelector('img'), bar=document.querySelector('progress');
+const alt=[
+'Uno scheletro in armatura dice «Con la luna piena… divento un Samurai!»',
+'Niki gli dà il benvenuto nel gruppo.',
+'Un gatto con la cintura nera tira un calcio. «Miao-karate!»',
+'Sul ponte di Lucerna gli amici esclamano «Forza squadra!»',
+'Si presentano Sira, Niki, Gianni e il gatto Oku. Un bruco verde li accompagna.',
+'Uniscono le mani. «Libereremo Lucerna dalla strega cattiva!»',
+'La strega li spia dalla torre. «Non fermerete mai i miei piani!»',
+'Niki indica dei segni luminosi. «Guardate! Un messaggio nascosto sul ponte!»',
+'Per liberare Lucerna devono scoprire il punto debole di un drago a due teste.',
+'Scoprono i loro poteri magici. Il bruco vola e attorno a Oku compaiono orologi.',
+'Gianni mostra sulla mappa il piano per conquistare il castello della strega.',
+'La strega ordina al drago a due teste di attaccare.',
+'Oku entra in un portale per prendere cibo nel futuro.',
+'Il drago intrappola i suoi amici in un cerchio di fuoco.',
+'Oku torna con la spesa. «Ops, mi è caduta una caramella!»',
+'Le caramelle erano il punto debole del drago! Si trasforma in un cucciolo di porcospino.'
+];
+let panel=0,page=false;
+function draw(){
+ const n=Math.floor(panel/4), i=page?n:panel, count=page?4:16;
+ frameEl.classList.toggle('page',page);
+ frameEl.style.setProperty('--x',-(panel%2?586:36)/530*100+'%');
+ frameEl.style.setProperty('--y',-(panel%4>=2?778:36)/722*100+'%');
+ img.src='pagina-'+(n+1)+'.webp';
+ img.alt=page?alt.slice(n*4,n*4+4).join(' '):alt[panel];
+ get('mode').textContent=page?'Una vignetta':'Pagina intera';
+ get('prev').disabled=i===0;
+ get('next').textContent=i===count-1?'Rileggi ↻':'Avanti ›';
+ document.querySelector('output span').textContent=(page?'Pagina ':'Vignetta ')+(i+1)+' di '+count;
+ bar.max=count;bar.value=i+1;
+}
+function move(d){
+ const step=page?4:1;
+ panel=Math.max(0,Math.floor(panel/step)*step+d*step)%16;
+ draw();
+}
+get('prev').onclick=()=>move(-1);
+get('next').onclick=()=>move(1);
+get('mode').onclick=()=>{page=!page;draw()};
+get('full').hidden=!document.fullscreenEnabled;
+get('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+document.onkeydown=e=>{if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1)};
+let start;
+frameEl.onpointerdown=e=>{start=e.isPrimary?e.clientX:null};
+frameEl.onpointercancel=()=>start=null;
+frameEl.onpointerup=e=>{
+ if(start==null)return;
+ const dx=e.clientX-start;
+ start=null;
+ move(Math.abs(dx)>35?(dx<0?1:-1):(e.clientX<innerWidth/2-frameEl.clientWidth*.2?-1:1));
+};
+draw();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</html>
