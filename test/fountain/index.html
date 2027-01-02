@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kinetic Fountain · Paolo’s Arcade</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#e2eae6;color:#182f31;font:14px Arial,sans-serif}canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header{position:absolute;top:5%;left:4%;pointer-events:none}small{display:flex;align-items:center;gap:10px;font:bold 10px monospace;letter-spacing:2px}small:before{content:'';width:26px;height:2px;background:#b55c31}h1{font:normal clamp(32px,4vw,62px) Georgia;letter-spacing:-.055em;margin:8px 0}
+nav{display:flex;position:absolute;bottom:max(22px,5%);left:50%;transform:translateX(-50%);padding:6px;border-radius:32px;background:#fafbf7ef;box-shadow:0 8px 36px #10282633;white-space:nowrap;align-items:center}
+button{cursor:pointer;color:inherit;background:none;border:0;border-radius:24px;font:bold 13px Arial;height:44px;padding:0 16px;display:flex;align-items:center;justify-content:center;gap:8px}button:hover{background:#b1c7c855}button[aria-pressed=true]{background:#1b393a;color:white}svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}hr{height:23px;border:0;border-left:1px solid #1234;margin:0 5px}.icon{width:44px;padding:0}
+#tip{position:absolute;right:4%;top:6%;font-size:12px;color:#456060}#info{position:absolute;bottom:calc(max(22px,5%) + 67px);left:50%;transform:translateX(-50%);background:#fafbf7ed;border-radius:20px;padding:9px 17px;white-space:nowrap;font-weight:bold}.tag{position:absolute;transform:translate(-50%,-50%);background:#fff;color:#143637;border:1px solid #2344;box-shadow:0 2px 6px #1233;font: bold 12px monospace;width:29px;height:29px;padding:0}.tag[aria-pressed=true]{background:#ae5024}
+@media(max-width:700px){header{top:4%;left:6%}#tip{top:calc(4% + 68px);left:6%}button{padding:0 10px;font-size:12px;gap:5px}.icon{width:38px}hr{margin:0 2px}}
+@media(max-width:355px){nav button:not(.icon) svg{display:none}}@media(max-height:520px){#tip{display:none}header{top:12px}h1{font-size:25px}nav{bottom:6px}#info{bottom:68px}}
+</style>
+<header><small>PAOLO’S ARCADE</small><h1>Kinetic Fountain</h1></header>
+<div id="tip">Drag to orbit &nbsp; · &nbsp; Pinch or scroll to zoom</div>
+<div id="tags"></div><div id="info" hidden></div>
+<nav>
+<button id="live" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 9q3-3 6 0t6 0 8 0M2 15q3-3 6 0t6 0 8 0"/></svg>In motion</button>
+<button id="apart" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Exploded</button><hr>
+<button class="icon" id="pause" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
+<button class="icon" style="display:none" id="labels" aria-label="Toggle part labels" title="Toggle part labels"><svg viewBox="0 0 24 24"><path d="M3 3h9l10 10-9 9L3 12z"/><circle cx="8" cy="8" r="1.5"/></svg></button>
+<button class="icon" id="reset" aria-label="Reset camera" title="Reset camera"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg></button>
+</nav>
+<script type=module>
+import * as T from '../../antikythera/three.min.js'
+const $=id=>document.getElementById(id),V=(...a)=>new T.Vector3(...a),pi=Math.PI,{sin,cos,sqrt}=Math
+const renderer=new T.WebGLRenderer({antialias:true}),scene=new T.Scene(),cam=new T.PerspectiveCamera(32,1,.05,140)
+document.body.prepend(renderer.domElement)
+const canvas=renderer.domElement
+scene.background=new T.Color(0xe1ebe8)
+scene.add(new T.HemisphereLight(0xf3f8ff,0xb7bebd,1.65))
+for(const [x,y,z,i,c] of [[-4,6,4,2.5,0xffeed8],[2,3,-4,4,0xe4faff],[6,1,2,1,0xc9dbff]]){
+ let l=new T.DirectionalLight(c,i);l.position.set(x,y,z);scene.add(l)
+}
+// Mottled iron, with fine pitting and patches of oxide
+const tex=document.createElement('canvas');tex.width=tex.height=512
+let ctx=tex.getContext('2d')
+ctx.fillStyle='#bbbbbb';ctx.fillRect(0,0,512,512)
+for(let i=0;i<47000;i++){
+ let r=Math.random()**8*7+.5
+ ctx.fillStyle=Math.random()<.09?'#964b2040':Math.random()<.5?'#211f2433':'#ffffff55'
+ ctx.fillRect(Math.random()*512,Math.random()*512,r,r)
+}
+const map=new T.CanvasTexture(tex)
+function iron(color,shine=23){return new T.MeshPhongMaterial({color,map,bumpMap:map,bumpScale:.009,specular:0x646874,shininess:shine,side:T.DoubleSide})}
+const steel=iron(0x555d69),black=iron(0x292a31),rim=iron(0x939ca6,50),nut=iron(0xbbb4a4),rust=iron(0x985735),dark=iron(0x181921)
+const parts=[]
+function group(parent,x=0,y=0,z=0){let g=new T.Group;parent.add(g);g.position.set(x,y,z);return g}
+function part(name,shift,label){let g=group(scene),b=document.createElement('button');b.className='tag';b.textContent=String(parts.length+1).padStart(2,'0');b.title=name;b.setAttribute('aria-label',name);$('tags').append(b);b.onclick=()=>select(g);parts.push({g,b,name,shift:V(...shift),label:V(...label)});return g}
+function mesh(g,geo,m,x=0,y=0,z=0){let a=new T.Mesh(geo,m);a.position.set(x,y,z);g.add(a);return a}
+function box(g,x,y,z,w,h,d,m=steel){return mesh(g,new T.BoxGeometry(w,h,d),m,x,y,z)}
+const up=V(0,1,0)
+function link(o,a,b){let d=b.clone().sub(a);o.position.lerpVectors(a,b,.5);o.scale.y=d.length();o.quaternion.setFromUnitVectors(up,d.normalize());return o}
+function rod(g,a,b,r,m=black,n=24){return link(mesh(g,new T.CylinderGeometry(r,r,1,n),m),V(...a),V(...b))}
+function axle(g,x,y,z,r,d,m=steel,n=32){return rod(g,[x,y,z-d/2],[x,y,z+d/2],r,m,n)}
+function bolt(g,x,y,z,s=1,r=.09){axle(g,x,y,z,r*1.3,.05,rust);axle(g,x,y,z+s*.06,r,.105,nut,6);axle(g,x,y,z+s*.117,r*.57,.02,rim)}
+function pipe(g,points,r,m){return mesh(g,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>V(...p))),Math.max(48,points.length*2),r,9),m)}
+function plate(g,pts,d,m,z=0){
+ let shape=new T.Shape(pts.map(p=>new T.Vector2(...p)));shape.closePath()
+ return mesh(g,new T.ExtrudeGeometry(shape,{depth:d,bevelSize:.012,bevelThickness:.012,bevelSegments:2}),m,0,0,z-d/2)
+}
+function arch(g,cx,cy,r,w,d,start,end,m){
+ let pts=[],edge=[]
+ for(let j=0;j<=90;j++){let a=start+(end-start)*j/90;pts.push([cx+(r+w/2)*cos(a),cy+(r+w/2)*sin(a)]);edge.unshift([cx+(r-w/2)*cos(a),cy+(r-w/2)*sin(a)])}
+ plate(g,pts.concat(edge),d,m)
+ for(let s of [-1,1])pipe(g,pts.map(p=>[...p,s*d/2]),.016,rim)
+}
+const base=part('Submerged base',[.5,-.8,0],[.48,-.12,0])
+box(base,.8,-.14,0,3.12,.13,.53,black)
+for(let x of [-.48,1.99]){box(base,x,-.24,0,.29,.1,1.12,steel);for(let s of [-1,1])rod(base,[x,-.3,.44*s],[x,-.15,.44*s],.067,nut,6)}
+const frame=part('Curved iron frame',[.85,0,0],[1.99,2,0])
+arch(frame,0,1.93,1.91,.19,.28,-1.79,2.27,steel)
+for(let a of [.04,.83,1.5])box(frame,1.91*cos(a),1.93+1.91*sin(a),0,.249,.04,.335,black).rotation.z=a
+const scroll=part('Spiral brace',[1.75,.07,0],[2.45,.65,0])
+pipe(scroll,[[.85,-.08,0],[1.46,.63,0],[1.97,1.2,0],[2.23,1.16,0],[2.2,1.03,0],[2.13,1.1,0]],.037,steel)
+let curve=[]
+for(let j=0;j<=110;j++){let a=2.23+j*.106,r=.68-j*.0059;curve.push([2.41+r*cos(a),.49+r*sin(a),0])}
+curve.unshift([1.97,1.2,0]);pipe(scroll,curve,.055,steel)
+const support=part('Rocker support',[.66,-.25,.68],[-.65,2.07,.25])
+plate(support,[[-1.61,3.36],[-1.28,3.46],[-.49,2.02],[-.68,2.02],[-1.35,2.83]],.16,steel)
+axle(support,-.6,2,0,.115,1.36,black)
+const hood=part('Arched motor guard',[-.15,1.32,0],[-1.12,5.06,0])
+arch(hood,-1.18,3.6,1.51,.095,.39,.39,2.79,steel)
+rod(hood,[-2.59,4.08,0],[-2.04,4.54,0],.05)
+rod(hood,[-2.1,4.71,0],[-1.94,4.38,0],.032)
+const eng=part('Electric motor',[1.2,.83,0],[-.54,4.35,0])
+const gear=part('Reduction gearbox',[-.53,.46,0],[-1.86,3.9,0])
+let motor=group(eng,-1.86,3.86),gearbox=group(gear,-1.86,3.86)
+motor.rotation.z=gearbox.rotation.z=.437
+function barrel(x,x2,r,r2,m){let o=mesh(motor,new T.CylinderGeometry(r2,r,x2-x,48),m,(x+x2)/2);o.rotation.z=-pi/2}
+barrel(.36,.92,.256,.36,black);barrel(.92,1.82,.344,.344,dark);barrel(1.82,1.89,.344,.28,black)
+for(let x of [.48,.86,.93,1.16,1.44,1.78])barrel(x,x+.034,x<.5?.29:.367,x<.5?.295:.367,x==.93?rim:black)
+for(let j=0;j<10;j++){let a=j*pi/5;rod(motor,[.49,.28*sin(a),.28*cos(a)],[.9,.36*sin(a),.36*cos(a)],.023,steel)}
+box(motor,1.54,-.18,.29,.28,.23,.18,black)
+pipe(motor,[[1.85,0,0],[1.96,-.17,0],[1.88,-.48,0],[2.06,-.97,0]],.027,dark)
+box(gearbox,0,0,0,.79,.91,.69,black)
+box(gearbox,.11,-.49,0,1.02,.105,.86,steel)
+box(gearbox,0,.47,0,.85,.068,.75,steel)
+for(let s of [-1,1]){
+ axle(gearbox,0,0,s*.35,.31,.1,dark);axle(gearbox,0,0,s*.42,.231,.08,steel)
+ for(let x of [-.3,.3])for(let y of [-.34,.34])bolt(gearbox,x,y,s*.359,s,.051)
+}
+axle(gear,-1.86,3.86,0,.09,1.43,rim)
+const arms=[]
+for(let s of [1,-1]){
+ let side=s>0?'Near':'Far',z=s*.68
+ let crank=part(side+' crank',[s>0?-1.23:-2.84,s>0?1.1:1.98,1.15*s],[-1.86,3.86,z])
+ let rocker=part(side+' rocker',[s>0?-.61:-1.12,s>0?-.7:1.02,s*1.68],[-.83,2,z])
+ let bar=part(side+' connecting rod',[s>0?-1.22:-2.55,-.28,s*1.98],[-1.7,2.86,z])
+ let fan=part(side+' paddle',[s>0?-1.27:-2.55,-.79,s*2.04],[-1.61,.23,z])
+ let wheel=group(crank,-1.86,3.86,z-s*.1)
+ box(wheel,.22,0,0,.46,.153,.085,black)
+ axle(wheel,0,0,0,.153,.117,steel);bolt(wheel,0,0,s*.069,s,.056)
+ axle(wheel,.46,0,s*.04,.086,.18,steel)
+ let lever=rod(rocker,[0,0,0],[1,0,0],.066)
+ let pin=group(rocker);axle(pin,0,0,0,.109,.16);bolt(pin,0,0,.09*s,s,.069)
+ bolt(rocker,-.6,2,z-s*.008,s,.072)
+ let shaft=group(bar)
+ box(shaft,0,-1.755,0,.104,3.51,.088,s==1?steel:black)
+ for(let h of [0,-1.78,-3.45]){box(shaft,0,h,0,.16,.19,.129,black);bolt(shaft,0,h,.076*s,s,.068)}
+ let blade=group(fan)
+ rod(blade,[0,0,0],[-.27,0,0],.075)
+ let cup=mesh(blade,new T.LatheGeometry([[.017,0],[.258,0],[.269,.039],[.194,.06],[.107,.145],[.078,.19],[.012,.19]].map(p=>new T.Vector2(...p)),40),black,-.32)
+ cup.rotation.z=-pi/2
+ rod(blade,[-.32,0,0],[-.34,0,0],.214,dark)
+ arms.push({bar,fan,rocker,s,z,wheel,lever,pin,shaft,blade,hit:V(),prev:1})
+}
+function barLabel(a,u,v,x,y){
+ parts.find(p=>p.g===a.bar).label.set(u,v+.39,a.z)
+ parts.find(p=>p.g===a.fan).label.copy(a.blade.position).x-=.24
+ parts.find(p=>p.g===a.rocker).label.set((u-.6)/2,(v+2)/2,a.z)
+}
+function motion(t){
+ for(let a of arms){
+ let angle=1.48-t*4.83+(a.s<0?pi:0)
+ a.wheel.rotation.z=angle
+ const x=-1.86+.46*cos(angle),y=3.86+.46*sin(angle),d=Math.hypot(x+.6,y-2)
+ // Circle intersection keeps the rocker and connecting rod at fixed lengths.
+ let b=Math.atan2(y-2,x+.6)+Math.acos((d*d+1.13**2-1.78**2)/(2*d*1.13))
+ let u=-.6+1.13*cos(b),v=2+1.13*sin(b)
+ a.pin.position.set(u,v,a.z-.103*a.s)
+ link(a.lever,V(-.6,2,a.pin.position.z),a.pin.position)
+ a.shaft.position.set(x,y,a.z);a.shaft.rotation.z=Math.atan2(u-x,y-v)
+ a.blade.position.set(x+(u-x)*1.99,y+(v-y)*1.99,a.z)
+ a.blade.rotation.z=a.shaft.rotation.z
+ barLabel(a,u,v,x,y)
+ a.hit.copy(a.blade.position).add(V(-.31,0,0).applyEuler(a.blade.rotation))
+ }
+}
+const mirror=new T.WebGLRenderTarget(640,512),ref=cam.clone(),proj=new T.Matrix4()
+const uniforms={clock:{value:0},reflectMap:{value:mirror.texture},proj:{value:proj},a:{value:V()},b:{value:V()}}
+const water=mesh(scene,new T.PlaneGeometry(140,140),new T.ShaderMaterial({uniforms,vertexShader:`
+varying vec3 pos;
+void main(){pos=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}
+`,fragmentShader:`
+varying vec3 pos;
+uniform float clock;
+uniform vec3 a,b;
+uniform mat4 proj;
+uniform sampler2D reflectMap;
+float hash(vec2 p){vec3 u=fract(p.xyx*.1031);u+=dot(u,u.yzx+33.33);return fract((u.x+u.y)*u.z);}
+float n(vec2 p){
+ vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+float wave(vec2 p,vec3 h){
+ float r=length(p-h.xy);float k=r-h.z*1.85;
+ return sin(k*24.)*exp(-k*k*3.-r*.89);}
+float heightAt(vec2 p){
+ float t=clock;
+ return .54*n(p*2.+vec2(t*.28,0))+.24*n(p*5.-t*.51)+.12*n(p*12.+t*.83)+.055*n(p*29.-t)+.094*(wave(p,a)+wave(p,b));}
+void main(){
+ vec2 p=pos.xz;float h=heightAt(p);
+ vec2 d=vec2(heightAt(p+vec2(.018,0)),heightAt(p+vec2(0,.018)))-h;
+ vec3 eye=normalize(cameraPosition-pos);
+ vec3 normal=normalize(vec3(d.x*2.4,1.,d.y*2.4));
+ vec3 ray=reflect(-eye,normal);
+ float f=pow(1.-max(0.,dot(eye,normal)),3.);
+ float leaf=n(ray.xz*5.+p*.19)+.32*n(ray.xz*19.);
+ vec3 sky=mix(vec3(.135,.214,.174),vec3(.77,.875,.92),smoothstep(.36,.91,leaf+ray.y*.34));
+ vec3 col=mix(vec3(.034,.103,.114),sky,.31+f*.57);
+ vec4 q=proj*vec4(pos,1.);
+ vec2 uv=.5+.5*q.xy/q.w+d*.42;
+ vec4 m=texture2D(reflectMap,clamp(uv,.001,.999));
+ col=mix(col,m.rgb,.74*m.a);
+ col*=1.-.46*exp(-length(p*vec2(.46,1.)));
+ col+=.86*pow(max(0.,dot(ray,normalize(vec3(-.6,.48,-.72)))),125.);
+ col+=vec3(.52,.64,.66)*smoothstep(.12,.21,length(d));
+ float foam=exp(-3.*length(p-a.xy)-a.z)+exp(-3.*length(p-b.xy)-b.z);
+ col+=smoothstep(.07,.52,foam*n(39.*p+clock*3.));
+ gl_FragColor=vec4(mix(col,vec3(.753,.831,.807),smoothstep(4.,18.,length(p))),1.);
+ #include <colorspace_fragment>
+}`}))
+water.rotation.x=-pi/2
+const drops=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshPhongMaterial({color:0xc1e3e9,transparent:true,opacity:.74,shininess:80}),480)
+drops.frustumCulled=false;scene.add(drops)
+const dot=new T.Object3D(),spray=[]
+function splash(t){
+ arms.forEach((arm,j)=>{
+ let h=uniforms[j?'b':'a'].value
+ let {x,y,z}=arm.hit
+ if(arm.prev>.2&&y<=.2){h.set(x,z,0)}
+ else h.z+=dt
+ if(y<.23)for(let i=0;i<Math.min(55,Math.ceil(dt*830));i++){
+ let speed=Math.random(),theta=Math.random()*pi*2
+ spray.push([t,x,z+.34*(Math.random()-.5),speed*(cos(theta)*2.6-2.2),1+Math.random()*3.2,sin(theta)*speed*2.9,.009+.023*Math.random()])}
+ arm.prev=y
+ })
+ let count=0
+ while(spray.length&&(t-spray[0][0]>.68||spray.length>480))spray.shift()
+ for(let [start,x,z,vx,vy,vz,r] of spray){
+ let u=t-start,y=u*(vy-7*u);if(y<0)continue
+ dot.position.set(x+vx*u,y,z+vz*u);dot.scale.set(r,r*1.5,r);dot.updateMatrix();drops.setMatrixAt(count++,dot.matrix)
+ }
+ drops.count=count;drops.instanceMatrix.needsUpdate=true
+}
+function renderPool(){
+ water.visible=drops.visible=false
+ ref.copy(cam);ref.position.y*=-1;ref.up.set(0,-1,0);ref.lookAt(0,-target,0)
+ ref.updateMatrixWorld();proj.multiplyMatrices(ref.projectionMatrix,ref.matrixWorldInverse)
+ scene.background=null;renderer.setClearColor(0,0);renderer.setRenderTarget(mirror);renderer.render(scene,ref);renderer.setRenderTarget(null)
+ scene.background=bg;water.visible=drops.visible=true
+}
+const bg=scene.background
+let labels=true
+$('labels').onclick=()=>{labels=!labels;select(null);$('info').hidden=!labels;$('labels').setAttribute('aria-pressed',!labels)}
+let exploded=false,paused=false,amount=0,yaw=.145,pitch=.235,zoom=1,target=2.46,selected=null
+function select(g){
+ selected=g
+ for(const p of parts){
+ p.b.setAttribute('aria-pressed',p.g===g)
+ if(p.g===g)$('info').textContent=p.b.textContent+'  ·  '+p.name
+ p.g.traverse(o=>{if(!o.isMesh)return
+ if(!o.userData.own){o.material=o.material.clone();o.userData.own=true}
+ o.material.emissive.setHex(p.g===g?0xa44211:0)})
+ }
+ if(!g)$('info').textContent='Select a numbered part'
+}
+function reset(){yaw=exploded?.41:.145;pitch=.235;zoom=1}
+function mode(v){
+ labels=true;$('labels').style.display=v?'flex':'none';$('labels').setAttribute('aria-pressed',false)
+ exploded=v;select(null);reset()
+ $('live').setAttribute('aria-pressed',!v);$('apart').setAttribute('aria-pressed',v)
+ $('pause').hidden=v;$('pause').style.display=v?'none':'flex'
+ $('info').hidden=!v
+ if(!v&&paused)$('pause').click()
+}
+$('live').onclick=()=>mode(false);$('apart').onclick=()=>mode(true);$('reset').onclick=reset
+$('pause').onclick=()=>{
+ paused=!paused
+ $('pause').title=paused?'Play':'Pause';$('pause').setAttribute('aria-label',$('pause').title)
+ $('pause').innerHTML=paused?'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4l12 8-12 8z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg>'
+}
+const pointers=new Map(),clamp=(x,l,h)=>Math.min(h,Math.max(l,x))
+function scale(f){zoom=clamp(zoom*f,.34,2.8)}
+canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(e.deltaY*.001))}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)}
+canvas.onpointerup=canvas.onpointercancel=e=>pointers.delete(e.pointerId)
+canvas.onpointermove=e=>{
+ let last=pointers.get(e.pointerId);if(!last)return
+ if(pointers.size===1){yaw-=(e.clientX-last.clientX)*.008;pitch=clamp(pitch+(e.clientY-last.clientY)*.008,exploded?-1.45:.035,1.5)}
+ else{let other=[...pointers.values()].find(p=>p!==last),dist=p=>Math.hypot(other.clientX-p.clientX,other.clientY-p.clientY);scale(dist(last)/Math.max(1,dist(e)))}
+ pointers.set(e.pointerId,e)
+}
+function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+onresize=resize;resize()
+let t=0,dt=0,previous=performance.now()
+function draw(now){
+ requestAnimationFrame(draw)
+ dt=Math.min(.05,(now-previous)/1000);previous=now
+ amount=clamp(amount+(exploded?1:-1)*dt*1.6,0,1)
+ let f=amount*amount*(3-2*amount)
+ if(exploded)motion(t*(1-f)+Math.round(t*4.83/(2*pi))*2*pi/4.83*f)
+ if(!paused&&!exploded){t+=dt;motion(t);splash(t);uniforms.clock.value=t}
+ target=2.35+f*(cam.aspect<.9?.38:-.12)
+ let radius=zoom*Math.max(13.25+f*8.5,(11.4+f*8.1)/cam.aspect)
+ cam.position.set(radius*sin(yaw)*cos(pitch),target+radius*sin(pitch),radius*cos(yaw)*cos(pitch));cam.lookAt(0,target,0);cam.updateMatrixWorld()
+ $('tags').hidden=f<.97||!labels
+ let placed=[]
+ for(let p of parts){
+ p.g.position.copy(p.shift).multiplyScalar(f)
+ if(f>.97&&labels){
+ let point=p.g.localToWorld(p.label.clone()).project(cam)
+ let x=(1+point.x)*innerWidth/2,y=(1-point.y)*innerHeight/2
+ for(let j=0;j<90;j++){
+ let X=x+Math.sqrt(j)*6*cos(j*2.4),Y=y+Math.sqrt(j)*6*sin(j*2.4)
+ if(placed.every(([a,b])=>Math.hypot(X-a,Y-b)>32)){x=X;y=Y;break}
+ }
+ placed.push([x,y]);p.b.style.left=x+'px';p.b.style.top=y+'px'
+ }}
+ water.visible=drops.visible=false
+ if(f<.01)renderPool()
+ renderer.render(scene,cam)
+}
+motion(0);requestAnimationFrame(draw)
+</script></html>
