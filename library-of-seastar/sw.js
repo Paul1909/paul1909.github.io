@@ -2,7 +2,7 @@
 // Each story in a subfolder has its own service worker,
 // so this one leaves their requests alone.
 const APP = 'library-of-seastar';
-const VERSION = APP + '-hub-v1';
+const VERSION = APP + '-hub-v2';
 const FILES = [
   './',
   './index.html',
@@ -18,6 +18,7 @@ const FILES = [
   './covers/pizza-disastro.webp',
   './covers/patricias-tree.webp',
   './covers/sofias-red-dress.webp',
+  './covers/drago-di-lucerna.webp',
   './covers/shelf.webp',
   './fonts/patrick-hand-sc.woff2',
   './fonts/OFL-patrick-hand-sc.txt',
