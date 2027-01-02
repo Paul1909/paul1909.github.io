@@ -1,8 +1,8 @@
 # Library of Seastar
 
-A shelf with four stories and drawings made by hand, each one a 3D app in its own folder:
-`macchina-della-felicita/`, `pizza-disastro/`, `patricias-tree/`, `sofias-red-dress/`.
-They moved here from `test/` in Jan 2027; the old addresses forward here.
+A shelf with six stories, comics and drawings, each one in its own folder:
+`drago-di-lucerna/`, `macchina-della-felicita/`, `pizza-disastro/`, `acqua-magica/`, `patricias-tree/`, `sofias-red-dress/`.
+All but `drago-di-lucerna/` and `acqua-magica/` moved here from `test/` in Jan 2027; the old addresses forward here.
 
 - `index.html`, `app.js`: the shelf (`BOOKS` is the list), sharing, fullscreen
 - `covers/`: a crop of each original drawing, plus the table it was photographed on as shelf wood

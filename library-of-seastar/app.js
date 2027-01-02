@@ -6,6 +6,7 @@ const BOOKS = [
   { folder: 'drago-di-lucerna', en: 'Il drago di Lucerna', it: 'Il drago di Lucerna', color: '#253966' },
   { folder: 'macchina-della-felicita', en: 'La macchina della felicità', it: 'La macchina della felicità', color: '#c8161d' },
   { folder: 'pizza-disastro', en: 'La pizza-disastro', it: 'La pizza-disastro', color: '#2343b5' },
+  { folder: 'acqua-magica', en: 'Acqua magica', it: 'Acqua magica', color: '#0f7a5c' },
   { folder: 'patricias-tree', en: "Patricia's Tree", it: "L'albero di Patricia", color: '#7a3426' },
   { folder: 'sofias-red-dress', en: "Sofia's Red Dress", it: 'Il vestito rosso di Sofia', color: '#17120f' },
 ];

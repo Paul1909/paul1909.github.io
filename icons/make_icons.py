@@ -656,7 +656,15 @@ def g_pizzadisastro(k, a):   # a slice that looks back: crust, two eyes, two squ
             f'<circle cx="212" cy="226" r="34" fill="{k}"/><circle cx="300" cy="226" r="34" fill="{k}"/><circle cx="220" cy="232" r="15" fill="{a}"/><circle cx="292" cy="232" r="15" fill="{a}"/>'
             f'<path d="M210 292Q256 324 302 292" fill="none" {S(k, 18)} stroke-linecap="round"/><path d="M229 302h20v26h-20zM263 302h20v26h-20z" fill="{k}"/>')
 
+def g_acquamagica(k, a):   # a watering can pouring one magic drop on a sprout
+    return (f'<path d="M150 214C150 130 290 130 290 214" fill="none" {S(k, 24)} stroke-linecap="round"/>'
+            f'<path d="M134 214H306L318 352Q318 374 296 374H144Q122 374 122 352Z" fill="{k}"/>'
+            f'<path d="M308 316L376 204" {S(k, 28)} stroke-linecap="round"/><path d="M346 178L418 222" {S(k, 28)} stroke-linecap="round"/>'
+            f'<path d="M398 262C420 292 430 306 430 322A32 32 0 0 1 366 322C366 306 376 292 398 262Z" {T(k, .42)} {S(k, 14)} stroke-linejoin="round" transform="translate(-6 0)"/>'
+            f'<path d="{star(220, 292, 54, 21, 4)}" fill="{a}"/>')
+
 APPS = [
+    ('library-of-seastar/acqua-magica', '#1c86d8', g_acquamagica),
     ('library-of-seastar/pizza-disastro', '#8a74f0', g_pizzadisastro),
     ('library-of-seastar/macchina-della-felicita', '#d3222a', g_felicita),
     ('due-gemelli', '#ffc629', g_duegemelli),
