@@ -656,7 +656,16 @@ def g_pizzadisastro(k, a):   # a slice that looks back: crust, two eyes, two squ
             f'<circle cx="212" cy="226" r="34" fill="{k}"/><circle cx="300" cy="226" r="34" fill="{k}"/><circle cx="220" cy="232" r="15" fill="{a}"/><circle cx="292" cy="232" r="15" fill="{a}"/>'
             f'<path d="M210 292Q256 324 302 292" fill="none" {S(k, 18)} stroke-linecap="round"/><path d="M229 302h20v26h-20zM263 302h20v26h-20z" fill="{k}"/>')
 
+def g_katy(k, a):   # Katy's straw hat with the flower, over two closed eyes
+    import math
+    pet = ''.join(f'<ellipse cx="{150+math.cos(t)*30:.0f}" cy="{236+math.sin(t)*30:.0f}" rx="21" ry="15" transform="rotate({math.degrees(t):.0f} {150+math.cos(t)*30:.0f} {236+math.sin(t)*30:.0f})" fill="{k}" stroke="{a}" stroke-width="5"/>' for t in (math.radians(d) for d in range(0, 360, 60)))
+    return (f'<path d="M150 250L150 296Q160 404 256 420Q352 404 362 296L362 250Z" {T(.42)}/><path d="M152 292Q162 404 256 420Q350 404 360 292" fill="none" {S(k, 18)} stroke-linecap="round"/>'
+            f'<path d="M160 262Q150 120 208 108Q240 104 256 134Q276 98 314 110Q362 126 352 262Z" fill="{k}"/><ellipse cx="256" cy="262" rx="174" ry="27" fill="{k}"/>'
+            f'<path d="M178 330Q204 312 230 330M282 330Q308 312 334 330" fill="none" {S(k, 17)} stroke-linecap="round"/><path d="M232 374Q256 392 280 374" fill="none" {S(k, 15)} stroke-linecap="round"/>'
+            + pet + f'<circle cx="150" cy="236" r="15" fill="{a}"/>')
+
 APPS = [
+    ('library-of-seastar/katy-nel-mondo-del-pericolo', '#1f86d8', g_katy),
     ('library-of-seastar/pizza-disastro', '#8a74f0', g_pizzadisastro),
     ('library-of-seastar/macchina-della-felicita', '#d3222a', g_felicita),
     ('due-gemelli', '#ffc629', g_duegemelli),
