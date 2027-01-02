@@ -9,10 +9,37 @@ button{cursor:pointer;color:inherit;background:none;border:0;border-radius:24px;
 #tip{position:absolute;right:4%;top:6%;font-size:12px;color:#456060}#info{position:absolute;bottom:calc(max(22px,5%) + 67px);left:50%;transform:translateX(-50%);background:#fafbf7ed;border-radius:20px;padding:9px 17px;white-space:nowrap;font-weight:bold}.tag{position:absolute;transform:translate(-50%,-50%);background:#fff;color:#143637;border:1px solid #2344;box-shadow:0 2px 6px #1233;font: bold 12px monospace;width:29px;height:29px;padding:0}.tag[aria-pressed=true]{background:#ae5024}
 @media(max-width:700px){header{top:4%;left:6%}#tip{top:calc(4% + 68px);left:6%}button{padding:0 10px;font-size:12px;gap:5px}.icon{width:38px}hr{margin:0 2px}}
 @media(max-width:355px){nav button:not(.icon) svg{display:none}}@media(max-height:520px){#tip{display:none}header{top:12px}h1{font-size:25px}nav{bottom:6px}#info{bottom:68px}}
+#tools{position:absolute;right:4%;top:5%;display:flex;background:#fafbf7ee;border-radius:24px;box-shadow:0 3px 14px #1231}
+#tip{top:calc(5% + 55px)}
+#full{width:44px}
+.clean header,.clean #tip{display:none}
+dialog{width:min(470px,96vw);max-width:none;max-height:90dvh;padding:0;border:0;border-radius:20px;background:#fafbf7;color:inherit;box-shadow:0 14px 60px #10282642}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#10282666}
+#packHead,footer,.item{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;gap:10px}
+h2{font:28px Georgia;margin:0 0 4px}
+#items{overflow:auto;overscroll-behavior:contain}
+.item{border-top:1px solid #172d3022;padding:4px 14px}
+.item label{display:flex;align-items:center;gap:10px;flex:1;cursor:pointer;padding:7px 0;line-height:1.35}
+.item input{accent-color:#235755;width:19px;height:19px;flex:none}
+.item span span{display:block;font-size:12px;color:#536866}
+.item button{font-size:12px;color:#994618;padding:0 8px}
+footer{background:#e6eee9;padding:6px 14px}
+#count{font:12px monospace}#clear{margin-right:auto}
+@media(max-width:700px){#tip{display:none}#tools{top:4%}#openList{font-size:12px}h1{font-size:clamp(20px,6vw,32px)}small{font-size:8px;letter-spacing:1px;gap:5px}small:before{width:14px}}
+@media(max-width:380px){#openList svg{display:none}#tools{right:2%}header{left:3%}}
+@media print{body{overflow:visible}body>*:not(dialog),dialog button,footer{display:none!important}dialog[open]{display:block;position:static;max-height:none;width:100%;box-shadow:none}dialog::backdrop{background:white}#items{overflow:visible}.item{break-inside:avoid;padding:0}.item label{padding:4px}}
 </style>
 <header><small>PAOLO’S ARCADE</small><h1>Kinetic Fountain</h1></header>
 <div id="tip">Drag to orbit &nbsp; · &nbsp; Pinch or scroll to zoom</div>
 <div id="tags"></div><div id="info" hidden></div>
+<div id="tools">
+<button id="openList" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="m2 6 2 2 4-5M11 6h10M3 13h4m4 0h10M3 19h4m4 0h10"/></svg>Packing list</button>
+<button class="icon" id="full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></div>
+<dialog id="list" aria-labelledby="listTitle">
+<div id="packHead"><div><h2 id="listTitle">Packing list</h2><div id="count" aria-live="polite"></div></div><button class="icon" id="closeList" aria-label="Close packing list"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<div id="items"></div><footer><button id="clear">Clear checks</button><button id="printList">Print list</button></footer>
+</dialog>
 <nav>
 <button id="live" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 9q3-3 6 0t6 0 8 0M2 15q3-3 6 0t6 0 8 0"/></svg>In motion</button>
 <button id="apart" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Exploded</button><hr>
@@ -249,6 +276,69 @@ $('pause').onclick=()=>{
  $('pause').title=paused?'Play':'Pause';$('pause').setAttribute('aria-label',$('pause').title)
  $('pause').innerHTML=paused?'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4l12 8-12 8z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg>'
 }
+// Keep the diagram and checklist in the same assembly order.
+const linkage=[
+ 'Arm, hub, crank pin and 1 bolt set',
+ 'Lever, pivot pin and 2 bolt sets',
+ 'Shaft, 3 joint blocks and 3 bolt sets',
+ 'Stem, cup and face plate'
+]
+const contents=[
+ 'Base rail, 2 cross feet and 4 anchor bolts',
+ 'Curved beam and 3 retaining bands',
+ 'Diagonal stay and curled iron rod',
+ 'Support plate and transverse axle',
+ 'Curved shield and 2 braces',
+ 'Housing, end cap, 6 bands, 10 ribs, terminal box and cable',
+ 'Case, base plate, cover, 2 bearing housings, output shaft and 8 bolt sets',
+ ...linkage,...linkage
+]
+const storageKey='arcade.fountain.packed.v1'
+let saved=[]
+try{saved=JSON.parse(localStorage.getItem(storageKey))||[]}catch{}
+function progress(){
+ const checked=parts.filter(p=>p.check.checked).map(p=>p.name)
+ $('count').textContent=checked.length+' of '+parts.length+' assemblies packed'
+ try{localStorage.setItem(storageKey,JSON.stringify(checked))}catch{}
+}
+parts.forEach((p,i)=>{
+ const row=document.createElement('div')
+ row.className='item'
+ row.innerHTML='<label><input type="checkbox"><span><strong>'+p.b.textContent+' · '+p.name+' × 1</strong><span>'+contents[i]+'</span></span></label><button>View</button>'
+ p.check=row.querySelector('input')
+ p.check.checked=Array.isArray(saved)&&saved.includes(p.name)
+ p.check.onchange=progress
+ const show=row.querySelector('button')
+ show.setAttribute('aria-label','View '+p.name)
+ show.onclick=()=>{$('list').close();mode(true);select(p.g)}
+ $('items').append(row)
+})
+progress()
+$('openList').onclick=()=>$('list').showModal()
+$('closeList').onclick=()=>$('list').close()
+$('clear').onclick=()=>{parts.forEach(p=>p.check.checked=false);progress()}
+$('printList').onclick=()=>window.print()
+const root=document.documentElement
+const active=()=>document.fullscreenElement||document.webkitFullscreenElement
+let fallback=false
+function syncFull(){
+ const on=!!active()||fallback
+ document.body.classList.toggle('clean',on)
+ $('full').title=on?'Exit fullscreen':'Fullscreen'
+ $('full').setAttribute('aria-label',$('full').title)
+ $('full').querySelector('path').setAttribute('d',on?'M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4':'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5')
+ requestAnimationFrame(resize)
+}
+$('full').onclick=async()=>{
+ try{
+ if(fallback)fallback=false
+ else if(active())await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+ else await (root.requestFullscreen||root.webkitRequestFullscreen).call(root)
+ }catch{fallback=!active()}
+ syncFull()
+}
+for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,syncFull)
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fallback&&!$('list').open){fallback=false;syncFull()}})
 const pointers=new Map(),clamp=(x,l,h)=>Math.min(h,Math.max(l,x))
 function scale(f){zoom=clamp(zoom*f,.34,2.8)}
 canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(e.deltaY*.001))}
@@ -265,6 +355,7 @@ onresize=resize;resize()
 let t=0,dt=0,previous=performance.now()
 function draw(now){
  requestAnimationFrame(draw)
+ if($("list").open){previous=now;return}
  dt=Math.min(.05,(now-previous)/1000);previous=now
  amount=clamp(amount+(exploded?1:-1)*dt*1.6,0,1)
  let f=amount*amount*(3-2*amount)
