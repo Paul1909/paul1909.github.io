@@ -29,9 +29,12 @@ footer{background:#e6eee9;padding:6px 14px}
 @media(max-width:700px){#tip{display:none}#tools{top:4%}#openList{font-size:12px}h1{font-size:clamp(20px,6vw,32px)}small{font-size:8px;letter-spacing:1px;gap:5px}small:before{width:14px}}
 @media(max-width:380px){#openList svg{display:none}#tools{right:2%}header{left:3%}}
 @media print{body{overflow:visible}body>*:not(dialog),dialog button,footer{display:none!important}dialog[open]{display:block;position:static;max-height:none;width:100%;box-shadow:none}dialog::backdrop{background:white}#items{overflow:visible}.item{break-inside:avoid;padding:0}.item label{padding:4px}}
+#motorHint:empty{display:none}#motorHint{position:absolute;pointer-events:none;left:50%;transform:translateX(-50%);bottom:calc(max(22px,5%) + 65px);padding:7px 13px;border-radius:20px;background:#fafbf7e8;font-size:12px;white-space:nowrap}
+@media(max-height:520px){#motorHint{bottom:66px}}
 </style>
 <header><small>PAOLO’S ARCADE</small><h1>Kinetic Fountain</h1></header>
 <div id="tip">Drag to orbit &nbsp; · &nbsp; Pinch or scroll to zoom</div>
+<div id="motorHint" role="status">Tap the motor to reverse it</div>
 <div id="tags"></div><div id="info" hidden></div>
 <div id="tools">
 <button id="openList" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="m2 6 2 2 4-5M11 6h10M3 13h4m4 0h10M3 19h4m4 0h10"/></svg>Packing list</button>
@@ -228,7 +231,7 @@ function splash(t){
  else h.z+=dt
  if(y<.23)for(let i=0;i<Math.min(55,Math.ceil(dt*830));i++){
  let speed=Math.random(),theta=Math.random()*pi*2
- spray.push([t,x,z+.34*(Math.random()-.5),speed*(cos(theta)*2.6-2.2),1+Math.random()*3.2,sin(theta)*speed*2.9,.009+.023*Math.random()])}
+ spray.push([t,x,z+.34*(Math.random()-.5),speed*(cos(theta)*2.6-2.2*direction),1+Math.random()*3.2,sin(theta)*speed*2.9,.009+.023*Math.random()])}
  arm.prev=y
  })
  let count=0
@@ -264,6 +267,7 @@ function select(g){
 function reset(){yaw=exploded?.41:.145;pitch=.235;zoom=1}
 function mode(v){
  labels=true;$('labels').style.display=v?'flex':'none';$('labels').setAttribute('aria-pressed',false)
+ $('motorHint').hidden=v
  exploded=v;select(null);reset()
  $('live').setAttribute('aria-pressed',!v);$('apart').setAttribute('aria-pressed',v)
  $('pause').hidden=v;$('pause').style.display=v?'none':'flex'
@@ -342,25 +346,55 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fallback&&!$('list'
 const pointers=new Map(),clamp=(x,l,h)=>Math.min(h,Math.max(l,x))
 function scale(f){zoom=clamp(zoom*f,.34,2.8)}
 canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(e.deltaY*.001))}
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)}
-canvas.onpointerup=canvas.onpointercancel=e=>pointers.delete(e.pointerId)
+const picker=new T.Raycaster(),assemblies=parts.map(p=>p.g)
+let tap=null,hintTimer=setTimeout(()=>{$('motorHint').textContent=''},5000)
+function hitsMotor(e){
+ if(exploded||amount>0)return false
+ const rect=canvas.getBoundingClientRect()
+ picker.setFromCamera(new T.Vector2(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height),cam)
+ let node=picker.intersectObjects(assemblies,true)[0]?.object
+ while(node&&node.parent!==scene)node=node.parent
+ return node===eng||node===gear
+}
+function reverse(){
+ direction*=-1
+ $('motorHint').textContent=direction<0?'Motor · Reverse':'Motor · Forward'
+ clearTimeout(hintTimer)
+ hintTimer=setTimeout(()=>{$('motorHint').textContent=''},1800)
+}
+canvas.onpointerdown=e=>{
+ canvas.setPointerCapture(e.pointerId)
+ tap=!pointers.size&&e.button===0&&hitsMotor(e)?e:null
+ pointers.set(e.pointerId,e)
+}
+const moved=e=>Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)>8
+canvas.onpointerup=e=>{
+ if(tap?.pointerId===e.pointerId&&!moved(e)&&hitsMotor(e))reverse()
+ tap=null;pointers.delete(e.pointerId)
+ canvas.style.cursor=hitsMotor(e)?'pointer':'grab'
+}
+canvas.onpointercancel=canvas.onlostpointercapture=e=>{tap=null;pointers.delete(e.pointerId)}
 canvas.onpointermove=e=>{
- let last=pointers.get(e.pointerId);if(!last)return
+ let last=pointers.get(e.pointerId)
+ if(!last){if(e.pointerType==='mouse')canvas.style.cursor=hitsMotor(e)?'pointer':'grab';return}
+ if(tap&&!moved(e))return
+ tap=null
+ canvas.style.cursor='grabbing'
  if(pointers.size===1){yaw-=(e.clientX-last.clientX)*.008;pitch=clamp(pitch+(e.clientY-last.clientY)*.008,exploded?-1.45:.035,1.5)}
  else{let other=[...pointers.values()].find(p=>p!==last),dist=p=>Math.hypot(other.clientX-p.clientX,other.clientY-p.clientY);scale(dist(last)/Math.max(1,dist(e)))}
  pointers.set(e.pointerId,e)
 }
 function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 onresize=resize;resize()
-let t=0,dt=0,previous=performance.now()
+let phase=0,direction=1,t=0,dt=0,previous=performance.now()
 function draw(now){
  requestAnimationFrame(draw)
  if($("list").open){previous=now;return}
  dt=Math.min(.05,(now-previous)/1000);previous=now
  amount=clamp(amount+(exploded?1:-1)*dt*1.6,0,1)
  let f=amount*amount*(3-2*amount)
- if(exploded)motion(t*(1-f)+Math.round(t*4.83/(2*pi))*2*pi/4.83*f)
- if(!paused&&!exploded){t+=dt;motion(t);splash(t);uniforms.clock.value=t}
+ if(exploded)motion(phase*(1-f)+Math.round(phase*4.83/(2*pi))*2*pi/4.83*f)
+ if(!paused&&!exploded){t+=dt;phase+=direction*dt;motion(phase);splash(t);uniforms.clock.value=t}
  target=2.35+f*(cam.aspect<.9?.38:-.12)
  let radius=zoom*Math.max(13.25+f*8.5,(11.4+f*8.1)/cam.aspect)
  cam.position.set(radius*sin(yaw)*cos(pitch),target+radius*sin(pitch),radius*cos(yaw)*cos(pitch));cam.lookAt(0,target,0);cam.updateMatrixWorld()
